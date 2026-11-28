@@ -76,6 +76,14 @@ export async function recordResults(uid, activity, items, { firstOnly = false } 
 const byActivity = (docs) => Object.fromEntries(docs.map((d) => [d.id, d.data()]))
 export const getProgress = async (uid) => byActivity((await getDocs(collection(db, 'users', uid, 'progreso'))).docs)
 
+// Ejercicios ocultos (los elige el docente). null si todavía no se guardó ninguna lista.
+const hiddenRef = doc(db, 'config', 'ocultos')
+export async function getHidden() {
+  const ids = (await getDoc(hiddenRef)).data()?.ids
+  return Array.isArray(ids) ? ids : null
+}
+export const saveHidden = (ids) => setDoc(hiddenRef, { ids, updatedAt: serverTimestamp() })
+
 // ---------- Panel docente (las reglas solo se lo permiten al docente) ----------
 export async function listStudents() {
   const snap = await getDocs(collection(db, 'users'))

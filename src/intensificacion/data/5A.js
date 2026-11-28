@@ -1,5 +1,5 @@
 // 5.º año. Las hojas no indican sección: se cargó como «A». La práctica transcribe las hojas del profesor; en el
-// 2.º cuatrimestre se quitó el ejercicio 4 (producto de dos rectas) y se agregaron estadística y combinatoria.
+// 2.º cuatrimestre el ejercicio 4 (producto de funciones) se oculta desde el panel docente (ver hidden.js) y se agregaron estadística y combinatoria.
 import { activitySet } from './builders'
 import { setEquation, valueEquation, surdEquation, absStudy, logStudy, expStudy, chooseExercise, productExercise, sturgesExercise, countingExercise } from './builders5'
 
@@ -141,7 +141,7 @@ export const SECTION_5A = {
   terms: [
     { id: '1', title: '1.er cuatrimestre', topics: 'Módulo: ecuaciones y funciones · Ecuaciones exponenciales',
       activities: activitySet('5A-c1', 2026, c1Modelo, c1Ex1) },
-    { id: '2', title: '2.º cuatrimestre', topics: 'Logaritmos · Función exponencial · Producto de funciones · Estadística · Combinatoria y probabilidad',
+    { id: '2', title: '2.º cuatrimestre', topics: 'Logaritmos · Función exponencial · Estadística · Combinatoria y probabilidad',
       activities: activitySet('5A-c2', 2026, c2Modelo, c2Ex1) },
   ],
 }

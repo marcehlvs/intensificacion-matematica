@@ -3,10 +3,11 @@ import { useSyncExternalStore } from 'react'
 import { firebaseConfig } from '../firebase/config'
 import { isNewVisit } from './logic'
 import { setStorageScope } from '../shared/storage'
+import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/data/hidden'
 
 export const accountsEnabled = !!firebaseConfig
 
-let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, teacher: false, saveError: false }
+let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, teacher: false, saveError: false, hidden: hiddenKeys() }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
 export const useAccount = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => state)
@@ -48,6 +49,21 @@ export function trackResults(activity, items, options) {
     .catch(() => set({ saveError: true }))
 }
 
+// Ejercicios ocultos por el docente. Sin lista guardada rige la inicial del código; sin conexión queda la que había.
+export async function refreshHidden() {
+  try {
+    const list = await (await backend()).getHidden()
+    setHiddenKeys(list ?? DEFAULT_HIDDEN)
+    set({ hidden: hiddenKeys() })
+  } catch { /* sin conexión o sin permiso: se mantiene la lista actual */ }
+}
+
+export async function saveHidden(list) {
+  await (await backend()).saveHidden(list)
+  setHiddenKeys(list)
+  set({ hidden: hiddenKeys() })
+}
+
 export async function loadAccount(user) {
   setStorageScope(user?.uid)
   if (!user) return set({ status: 'ready', user: null, profile: null, teacher: false })
@@ -56,6 +72,7 @@ export async function loadAccount(user) {
     const b = await backend()
     const teacher = await b.isTeacher(user.uid)
     const profile = teacher || !user.verified ? null : await b.getProfile(user.uid)
+    await refreshHidden()
     set({ status: 'ready', user, profile, teacher })
     touch()
   } catch {

@@ -27,6 +27,8 @@ function cleanItem(item) {
     return withFields(item, [{ kind: 'surd', answer: item.fields.map((f) => Number(f.answer)), label: 'Resultado', aria: 'Resultado:' }],
       { prompt: item.prompt.replace(/\. El resultado tiene la forma .*$/, '') })
   }
+  // Un solo casillero «x =»: se conserva la clave que ya tenía en el examen.
+  if (item.fields.length === 1 && item.fields[0].kind === 'surdfrac') return withFields(item, item.fields)
   if (item.prompt.includes('La solución tiene la forma')) {
     return withFields(item, [{ kind: 'surdfrac', answer: item.fields.map((f) => Number(f.answer)), label: 'x =', aria: 'x =' }],
       { prompt: item.prompt.replace(/\. La solución tiene la forma .*$/, '') })

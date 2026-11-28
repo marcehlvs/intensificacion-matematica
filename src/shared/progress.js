@@ -1,5 +1,9 @@
 // Avance guardado de cada actividad de Intensificación (lo escribe Activity.jsx en localStorage).
 import { userKey, clearUserKeys } from './storage'
+<<<<<<< ours
+=======
+import { applyHidden } from '../intensificacion/data/hidden'
+>>>>>>> theirs
 import { countedItems, fieldsOf, isFilled, isItemOk } from '../intensificacion/engine/check'
 
 // Borra el avance guardado en este navegador de todas las actividades de Intensificación.
@@ -10,7 +14,8 @@ export const activityKey = (a) => userKey(`intensificacion:${a.mode === 'examen'
 // status: 'none' | 'progress' | 'done'
 // done: ítems completados (en práctica, los comprobados bien; en examen, los completos o, ya corregido, todos)
 // score: solo exámenes corregidos, ítems bien
-export function activityProgress(activity) {
+export function activityProgress(given) {
+  const activity = applyHidden(given)
   let state = null
   try { state = JSON.parse(localStorage.getItem(activityKey(activity))) } catch { /* sin almacenamiento */ }
   const values = state?.values || {}, checked = state?.checked || {}, submitted = !!state?.submitted

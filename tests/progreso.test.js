@@ -1,8 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { COURSES } from '../src/intensificacion/data/courses'
 import { topicsOf, termReport, parseRoster, missingFrom } from '../src/account/progressData'
 import { activityKey, activityProgress, resetAllProgress } from '../src/shared/progress'
 import { setStorageScope } from '../src/shared/storage'
+import { applyHidden, setHiddenKeys, hiddenKey, termIdOf, DEFAULT_HIDDEN } from '../src/intensificacion/data/hidden'
+import { pack, unpack } from '../src/firebase/privateMaterial'
 
 const terms = COURSES.flatMap((c) => Object.values(c.sections).flatMap((s) => s.terms))
 const first = COURSES[0].sections.A.terms[0]
@@ -11,7 +13,7 @@ describe('Progreso por tema', () => {
   it('los exámenes tienen sus ejercicios dentro de los temas de la práctica', () => {
     for (const t of terms) {
       const numbers = new Set(topicsOf(t).map((x) => x.n))
-      for (const a of t.activities) for (const e of a.exercises) expect(numbers.has(e.n), `${a.id} ${e.n}`).toBe(true)
+      for (const a of t.activities.map(applyHidden)) for (const e of a.exercises) expect(numbers.has(e.n), `${a.id} ${e.n}`).toBe(true)
     }
   })
 
@@ -84,3 +86,120 @@ describe('Reiniciar el progreso (prueba)', () => {
     setStorageScope('')
   })
 })
+<<<<<<< ours
+=======
+
+describe('Ejercicios ocultos', () => {
+  const five = COURSES.find((c) => c.id === '5')
+  const term = five.sections.A.terms[1]
+  const ids = (a) => a.exercises.map((e) => e.n)
+  const exam2 = (id) => ({ id, slug: 'examen-2', mode: 'examen', title: 'Examen 2', exercises: [1, 2, 3, 4, 5, 6].map((n) => ({ n, title: `Ej ${n}`, items: [{ id: `${n}a`, fields: [] }] })) })
+  const restore = () => setHiddenKeys(DEFAULT_HIDDEN)
+  afterEach(restore)
+
+  it('al comienzo rige la lista inicial: el ejercicio 4 de 5.º, 2.º cuatrimestre, oculto en práctica, Examen 1 y PDF', () => {
+    const [practice, ex1] = term.activities.map(applyHidden)
+    expect(ids(practice)).toEqual([1, 2, 3, 5, 6])
+    expect(ids(ex1)).toEqual([1, 2, 3, 5, 6])
+    expect(practice.sheet.map((e) => e.n)).toEqual([1, 2, 3, 5, 6])
+    expect(topicsOf(term).map((t) => t.n)).toEqual([1, 2, 3, 5, 6])
+  })
+
+  it('5.º A y B comparten el material: se oculta en las dos', () => {
+    expect(five.sections.A).toBe(five.sections.B)
+  })
+
+  it('también se saca del Examen 2 que viene de Firestore, y solo del cuatrimestre elegido', () => {
+    expect(ids(applyHidden(unpack(pack(exam2('5A-c2-examen-2')))))).toEqual([1, 2, 3, 5, 6])
+    expect(ids(applyHidden(exam2('5A-c1-examen-2')))).toEqual([1, 2, 3, 4, 5, 6])
+  })
+
+  it('se puede ocultar cualquier ejercicio de cualquier curso y volver a mostrarlo', () => {
+    setHiddenKeys([hiddenKey('6A-c2', 8), hiddenKey('1A-c1', 2)])
+    const six = COURSES.find((c) => c.id === '6').sections.B.terms[1]
+    expect(ids(applyHidden(six.activities[0]))).not.toContain(8)
+    expect(ids(applyHidden(COURSES[0].sections.A.terms[0].activities[1]))).not.toContain(2)
+    expect(ids(applyHidden(term.activities[0]))).toContain(4) // la lista nueva reemplaza a la inicial
+    setHiddenKeys([])
+    expect(ids(applyHidden(six.activities[0]))).toContain(8)
+  })
+
+  it('nunca deja un cuatrimestre sin ejercicios', () => {
+    const all = term.activities[0].exercises.map((e) => hiddenKey('5A-c2', e.n))
+    setHiddenKeys(all)
+    expect(ids(applyHidden(term.activities[0]))).toEqual(ids(term.activities[0]))
+  })
+
+  it('las métricas ignoran el ejercicio oculto aunque haya resultados guardados', () => {
+    const [practice, exam1] = term.activities
+    const solved = (a) => Object.fromEntries(a.exercises.flatMap((e) => (e.choose ? e.choose.groups.slice(0, e.choose.k).flat() : e.items.map((i) => i.id))).map((id) => [id, true]))
+    const saved = {
+      [practice.id]: { items: { ...solved(practice), '4a': false, '4b': false } },
+      [exam1.id]: { items: { ...solved(exam1), '4a': false } },
+    }
+    const hiddenReport = termReport(term, saved)
+    expect(hiddenReport.topics.map((t) => t.n)).toEqual([1, 2, 3, 5, 6])
+    expect(hiddenReport.total.pct).toBe(100)
+    setHiddenKeys([])
+    const shown = termReport(term, saved)
+    expect(shown.topics.map((t) => t.n)).toEqual([1, 2, 3, 4, 5, 6])
+    expect(shown.total.pct).toBeLessThan(100) // con el 4 visible vuelven a contar sus errores
+  })
+
+  it('en TODOS los cursos y cuatrimestres: ocultar cualquier ejercicio no rompe el avance ni las métricas', () => {
+    const sections = [...new Set(COURSES.flatMap((c) => Object.values(c.sections)))]
+    let checked = 0
+    for (const sec of sections) for (const t of sec.terms) {
+      const key = (n) => hiddenKey(termIdOf(t.activities[0].id), n)
+      const solved = Object.fromEntries(t.activities.map((a) => [a.id, { items: Object.fromEntries(a.exercises.flatMap((e) => (e.choose ? e.choose.groups.slice(0, e.choose.k).flat() : e.items.map((i) => i.id))).map((id) => [id, true])) }]))
+      for (const ex of t.activities[0].exercises) {
+        setHiddenKeys([key(ex.n)])
+        const report = termReport(t, solved)
+        const where = `${t.activities[0].id} sin ej. ${ex.n}`
+        expect(report.topics.map((x) => x.n), where).not.toContain(ex.n)
+        expect(report.advance, where).toBe(100)
+        expect(report.total.pct, where).toBe(100)
+        for (const a of t.activities) {
+          const p = activityProgress(a)
+          expect(Number.isFinite(p.pct) && Number.isFinite(p.total), `${a.id} ${where}`).toBe(true)
+          expect(applyHidden(a).exercises.some((e) => e.n === ex.n), `${a.id} ${where}`).toBe(false)
+        }
+        checked++
+      }
+    }
+    expect(checked).toBeGreaterThan(40)
+  })
+})
+
+describe('6.º año: los resultados de vectores se escriben entre paréntesis', () => {
+  const six = COURSES.find((c) => c.id === '6').sections.B.terms[0]
+  it.each(six.activities.map((a) => [a.id, a]))('%s: sin casilleros «componente x / componente y»', (_, a) => {
+    const labels = a.exercises.flatMap((e) => e.items.flatMap((i) => (i.fields || []).map((f) => f.label || '')))
+    expect(labels.filter((l) => /componente/i.test(l))).toEqual([])
+  })
+  it('la práctica pide (x ; y) en las operaciones con vectores y en el vector director', () => {
+    const practice = six.activities[0]
+    const get = (id) => practice.exercises.flatMap((e) => e.items).find((i) => i.id === id)
+    expect(get('1a').fields.map((f) => f.kind)).toEqual(['pair', 'pair'])
+    expect(get('1a').fields[0].answer).toEqual(['1', '5'])
+    expect(get('2c').fields.map((f) => f.kind)).toEqual(['pair', 'select'])
+    expect(get('2c').fields[0].answer).toEqual(['3', '-4'])
+  })
+  it('los exámenes conservan sus casilleros', () => {
+    const ex = six.activities[1]
+    const get = (id) => ex.exercises.flatMap((e) => e.items).find((i) => i.id === id)
+    expect(get('1a').fields.map((f) => f.key)).toEqual(['1a-x0', '1a-x1'])
+    expect(get('2c').fields.map((f) => f.kind)).toEqual(['select'])
+  })
+})
+
+describe('Ecuación con raíz (5.º, ejercicio 1b): se pide solo x', () => {
+  it('un único casillero «x =» y sin la forma a, b, c', () => {
+    const modelo = COURSES.find((c) => c.id === '5').sections.A.terms[1].activities[0]
+    const it1b = modelo.exercises[0].items.find((i) => i.id === '1b')
+    expect(it1b.prompt).not.toMatch(/forma/)
+    expect(it1b.fields).toHaveLength(1)
+    expect(it1b.fields[0]).toMatchObject({ kind: 'surdfrac', label: 'x =', answer: [5, 7, 3] })
+  })
+})
+>>>>>>> theirs

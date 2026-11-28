@@ -75,6 +75,15 @@ service cloud.firestore {
       allow read: if isTeacher();
     }
 
+    // Ejercicios ocultos: los lee cualquier cuenta con email verificado y solo los cambia el docente.
+    match /config/{id} {
+      allow read: if isTeacher() || (request.auth != null && request.auth.token.email_verified == true);
+      allow write: if isTeacher() && id == 'ocultos'
+        && request.resource.data.keys().hasOnly(['ids', 'updatedAt'])
+        && request.resource.data.ids is list && request.resource.data.ids.size() <= 300
+        && request.resource.data.updatedAt == request.time;
+    }
+
     // Lista de alumnos esperados.
     match /padron/{email} {
       allow read, write: if isTeacher();

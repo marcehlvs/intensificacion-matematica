@@ -29,9 +29,9 @@ const unique = (list) => [...new Set(list)]
 // ---------- Ecuaciones con módulo y exponenciales ----------
 export const setEquation = (id, expr, solutions, steps) => item(id, `$${expr}$`, [numset(solutions.length ? solutions : '∅', '')], steps)
 export const valueEquation = (id, expr, answer, steps) => item(id, `$${expr}$`, [num(answer, { label: 'x =', aria: 'x =' })], steps)
-// Solución de la forma (a + √b) : c
-export const surdEquation = (id, expr, [a, b, c], steps) => item(id, `$${expr}$. La solución tiene la forma $x = \\dfrac{a + \\sqrt{b}}{c}$.`, [
-  num(a, { label: 'a =', aria: 'a =' }), num(b, { label: 'b =', aria: 'b =' }), num(c, { label: 'c =', aria: 'c =' })], steps)
+// Solución de la forma (a + √b) / c: se pide solo el valor de x, escrito en forma exacta.
+export const surdEquation = (id, expr, answer, steps) => item(id, `$${expr}$. Escribí el valor exacto de $x$.`, [
+  { kind: 'surdfrac', answer: answer.map(Number), label: 'x =', aria: 'x =' }], steps)
 
 // ---------- Estudio de f(x) = A·|m·x + n| + k ----------
 export function absStudy(id, tex, { A, m, n, k, simplified }) {

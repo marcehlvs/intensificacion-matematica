@@ -39,6 +39,12 @@ Cada cambio posterior se publica con `npm run deploy`.
 6. Si volvés a cargar el archivo, lo que habilitaste queda como estaba.
 7. Mientras está habilitado, el Examen 2 se suma a la tabla del docente (temas, avance y PDF) y a «Mi progreso» del alumno.
 
+## 4 bis. Ocultar o mostrar ejercicios
+- **Panel docente → Ejercicios:** elegí el curso y el cuatrimestre y usá «Ocultar» / «Mostrar» en cada ejercicio. Vale para la Práctica, el Examen 1 y el Examen 2 a la vez, y también para los PDF.
+- Un ejercicio oculto no cuenta en el avance ni en las métricas (panel y «Mi progreso»). Los resultados ya guardados no se borran: vuelven a contar si lo mostrás de nuevo.
+- El alumno ve el cambio cuando abre o recarga la página. Siempre queda al menos un ejercicio visible por cuatrimestre.
+- La lista vive en Firestore (`config/ocultos`) y la lee cualquier cuenta con email verificado; solo el docente la cambia. **Hay que publicar las reglas** (`npm run deploy`) para que funcione; sin ellas la app usa la lista inicial de `src/intensificacion/data/hidden.js`.
+
 ## 5. Alumnos: no hace falta una lista
 - Puede entrar cualquier alumno: crea su cuenta, verifica el email y completa su **perfil** (nombre, curso y sección). Con eso ve **solo el material de su curso**.
 - Vos los ves en el panel agrupados por el curso que eligieron. Quien no se registró no aparece, porque no se sabe quién falta.
@@ -64,7 +70,7 @@ Después borrá el registro de prueba desde el panel.
 - **Con ayuda:** en la práctica, abrir el desarrollo antes de comprobar. **Sin responder:** ítem de examen sin nada escrito.
   Ninguno de los dos entra en el porcentaje de aciertos; el panel los muestra aparte.
 - Los resultados guardados antes de esta versión solo dicen bien o mal.
-- Tema = ejercicio. Suma la práctica, el Examen 1 y, si está habilitado, el Examen 2. «Reforzar»: menos de 60% con 2 o más ítems
+- Tema = ejercicio (los ocultos no cuentan). Suma la práctica, el Examen 1 y, si está habilitado, el Examen 2. «Reforzar»: menos de 60% con 2 o más ítems
   (se cambia en `src/account/progressData.js`).
 - Avance = ítems respondidos o trabajados con ayuda sobre el total del cuatrimestre.
 - PDF: se registra el clic, no si el archivo se guardó.

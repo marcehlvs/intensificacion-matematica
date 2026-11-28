@@ -1,11 +1,13 @@
 // Cálculo del rendimiento por tema (sin Firebase, para poder probarlo).
+import { applyHidden } from '../intensificacion/data/hidden'
+
 export const MIN_ITEMS = 2 // con menos ítems respondidos sin ayuda no se saca conclusión
 export const WEAK_BELOW = 60 // % de aciertos
 
 const cleanTitle = (t) => t.replace(/\s*\(elegí [^)]*\)/i, '')
 
 // Un tema por ejercicio. El nombre es el de la práctica; los exámenes se asocian por número de ejercicio.
-export const topicsOf = (term) => term.activities.find((a) => a.slug === 'practica').exercises.map((e) => ({ n: e.n, title: cleanTitle(e.title) }))
+export const topicsOf = (term) => applyHidden(term.activities.find((a) => a.slug === 'practica')).exercises.map((e) => ({ n: e.n, title: cleanTitle(e.title) }))
 
 export const summarize = (ok, done) => {
   const pct = done ? Math.round((ok / done) * 100) : null
@@ -31,7 +33,7 @@ export const FILTERS = [
 // progress: { idDeActividad: { items: { idÍtem: true | false | 'ayuda' | 'blanco' }, pdfs } }
 // extras: actividades que no están en el código (el Examen 2 habilitado); cuentan igual que las demás.
 export function termReport(term, progress = {}, extras = [], filter = 'todo') {
-  const activities = [...term.activities, ...extras].filter(FILTERS.find((f) => f.id === filter).test)
+  const activities = [...term.activities, ...extras].map(applyHidden).filter(FILTERS.find((f) => f.id === filter).test)
   const count = {}
   activities.forEach((a) => {
     const saved = progress[a.id]?.items || {}

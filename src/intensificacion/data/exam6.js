@@ -3,15 +3,12 @@ import { withFields } from './exam'
 
 const only = (item, extra) => ({ ...item, ...extra })
 const val = (f) => String(f.answer)
-const pair = (x, y, label) => ({ kind: 'pair', answer: [val(x), val(y)], label, aria: label, ...(x.tol || y.tol ? { tol: x.tol || y.tol } : {}) })
 const complex = (re, im, label) => ({ kind: 'complex', answer: [val(re), val(im)], label, aria: label, ...(re.tol || im.tol ? { tol: re.tol || im.tol } : {}) })
 const final = (f, label) => ({ ...f, label, aria: label })
 
 const ITEMS = {
-  vecOps: (it) => {
-    const names = [...it.prompt.split('calculá ')[1].matchAll(/\$([^$]+)\$/g)].map((m) => `$${m[1]}$ =`)
-    return withFields(it, names.map((n, i) => pair(it.fields[2 * i], it.fields[2 * i + 1], n)))
-  },
+  // La práctica ya pide cada resultado como par ordenado (x ; y): se conservan los casilleros.
+  vecOps: (it) => withFields(it, it.fields),
 }
 
 const graphExam = (e) => ({
@@ -31,7 +28,7 @@ const EXERCISES = {
       items: [
         only(forms, { paper: forms.prompt.replace('Elegí sus otras formas.', 'Escribí sus ecuaciones paramétricas, simétrica y general.') }),
         withFields(explicit, [{ kind: 'expr', answer: `(${slope})*x+(${origin})`, display: lineText(slope, origin), label: 'y =', aria: 'Ecuación: y =' }]),
-        withFields(two, [two.fields[2]], {
+        withFields(two, [two.fields[1]], {
           prompt: two.prompt.replace(/ Hallá su vector director .*$/, ' Elegí su ecuación vectorial.'),
           paper: two.prompt.replace(/ Hallá su vector director .*$/, ' Escribí su ecuación vectorial.'),
         }),

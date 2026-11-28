@@ -33,9 +33,10 @@ const valueOrApprox = (x) => (isInt(x) ? { answer: String(Math.round(x)) } : { a
 
 // Suma, resta y producto por un número: ops = [{ text, tex, a, b }] calcula a·u + b·w.
 export function vecOps(id, u, w, ops) {
-  const fields = ops.flatMap((o) => {
+  // El resultado se escribe entre paréntesis, como par ordenado: (x ; y).
+  const fields = ops.map((o) => {
     const c = [o.a * u[0] + o.b * w[0], o.a * u[1] + o.b * w[1]]
-    return [num(c[0], { label: `${o.text}: componente x`, aria: `${o.text}, componente x:` }), num(c[1], { label: `${o.text}: componente y`, aria: `${o.text}, componente y:` })]
+    return { kind: 'pair', answer: c.map(String), label: `$${o.tex}$ =`, aria: `${o.text}:` }
   })
   const steps = ops.flatMap((o) => [
     r`$${o.tex}$: se opera componente a componente. Componente $x$: $${o.a} \cdot ${par(u[0])} + ${par(o.b)} \cdot ${par(w[0])} = ${o.a * u[0] + o.b * w[0]}$.`,
@@ -127,7 +128,7 @@ export function lineTwoPoints(id, A, B, position) {
   const ok = vecEq(A, d)
   const opts = withCorrect(ok, [vecEq(A, [d[1], d[0]]), vecEq(A, [-d[0], d[1]]), vecEq(B, [-d[0], d[1]]), vecEq([A[1], A[0]], d), vecEq(A, B)], position)
   return item(id, r`Una recta pasa por $A = ${vt(A)}$ y $B = ${vt(B)}$. Hallá su vector director $\vec{d} = \overrightarrow{AB}$ y elegí su ecuación vectorial.`, [
-    num(d[0], { label: 'Vector director: componente x', aria: 'Componente x:' }), num(d[1], { label: 'Vector director: componente y', aria: 'Componente y:' }),
+    { kind: 'pair', answer: d.map(String), label: 'Vector director $\\vec{d}$ =', aria: 'Vector director:' },
     sel('Ecuación vectorial', opts, ok),
   ], [
     r`$\overrightarrow{AB} = B - A = (${B[0]} - ${par(A[0])}\,;\,${B[1]} - ${par(A[1])}) = ${vt(d)}$.`,

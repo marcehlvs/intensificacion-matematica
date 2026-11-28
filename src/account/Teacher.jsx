@@ -10,6 +10,7 @@ import { unpack } from '../firebase/privateMaterial'
 import { useAccount, backend } from './store'
 import { fmtDate, readPrivateFile, matchesSearch } from './logic'
 import { ClassProgress, Roster } from './ClassProgress'
+import Exercises from './Exercises'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 
 function History({ uid }) {
@@ -174,11 +175,11 @@ export default function Teacher() {
       </div>
       <div className={tab === 'progreso' ? 'wide-panel' : 'narrow'}>
         <div className="modes" role="group" aria-label="Sección del panel">
-          {[['progreso', 'Progreso'], ['alumnos', 'Ingresos'], ['material', 'Material']].map(([id, label]) => (
+          {[['progreso', 'Progreso'], ['alumnos', 'Ingresos'], ['ejercicios', 'Ejercicios'], ['material', 'Material']].map(([id, label]) => (
             <button key={id} type="button" aria-pressed={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
-        {tab === 'progreso' ? <ClassProgress /> : tab === 'alumnos' ? <><Roster /><Students /></> : <PrivateExams />}
+        {tab === 'progreso' ? <ClassProgress /> : tab === 'alumnos' ? <><Roster /><Students /></> : tab === 'ejercicios' ? <Exercises /> : <PrivateExams />}
       </div>
     </>
   )

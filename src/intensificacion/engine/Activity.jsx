@@ -4,6 +4,7 @@ import Dialog from '../../shared/Dialog'
 import Notice from '../../shared/Notice'
 import { storageAvailable } from '../../shared/storage'
 import { activityKey } from '../../shared/progress'
+import { applyHidden } from '../data/hidden'
 import Ring, { toneOf } from '../../shared/Ring'
 import Dock, { DockSpace, DockProgress } from '../../shared/Dock'
 import { XYChart, PieChart } from './Charts'
@@ -21,7 +22,8 @@ const load = (key) => {
 }
 
 // mode 'practica': cada ítem se comprueba por separado. mode 'examen': se corrige todo al final.
-export default function Activity({ activity, course, term }) {
+export default function Activity({ activity: given, course, term }) {
+  const activity = applyHidden(given) // sin los ejercicios que el docente ocultó
   // Los exámenes cambiaron de casilleros: se guardan aparte de las respuestas de la versión anterior.
   const storageKey = activityKey(activity)
   const [state, setState] = useState(() => ({ values: {}, checked: {}, submitted: false, ...load(storageKey) }))
