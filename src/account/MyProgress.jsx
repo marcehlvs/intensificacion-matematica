@@ -2,7 +2,7 @@
 import Notice from '../shared/Notice'
 import { useLoad, Status } from './common'
 import { GROUPS } from './groups'
-import { termReport, hasActivity, examen2Id, WEAK_BELOW } from './progressData'
+import { termReport, hasActivity, examen2Id, extraText, WEAK_BELOW } from './progressData'
 import { unpack } from '../firebase/privateMaterial'
 import { useAccount } from './store'
 
@@ -20,7 +20,8 @@ function Term({ group, term, progress }) {
           <div className="brow"><span>{t.title}</span><strong>{t.done ? `${t.pct}%` : '—'}</strong></div>
           <div className="bar small"><div className={`fill ${t.level === 'reforzar' ? 'low' : t.level === 'bien' ? 'good' : 'mid'}`} style={{ width: `${t.pct || 0}%` }} /></div>
           <span className={`qpts ${t.level === 'reforzar' ? 'weak' : ''}`}>
-            {!t.done ? 'Sin resolver todavía' : `${t.ok} de ${t.done} bien · ${t.level === 'reforzar' ? 'Conviene reforzar' : t.level === 'bien' ? 'Vas bien' : 'Resolvé más para evaluar'}`}
+            {t.done ? `${t.ok} de ${t.done} bien · ${t.level === 'reforzar' ? 'Conviene reforzar' : t.level === 'bien' ? 'Vas bien' : 'Resolvé más para evaluar'}` : extraText(t) ? 'Todavía sin respuestas propias' : 'Sin resolver todavía'}
+            {extraText(t) && ` · ${extraText(t)}`}
           </span>
         </div>
       ))}
@@ -50,7 +51,7 @@ function Mine({ uid, profile }) {
       <div className="narrow">
         {!data ? <Status error={error} reload={reload} /> : (
           <>
-            <p className="qpts">Cuenta tu primera comprobación de cada ítem. Con «Empezar de nuevo» podés intentarlo otra vez y mejorar el resultado. «Conviene reforzar» aparece con menos de {WEAK_BELOW}% de aciertos.</p>
+            <p className="qpts">En la práctica cuenta tu primera comprobación de cada ítem; con «Empezar de nuevo» podés intentarlo otra vez. En cada examen cuenta la primera vez que lo corregís. Los ítems con ayuda o sin responder no entran en el porcentaje de aciertos. «Conviene reforzar» aparece con menos de {WEAK_BELOW}% de aciertos.</p>
             {shown.map(({ group, term }) => <Term key={`${group.id}-${term.id}`} group={group} term={term} progress={data} />)}
           </>
         )}

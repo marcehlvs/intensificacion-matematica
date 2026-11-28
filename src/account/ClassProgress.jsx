@@ -3,17 +3,19 @@ import { useState } from 'react'
 import Notice from '../shared/Notice'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 import { GROUPS } from './groups'
-import { termReport, hasActivity, summarize, parseRoster, missingFrom, releasedExtras, MIN_ITEMS, WEAK_BELOW } from './progressData'
+import { termReport, hasActivity, summarize, parseRoster, missingFrom, releasedExtras, extraText, FILTERS, MIN_ITEMS, WEAK_BELOW } from './progressData'
 import { unpack } from '../firebase/privateMaterial'
 import { fmtDate } from './logic'
 import GroupCharts from './GroupCharts'
+import { printPanel } from './printPanel'
 import { backend } from './store'
 
 const LABEL = { bien: 'Bien', reforzar: 'Reforzar', pocos: 'Pocos datos' }
 
 function Cell({ value }) {
-  if (!value.done) return <td className="pcell none">—</td>
-  return <td className={`pcell ${value.level}`}><strong>{value.pct}%</strong><span>{LABEL[value.level]}</span><small>{value.ok}/{value.done}</small></td>
+  const extra = extraText(value)
+  if (!value.done) return <td className="pcell none">—{extra && <small>{extra}</small>}</td>
+  return <td className={`pcell ${value.level}`}><strong>{value.pct}%</strong><span>{LABEL[value.level]}</span><small>{value.ok}/{value.done}</small>{extra && <small>{extra}</small>}</td>
 }
 
 export function ClassProgress() {
@@ -24,6 +26,7 @@ export function ClassProgress() {
   const [groupId, setGroupId] = useState(GROUPS[0].id)
   const [termId, setTermId] = useState('1')
   const [view, setView] = useState('tabla')
+  const [filter, setFilter] = useState('todo')
   const failed = [students, progress, roster, material].find((r) => !r.data)
   const reload = () => [students, progress, roster, material].forEach((r) => r.reload())
   if (failed) return <Status error={failed.error} reload={reload} />
@@ -41,31 +44,44 @@ export function ClassProgress() {
     .map((s) => ({ s, report: termReport(term, progress.data[s.uid], extras) }))
   const missing = missingFrom(roster.data.filter(inGroup), students.data)
   const { topics, pdfs: pdfCols } = termReport(term, {}, extras)
-  const course = topics.map((_, i) => summarize(rows.reduce((n, r) => n + r.report.topics[i].ok, 0), rows.reduce((n, r) => n + r.report.topics[i].done, 0)))
+  const add = (i, key) => rows.reduce((n, r) => n + r.report.topics[i][key], 0)
+  const course = topics.map((_, i) => ({ ...summarize(add(i, 'ok'), add(i, 'done')), helped: add(i, 'helped'), blank: add(i, 'blank') }))
+  const courseTotal = (key) => course.reduce((n, c) => n + c[key], 0)
+  const chartReports = rows.map(({ s }) => termReport(term, progress.data[s.uid], extras, filter))
+  const filterLabel = FILTERS.find((f) => f.id === filter).label
 
   const download = () => downloadCsv(`progreso-${group.id}-cuatrimestre-${term.id}.csv`, [
-    ['Alumno', 'Email', 'Curso', 'Avance %', 'General %', ...topics.map((t) => `${t.title} %`), ...topics.map((t) => `Reforzar: ${t.title}`), ...pdfCols.map((p) => `PDF ${p.title}`)],
+    ['Alumno', 'Email', 'Curso', 'Avance %', 'General %', ...topics.map((t) => `${t.title} %`), ...topics.map((t) => `Reforzar: ${t.title}`), ...pdfCols.map((p) => `PDF ${p.title}`), 'Ítems con ayuda', 'Ítems sin responder'],
     ...rows.map(({ s, report }) => [s.name, s.email, groupName(s), report.advance, report.total.pct ?? '', ...report.topics.map((t) => t.pct ?? ''),
-      ...report.topics.map((t) => (t.level === 'pocos' ? '' : t.level === 'reforzar' ? 'sí' : 'no')), ...report.pdfs.map((p) => p.count)]),
+      ...report.topics.map((t) => (t.level === 'pocos' ? '' : t.level === 'reforzar' ? 'sí' : 'no')), ...report.pdfs.map((p) => p.count), report.total.helped, report.total.blank]),
     ...missing.map((r) => [r.name, r.email, groupName(r), 'Nunca ingresó']),
   ])
 
   return (
     <>
-      <div className="tabs" role="group" aria-label="Curso">
+      <div className="tabs no-print" role="group" aria-label="Curso">
         {GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={g.id === group.id} onClick={() => setGroupId(g.id)}>{g.short}</button>)}
       </div>
-      <div className="tabs" role="group" aria-label="Cuatrimestre">
+      <div className="tabs no-print" role="group" aria-label="Cuatrimestre">
         {group.terms.map((t) => <button key={t.id} type="button" aria-pressed={t.id === term.id} onClick={() => setTermId(t.id)}>{t.title}</button>)}
       </div>
-      <div className="modes" role="group" aria-label="Forma de ver el progreso">
+      <div className="modes no-print" role="group" aria-label="Forma de ver el progreso">
         {[['tabla', 'Tabla'], ['graficos', 'Gráficos']].map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{label}</button>)}
       </div>
       <h2 className="h3">{group.label} · {term.title}</h2>
+      {view === 'graficos' && rows.length > 0 && (
+        <>
+          <div className="tabs no-print" role="group" aria-label="Qué actividades incluir">
+            {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={f.id === filter} onClick={() => setFilter(f.id)}>{f.label}</button>)}
+            <button type="button" className="btn small ghost" onClick={() => printPanel(`Gráficos ${group.short} cuatrimestre ${term.id} ${filterLabel}`)}>Guardar en PDF</button>
+          </div>
+          <p className="qpts">Incluye: {filterLabel === 'Todo' ? 'práctica y exámenes' : filterLabel.toLowerCase()}.<span className="only-print"> Generado el {new Date().toLocaleDateString('es-AR')}. Prof. Juan Marcelo Bejarano.</span></p>
+        </>
+      )}
       {view === 'tabla' && <p className="qpts">«Reforzar»: menos de {WEAK_BELOW}% de aciertos con al menos {MIN_ITEMS} ítems resueltos. Deslizá la tabla para ver todos los temas.</p>}
 
       {rows.length === 0 ? <Notice tone="info">Todavía no ingresó nadie de {group.label}.</Notice> : view === 'graficos' ? (
-        <GroupCharts topics={topics} reports={rows.map((r) => r.report)} />
+        <GroupCharts topics={topics} reports={chartReports} />
       ) : (
         <div className="ptable-wrap" tabIndex={0} role="region" aria-label={`Progreso de ${group.label}`}>
           <table className="ptable">
@@ -80,19 +96,19 @@ export function ClassProgress() {
                 </tr>
               ))}
             </tbody>
-            <tfoot><tr><th scope="row">Todo el grupo</th><Cell value={summarize(course.reduce((n, c) => n + c.ok, 0), course.reduce((n, c) => n + c.done, 0))} />{course.map((c, i) => <Cell key={i} value={c} />)}<td /></tr></tfoot>
+            <tfoot><tr><th scope="row">Todo el grupo</th><Cell value={{ ...summarize(courseTotal('ok'), courseTotal('done')), helped: courseTotal('helped'), blank: courseTotal('blank') }} />{course.map((c, i) => <Cell key={i} value={c} />)}<td /></tr></tfoot>
           </table>
         </div>
       )}
 
       {missing.length > 0 && (
-        <div className="card">
+        <div className="card no-print">
           <h3 className="h3">Nunca ingresaron ({missing.length})</h3>
           <ul className="slist">{missing.map((r) => <li key={r.email}><span>{r.name || r.email}</span><span className="qpts">{r.email}</span></li>)}</ul>
         </div>
       )}
-      {!roster.data.some(inGroup) && <Notice tone="info">Para saber quién no ingresó, cargá la lista de este curso en la pestaña «Ingresos».</Notice>}
-      <div className="footer">
+      {!roster.data.some(inGroup) && <div className="no-print"><Notice tone="info">Para saber quién no ingresó, cargá la lista de este curso en la pestaña «Ingresos».</Notice></div>}
+      <div className="footer no-print">
         <button type="button" className="btn" disabled={!rows.length && !missing.length} onClick={download}>Descargar planilla (CSV)</button>
         <button type="button" className="btn ghost" onClick={reload}>Actualizar</button>
       </div>

@@ -843,3 +843,22 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
   .p-axis-build { margin-bottom: 26mm; }
   .p-foot { position: fixed; left: 0; right: 0; bottom: 6mm; margin: 0; text-align: center; font-size: 8pt; color: #666; letter-spacing: .3px; }
 }
+
+/* ---------- PDF de los gráficos del panel (solo con la clase «print-panel») ---------- */
+.only-print { display: none; }
+@media print {
+  .only-print { display: inline; }
+  html.print-panel #root { display: block; }
+  html.print-panel .nav-wrap, html.print-panel .skip, html.print-panel .credit, html.print-panel .session,
+  html.print-panel .wide-panel > .modes, html.print-panel .no-print { display: none !important; }
+  html.print-panel .hero { margin: 0 0 8px; padding-top: 0; }
+  html.print-panel .wide-panel { display: block; max-width: none; }
+  html.print-panel .wide-panel > * { margin-bottom: 8px; }
+  html.print-panel .gpanel { display: block; }
+  html.print-panel .gpanel > * { margin-bottom: 8px; }
+  html.print-panel .card { box-shadow: none; break-inside: avoid; }
+  html.print-panel .highlights { grid-template-columns: 1fr 1fr; }
+  html.print-panel .ptable-wrap { overflow: visible; }
+  html.print-panel .ptable { width: 100%; font-size: 8pt; }
+  html.print-panel .ptable th, html.print-panel .ptable td { position: static; min-width: 0; max-width: none; padding: 3px; }
+}

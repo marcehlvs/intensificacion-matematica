@@ -65,8 +65,13 @@ export async function recordPdf(uid, activity, label) {
   batch.set(progressRef(uid, activity), { pdfs: increment(1), updatedAt: serverTimestamp() }, { merge: true })
   await batch.commit()
 }
-// items: { idDelÍtem: true | false }. Se combinan con lo ya guardado.
-export const recordResults = (uid, activity, items) => setDoc(progressRef(uid, activity), { items, updatedAt: serverTimestamp() }, { merge: true })
+// items: { idDelÍtem: true | false | 'ayuda' | 'blanco' }. Se combinan con lo ya guardado.
+// firstOnly (exámenes): si ya hay resultados guardados, no se cambian.
+export async function recordResults(uid, activity, items, { firstOnly = false } = {}) {
+  const ref = progressRef(uid, activity)
+  if (firstOnly && Object.keys((await getDoc(ref)).data()?.items || {}).length) return
+  await setDoc(ref, { items, updatedAt: serverTimestamp() }, { merge: true })
+}
 
 const byActivity = (docs) => Object.fromEntries(docs.map((d) => [d.id, d.data()]))
 export const getProgress = async (uid) => byActivity((await getDocs(collection(db, 'users', uid, 'progreso'))).docs)

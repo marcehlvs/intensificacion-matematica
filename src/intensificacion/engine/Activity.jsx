@@ -12,7 +12,7 @@ import { Plane, TriangleFigure, NumberLine, Trapezoid } from './Geometry'
 import Printable from './Printable'
 import { trackPdf, trackResults } from '../../account/store'
 import Field, { KeyCtx } from './Field'
-import { fieldsOf, isFieldOk, isFilled, isItemOk, linesOk, countedItems, isSkipped, show } from './check'
+import { fieldsOf, isFieldOk, isFilled, isItemOk, linesOk, countedItems, isSkipped, show, itemResult } from './check'
 
 const row0 = (item) => item.table.rows[0].length
 
@@ -54,11 +54,18 @@ export default function Activity({ activity, course, term }) {
   }))
   // En la práctica cuenta la primera comprobación de cada ítem; «Empezar de nuevo» abre una ronda nueva.
   const check = (item) => {
-    if (state.first?.[item.id] === undefined) trackResults(activity.id, { [item.id]: isItemOk(item, values) })
-    setState((s) => ({ ...s, checked: { ...s.checked, [item.id]: true }, first: { [item.id]: isItemOk(item, s.values), ...s.first } }))
+    const result = itemResult(item, values, !!state.helped?.[item.id])
+    if (state.first?.[item.id] === undefined) trackResults(activity.id, { [item.id]: result })
+    setState((s) => ({ ...s, checked: { ...s.checked, [item.id]: true }, first: { [item.id]: result, ...s.first } }))
+  }
+  // En la práctica, abrir el desarrollo antes de la primera comprobación queda guardado, aunque se recargue la página.
+  const toggleSteps = (item) => {
+    if (!exam && !open[item.id] && state.first?.[item.id] === undefined) setState((s) => ({ ...s, helped: { ...s.helped, [item.id]: true } }))
+    setOpen((o) => ({ ...o, [item.id]: !o[item.id] }))
   }
   const submit = () => {
-    trackResults(activity.id, Object.fromEntries(items.map((i) => [i.id, isItemOk(i, values)])))
+    // En el panel cuenta el primer examen corregido; repetirlo sirve para practicar.
+    trackResults(activity.id, Object.fromEntries(items.map((i) => [i.id, itemResult(i, values)])), { firstOnly: true })
     setState((s) => ({ ...s, submitted: true }))
     setKbOpen(null)
     setAsk(null)
@@ -148,7 +155,7 @@ export default function Activity({ activity, course, term }) {
               onClick={() => check(item)}>Comprobar</button>
           )}
           {(!exam || submitted) && (
-            <button type="button" className="link" aria-expanded={!!open[item.id]} onClick={() => setOpen((o) => ({ ...o, [item.id]: !o[item.id] }))}>
+            <button type="button" className="link" aria-expanded={!!open[item.id]} onClick={() => toggleSteps(item)}>
               {open[item.id] ? 'Ocultar desarrollo' : 'Ver desarrollo paso a paso'}
             </button>
           )}
@@ -161,6 +168,7 @@ export default function Activity({ activity, course, term }) {
               : 'Revisá los casilleros marcados en rojo y volvé a comprobar.'}
           </p>
         )}
+        {!exam && state.helped?.[item.id] && <p className="qpts">Abriste el desarrollo antes de comprobar: este ítem se registra como «con ayuda».</p>}
         {open[item.id] && (!exam || submitted) && (
           <ol className="steps">{item.steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
         )}
@@ -190,6 +198,7 @@ export default function Activity({ activity, course, term }) {
             </div>
           </div>
           <p className="pct">Un ítem cuenta como correcto cuando todos sus casilleros están bien.</p>
+          <p className="qpts">En el progreso queda registrado el primer examen que corregís. Podés repetirlo para practicar.</p>
           {okCount === items.length
             ? <Notice tone="success">¡Excelente! Resolviste todos los ítems bien.</Notice>
             : <Notice tone="info">Abrí «Ver desarrollo paso a paso» en los ítems marcados para repasar cómo se resuelven.</Notice>}

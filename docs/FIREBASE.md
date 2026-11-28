@@ -58,11 +58,15 @@ Con una cuenta de prueba de alumno (de un curso, por ejemplo 1.º A):
 Después borrá el registro de prueba desde el panel.
 
 ## Cómo se calcula
-- Por ítem cuenta la primera comprobación de cada ronda (práctica) o la corrección (examen).
-  Con «Empezar de nuevo» un resultado nuevo reemplaza al anterior.
+- **Práctica:** cuenta la primera comprobación de cada ítem en cada ronda. Con «Empezar de nuevo» un resultado nuevo reemplaza al anterior.
+- **Exámenes:** cuenta la primera corrección guardada. Repetir el examen no la cambia. Para reiniciarla, borrar el documento de esa actividad en
+  `users/{uid}/progreso` desde la consola de Firebase.
+- **Con ayuda:** en la práctica, abrir el desarrollo antes de comprobar. **Sin responder:** ítem de examen sin nada escrito.
+  Ninguno de los dos entra en el porcentaje de aciertos; el panel los muestra aparte.
+- Los resultados guardados antes de esta versión solo dicen bien o mal.
 - Tema = ejercicio. Suma la práctica, el Examen 1 y, si está habilitado, el Examen 2. «Reforzar»: menos de 60% con 2 o más ítems
   (se cambia en `src/account/progressData.js`).
-- Avance = ítems resueltos sobre el total del cuatrimestre.
+- Avance = ítems respondidos o trabajados con ayuda sobre el total del cuatrimestre.
 - PDF: se registra el clic, no si el archivo se guardó.
 - Ingreso nuevo: después de 30 minutos sin actividad.
 - El examen de ingreso exige cuenta, pero sus resultados no aparecen en el panel.

@@ -211,6 +211,12 @@ export function fieldsOf(item) {
 
 export const isItemOk = (item, values) => fieldsOf(item).every((f) => isFieldOk(f, values[f.key]))
 
+// Lo que se registra de cada ítem: true (bien), false (mal), 'ayuda' (abrió el desarrollo antes de comprobar)
+// o 'blanco' (no escribió nada). Solo true y false cuentan para medir los aciertos.
+export const itemResult = (item, values, helped = false) => (helped ? 'ayuda'
+  : isItemOk(item, values) ? true
+    : fieldsOf(item).some((f) => isFilled(values[f.key])) ? false : 'blanco')
+
 // Ejercicios con consigna «elegí k»: se cuentan solo k grupos de ítems. Para corregir, los mejor resueltos;
 // para saber qué falta completar, los que tienen más casilleros escritos.
 export function countedItems(exercise, values, by = 'ok') {

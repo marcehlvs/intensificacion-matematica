@@ -31,6 +31,8 @@ export function topicStats(topics, reports) {
     return {
       n: t.n, title: t.title, ...total, errors: total.done - total.ok,
       students: results.filter((r) => r.done > 0).length,
+      helped: sum(results.map((r) => r.helped || 0)),
+      blank: sum(results.map((r) => r.blank || 0)),
       toReinforce: results.filter((r) => r.level === 'reforzar').length,
       measures: describe(per),
     }
@@ -45,11 +47,12 @@ export const groupMeasures = (reports) => describe(percentages(reports.map((r) =
 // Cuántos alumnos hay en cada situación.
 export function studentLevels(reports) {
   const count = (test) => reports.filter((r) => test(r.total)).length
+  const nothing = (t) => !t.done && !t.helped && !t.blank
   return [
     { id: 'bien', label: 'Bien', value: count((t) => t.level === 'bien') },
     { id: 'reforzar', label: 'Reforzar', value: count((t) => t.level === 'reforzar') },
-    { id: 'pocos', label: 'Pocos datos', value: count((t) => t.level === 'pocos' && t.done > 0) },
-    { id: 'nada', label: 'Sin resolver', value: count((t) => !t.done) },
+    { id: 'pocos', label: 'Pocos datos', value: count((t) => t.level === 'pocos' && !nothing(t)) },
+    { id: 'nada', label: 'Sin registros', value: count(nothing) },
   ]
 }
 

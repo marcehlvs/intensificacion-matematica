@@ -1,6 +1,6 @@
 // Gráficos y medidas de un curso en un cuatrimestre. Todos los valores quedan escritos: no dependen del color.
 import Notice from '../shared/Notice'
-import { WEAK_BELOW, MIN_ITEMS } from './progressData'
+import { WEAK_BELOW, MIN_ITEMS, extraText } from './progressData'
 import { topicStats, byDifficulty, groupMeasures, studentLevels, histogram, errorShares } from './stats'
 
 const FEW_STUDENTS = 5
@@ -47,7 +47,8 @@ function TopicBars({ stats }) {
             <span className="limit" style={{ left: `${WEAK_BELOW}%` }} />
           </div>
           <span className="qpts">
-            {!t.done ? 'Sin resolver todavía' : `${t.ok} de ${t.done} bien · ${plural(t.students, 'alumno', 'alumnos')}`}
+            {t.done ? `${t.ok} de ${t.done} bien · ${plural(t.students, 'alumno', 'alumnos')}` : extraText(t) ? 'Sin respuestas propias' : 'Sin resolver todavía'}
+            {extraText(t) && ` · ${extraText(t)}`}
             {t.level === 'reforzar' && <b className="weak"> · Reforzar</b>}
             {t.level === 'pocos' && t.done > 0 && ' · Pocos datos'}
           </span>
@@ -73,8 +74,8 @@ function Histogram({ bins }) {
 
 export default function GroupCharts({ topics, reports }) {
   const stats = topicStats(topics, reports)
-  const solved = stats.reduce((s, t) => s + t.done, 0)
-  if (!solved) return <Notice tone="info">Los gráficos aparecen cuando alguien resuelva ítems de este cuatrimestre.</Notice>
+  const recorded = stats.reduce((s, t) => s + t.done + t.helped + t.blank, 0)
+  if (!recorded) return <Notice tone="info">Los gráficos aparecen cuando haya resultados de este cuatrimestre para la opción elegida.</Notice>
 
   const measured = byDifficulty(stats).filter((t) => t.level !== 'pocos')
   const hardest = measured[0], easiest = measured[measured.length - 1]
@@ -85,7 +86,7 @@ export default function GroupCharts({ topics, reports }) {
 
   return (
     <div className="gpanel">
-      {g.n < FEW_STUDENTS && <Notice tone="warn">{g.n === 0 ? `Ningún alumno resolvió todavía ${MIN_ITEMS} ítems o más.` : `Hay datos suficientes de ${plural(g.n, 'alumno', 'alumnos')}.`} Con menos de {FEW_STUDENTS}, tomá los resultados como orientativos.</Notice>}
+      {g.n < FEW_STUDENTS && <Notice tone="warn">{g.n === 0 ? `Ningún alumno respondió todavía ${MIN_ITEMS} ítems o más sin ayuda.` : `Hay datos suficientes de ${plural(g.n, 'alumno', 'alumnos')}.`} Con menos de {FEW_STUDENTS}, tomá los resultados como orientativos.</Notice>}
 
       {measured.length > 1 && hardest.pct !== easiest.pct && (
         <dl className="highlights">
@@ -96,14 +97,14 @@ export default function GroupCharts({ topics, reports }) {
 
       <section className="card gcard gwide">
         <h3 className="h3">Aciertos por tema</h3>
-        <p className="qpts">De mayor a menor dificultad. La línea marca el {WEAK_BELOW}%.</p>
+        <p className="qpts">De mayor a menor dificultad. La línea marca el {WEAK_BELOW}%. El porcentaje usa lo respondido sin ayuda. Muchos ítems sin responder o con ayuda también pueden indicar dificultad.</p>
         <TopicBars stats={stats} />
       </section>
 
       <section className="card gcard">
         <h3 className="h3">¿Dónde se concentran los errores?</h3>
         <p className="qpts">Reparto de los errores entre temas. Un tema muy practicado puede juntar más errores aunque no sea el más difícil.</p>
-        {totalErrors ? <Donut slices={errors} total={totalErrors} center={totalErrors === 1 ? 'error' : 'errores'} caption="Errores por tema" /> : <p className="prompt">Todavía no hay errores.</p>}
+        {totalErrors ? <Donut slices={errors} total={totalErrors} center={totalErrors === 1 ? 'error' : 'errores'} caption="Errores por tema" /> : <p className="prompt">No hay errores registrados.</p>}
       </section>
 
       <section className="card gcard">
@@ -114,7 +115,7 @@ export default function GroupCharts({ topics, reports }) {
 
       <section className="card gcard gwide">
         <h3 className="h3">Posición y dispersión del grupo</h3>
-        <p className="qpts">Variable: porcentaje de aciertos de cada alumno. Entran quienes resolvieron {MIN_ITEMS} ítems o más (n = {g.n}).</p>
+        <p className="qpts">Variable: porcentaje de aciertos de cada alumno. Entran quienes respondieron {MIN_ITEMS} ítems o más sin ayuda (n = {g.n}).</p>
         <dl className="measures">
           <div><dt>Media</dt><dd>{num(g.mean)}</dd></div>
           <div><dt>Mediana</dt><dd>{num(g.median)}</dd></div>
@@ -129,15 +130,15 @@ export default function GroupCharts({ topics, reports }) {
         <h3 className="h3">Detalle por tema</h3>
         <div className="ptable-wrap" tabIndex={0} role="region" aria-label="Medidas por tema">
           <table className="ptable">
-            <thead><tr><th scope="col">Tema</th><th scope="col">Aciertos del grupo</th><th scope="col">Media</th><th scope="col">Mediana</th><th scope="col">Desvío (puntos)</th><th scope="col">n</th><th scope="col">A reforzar</th></tr></thead>
+            <thead><tr><th scope="col">Tema</th><th scope="col">Aciertos del grupo</th><th scope="col">Media</th><th scope="col">Mediana</th><th scope="col">Desvío (puntos)</th><th scope="col">n</th><th scope="col">A reforzar</th><th scope="col">Con ayuda</th><th scope="col">Sin responder</th></tr></thead>
             <tbody>
               {byDifficulty(stats).map((t) => (
-                <tr key={t.n}><th scope="row">{t.title}</th><td>{t.done ? num(t.pct) : '—'}</td><td>{num(t.measures.mean)}</td><td>{num(t.measures.median)}</td><td>{num(t.measures.sd, '')}</td><td>{t.measures.n}</td><td>{t.toReinforce}</td></tr>
+                <tr key={t.n}><th scope="row">{t.title}</th><td>{t.done ? num(t.pct) : '—'}</td><td>{num(t.measures.mean)}</td><td>{num(t.measures.median)}</td><td>{num(t.measures.sd, '')}</td><td>{t.measures.n}</td><td>{t.toReinforce}</td><td>{t.helped}</td><td>{t.blank}</td></tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="qpts">Media, mediana y desvío usan el porcentaje de cada alumno con {MIN_ITEMS} ítems o más en el tema (n). «Aciertos del grupo» suma todos los ítems resueltos, por eso puede no coincidir con la media.</p>
+        <p className="qpts">Media, mediana y desvío usan el porcentaje de cada alumno con {MIN_ITEMS} ítems o más en el tema (n). «Aciertos del grupo» suma todos los ítems respondidos sin ayuda, por eso puede no coincidir con la media.</p>
       </section>
     </div>
   )

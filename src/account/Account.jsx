@@ -19,7 +19,7 @@ const message = (e) => ERRORS[e?.code] || 'No se pudo completar. Revisá la cone
 const Privacy = () => (
   <Notice tone="info">
     Para practicar tenés que ingresar con tu email. El profesor ve tu nombre, email, curso y sección, la fecha y hora de tus
-    ingresos, qué PDF pedís descargar y qué ítems resolvés bien o mal. No se guarda el texto de tus respuestas.
+    ingresos, qué PDF pedís descargar y qué ítems resolvés bien o mal, y cuáles hacés con ayuda o dejás sin responder. No se guarda el texto de tus respuestas.
   </Notice>
 )
 

@@ -39,11 +39,11 @@ export function trackPdf(activity, label) {
   backend().then((b) => b.recordPdf(uid, activity, label)).catch(() => { /* igual se puede imprimir */ })
 }
 
-export function trackResults(activity, items) {
+export function trackResults(activity, items, options) {
   const uid = tracked()
   if (!uid || !Object.keys(items).length) return
   touch()
-  backend().then((b) => b.recordResults(uid, activity, items))
+  backend().then((b) => b.recordResults(uid, activity, items, options))
     .then(() => state.saveError && set({ saveError: false }))
     .catch(() => set({ saveError: true }))
 }
