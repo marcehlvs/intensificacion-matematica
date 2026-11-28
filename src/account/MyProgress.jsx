@@ -1,0 +1,59 @@
+// Progreso del propio alumno.
+import Notice from '../shared/Notice'
+import { GROUPS, useLoad, Status } from './common'
+import { termReport, hasActivity, examen2Id, WEAK_BELOW } from './progressData'
+import { unpack } from '../firebase/privateMaterial'
+import { useAccount } from './store'
+
+function Term({ group, term, progress }) {
+  // El Examen 2 suma solo si el docente lo habilitó para este curso.
+  const exam2 = useLoad('getReleased', examen2Id(term))
+  if (exam2.data === null && !exam2.error) return <article className="card"><p role="status">Cargando…</p></article>
+  const report = termReport(term, progress, exam2.data ? [unpack(exam2.data.json)] : [])
+  return (
+    <article className="card">
+      <h2 className="h3">{group.label} · {term.title}</h2>
+      <p className="qpts">Avance: {report.advance}% de los ítems{report.total.done > 0 && ` · Aciertos: ${report.total.pct}%`}</p>
+      {report.topics.map((t) => (
+        <div key={t.n} className="srow">
+          <div className="brow"><span>{t.title}</span><strong>{t.done ? `${t.pct}%` : '—'}</strong></div>
+          <div className="bar small"><div className={`fill ${t.level === 'reforzar' ? 'low' : t.level === 'bien' ? 'good' : 'mid'}`} style={{ width: `${t.pct || 0}%` }} /></div>
+          <span className={`qpts ${t.level === 'reforzar' ? 'weak' : ''}`}>
+            {!t.done ? 'Sin resolver todavía' : `${t.ok} de ${t.done} bien · ${t.level === 'reforzar' ? 'Conviene reforzar' : t.level === 'bien' ? 'Vas bien' : 'Resolvé más para evaluar'}`}
+          </span>
+        </div>
+      ))}
+      <a className="btn small" href={`#/intensificacion/${group.course}/${group.section}`}>Practicar</a>
+    </article>
+  )
+}
+
+export default function MyProgress() {
+  const { user, profile, teacher } = useAccount()
+  if (!user || teacher || !profile) {
+    return <div className="narrow"><Notice tone="info">{teacher ? 'El progreso de tus alumnos está en el panel docente.' : 'Ingresá para ver tu progreso.'}</Notice></div>
+  }
+  return <Mine uid={user.uid} profile={profile} />
+}
+
+function Mine({ uid, profile }) {
+  const { data, error, reload } = useLoad('getProgress', uid)
+  // El curso propio siempre, y cualquier otro en el que haya practicado. 5.º A y B comparten material.
+  const shown = !data ? [] : GROUPS.flatMap((group) => group.terms
+    .filter(() => !(group.course === profile.course && group.section !== profile.section))
+    .filter((term) => group.course === profile.course || (hasActivity(term, data) && !(group.course === '5' && group.section === 'B')))
+    .map((term) => ({ group, term })))
+  return (
+    <>
+      <header className="hero"><h1>Mi progreso</h1><p className="sub">{profile.name}</p></header>
+      <div className="narrow">
+        {!data ? <Status error={error} reload={reload} /> : (
+          <>
+            <p className="qpts">Cuenta tu primera comprobación de cada ítem. Con «Empezar de nuevo» podés intentarlo otra vez y mejorar el resultado. «Conviene reforzar» aparece con menos de {WEAK_BELOW}% de aciertos.</p>
+            {shown.map(({ group, term }) => <Term key={`${group.id}-${term.id}`} group={group} term={term} progress={data} />)}
+          </>
+        )}
+      </div>
+    </>
+  )
+}

@@ -1,0 +1,91 @@
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { SECTIONS } from './sections'
+import Home from './Home'
+import ThemeToggle from './shared/ThemeToggle'
+import { accountsEnabled, startAccounts, useAccount, canEnter } from './account/store'
+import Notice from './shared/Notice'
+import MyProgress from './account/MyProgress'
+import Account from './account/Account'
+
+const Teacher = lazy(() => import('./account/Teacher'))
+// Pantallas que no figuran en la portada.
+const EXTRA = [
+  { path: 'cuenta', label: 'Mi cuenta', Component: Account },
+  { path: 'progreso', label: 'Mi progreso', Component: MyProgress },
+  { path: 'docente', label: 'Panel docente', Component: Teacher },
+]
+
+function AccountLink({ current }) {
+  const { user, teacher } = useAccount()
+  const label = teacher ? 'Panel docente' : user ? 'Mi cuenta' : 'Ingresar'
+  return (
+    <a className={`account-link ${user ? 'signed' : ''}`} href={teacher ? '#/docente' : '#/cuenta'} aria-label={label} title={label} aria-current={current ? 'page' : undefined}>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+    </a>
+  )
+}
+
+// Navegación por «#/ruta»: funciona en GitHub Pages sin configuración extra.
+const readPath = () => window.location.hash.replace(/^#\/?/, '')
+
+export default function App() {
+  const [path, setPath] = useState(readPath)
+  const main = useRef(null)
+  const first = useRef(true)
+
+  useEffect(() => {
+    const onChange = () => { setPath(readPath()); window.scrollTo(0, 0) }
+    window.addEventListener('hashchange', onChange)
+    return () => window.removeEventListener('hashchange', onChange)
+  }, [])
+
+  const [root, ...rest] = path.split('/')
+  const section = [...SECTIONS, ...EXTRA].find((s) => s.path === root)
+  useEffect(startAccounts, [])
+  const account = useAccount()
+  const allowed = accountsEnabled ? canEnter(account) : true
+  // En la versión publicada nunca se abre sin Firebase configurado.
+  const unconfigured = !accountsEnabled && import.meta.env.PROD
+  useEffect(() => {
+    document.title = `${section ? section.label : 'Inicio'} – Matemática`
+    // Al cambiar de pantalla el foco pasa al contenido (lectores de pantalla y teclado).
+    if (first.current) first.current = false
+    else main.current?.focus({ preventScroll: true })
+  }, [path, section])
+
+  return (
+    <div className="app">
+      <a className="skip" href="#contenido" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Saltar al contenido</a>
+      <div className="nav-wrap">
+        <nav className="nav" aria-label="Secciones">
+          <a className="brand" href="#/" aria-label="Inicio" aria-current={!section ? 'page' : undefined}>
+            <span className="brand-mark" aria-hidden="true">x²</span>
+            <span className="brand-name">Matemática</span>
+          </a>
+          {allowed && !unconfigured && SECTIONS.map((s) => (
+            <a key={s.path} href={`#/${s.path}`} aria-current={section === s ? 'page' : undefined} aria-label={s.label}>
+              <span className="nav-full">{s.label}</span><span className="nav-short" aria-hidden="true">{s.short || s.label}</span>
+            </a>
+          ))}
+          <span className="spacer" />
+          {accountsEnabled && <AccountLink current={root === 'cuenta' || root === 'docente'} />}
+          <ThemeToggle />
+        </nav>
+      </div>
+
+      <main id="contenido" ref={main} tabIndex={-1}>
+        {account.saveError && <Notice tone="warn">No se pudo guardar tu último resultado. Revisá la conexión.</Notice>}
+        <Suspense fallback={<p role="status">Cargando…</p>}>
+          {unconfigured ? <Notice tone="warn">Falta configurar Firebase (ver docs/FIREBASE.md).</Notice>
+            : !allowed ? <Account />
+              : section ? <section.Component rest={rest} /> : <Home />}
+        </Suspense>
+      </main>
+
+      <footer className="credit">
+        Creado por el Prof. Juan Marcelo Bejarano
+        <span className="credit-note">Material de práctica no oficial</span>
+      </footer>
+    </div>
+  )
+}

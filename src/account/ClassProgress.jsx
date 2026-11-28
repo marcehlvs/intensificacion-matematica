@@ -1,0 +1,130 @@
+// Panel docente: tabla de rendimiento por tema de cada curso, y padrón para saber quién no ingresó.
+import { useState } from 'react'
+import Notice from '../shared/Notice'
+import { GROUPS, useLoad, Status, downloadCsv, groupName } from './common'
+import { termReport, hasActivity, summarize, parseRoster, missingFrom, releasedExtras, MIN_ITEMS, WEAK_BELOW } from './progressData'
+import { unpack } from '../firebase/privateMaterial'
+import { fmtDate } from './logic'
+import { backend } from './store'
+
+const LABEL = { bien: 'Bien', reforzar: 'Reforzar', pocos: 'Pocos datos' }
+
+function Cell({ value }) {
+  if (!value.done) return <td className="pcell none">—</td>
+  return <td className={`pcell ${value.level}`}><strong>{value.pct}%</strong><span>{LABEL[value.level]}</span><small>{value.ok}/{value.done}</small></td>
+}
+
+export function ClassProgress() {
+  const students = useLoad('listStudents')
+  const progress = useLoad('listProgress')
+  const roster = useLoad('listRoster')
+  const material = useLoad('listPrivate')
+  const [groupId, setGroupId] = useState(GROUPS[0].id)
+  const [termId, setTermId] = useState('1')
+  const failed = [students, progress, roster, material].find((r) => !r.data)
+  const reload = () => [students, progress, roster, material].forEach((r) => r.reload())
+  if (failed) return <Status error={failed.error} reload={reload} />
+
+  const group = GROUPS.find((g) => g.id === groupId)
+  const term = group.terms.find((t) => t.id === termId) || group.terms[0]
+  // El Examen 2 cuenta en la tabla solo mientras está habilitado para los alumnos.
+  const extras = releasedExtras(material.data, term, unpack)
+  const inGroup = (s) => s.course === group.course && s.section === group.section
+  // Los del curso, más quienes practicaron este material desde otro curso (materias adeudadas).
+  // 5.º A y B comparten material: no se mezclan entre sí.
+  const visitors = (s) => s.course !== group.course && hasActivity(term, progress.data[s.uid], extras)
+  const rows = students.data.filter((s) => inGroup(s) || visitors(s))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+    .map((s) => ({ s, report: termReport(term, progress.data[s.uid], extras) }))
+  const missing = missingFrom(roster.data.filter(inGroup), students.data)
+  const { topics, pdfs: pdfCols } = termReport(term, {}, extras)
+  const course = topics.map((_, i) => summarize(rows.reduce((n, r) => n + r.report.topics[i].ok, 0), rows.reduce((n, r) => n + r.report.topics[i].done, 0)))
+
+  const download = () => downloadCsv(`progreso-${group.id}-cuatrimestre-${term.id}.csv`, [
+    ['Alumno', 'Email', 'Curso', 'Avance %', 'General %', ...topics.map((t) => `${t.title} %`), ...topics.map((t) => `Reforzar: ${t.title}`), ...pdfCols.map((p) => `PDF ${p.title}`)],
+    ...rows.map(({ s, report }) => [s.name, s.email, groupName(s), report.advance, report.total.pct ?? '', ...report.topics.map((t) => t.pct ?? ''),
+      ...report.topics.map((t) => (t.level === 'pocos' ? '' : t.level === 'reforzar' ? 'sí' : 'no')), ...report.pdfs.map((p) => p.count)]),
+    ...missing.map((r) => [r.name, r.email, groupName(r), 'Nunca ingresó']),
+  ])
+
+  return (
+    <>
+      <div className="tabs" role="group" aria-label="Curso">
+        {GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={g.id === group.id} onClick={() => setGroupId(g.id)}>{g.short}</button>)}
+      </div>
+      <div className="tabs" role="group" aria-label="Cuatrimestre">
+        {group.terms.map((t) => <button key={t.id} type="button" aria-pressed={t.id === term.id} onClick={() => setTermId(t.id)}>{t.title}</button>)}
+      </div>
+      <p className="qpts">«Reforzar»: menos de {WEAK_BELOW}% de aciertos con al menos {MIN_ITEMS} ítems resueltos. Deslizá la tabla para ver todos los temas.</p>
+
+      {rows.length === 0 ? <Notice tone="info">Todavía no ingresó nadie de {group.label}.</Notice> : (
+        <div className="ptable-wrap" tabIndex={0} role="region" aria-label={`Progreso de ${group.label}`}>
+          <table className="ptable">
+            <thead><tr><th scope="col">Alumno</th><th scope="col">General</th>{topics.map((t) => <th key={t.n} scope="col">{t.title}</th>)}<th scope="col">PDF</th></tr></thead>
+            <tbody>
+              {rows.map(({ s, report }) => (
+                <tr key={s.uid}>
+                  <th scope="row">{s.name}{!inGroup(s) && <small>De {groupName(s)}</small>}<small>Avance {report.advance}%</small><small>Últ. ingreso {fmtDate(s.lastVisitAt)}</small></th>
+                  <Cell value={report.total} />
+                  {report.topics.map((t) => <Cell key={t.n} value={t} />)}
+                  <td className="pdfcell">{report.pdfs.map((p) => <span key={p.id} className={p.count ? 'yes' : ''}>{p.count ? '✓' : '✗'} {p.title}{p.count > 1 ? ` (${p.count})` : ''}</span>)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr><th scope="row">Todo el grupo</th><Cell value={summarize(course.reduce((n, c) => n + c.ok, 0), course.reduce((n, c) => n + c.done, 0))} />{course.map((c, i) => <Cell key={i} value={c} />)}<td /></tr></tfoot>
+          </table>
+        </div>
+      )}
+
+      {missing.length > 0 && (
+        <div className="card">
+          <h3 className="h3">Nunca ingresaron ({missing.length})</h3>
+          <ul className="slist">{missing.map((r) => <li key={r.email}><span>{r.name || r.email}</span><span className="qpts">{r.email}</span></li>)}</ul>
+        </div>
+      )}
+      {!roster.data.some(inGroup) && <Notice tone="info">Para saber quién no ingresó, cargá la lista de este curso en la pestaña «Ingresos».</Notice>}
+      <div className="footer">
+        <button type="button" className="btn" disabled={!rows.length && !missing.length} onClick={download}>Descargar planilla (CSV)</button>
+        <button type="button" className="btn ghost" onClick={reload}>Actualizar</button>
+      </div>
+    </>
+  )
+}
+
+export function Roster() {
+  const roster = useLoad('listRoster')
+  const [groupId, setGroupId] = useState(GROUPS[0].id)
+  const [text, setText] = useState('')
+  const [note, setNote] = useState(null)
+  const group = GROUPS.find((g) => g.id === groupId)
+  const list = (roster.data || []).filter((r) => r.course === group.course && r.section === group.section).sort((a, b) => a.email.localeCompare(b.email))
+  const run = async (fn, done) => {
+    try { await fn(await backend()); setNote({ tone: 'success', text: done }); roster.reload() } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Volvé a intentar.' }) }
+  }
+  const save = () => {
+    const { entries, skipped } = parseRoster(text, group.course, group.section)
+    if (!entries.length) return setNote({ tone: 'error', text: 'No encontré ningún email.' })
+    run(async (b) => { await b.saveRoster(entries); setText(skipped.join('\n')) },
+      `Se guardaron ${entries.length}.${skipped.length ? ` Quedaron ${skipped.length} líneas sin email en el cuadro.` : ''}`)
+  }
+  return (
+    <details className="card roster">
+      <summary>Lista de alumnos esperados</summary>
+      <div className="fields">
+        <label className="field"><span>Curso</span>
+          <select value={groupId} onChange={(e) => { setGroupId(e.target.value); setNote(null) }}>{GROUPS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}</select>
+        </label>
+        <label className="field"><span>Pegá una línea por alumno: nombre y email</span>
+          <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder="Apellido Nombre, alumno@gmail.com" />
+        </label>
+        <button type="button" className="btn" disabled={!text.trim()} onClick={save}>Agregar a la lista</button>
+      </div>
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      {!roster.data ? <Status error={roster.error} reload={roster.reload} /> : (
+        <ul className="slist">
+          {list.map((r) => <li key={r.email}><span>{r.name || r.email}<br /><span className="qpts">{r.email}</span></span><button type="button" className="link" aria-label={`Quitar ${r.email}`} onClick={() => run((b) => b.deleteRoster(r.email), 'Se quitó de la lista.')}>Quitar</button></li>)}
+        </ul>
+      )}
+    </details>
+  )
+}

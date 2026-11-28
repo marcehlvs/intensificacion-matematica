@@ -1,0 +1,74 @@
+# Configurar y publicar con Firebase (plan gratuito Spark)
+
+## 0. Antes de empezar
+- Instalá **Node.js 22** (o 20.19 o superior) desde https://nodejs.org. Para comprobarlo: `node -v`.
+- Descomprimí el ZIP en una **carpeta nueva** (no encima del repositorio viejo).
+- Guardá `material-privado-examen2.json` **fuera** de esa carpeta (por ejemplo en una carpeta «Respaldo» o en un pendrive).
+  Es el único lugar donde está el Examen 2 una vez que borres el repositorio público.
+
+## 1. Proyecto en Firebase
+1. En https://console.firebase.google.com creá un proyecto (no hace falta Analytics).
+2. **Authentication → Sign-in method:** habilitá **Google** y **Correo electrónico/contraseña**.
+3. **Firestore Database → Create database:** modo de producción. La ubicación no se puede cambiar después.
+4. **Configuración del proyecto → Tus apps → Web (`</>`):** registrá la app y copiá `firebaseConfig`
+   en `src/firebase/config.js` (reemplazá `null` por el objeto). Estos datos no son secretos; la protección la dan las reglas.
+
+## 2. Publicar
+En la carpeta del proyecto:
+```
+npm ci
+npx firebase-tools@15 login
+npx firebase-tools@15 use --add     # elegí tu proyecto
+npm run deploy                      # prueba, compila y publica la app y las reglas
+```
+La dirección queda como `https://<id-del-proyecto>.web.app`. El nombre sale del ID del proyecto.
+Si usás otro dominio, agregalo en **Authentication → Settings → Authorized domains**.
+Cada cambio posterior se publica con `npm run deploy`.
+
+## 3. Tu cuenta docente
+1. Abrí la app, ingresá con Google y copiá el **Identificador de la cuenta** que aparece abajo (no completes el curso).
+2. **Firestore → Data:** creá la colección `admins` con un documento cuyo ID sea ese identificador
+   (campo `rol`, texto, `docente`). Recargá la página: ahora ves el **Panel docente**.
+
+## 4. Examen 2: cargarlo y decidir quién lo ve
+1. **Panel docente → Material → Cargar archivo:** elegí `material-privado-examen2.json`. Se carga una sola vez y aparecen 10 tarjetas (una por curso y cuatrimestre).
+2. Al principio **solo lo ves vos**. Con «Abrir Examen 2» lo revisás como lo vería el alumno.
+3. Cuando quieras que lo resuelvan: **Habilitar para los alumnos** en esa tarjeta (pide confirmación). El alumno de ese curso lo ve en su cuatrimestre, junto a la Práctica y el Examen 1.
+4. **Ocultar a los alumnos** lo vuelve a dejar solo para vos, cuando quieras. Los resultados ya guardados no se pierden: vuelven a contar si lo habilitás de nuevo.
+5. 5.º A y 5.º B comparten examen: una sola tarjeta lo habilita para los dos cursos.
+6. Si volvés a cargar el archivo, lo que habilitaste queda como estaba.
+7. Mientras está habilitado, el Examen 2 se suma a la tabla del docente (temas, avance y PDF) y a «Mi progreso» del alumno.
+
+## 5. Alumnos: no hace falta una lista
+- Puede entrar cualquier alumno: crea su cuenta, verifica el email y completa su **perfil** (nombre, curso y sección). Con eso ve **solo el material de su curso**.
+- Vos los ves en el panel agrupados por el curso que eligieron. Quien no se registró no aparece, porque no se sabe quién falta.
+- Opcional: en **Panel docente → Ingresos → Lista de alumnos esperados** podés pegar nombre y email por curso si algún día querés ver quién nunca ingresó.
+- Si un alumno se equivocó de curso, puede corregirlo en «Mi cuenta».
+
+## 6. Antes de compartir: comprobá las reglas
+Con una cuenta de prueba de alumno (de un curso, por ejemplo 1.º A):
+- Si usa contraseña, no debe entrar hasta verificar el email.
+- Resolvé dos ítems, comprobalos y tocá «Descargar PDF»: tienen que verse en «Mi progreso» y en tu panel.
+- Entrá a `#/docente`: tiene que decir que es solo para el docente.
+- Con el Examen 2 **sin habilitar**: en 1.º A tiene que decir «Todavía no está habilitado» y la dirección `#/intensificacion/1/A/1/examen-2` tiene que mostrar el aviso, no el examen.
+- Habilitá el Examen 2 de 1.º A, volvé a entrar con el alumno: ahora tiene que poder abrirlo. Ocultalo y tiene que volver a bloquearse.
+- En **Firestore → Rules → Rules Playground**, simulá con el UID de un alumno la lectura (get) de `/privado/1A-c1-examen-2`:
+  rechazada si `released` es false o no existe, aceptada si es true y el alumno es de 1.º A, y rechazada si es de otro curso.
+  También tiene que ser rechazada la lectura de `/padron/prueba@x.com`.
+Después borrá el registro de prueba desde el panel.
+
+## Cómo se calcula
+- Por ítem cuenta la primera comprobación de cada ronda (práctica) o la corrección (examen).
+  Con «Empezar de nuevo» un resultado nuevo reemplaza al anterior.
+- Tema = ejercicio. Suma la práctica, el Examen 1 y, si está habilitado, el Examen 2. «Reforzar»: menos de 60% con 2 o más ítems
+  (se cambia en `src/account/progressData.js`).
+- Avance = ítems resueltos sobre el total del cuatrimestre.
+- PDF: se registra el clic, no si el archivo se guardó.
+- Ingreso nuevo: después de 30 minutos sin actividad.
+- El examen de ingreso exige cuenta, pero sus resultados no aparecen en el panel.
+
+## Límites
+- Los resultados los envía el navegador del alumno: sirven para seguimiento, no como prueba ni calificación.
+- La práctica y el Examen 1 viajan con la página. El Examen 2 solo se entrega a tu cuenta, o a los alumnos del curso donde lo habilitaste. Una vez habilitado, un alumno con conocimientos técnicos podría ver su contenido (incluidas las respuestas) desde las herramientas del navegador, igual que en el Examen 1.
+- El curso lo elige el propio alumno y lo puede cambiar en «Mi cuenta» (así corrige errores o recupera otro año). Si cambia a un curso con el Examen 2 habilitado, lo podría abrir.
+- Se puede registrar cualquier persona con un email verificado y elegir cualquier curso. No hay control de que sea alumno de la escuela.

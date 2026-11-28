@@ -1,0 +1,124 @@
+// Único archivo que habla con Firebase. Se carga aparte y solo si hay configuración.
+import { initializeApp } from 'firebase/app'
+import {
+  getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut,
+} from 'firebase/auth'
+import {
+  getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch,
+  query, orderBy, limit, increment, serverTimestamp, collectionGroup,
+} from 'firebase/firestore'
+import { firebaseConfig } from './config'
+
+const app = initializeApp(firebaseConfig)
+const auth = getAuth(app)
+auth.languageCode = 'es'
+const db = getFirestore(app)
+
+const toDate = (t) => t?.toDate?.() ?? null
+const userRef = (uid) => doc(db, 'users', uid)
+const newEvent = (uid) => doc(collection(db, 'users', uid, 'events'))
+const event = (type, activity = '', label = '') => ({ type, activity: activity.slice(0, 60), label: label.slice(0, 160), at: serverTimestamp() })
+
+const asUser = (u) => u && { uid: u.uid, email: u.email, name: u.displayName || '', verified: u.emailVerified }
+export const onUser = (cb) => onAuthStateChanged(auth, (u) => cb(asUser(u)))
+export const sendVerification = () => sendEmailVerification(auth.currentUser)
+// Después de abrir el enlace del correo hay que pedir los datos y el permiso de nuevo.
+export async function refreshUser() {
+  await auth.currentUser.reload()
+  await auth.currentUser.getIdToken(true)
+  return asUser(auth.currentUser)
+}
+export const loginGoogle = () => signInWithPopup(auth, new GoogleAuthProvider())
+export const loginEmail = (email, password) => signInWithEmailAndPassword(auth, email, password)
+export async function registerEmail(email, password) {
+  const { user } = await createUserWithEmailAndPassword(auth, email, password)
+  await sendEmailVerification(user)
+}
+export const resetPassword = (email) => sendPasswordResetEmail(auth, email)
+export const logout = () => signOut(auth)
+
+export const isTeacher = async (uid) => (await getDoc(doc(db, 'admins', uid))).exists()
+export const getProfile = async (uid) => (await getDoc(userRef(uid))).data() ?? null
+
+// El alta cuenta como el primer ingreso.
+export async function createProfile(uid, { name, email, course, section }) {
+  const batch = writeBatch(db)
+  batch.set(userRef(uid), { name, email, course, section, visits: 1, pdfClicks: 0, createdAt: serverTimestamp(), lastVisitAt: serverTimestamp() })
+  batch.set(newEvent(uid), event('ingreso'))
+  await batch.commit()
+}
+export const updateProfile = (uid, { name, course, section }) => updateDoc(userRef(uid), { name, course, section })
+
+export async function recordVisit(uid) {
+  const batch = writeBatch(db)
+  batch.update(userRef(uid), { visits: increment(1), lastVisitAt: serverTimestamp() })
+  batch.set(newEvent(uid), event('ingreso'))
+  await batch.commit()
+}
+const progressRef = (uid, activity) => doc(db, 'users', uid, 'progreso', activity)
+
+export async function recordPdf(uid, activity, label) {
+  const batch = writeBatch(db)
+  batch.update(userRef(uid), { pdfClicks: increment(1) })
+  batch.set(newEvent(uid), event('pdf', activity, label))
+  batch.set(progressRef(uid, activity), { pdfs: increment(1), updatedAt: serverTimestamp() }, { merge: true })
+  await batch.commit()
+}
+// items: { idDelÍtem: true | false }. Se combinan con lo ya guardado.
+export const recordResults = (uid, activity, items) => setDoc(progressRef(uid, activity), { items, updatedAt: serverTimestamp() }, { merge: true })
+
+const byActivity = (docs) => Object.fromEntries(docs.map((d) => [d.id, d.data()]))
+export const getProgress = async (uid) => byActivity((await getDocs(collection(db, 'users', uid, 'progreso'))).docs)
+
+// ---------- Panel docente (las reglas solo se lo permiten al docente) ----------
+export async function listStudents() {
+  const snap = await getDocs(collection(db, 'users'))
+  return snap.docs.map((d) => ({ uid: d.id, ...d.data(), lastVisitAt: toDate(d.data().lastVisitAt) }))
+}
+export async function listEvents(uid) {
+  const snap = await getDocs(query(collection(db, 'users', uid, 'events'), orderBy('at', 'desc'), limit(100)))
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
+}
+export async function deleteStudent(uid) {
+  const parts = await Promise.all(['events', 'progreso'].map((name) => getDocs(collection(db, 'users', uid, name))))
+  const events = parts.flatMap((p) => p.docs)
+  for (let i = 0; i < events.length; i += 400) {
+    const batch = writeBatch(db)
+    events.slice(i, i + 400).forEach((d) => batch.delete(d.ref))
+    await batch.commit()
+  }
+  await deleteDoc(userRef(uid))
+}
+// { uid: { idDeActividad: datos } }
+export async function listProgress() {
+  const out = {}
+  ;(await getDocs(collectionGroup(db, 'progreso'))).docs.forEach((d) => { (out[d.ref.parent.parent.id] ||= {})[d.id] = d.data() })
+  return out
+}
+export const listRoster = async () => (await getDocs(collection(db, 'padron'))).docs.map((d) => d.data())
+export async function saveRoster(entries) {
+  for (let i = 0; i < entries.length; i += 400) {
+    const batch = writeBatch(db)
+    entries.slice(i, i + 400).forEach((e) => batch.set(doc(db, 'padron', e.email), e))
+    await batch.commit()
+  }
+}
+export const deleteRoster = (email) => deleteDoc(doc(db, 'padron', email))
+export const listPrivate = async () => (await getDocs(collection(db, 'privado'))).docs.map((d) => d.data())
+// «merge»: al reemplazar el material no se pierde qué está habilitado para los alumnos.
+export async function savePrivate(exams) {
+  const batch = writeBatch(db)
+  exams.forEach(({ id, label, course, term, audience, json }) => batch.set(doc(db, 'privado', id), { id, label, course, term, audience, json }, { merge: true }))
+  await batch.commit()
+}
+export const setReleased = (id, released) => updateDoc(doc(db, 'privado', id), { released: !!released })
+// Un alumno solo puede leerlo si el docente lo habilitó para su curso. Devuelve false si no está disponible.
+export async function getReleased(id) {
+  try {
+    return (await getDoc(doc(db, 'privado', id))).data() ?? false
+  } catch (e) {
+    if (e?.code === 'permission-denied') return false
+    throw e
+  }
+}

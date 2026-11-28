@@ -1,0 +1,200 @@
+import { useMemo } from 'react'
+import { COURSES } from './data/courses'
+import Activity from './engine/Activity'
+import Empty from '../shared/Empty'
+import { Compass, Arrow } from '../shared/Icons'
+import Ring, { toneOf } from '../shared/Ring'
+import { activityProgress, courseProgress } from '../shared/progress'
+import { useLoad, Status as LoadStatus } from '../account/common'
+import { useAccount } from '../account/store'
+import { examen2Id } from '../account/progressData'
+import { unpack } from '../firebase/privateMaterial'
+
+const BASE = '#/intensificacion'
+
+// Estado de una actividad: sin empezar, en curso («12 de 21») o terminada (corregida con X %).
+function Status({ p }) {
+  if (p.status === 'none') return <p className="status"><span className="status-chip">Sin empezar</span></p>
+  const text = p.status === 'done' ? (p.exam ? `${p.pct}%` : `${p.done} de ${p.total}`) : `${p.done} de ${p.total}`
+  const chip = p.status === 'done' ? (p.exam ? 'Corregida' : 'Completa') : 'En curso'
+  return (
+    <p className={`status ${p.status}`}>
+      <span className="status-chip">{chip}</span>
+      <span>{text}</span>
+      <span className="bar small" role="progressbar" aria-label="Avance de la actividad" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done}>
+        <span className={`fill ${p.status === 'done' && p.exam ? toneOf(p.pct) : ''}`} style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
+      </span>
+    </p>
+  )
+}
+
+function Crumbs({ trail }) {
+  return (
+    <nav className="crumbs" aria-label="Ruta de navegación">
+      {trail.map(([label, href], i) => (
+        <span key={label}>{href ? <a href={href}>{label}</a> : <b aria-current="page">{label}</b>}</span>
+      ))}
+    </nav>
+  )
+}
+
+const Header = ({ title, sub, eyebrow }) => (
+  <header className="hero">
+    {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+    <h1>{title}</h1>
+    {sub && <p className="sub">{sub}</p>}
+  </header>
+)
+
+// Examen 2: no viaja con la página. Firebase lo entrega solo si el docente lo habilitó para este curso.
+// `data`: null mientras carga, false si no está disponible, o el documento.
+function useExamen2(term) {
+  const { teacher } = useAccount()
+  const { data, error, reload } = useLoad('getReleased', examen2Id(term))
+  const activity = useMemo(() => (data ? unpack(data.json) : null), [data])
+  return { teacher, data, error, reload, activity }
+}
+
+function Examen2Tile({ base, term }) {
+  const { teacher, data, error, activity } = useExamen2(term)
+  if (data === null && !error) return null
+  if (!data) {
+    return (
+      <div className="tile locked" aria-disabled="true">
+        <h3>Examen 2</h3>
+        <p>{error ? 'No se pudo comprobar si está disponible. Revisá la conexión.' : 'Todavía no está habilitado. Lo habilita tu docente.'}</p>
+      </div>
+    )
+  }
+  const prog = activityProgress(activity)
+  return (
+    <a className="tile" href={`${base}/${term.id}/examen-2`}>
+      <h3>Examen 2</h3>
+      <p>{teacher && !data.released ? 'Solo lo ves vos: todavía no está habilitado para los alumnos.' : 'Se corrige todo al final.'}</p>
+      <Status p={prog} />
+      <span className="cta">{prog.status === 'none' ? 'Empezar' : prog.status === 'done' ? 'Repasar' : 'Continuar'}<Arrow /></span>
+    </a>
+  )
+}
+
+function ActivityView({ course, sectionId, term, activity }) {
+  const back = `${BASE}/${course.id}/${sectionId}`
+  return (
+    <>
+      <Crumbs trail={[['Cursos', BASE], [`${course.title} ${sectionId}`, back], [`${term.title}: ${activity.title}`]]} />
+      <Header title={activity.title}
+        eyebrow={`${course.title} «${sectionId}» · ${term.title}`}
+        sub={activity.mode === 'examen' ? 'Resolvé todo y corregí al final.' : 'Comprobá cada ítem a medida que avanzás.'} />
+      <Activity key={activity.id} activity={activity} course={`${course.title} «${sectionId}»`} term={term.title} />
+      <p className="backlink"><a href={back}>← Volver a {course.title} «{sectionId}»</a></p>
+    </>
+  )
+}
+
+function Examen2Page({ course, sectionId, term }) {
+  const { data, error, reload, activity } = useExamen2(term)
+  const back = `${BASE}/${course.id}/${sectionId}`
+  if (error) return <LoadStatus error reload={reload} />
+  if (data === null) return <p className="narrow" role="status">Cargando…</p>
+  if (!activity) {
+    return (
+      <Empty icon={<Compass />} title="El Examen 2 todavía no está habilitado" action={<a className="btn" href={back}>Volver a {course.title} «{sectionId}»</a>}>
+        Cuando tu docente lo habilite, lo vas a ver en este cuatrimestre.
+      </Empty>
+    )
+  }
+  return <ActivityView course={course} sectionId={sectionId} term={term} activity={activity} />
+}
+
+// Rutas: intensificacion / curso / sección / cuatrimestre / actividad
+export default function Intensificacion({ rest = [] }) {
+  const [courseId, requested, termId, slug] = rest
+  // Los enlaces viejos a «6.º A» llevan a «6.º B».
+  const sectionId = courseId === '6' && requested === 'A' ? 'B' : requested
+  // Un alumno con su perfil completo ve solo su curso y sección; el docente ve todo.
+  const { teacher, profile } = useAccount()
+  const mine = !teacher && profile ? profile : null
+  const visible = mine ? COURSES.filter((c) => c.id === mine.course) : COURSES
+  const sectionsOf = (c) => {
+    const names = Object.keys(c.sections)
+    return mine && names.includes(mine.section) ? [mine.section] : names
+  }
+  const course = visible.find((c) => c.id === courseId)
+  const section = course && sectionsOf(course).includes(sectionId) ? course.sections[sectionId] : undefined
+  const term = section?.terms.find((t) => t.id === termId)
+  const activity = term?.activities.find((a) => a.slug === slug)
+
+  // Error: la dirección no existe (enlace viejo o mal escrito).
+  if (courseId && !(activity || section)) {
+    const other = mine && COURSES.some((c) => c.id === courseId)
+    return (
+      <Empty icon={<Compass />} title={other ? 'Ese material es de otro curso' : 'No encontramos esa página'}
+        action={<a className="btn" href={other ? '#/cuenta' : BASE}>{other ? 'Ir a Mi cuenta' : 'Ver mi curso'}</a>}>
+        {other ? 'Ves solo el material del curso de tu cuenta. Si necesitás otro curso, cambialo en «Mi cuenta».' : 'El enlace puede estar incompleto o el material todavía no está cargado.'}
+      </Empty>
+    )
+  }
+
+  if (section && term && slug === 'examen-2') return <Examen2Page course={course} sectionId={sectionId} term={term} />
+
+  if (activity) return <ActivityView course={course} sectionId={sectionId} term={term} activity={activity} />
+
+  if (section) {
+    return (
+      <>
+        <Crumbs trail={[['Cursos', BASE], [`${course.title} ${sectionId}`]]} />
+        <Header title={`${course.title} «${sectionId}»`} sub="Elegí el cuatrimestre que necesitás recuperar." />
+        {section.terms.map((t) => (
+          <section key={t.id} className="section" aria-labelledby={`term-${t.id}`}>
+            <h2 id={`term-${t.id}`}>{t.title}<em>{t.topics}</em></h2>
+            <div className="tiles tight">
+              {t.activities.map((a) => {
+                const prog = activityProgress(a)
+                return (
+                  <a key={a.slug} className="tile" href={`${BASE}/${course.id}/${sectionId}/${t.id}/${a.slug}`}>
+                    <h3>{a.title}</h3>
+                    <p>{a.description}</p>
+                    <Status p={prog} />
+                    <span className="cta">{prog.status === 'none' ? 'Empezar' : prog.status === 'done' ? 'Repasar' : 'Continuar'}<Arrow /></span>
+                  </a>
+                )
+              })}
+              <Examen2Tile base={`${BASE}/${course.id}/${sectionId}`} term={t} />
+            </div>
+          </section>
+        ))}
+      </>
+    )
+  }
+
+  return (
+    <>
+      <Header eyebrow="Intensificación" title="Intensificación en Matemática"
+        sub="Recuperá los contenidos adeudados y acreditá los cuatrimestres pendientes." />
+      <div className="courses">
+        {visible.map((c) => {
+          const names = sectionsOf(c)
+          const cp = names.length ? courseProgress(c) : null
+          return (
+            <article key={c.id} className={`course ${names.length ? '' : 'soon'}`} aria-label={c.title}>
+              <h2>{c.title}</h2>
+              {cp && (
+                <div className="course-progress">
+                  <Ring pct={cp.pct} size={56} stroke={6} label={`Avance del curso: ${cp.pct}%`}>{cp.pct}%</Ring>
+                  <span>{cp.started ? `${cp.started} ${cp.started === 1 ? 'empezada' : 'empezadas'}` : 'Sin empezar'}</span>
+                </div>
+              )}
+              {names.length ? (
+                <div className="stack">
+                  {names.map((s) => (
+                    <a key={s} className="btn small" href={`${BASE}/${c.id}/${s}`} aria-label={`${c.title}, sección ${s}`}>Sección {s}</a>
+                  ))}
+                </div>
+              ) : <span className="pill">Próximamente</span>}
+            </article>
+          )
+        })}
+      </div>
+    </>
+  )
+}

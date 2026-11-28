@@ -1,0 +1,171 @@
+// Panel docente: progreso por curso, ingresos y material privado.
+// Esta pantalla no protege nada por sí sola: el acceso a los datos lo controlan las reglas de Firestore.
+import { useState } from 'react'
+import Notice from '../shared/Notice'
+import Empty from '../shared/Empty'
+import Dialog from '../shared/Dialog'
+import { Chart } from '../shared/Icons'
+import Activity from '../intensificacion/engine/Activity'
+import { COURSES } from '../intensificacion/data/courses'
+import { unpack } from '../firebase/privateMaterial'
+import { useAccount, backend } from './store'
+import { toCsv, fmtDate, readPrivateFile } from './logic'
+import { ClassProgress, Roster } from './ClassProgress'
+import { useLoad, Status, downloadCsv, groupName } from './common'
+
+function History({ uid }) {
+  const { data, error, reload } = useLoad('listEvents', uid)
+  if (!data) return <Status error={error} reload={reload} />
+  return (
+    <ul className="slist">
+      {data.map((e) => <li key={e.id}><span>{e.type === 'pdf' ? `PDF · ${e.label}` : 'Ingreso'}</span><strong>{fmtDate(e.at)}</strong></li>)}
+      {data.length === 100 && <li><span>Se muestran los últimos 100 movimientos.</span></li>}
+    </ul>
+  )
+}
+
+function Students() {
+  const { data, error, reload } = useLoad('listStudents')
+  const [group, setGroup] = useState('')
+  const [open, setOpen] = useState(null)
+  const [remove, setRemove] = useState(null)
+  const [failed, setFailed] = useState(false)
+  if (!data) return <Status error={error} reload={reload} />
+  if (!data.length) return <Empty icon={<Chart />} title="Todavía no hay alumnos registrados">Cuando alguien cree su cuenta, va a aparecer acá.</Empty>
+
+  const groups = [...new Set(data.map(groupName))].sort()
+  const list = data.filter((s) => !group || groupName(s) === group).sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  const download = () => downloadCsv('registro-alumnos.csv', [['Alumno', 'Email', 'Curso', 'Ingresos', 'Último ingreso', 'Clics en PDF'],
+    ...list.map((s) => [s.name, s.email, groupName(s), s.visits, fmtDate(s.lastVisitAt), s.pdfClicks])])
+
+  return (
+    <>
+      <div className="fields">
+        <label className="field"><span>Curso</span>
+          <select value={group} onChange={(e) => setGroup(e.target.value)}>
+            <option value="">Todos</option>
+            {groups.map((g) => <option key={g}>{g}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="qpts">{list.length} {list.length === 1 ? 'alumno' : 'alumnos'}</p>
+      {failed && <Notice tone="error">No se pudo borrar el registro. Volvé a intentar.</Notice>}
+      {list.map((s) => (
+        <article key={s.uid} className="card">
+          <h3 className="h3">{s.name}</h3>
+          <p className="qpts">{s.email} · {groupName(s)}</p>
+          <dl className="counts">
+            <div><dt>Ingresos</dt><dd>{s.visits}</dd></div>
+            <div><dt>Clics en PDF</dt><dd>{s.pdfClicks}</dd></div>
+            <div><dt>Último ingreso</dt><dd>{fmtDate(s.lastVisitAt)}</dd></div>
+          </dl>
+          <button type="button" className="link" aria-expanded={open === s.uid} onClick={() => setOpen(open === s.uid ? null : s.uid)}>{open === s.uid ? 'Ocultar detalle' : 'Ver detalle'}</button>
+          {open === s.uid && <><History uid={s.uid} /><button type="button" className="link" onClick={() => setRemove(s)}>Borrar su registro</button></>}
+        </article>
+      ))}
+      <div className="footer">
+        <button type="button" className="btn" onClick={download}>Descargar planilla (CSV)</button>
+        <button type="button" className="btn ghost" onClick={reload}>Actualizar</button>
+      </div>
+      {remove && (
+        <Dialog title="¿Borrar el registro?" confirmLabel="Sí, borrar" onCancel={() => setRemove(null)}
+          onConfirm={async () => {
+            const { uid } = remove
+            setRemove(null)
+            try { await (await backend()).deleteStudent(uid); setFailed(false); reload() } catch { setFailed(true) }
+          }}>
+          Se borran los datos y el historial de {remove.name}. No se puede deshacer. Su cuenta de ingreso se elimina aparte, desde Firebase.
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+function PrivateExams() {
+  const { data, error, reload } = useLoad('listPrivate')
+  const [current, setCurrent] = useState(null)
+  const [note, setNote] = useState(null)
+  const [ask, setAsk] = useState(null)
+  const upload = async (file) => {
+    if (!file) return
+    setNote({ tone: 'info', text: 'Subiendo…' })
+    try {
+      const exams = readPrivateFile(await file.text())
+      await (await backend()).savePrivate(exams)
+      setNote({ tone: 'success', text: `Se cargaron ${exams.length} exámenes. Lo que ya habías habilitado sigue igual.` })
+      reload()
+    } catch {
+      setNote({ tone: 'error', text: 'No se pudo cargar. Revisá que sea el archivo de material privado.' })
+    }
+  }
+  const release = async (exam, released) => {
+    setAsk(null)
+    try {
+      await (await backend()).setReleased(exam.id, released)
+      setNote({ tone: 'success', text: released ? `Examen 2 de ${exam.label}: habilitado para los alumnos.` : `Examen 2 de ${exam.label}: oculto, solo lo ves vos.` })
+      reload()
+    } catch {
+      setNote({ tone: 'error', text: 'No se pudo cambiar. Volvé a intentar.' })
+    }
+  }
+
+  if (current) {
+    return (
+      <>
+        <button type="button" className="btn ghost" onClick={() => setCurrent(null)}>← Volver al material</button>
+        <h2>{current.exam.label} · Examen 2</h2>
+        <Activity key={current.exam.id} activity={current.activity} course={current.exam.course} term={current.exam.term} />
+      </>
+    )
+  }
+  if (!data) return <Status error={error} reload={reload} />
+  return (
+    <>
+      <p className="qpts">El Examen 2 lo ves solo vos. Cuando decidas, lo habilitás para el curso: el alumno lo abre desde su cuatrimestre y sus resultados se suman al panel. Podés ocultarlo de nuevo cuando quieras.</p>
+      {data.length === 0 && <Notice tone="info">Elegí el archivo «material-privado-examen2.json». Se carga una sola vez.</Notice>}
+      {[...data].sort((a, b) => a.id.localeCompare(b.id)).map((exam) => (
+        <article key={exam.id} className="card">
+          <h3 className="h3">{exam.label}</h3>
+          <p className="qpts">{exam.released ? 'Visible para los alumnos de este curso.' : 'Solo lo ves vos.'}</p>
+          <div className="row-actions">
+            <button type="button" className="btn small" onClick={() => setCurrent({ exam, activity: unpack(exam.json) })}>Abrir Examen 2</button>
+            {exam.released
+              ? <button type="button" className="btn small ghost" onClick={() => release(exam, false)}>Ocultar a los alumnos</button>
+              : <button type="button" className="btn small ghost" disabled={!exam.audience?.length} onClick={() => setAsk(exam)}>Habilitar para los alumnos</button>}
+          </div>
+        </article>
+      ))}
+      <label className="upload"><span>{data.length ? 'Reemplazar desde un archivo' : 'Cargar archivo'}</span>
+        <input type="file" accept=".json,application/json" onChange={(e) => { upload(e.target.files[0]); e.target.value = '' }} />
+      </label>
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      {ask && (
+        <Dialog title="¿Habilitar el Examen 2?" confirmLabel="Sí, habilitar" onCancel={() => setAsk(null)} onConfirm={() => release(ask, true)}>
+          Los alumnos de {ask.course} van a poder abrir el Examen 2 de {ask.term}. Puede verse el contenido del examen en el navegador, igual que el Examen 1. Después lo podés ocultar.
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+export default function Teacher() {
+  const { status, teacher } = useAccount()
+  const [tab, setTab] = useState('progreso')
+  if (status === 'loading') return <p className="narrow" role="status">Cargando…</p>
+  if (!teacher) {
+    return <Empty icon={<Chart />} title="Esta sección es solo para el docente" action={<a className="btn" href="#/cuenta">Ir a mi cuenta</a>}>Ingresá con la cuenta docente.</Empty>
+  }
+  return (
+    <>
+      <header className="hero"><h1>Panel docente</h1></header>
+      <div className={tab === 'progreso' ? 'wide-panel' : 'narrow'}>
+        <div className="modes" role="group" aria-label="Sección del panel">
+          {[['progreso', 'Progreso'], ['alumnos', 'Ingresos'], ['material', 'Material']].map(([id, label]) => (
+            <button key={id} type="button" aria-pressed={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
+          ))}
+        </div>
+        {tab === 'progreso' ? <ClassProgress /> : tab === 'alumnos' ? <><Roster /><Students /></> : <PrivateExams />}
+      </div>
+    </>
+  )
+}

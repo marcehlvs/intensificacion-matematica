@@ -1,0 +1,268 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Rich from '../../shared/Rich'
+import Dialog from '../../shared/Dialog'
+import Notice from '../../shared/Notice'
+import { storageAvailable } from '../../shared/storage'
+import { activityKey } from '../../shared/progress'
+import Ring, { toneOf } from '../../shared/Ring'
+import Dock, { DockSpace, DockProgress } from '../../shared/Dock'
+import { XYChart, PieChart } from './Charts'
+import { FunctionGraph, Sketches } from './Graphs'
+import { Plane, TriangleFigure, NumberLine, Trapezoid } from './Geometry'
+import Printable from './Printable'
+import { trackPdf, trackResults } from '../../account/store'
+import Field, { KeyCtx } from './Field'
+import { fieldsOf, isFieldOk, isFilled, isItemOk, linesOk, countedItems, isSkipped, show } from './check'
+
+const row0 = (item) => item.table.rows[0].length
+
+const load = (key) => {
+  try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} }
+}
+
+// mode 'practica': cada ítem se comprueba por separado. mode 'examen': se corrige todo al final.
+export default function Activity({ activity, course, term }) {
+  // Los exámenes cambiaron de casilleros: se guardan aparte de las respuestas de la versión anterior.
+  const storageKey = activityKey(activity)
+  const [state, setState] = useState(() => ({ values: {}, checked: {}, submitted: false, ...load(storageKey) }))
+  const [open, setOpen] = useState({})
+  const [ask, setAsk] = useState(null) // 'submit' | 'reset' | null
+  const [printing, setPrinting] = useState(false)
+  const canSave = useMemo(storageAvailable, [])
+  const [kbOpen, setKbOpen] = useState(null) // { id, keys } del campo con el foco
+  const kbFns = useRef({})
+  const kbCtx = useMemo(() => ({
+    fns: kbFns,
+    open: (id, keys) => setKbOpen({ id, keys }),
+    close: (id) => setKbOpen((c) => (c && c.id === id ? null : c)),
+  }), [])
+  const { values, checked, submitted } = state
+  const exam = activity.mode === 'examen'
+
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, JSON.stringify(state)) } catch { /* sin almacenamiento */ }
+  }, [storageKey, state])
+
+  const items = activity.exercises.flatMap((e) => countedItems(e, values))
+  const okCount = items.filter((i) => isItemOk(i, values)).length
+  const checkedOk = items.filter((i) => checked[i.id] && isItemOk(i, values)).length
+  const pending = activity.exercises.flatMap((e) => countedItems(e, values, 'filled'))
+    .filter((i) => !fieldsOf(i).every((f) => isFilled(values[f.key]))).length
+
+  const change = (item, key, v) => setState((s) => (s.submitted ? s : {
+    ...s, values: { ...s.values, [key]: v }, checked: { ...s.checked, [item.id]: false },
+  }))
+  // En la práctica cuenta la primera comprobación de cada ítem; «Empezar de nuevo» abre una ronda nueva.
+  const check = (item) => {
+    if (state.first?.[item.id] === undefined) trackResults(activity.id, { [item.id]: isItemOk(item, values) })
+    setState((s) => ({ ...s, checked: { ...s.checked, [item.id]: true }, first: { [item.id]: isItemOk(item, s.values), ...s.first } }))
+  }
+  const submit = () => {
+    trackResults(activity.id, Object.fromEntries(items.map((i) => [i.id, isItemOk(i, values)])))
+    setState((s) => ({ ...s, submitted: true }))
+    setKbOpen(null)
+    setAsk(null)
+    window.scrollTo(0, 0)
+  }
+  const reset = () => {
+    setState({ values: {}, checked: {}, submitted: false })
+    setOpen({})
+    setAsk(null)
+    window.scrollTo(0, 0)
+  }
+
+  // El navegador usa el título de la página como nombre sugerido del PDF.
+  const download = () => {
+    const previous = document.title
+    document.title = `${course} - ${term} - ${activity.title}`.replace(/[:«»]/g, '')
+    setPrinting(true)
+    trackPdf(activity.id, `${course} · ${term} · ${activity.title}`)
+    window.addEventListener('afterprint', () => { document.title = previous; setPrinting(false) }, { once: true })
+    // Un instante para que se vea el estado «Preparando…» antes de abrir el diálogo de impresión.
+    setTimeout(() => window.print(), 120)
+  }
+  const pdfButton = (
+    <button type="button" className={`btn ghost ${printing ? 'loading' : ''}`} onClick={download} disabled={printing} aria-busy={printing}>
+      {printing ? 'Preparando…' : <><span aria-hidden="true">⬇</span> Descargar PDF</>}
+    </button>
+  )
+
+  const renderItem = (item, exercise) => {
+    const skipped = exam && submitted && isSkipped(exercise, item, values)
+    const reveal = !skipped && (exam ? submitted : !!checked[item.id])
+    const ok = reveal && isItemOk(item, values)
+    const markOf = (f) => (reveal ? isFieldOk(f, values[f.key]) : undefined)
+    const wrong = reveal ? fieldsOf(item).filter((f) => !isFieldOk(f, values[f.key])) : []
+    return (
+      <article key={item.id} id={`it-${item.id}`} className="card" aria-label={`Ítem ${item.id}`}>
+        <header className="card-head">
+          <span className="qnum">{item.id}</span>
+          {skipped && <span className="pill">No elegido</span>}
+          {reveal && <span className={`badge ${ok ? 'good' : 'bad'}`}><span aria-hidden="true">{ok ? '✓' : '!'}</span>{ok ? 'Correcto' : 'A revisar'}</span>}
+        </header>
+        {item.prompt && <p className="prompt"><Rich text={item.prompt} /></p>}
+
+        {item.figure && <TriangleFigure figure={item.figure} choices={item.fields.map((f) => values[f.key])} />}
+
+        {item.shape && <Trapezoid shape={item.shape} />}
+        {item.graph && <FunctionGraph graph={item.graph} />}
+        {item.sketch && <Sketches sketch={item.sketch} value={values[item.sketch.key]} disabled={submitted} mark={markOf(item.sketch)} onChange={(v) => change(item, item.sketch.key, v)} />}
+
+        {item.plane && <Plane value={values[item.plane.key]} disabled={submitted} mark={markOf(item.plane)} onChange={(v) => change(item, item.plane.key, v)}
+          names={item.plane.names} marks={reveal && item.plane.names ? linesOk(values[item.plane.key], item.plane) : undefined} />}
+
+        {item.axis && <NumberLine field={item.axis} value={values[item.axis.key]} disabled={submitted} mark={markOf(item.axis)} onChange={(v) => change(item, item.axis.key, v)} />}
+
+        {item.fields && (
+          <div className="fields">
+            {item.fields.map((f) => (
+              <Field key={f.key} field={f} value={values[f.key]} disabled={submitted} mark={markOf(f)} onChange={(v) => change(item, f.key, v)} />
+            ))}
+          </div>
+        )}
+
+        {item.table && (
+          <div className="tablewrap">
+            <table className={`dtable ${row0(item) > 4 ? 'wide' : ''}`}>
+              {item.table.head && <thead><tr>{item.table.head.map((h) => <th key={h}>{h}</th>)}</tr></thead>}
+              <tbody>
+                {item.table.rows.map((row, r) => (
+                  <tr key={r}>
+                    {row.map((cell, c) => (typeof cell === 'object' ? (
+                      <td key={c}><Field compact field={cell} value={values[cell.key]} disabled={submitted} mark={markOf(cell)} onChange={(v) => change(item, cell.key, v)} /></td>
+                    ) : c === 0 ? <th key={c}>{cell}</th> : <td key={c}>{cell}</td>))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {item.chart && (item.chart.type === 'torta'
+          ? <PieChart chart={item.chart} values={values} disabled={submitted} onChange={(k, v) => change(item, k, v)} />
+          : <XYChart chart={item.chart} values={values} disabled={submitted} onChange={(k, v) => change(item, k, v)} />)}
+
+        <div className="item-actions">
+          {!exam && (
+            <button type="button" className="btn small" disabled={!fieldsOf(item).some((f) => isFilled(values[f.key]))}
+              onClick={() => check(item)}>Comprobar</button>
+          )}
+          {(!exam || submitted) && (
+            <button type="button" className="link" aria-expanded={!!open[item.id]} onClick={() => setOpen((o) => ({ ...o, [item.id]: !o[item.id] }))}>
+              {open[item.id] ? 'Ocultar desarrollo' : 'Ver desarrollo paso a paso'}
+            </button>
+          )}
+        </div>
+
+        {wrong.length > 0 && (
+          <p className="hint" role="status">
+            {exam
+              ? <>Respuesta correcta: {wrong.map((f) => `${f.aria || f.label || ''} ${show(f)}`.replace(/\$/g, '').trim()).join(' · ')}</>
+              : 'Revisá los casilleros marcados en rojo y volvé a comprobar.'}
+          </p>
+        )}
+        {open[item.id] && (!exam || submitted) && (
+          <ol className="steps">{item.steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
+        )}
+      </article>
+    )
+  }
+
+  const examDock = exam && !submitted
+
+  return (
+    <KeyCtx.Provider value={kbCtx}>
+      <div className="pdfbar">
+        {pdfButton}
+        <p>Hoja para resolver en papel. En la ventana que se abre, elegí «Guardar como PDF».</p>
+      </div>
+      <Printable activity={activity} course={course} term={term} />
+
+      {exam && submitted && (
+        <section className="result" aria-labelledby="resultado">
+          <div className="result-head">
+            <Ring pct={Math.round((okCount / items.length) * 100)} size={112} stroke={10} animate tone={toneOf(Math.round((okCount / items.length) * 100))}>
+              {Math.round((okCount / items.length) * 100)}%
+            </Ring>
+            <div>
+              <h2 id="resultado">Resultado</h2>
+              <p className="big">{okCount}<small> / {items.length} ítems correctos</small></p>
+            </div>
+          </div>
+          <p className="pct">Un ítem cuenta como correcto cuando todos sus casilleros están bien.</p>
+          {okCount === items.length
+            ? <Notice tone="success">¡Excelente! Resolviste todos los ítems bien.</Notice>
+            : <Notice tone="info">Abrí «Ver desarrollo paso a paso» en los ítems marcados para repasar cómo se resuelven.</Notice>}
+          <ul className="breakdown">
+            {activity.exercises.map((e) => (
+              <li key={e.n} className="brow"><span>Ej. {e.n} · {e.title}</span><strong>{countedItems(e, values).filter((i) => isItemOk(i, values)).length}/{countedItems(e, values).length}</strong></li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {!canSave && <Notice tone="warn">Tu navegador no permite guardar el avance: si cerrás la página, vas a perder lo que resolviste.</Notice>}
+
+      {!(exam && submitted) && (
+        <div className="tally" role="group" aria-label="Avance">
+          <div className="brow">
+            <span>{exam ? 'Ítems completos' : 'Ítems correctos comprobados'}</span>
+            <strong>{exam ? items.length - pending : checkedOk}/{items.length}</strong>
+          </div>
+          <div className="bar small" role="progressbar" aria-valuemin={0} aria-valuemax={items.length}
+            aria-valuenow={exam ? items.length - pending : checkedOk} aria-label="Avance de la actividad">
+            <div className="fill" style={{ width: `${((exam ? items.length - pending : checkedOk) / items.length) * 100}%` }} />
+          </div>
+        </div>
+      )}
+
+      {activity.exercises.map((e) => (
+        <section key={e.n} className="section">
+          <h2><span>Ejercicio {e.n}</span> {e.title}</h2>
+          {e.statement && <div className="card statement"><p className="prompt"><Rich text={e.statement} /></p>{e.data && <p className="rawdata">{e.data}</p>}</div>}
+          {e.items.map((item) => renderItem(item, e))}
+        </section>
+      ))}
+
+      <div className="footer">
+        {exam && !submitted && (
+          <button type="button" className="btn" onClick={() => (pending ? setAsk('submit') : submit())}>Corregir examen</button>
+        )}
+        <button type="button" className="btn ghost" onClick={() => setAsk('reset')}>Empezar de nuevo</button>
+        {pdfButton}
+      </div>
+
+      {ask && (
+        <Dialog
+          title={ask === 'submit' ? '¿Corregir igual?' : '¿Empezar de nuevo?'}
+          confirmLabel={ask === 'submit' ? 'Corregir' : 'Sí, borrar'}
+          onCancel={() => setAsk(null)}
+          onConfirm={ask === 'submit' ? submit : reset}
+        >
+          {ask === 'submit'
+            ? `Tenés ${pending} ${pending === 1 ? 'ítem incompleto' : 'ítems incompletos'}.`
+            : 'Se borrarán las respuestas de esta actividad.'}
+        </Dialog>
+      )}
+
+      <DockSpace tall />
+      {kbOpen ? (
+        <Dock label="Teclado de símbolos" lift className="keydock">
+          <div className="keys big" role="group" aria-label="Símbolos">
+            {kbOpen.keys.map((key) => (
+              <button key={key.show} type="button" className="key" aria-label={`Agregar ${key.name}`} title={key.name}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => { e.preventDefault(); kbFns.current[kbOpen.id]?.(key) }}>{key.show}</button>
+            ))}
+          </div>
+        </Dock>
+      ) : examDock && (
+        <Dock label="Avance y corrección">
+          <div className="dock-bar">
+            <div className="grow"><DockProgress count={items.length - pending} total={items.length} label="ítems completos" /></div>
+            <button type="button" className="btn" onClick={() => (pending ? setAsk('submit') : submit())}>Corregir</button>
+          </div>
+        </Dock>
+      )}
+    </KeyCtx.Provider>
+  )
+}

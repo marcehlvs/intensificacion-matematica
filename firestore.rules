@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
+    // Docente: existe el documento admins/{su UID}. Solo se crea a mano desde la consola.
+    function isTeacher() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    // Alumno: su propia cuenta y con el email verificado.
+    function isStudent(uid) { return isOwner(uid) && request.auth.token.email_verified == true; }
+    // Datos del alumno que consulta (su curso y sección).
+    function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function validProfile(d) {
+      return d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.course in ['1', '2', '3', '5', '6'] && d.section in ['A', 'B'];
+    }
+
+    match /admins/{uid} {
+      allow get: if isOwner(uid);
+      allow list, write: if false;
+    }
+
+    // Material privado (Examen 2). Solo el docente lo lista y lo modifica.
+    // Un alumno lo puede abrir (de a uno, por su identificador) únicamente si el docente lo habilitó
+    // («released») para su curso y sección («audience», por ejemplo '5-A'). Con «released» en false no pasa.
+    match /privado/{id} {
+      allow list, write: if isTeacher();
+      allow get: if isTeacher()
+        || (request.auth != null && request.auth.token.email_verified == true
+          && resource.data.get('released', false) == true
+          && (profile().course + '-' + profile().section) in resource.data.get('audience', []));
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isTeacher();
+      allow create: if isStudent(uid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'course', 'section', 'visits', 'pdfClicks', 'createdAt', 'lastVisitAt'])
+        && validProfile(request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.visits == 1 && request.resource.data.pdfClicks == 0
+        && request.resource.data.createdAt == request.time && request.resource.data.lastVisitAt == request.time;
+      // El alumno no puede borrar ni reiniciar contadores: solo sumar de a uno.
+      allow update: if isStudent(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'course', 'section', 'visits', 'pdfClicks', 'lastVisitAt'])
+        && validProfile(request.resource.data)
+        && ((request.resource.data.visits == resource.data.visits && request.resource.data.lastVisitAt == resource.data.lastVisitAt)
+          || (request.resource.data.visits == resource.data.visits + 1 && request.resource.data.lastVisitAt == request.time))
+        && (request.resource.data.pdfClicks == resource.data.pdfClicks || request.resource.data.pdfClicks == resource.data.pdfClicks + 1);
+      allow delete: if isTeacher();
+
+      match /events/{eventId} {
+        allow read: if isOwner(uid) || isTeacher();
+        allow create: if isStudent(uid)
+          && request.resource.data.keys().hasOnly(['type', 'activity', 'label', 'at'])
+          && request.resource.data.type in ['ingreso', 'pdf']
+          && request.resource.data.activity is string && request.resource.data.activity.size() <= 60
+          && request.resource.data.label is string && request.resource.data.label.size() <= 160
+          && request.resource.data.at == request.time;
+        allow delete: if isTeacher();
+      }
+
+      // Resultados por actividad: aciertos por ítem y clics en PDF.
+      match /progreso/{activityId} {
+        allow read: if isOwner(uid) || isTeacher();
+        allow create, update: if isStudent(uid)
+          && activityId.size() <= 60
+          && request.resource.data.keys().hasOnly(['items', 'pdfs', 'updatedAt'])
+          && (!('items' in request.resource.data) || (request.resource.data.items is map && request.resource.data.items.size() <= 60))
+          && (!('pdfs' in request.resource.data) || (request.resource.data.pdfs is int && request.resource.data.pdfs >= 0))
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isTeacher();
+      }
+    }
+
+    // Lectura de todo el progreso para el panel docente.
+    match /{path=**}/progreso/{activityId} {
+      allow read: if isTeacher();
+    }
+
+    // Lista de alumnos esperados.
+    match /padron/{email} {
+      allow read, write: if isTeacher();
+    }
+  }
+}
