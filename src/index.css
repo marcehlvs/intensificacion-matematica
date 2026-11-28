@@ -599,6 +599,8 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .keydock .dock-inner { padding: var(--s-2) var(--s-3); border-radius: var(--r-lg); }
 .keys.big { display: grid; grid-template-columns: repeat(auto-fill, minmax(50px, 1fr)); gap: 6px; }
 .keys.big .key { min-width: 0; min-height: 48px; font-size: var(--fs-lg); }
+/* Teclas con palabra («no existe»): una sola línea y el doble de ancho. */
+.keys.big .key.word { grid-column: span 2; white-space: nowrap; padding-inline: var(--s-3); font-size: var(--fs-md); }
 
 /* ---------- Hoja de preguntas ---------- */
 .sheet-overlay { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: rgba(8, 14, 24, .6); animation: fade .15s ease; }

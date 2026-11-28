@@ -260,7 +260,7 @@ export default function Activity({ activity: given, course, term }) {
         <Dock label="Teclado de símbolos" lift className="keydock">
           <div className="keys big" role="group" aria-label="Símbolos">
             {kbOpen.keys.map((key) => (
-              <button key={key.show} type="button" className="key" aria-label={`Agregar ${key.name}`} title={key.name}
+              <button key={key.show} type="button" className={key.show.length > 3 ? 'key word' : 'key'} aria-label={`Agregar ${key.name}`} title={key.name}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={(e) => { e.preventDefault(); kbFns.current[kbOpen.id]?.(key) }}>{key.show}</button>
             ))}
