@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { COURSES } from '../src/intensificacion/data/courses'
 import { topicsOf, termReport, parseRoster, missingFrom } from '../src/account/progressData'
-import { activityKey } from '../src/shared/progress'
+import { activityKey, activityProgress, resetAllProgress } from '../src/shared/progress'
 import { setStorageScope } from '../src/shared/storage'
 
 const terms = COURSES.flatMap((c) => Object.values(c.sections).flatMap((s) => s.terms))
@@ -55,5 +55,32 @@ describe('Dispositivo compartido', () => {
     setStorageScope('dos'); const b = activityKey(first.activities[0])
     setStorageScope('')
     expect(a).not.toBe(b)
+  })
+})
+
+describe('Reiniciar el progreso (prueba)', () => {
+  it('borra solo el avance de Intensificación de la cuenta actual', () => {
+    const store = new Map()
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+      key: (i) => [...store.keys()][i] ?? null,
+      get length() { return store.size },
+    }
+
+    const [practice] = first.activities
+    setStorageScope('ana')
+    store.set(activityKey(practice), JSON.stringify({ values: { x: '1' }, checked: { '1a': true } }))
+    store.set('intensificacion:v1:otra@ana', '{}')
+    store.set('intensificacion:v1:x@beto', '{}')
+    store.set('ingreso:estado@ana', '{}')
+    store.set('theme', 'dark')
+
+    expect(activityProgress(practice).status).not.toBe('none')
+    expect(resetAllProgress()).toBe(2)
+    expect(activityProgress(practice).status).toBe('none')
+    expect([...store.keys()].sort()).toEqual(['ingreso:estado@ana', 'intensificacion:v1:x@beto', 'theme'])
+    setStorageScope('')
   })
 })

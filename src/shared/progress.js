@@ -1,6 +1,9 @@
 // Avance guardado de cada actividad de Intensificación (lo escribe Activity.jsx en localStorage).
-import { userKey } from './storage'
+import { userKey, clearUserKeys } from './storage'
 import { countedItems, fieldsOf, isFilled, isItemOk } from '../intensificacion/engine/check'
+
+// Borra el avance guardado en este navegador de todas las actividades de Intensificación.
+export const resetAllProgress = () => clearUserKeys('intensificacion:')
 
 export const activityKey = (a) => userKey(`intensificacion:${a.mode === 'examen' ? 'v2' : 'v1'}:${a.id}`)
 

@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { COURSES } from './data/courses'
 import Activity from './engine/Activity'
 import Empty from '../shared/Empty'
 import { Compass, Arrow } from '../shared/Icons'
 import Ring, { toneOf } from '../shared/Ring'
-import { activityProgress, courseProgress } from '../shared/progress'
+import { activityProgress, courseProgress, resetAllProgress } from '../shared/progress'
+import Dialog from '../shared/Dialog'
 import { useLoad, Status as LoadStatus } from '../account/common'
 import { useAccount } from '../account/store'
 import { examen2Id } from '../account/progressData'
@@ -25,6 +26,25 @@ function Status({ p }) {
         <span className={`fill ${p.status === 'done' && p.exam ? toneOf(p.pct) : ''}`} style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
       </span>
     </p>
+  )
+}
+
+// Solo para el docente, mientras prueba el material: borra el avance guardado en este navegador.
+// (El progreso de los alumnos en Firebase no se toca.)
+function ResetProgress({ onDone }) {
+  const [ask, setAsk] = useState(false)
+  const confirm = () => { resetAllProgress(); setAsk(false); onDone() }
+  return (
+    <>
+      <p className="backlink">
+        <button type="button" className="btn ghost small" onClick={() => setAsk(true)}>Reiniciar todo el progreso (prueba)</button>
+      </p>
+      {ask && (
+        <Dialog title="¿Reiniciar todo el progreso?" confirmLabel="Sí, borrar todo" onCancel={() => setAsk(false)} onConfirm={confirm}>
+          Se borrarán las respuestas y el avance de todas las actividades guardados en este navegador. Lo que ya registraron los alumnos no se modifica.
+        </Dialog>
+      )}
+    </>
   )
 }
 
@@ -109,6 +129,7 @@ function Examen2Page({ course, sectionId, term }) {
 // Rutas: intensificacion / curso / sección / cuatrimestre / actividad
 export default function Intensificacion({ rest = [] }) {
   const [courseId, requested, termId, slug] = rest
+  const [, refresh] = useState(0) // fuerza recalcular el avance después de reiniciar
   // Los enlaces viejos a «6.º A» llevan a «6.º B».
   const sectionId = courseId === '6' && requested === 'A' ? 'B' : requested
   // Un alumno con su perfil completo ve solo su curso y sección; el docente ve todo.
@@ -163,6 +184,7 @@ export default function Intensificacion({ rest = [] }) {
             </div>
           </section>
         ))}
+        {teacher && <ResetProgress onDone={() => refresh((n) => n + 1)} />}
       </>
     )
   }
@@ -195,6 +217,7 @@ export default function Intensificacion({ rest = [] }) {
           )
         })}
       </div>
+      {teacher && <ResetProgress onDone={() => refresh((n) => n + 1)} />}
     </>
   )
 }
