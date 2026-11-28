@@ -1,9 +1,6 @@
 // Avance guardado de cada actividad de Intensificación (lo escribe Activity.jsx en localStorage).
 import { userKey, clearUserKeys } from './storage'
-<<<<<<< ours
-=======
 import { applyHidden } from '../intensificacion/data/hidden'
->>>>>>> theirs
 import { countedItems, fieldsOf, isFilled, isItemOk } from '../intensificacion/engine/check'
 
 // Borra el avance guardado en este navegador de todas las actividades de Intensificación.

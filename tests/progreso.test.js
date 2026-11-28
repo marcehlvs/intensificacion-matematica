@@ -86,8 +86,6 @@ describe('Reiniciar el progreso (prueba)', () => {
     setStorageScope('')
   })
 })
-<<<<<<< ours
-=======
 
 describe('Ejercicios ocultos', () => {
   const five = COURSES.find((c) => c.id === '5')
@@ -202,4 +200,3 @@ describe('Ecuación con raíz (5.º, ejercicio 1b): se pide solo x', () => {
     expect(it1b.fields[0]).toMatchObject({ kind: 'surdfrac', label: 'x =', answer: [5, 7, 3] })
   })
 })
->>>>>>> theirs
