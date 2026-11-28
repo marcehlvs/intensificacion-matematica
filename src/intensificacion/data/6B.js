@@ -6,7 +6,7 @@ import { activitySet } from './builders'
 import {
   vecOps, vecModArg, vecDot, lineForms, lineExplicit, lineTwoPoints, lineGraph,
   C, cmul, cdiv, cpow, csub, cadd, ct, cplxForms, cplxPolarToBinomial, iPowers, iCombo, cplxResult, mulSteps, divSteps, cplxPolarOps, cplxMoivre,
-  limRational, limInfinity, limFree, limProps, limLateral, limGraph, contItem, contK, asymRational, asymOblique,
+  limRational, limInfinity, limFree, limPasos, limProps, limLateral, limGraph, contItem, contK, asymRational, asymOblique,
   derivItem, tangentItem, cubicStudy, optimization, integralItem, definiteItem, qsub, qmul, qdiv, qadd,
 } from './builders6'
 
@@ -56,7 +56,7 @@ const propsEx = ([F, G, exprs, rational, , rootTex, rootAns, rootSteps, side]) =
   items: [
     limProps('5a', F, G, exprs),
     limRational('5b', rational[0], rational[1], rational[2]),
-    limFree('5c', rootTex, rootAns, rootSteps),
+    limPasos('5c', rootTex, rootSteps, rootAns),
     limLateral('5d', ...side),
   ],
 })
@@ -130,7 +130,12 @@ const c1Modelo = [
     { tex: r`[f(x) \cdot g(x)]`, calc: qmul, why: (F, G) => r`${F} \cdot (${G})` },
     { tex: r`\dfrac{f(x)}{g(x)}`, calc: qdiv, why: (F, G) => r`\dfrac{${F}}{${G}}` },
   ], [[1, -5, 3], [1, 1], 2], 0,
-  r`\lim_{x \to 4} \sqrt{2x + 1}`, '3', [r`El límite de una raíz es la raíz del límite: $\sqrt{\lim_{x \to 4} (2x + 1)} = \sqrt{9}$.`, r`$= 3$.`],
+  r`\lim_{x \to 4} \sqrt{2x + 1}`, '3', [
+    { from: r`\lim_{x \to 4} \sqrt{2x + 1}`, to: r`\sqrt{\lim_{x \to 4} (2x + 1)}`, prop: 'Límite de una raíz' },
+    { from: r`\sqrt{\lim_{x \to 4} (2x + 1)}`, to: r`\sqrt{\lim_{x \to 4} 2x + \lim_{x \to 4} 1}`, prop: 'Límite de una suma' },
+    { from: r`\sqrt{\lim_{x \to 4} 2x + \lim_{x \to 4} 1}`, to: r`\sqrt{2 \cdot \lim_{x \to 4} x + \lim_{x \to 4} 1}`, prop: 'Constante que sale del límite' },
+    { from: r`\sqrt{2 \cdot \lim_{x \to 4} x + \lim_{x \to 4} 1}`, to: r`\sqrt{2 \cdot 4 + 1} = \sqrt{9}`, prop: 'Límite de x y de una constante' },
+  ],
   [2, [1, 1], [7, -1]]]),
   graphEx(G1),
 ]
@@ -151,7 +156,12 @@ const c1Ex1 = [
     { tex: r`[f(x) \cdot g(x)]`, calc: qmul, why: (F, G) => r`(${F}) \cdot ${G}` },
     { tex: r`\dfrac{g(x)}{f(x)}`, calc: (F, G) => qdiv(G, F), why: (F, G) => r`\dfrac{${G}}{${F}}` },
   ], [[-2, 3, 1], [-1, 2], -1], 0,
-  r`\lim_{x \to 2} \sqrt{x^3 + 1}`, '3', [r`El límite de una raíz es la raíz del límite: $\sqrt{2^3 + 1} = \sqrt{9}$.`, r`$= 3$.`],
+  r`\lim_{x \to 2} \sqrt{x^3 + 1}`, '3', [
+    { from: r`\lim_{x \to 2} \sqrt{x^3 + 1}`, to: r`\sqrt{\lim_{x \to 2} (x^3 + 1)}`, prop: 'Límite de una raíz' },
+    { from: r`\sqrt{\lim_{x \to 2} (x^3 + 1)}`, to: r`\sqrt{\lim_{x \to 2} x^3 + \lim_{x \to 2} 1}`, prop: 'Límite de una suma' },
+    { from: r`\sqrt{\lim_{x \to 2} x^3 + \lim_{x \to 2} 1}`, to: r`\sqrt{\left(\lim_{x \to 2} x\right)^3 + \lim_{x \to 2} 1}`, prop: 'Límite de una potencia' },
+    { from: r`\sqrt{\left(\lim_{x \to 2} x\right)^3 + \lim_{x \to 2} 1}`, to: r`\sqrt{2^3 + 1} = \sqrt{9}`, prop: 'Límite de x y de una constante' },
+  ],
   [1, [0, 2], [3, -1]]]),
   graphEx(H1),
 ]
