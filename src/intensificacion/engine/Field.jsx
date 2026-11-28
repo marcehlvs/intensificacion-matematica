@@ -119,5 +119,5 @@ export default function Field({ field, value, onChange, disabled, mark, compact 
   if (field.kind === 'expr' || (field.kind === 'exprset' && value !== '∅')) control = <>{control}<Preview field={field} value={value} /></>
   if (compact) return control
   const Tag = ['factor', 'poly', 'set', 'conj', 'limit', 'polar', 'sci', ...INSERT_AT_CURSOR, 'numset'].includes(field.kind) ? 'div' : 'label'
-  return <Tag className="field">{label}{control}</Tag>
+  return <Tag className="field">{field.lead && <span className="lead"><Rich text={field.lead} /></span>}{label}{control}</Tag>
 }

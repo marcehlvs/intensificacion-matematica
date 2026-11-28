@@ -507,6 +507,8 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 }
 .key:hover { background: var(--primary-soft); border-color: var(--primary); }
 .stacked { padding-block: var(--s-3); }
+/* Resultado del paso anterior, que se muestra al abrir el campo siguiente. */
+.field .lead { display: block; margin-bottom: var(--s-2); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); background: var(--primary-soft); overflow-x: auto; }
 .fields .stacked input.short { flex: 0 1 8rem; }
 .fields .stacked .low { position: relative; top: var(--s-3); }
 .fields .stacked .high { position: relative; top: calc(-1 * var(--s-3)); }

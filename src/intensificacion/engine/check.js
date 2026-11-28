@@ -282,3 +282,14 @@ export function factorText(n) {
   }
   return out.join(' · ')
 }
+
+// Campos que se muestran de a uno: `after` es la clave del campo anterior.
+// En la práctica se abre al acertar el anterior; en el examen, al responderlo (así no avisa si estaba bien);
+// una vez corregido el examen se ven todos.
+export function isOpen(item, field, values, { exam = false, submitted = false } = {}) {
+  if (!field.after || (exam && submitted)) return true
+  const prev = fieldsOf(item).find((f) => f.key === field.after)
+  if (!prev) return true
+  const done = exam ? isFilled(values[prev.key]) : isFieldOk(prev, values[prev.key])
+  return done && isOpen(item, prev, values, { exam, submitted })
+}

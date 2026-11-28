@@ -352,21 +352,26 @@ export function limInfinity(id, N, D, dir = 1) {
 // Límite escrito a mano (radicales, etc.)
 export const limFree = (id, tex, answer, steps, extra = {}) => item(id, `$${tex}$`, [lim(answer, 'Límite =', extra)], steps)
 
-// Propiedades paso a paso: el alumno elige qué propiedad se usa en cada paso y escribe el valor final.
-// steps = [{ from, to, prop }] (TeX de antes y después del paso, y una de PROPS_LIM)
+// Propiedades paso a paso: primero se pregunta qué propiedad se aplica y, al acertar, aparece cómo queda la expresión
+// y se pregunta la siguiente. steps = [{ from, to, prop }] (TeX antes y después del paso, y una de PROPS_LIM).
 export const PROPS_LIM = [
   'Límite de una raíz', 'Límite de una suma', 'Límite de una potencia', 'Límite de un producto', 'Límite de un cociente',
   'Constante que sale del límite', 'Límite de x y de una constante',
 ]
 export function limPasos(id, limTex, steps, value) {
-  return item(id, r`Calculá $${limTex}$ aplicando las propiedades de los límites. En cada paso elegí la propiedad que se usó y, al final, escribí el valor del límite.`,
+  const last = steps.length - 1
+  return item(id, r`Calculá $${limTex}$ aplicando las propiedades de los límites. En cada paso elegí qué propiedad aplicás: la expresión que queda aparece en el paso siguiente. Al final, escribí el valor del límite.`,
     [
-      ...steps.map((s, i) => ({ ...sel(r`Paso ${i + 1}: $${s.from} = ${s.to}$`, PROPS_LIM, s.prop), aria: `Propiedad del paso ${i + 1}` })),
-      lim(value, 'Límite =', { aria: 'Límite =' }),
+      ...steps.map((s, i) => ({
+        ...sel(i === 0 ? 'Paso 1: ¿qué propiedad aplicás primero?' : `Paso ${i + 1}: ¿qué propiedad aplicás ahora?`, PROPS_LIM, s.prop),
+        aria: `Propiedad del paso ${i + 1}`,
+        ...(i > 0 && { after: `${id}-${i - 1}`, lead: r`Queda $${steps[i - 1].to}$.` }),
+      })),
+      lim(value, 'Límite =', { aria: 'Límite =', after: `${id}-${last}`, lead: r`Queda $${steps[last].to}$.` }),
     ],
     [
       ...steps.map((s, i) => r`Paso ${i + 1}: $${s.from} = ${s.to}$. Propiedad: ${s.prop[0].toLowerCase()}${s.prop.slice(1)}.`),
-      r`Resultado: $${steps[steps.length - 1].to} = ${value}$.`,
+      r`Resultado: $${steps[last].to} = ${value}$.`,
     ])
 }
 

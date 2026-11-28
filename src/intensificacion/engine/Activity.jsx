@@ -13,7 +13,7 @@ import { Plane, TriangleFigure, NumberLine, Trapezoid } from './Geometry'
 import Printable from './Printable'
 import { trackPdf, trackResults } from '../../account/store'
 import Field, { KeyCtx } from './Field'
-import { fieldsOf, isFieldOk, isFilled, isItemOk, linesOk, countedItems, isSkipped, show, itemResult } from './check'
+import { fieldsOf, isFieldOk, isFilled, isItemOk, isOpen, linesOk, countedItems, isSkipped, show, itemResult } from './check'
 
 const row0 = (item) => item.table.rows[0].length
 
@@ -124,7 +124,7 @@ export default function Activity({ activity: given, course, term }) {
 
         {item.fields && (
           <div className="fields">
-            {item.fields.map((f) => (
+            {item.fields.filter((f) => isOpen(item, f, values, { exam, submitted })).map((f) => (
               <Field key={f.key} field={f} value={values[f.key]} disabled={submitted} mark={markOf(f)} onChange={(v) => change(item, f.key, v)} />
             ))}
           </div>
