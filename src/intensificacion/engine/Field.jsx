@@ -87,7 +87,7 @@ export default function Field({ field, value, onChange, disabled, mark, compact 
     )
   } else {
     // Teclas de ayuda para los símbolos difíciles de escribir en el celular.
-    const keys = { factor: ['×', '^'], poly: [field.v || 'x', '^', '+', '−'], conj: ['(', ')', field.v, '^', '+', '−', '/'], pair: ['(', ';', ')', '−', '/'], complex: ['i', '+', '−', '/'],
+    const keys = { factor: [{ show: '·', insert: '·', name: 'multiplicado por' }, '^'], poly: [field.v || 'x', '^', '+', '−'], conj: ['(', ')', field.v, '^', '+', '−', '/'], pair: ['(', ';', ')', '−', '/'], complex: ['i', '+', '−', '/'],
       surd: ['√', '−'], surdfrac: ['(', ')', '√', '+', '/'], interval: ['(', '[', ';', ')', ']', '−∞', '+∞', '−', '/'], exprset: [...EXPR_KEYS, '∅'], set: ['−', '/', '∅'], numset: ['−', '/', ';', '∅'], expr: EXPR_KEYS, limit: ['+∞', '−∞', '−', '/', 'no existe'] }[field.kind] || []
     const usable = keys.filter(Boolean)
     const withKeys = !!kb && usable.length > 0 && !disabled

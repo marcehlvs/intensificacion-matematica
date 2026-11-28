@@ -6,6 +6,7 @@ import { GROUPS } from './groups'
 import { termReport, hasActivity, summarize, parseRoster, missingFrom, releasedExtras, MIN_ITEMS, WEAK_BELOW } from './progressData'
 import { unpack } from '../firebase/privateMaterial'
 import { fmtDate } from './logic'
+import GroupCharts from './GroupCharts'
 import { backend } from './store'
 
 const LABEL = { bien: 'Bien', reforzar: 'Reforzar', pocos: 'Pocos datos' }
@@ -22,6 +23,7 @@ export function ClassProgress() {
   const material = useLoad('listPrivate')
   const [groupId, setGroupId] = useState(GROUPS[0].id)
   const [termId, setTermId] = useState('1')
+  const [view, setView] = useState('tabla')
   const failed = [students, progress, roster, material].find((r) => !r.data)
   const reload = () => [students, progress, roster, material].forEach((r) => r.reload())
   if (failed) return <Status error={failed.error} reload={reload} />
@@ -56,9 +58,15 @@ export function ClassProgress() {
       <div className="tabs" role="group" aria-label="Cuatrimestre">
         {group.terms.map((t) => <button key={t.id} type="button" aria-pressed={t.id === term.id} onClick={() => setTermId(t.id)}>{t.title}</button>)}
       </div>
-      <p className="qpts">«Reforzar»: menos de {WEAK_BELOW}% de aciertos con al menos {MIN_ITEMS} ítems resueltos. Deslizá la tabla para ver todos los temas.</p>
+      <div className="modes" role="group" aria-label="Forma de ver el progreso">
+        {[['tabla', 'Tabla'], ['graficos', 'Gráficos']].map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{label}</button>)}
+      </div>
+      <h2 className="h3">{group.label} · {term.title}</h2>
+      {view === 'tabla' && <p className="qpts">«Reforzar»: menos de {WEAK_BELOW}% de aciertos con al menos {MIN_ITEMS} ítems resueltos. Deslizá la tabla para ver todos los temas.</p>}
 
-      {rows.length === 0 ? <Notice tone="info">Todavía no ingresó nadie de {group.label}.</Notice> : (
+      {rows.length === 0 ? <Notice tone="info">Todavía no ingresó nadie de {group.label}.</Notice> : view === 'graficos' ? (
+        <GroupCharts topics={topics} reports={rows.map((r) => r.report)} />
+      ) : (
         <div className="ptable-wrap" tabIndex={0} role="region" aria-label={`Progreso de ${group.label}`}>
           <table className="ptable">
             <thead><tr><th scope="col">Alumno</th><th scope="col">General</th>{topics.map((t) => <th key={t.n} scope="col">{t.title}</th>)}<th scope="col">PDF</th></tr></thead>

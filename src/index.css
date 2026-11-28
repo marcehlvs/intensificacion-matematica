@@ -723,6 +723,56 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .roster textarea { width: 100%; font: inherit; padding: var(--s-3); border-radius: 10px; border: var(--bw) solid var(--border-strong); background: var(--surface); color: var(--text); }
 .narrow input[type='email'], .narrow input[type='password'], .narrow input[type='search'] { width: 100%; }
 
+/* ---------- Gráficos del panel docente ---------- */
+/* Colores del gráfico circular de errores (paleta apta para daltonismo; los valores van siempre escritos). */
+.gpanel { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --neutral: #8a94a8; display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .gpanel { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; } }
+[data-theme='dark'] .gpanel { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; }
+@media (min-width: 900px) { .gpanel { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gpanel > .gwide, .gpanel > .notice, .gpanel > .highlights { grid-column: 1 / -1; } }
+.gpanel .gcard { margin: 0; align-content: start; }
+.gpanel .h4 { margin: var(--s-4) 0 var(--s-2); font-size: var(--fs-sm); }
+.highlights { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 0; }
+.highlights .card { margin: 0; }
+.highlights dt { font-size: var(--fs-xs); color: var(--text-muted); }
+.highlights dd { margin: 0; display: grid; }
+.highlights dd strong { font-size: var(--fs-lg); }
+.tbars { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; gap: var(--s-4); }
+.tbars li { display: grid; gap: var(--s-1); }
+.track { position: relative; height: 16px; background: var(--surface-2); border-radius: 0 4px 4px 0; }
+.mark-bar { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--primary); }
+.mark-bar.reforzar { background: var(--no); }
+.mark-bar.pocos { background: var(--border-strong); }
+.limit { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+.tbars .weak { color: var(--no); }
+.donut { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-4); margin-top: var(--s-3); }
+.donut svg { width: 170px; flex: none; }
+.slice { fill: none; stroke-width: 28; }
+.slice.s1, .gkey.s1 { --c: var(--s1); }
+.slice.s2, .gkey.s2 { --c: var(--s2); }
+.slice.s3, .gkey.s3 { --c: var(--s3); }
+.slice.s4, .gkey.s4 { --c: var(--s4); }
+.slice.s5, .gkey.s5 { --c: var(--s5); }
+.slice.otros, .gkey.otros, .slice.pocos, .gkey.pocos { --c: var(--neutral); }
+.slice.bien, .gkey.bien { --c: var(--ok); }
+.slice.reforzar, .gkey.reforzar { --c: var(--no); }
+.slice.nada, .gkey.nada { --c: var(--surface-3); }
+.slice { stroke: var(--c); }
+.gkey { width: 14px; height: 14px; border-radius: 4px; background: var(--c); }
+.donut-total { text-anchor: middle; font-size: 28px; font-weight: 700; fill: var(--text); }
+.donut-unit { text-anchor: middle; font-size: 13px; fill: var(--text-muted); }
+.legend { flex: 1 1 220px; list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); font-size: var(--fs-sm); }
+.legend li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s-2); }
+.legend strong { white-space: nowrap; }
+.measures { display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin: var(--s-3) 0 0; }
+.measures div { background: var(--surface-2); border-radius: var(--r-md); padding: var(--s-3); }
+.measures dt { font-size: var(--fs-xs); color: var(--text-muted); }
+.measures dd { margin: 0; font-size: var(--fs-lg); font-weight: 700; }
+.histo { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; }
+.histo li { display: grid; gap: var(--s-1); text-align: center; }
+.histo .col { height: 160px; display: flex; flex-direction: column; justify-content: flex-end; border-bottom: 1px solid var(--border-strong); font-size: var(--fs-sm); }
+.histo .col span { display: block; max-height: calc(100% - 24px); background: var(--primary); border-radius: 4px 4px 0 0; }
+.histo small { font-size: var(--fs-xs); color: var(--text-muted); }
+
 @media print {
   html, body { margin: 0; padding: 0; }
   body { background: #fff; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
