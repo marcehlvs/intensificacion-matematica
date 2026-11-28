@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import Notice from '../shared/Notice'
-import { COURSES } from '../intensificacion/data/courses'
+import { COURSE_NAMES } from '../intensificacion/data/groups'
 import { accountsEnabled, useAccount, backend, loadAccount, saveProfile } from './store'
+import { isInAppBrowser } from './logic'
 
 const ERRORS = {
   'auth/invalid-credential': 'El email o la contraseña no coinciden.',
@@ -32,6 +33,22 @@ function useAction() {
     setBusy(false)
   }
   return { busy, note, run }
+}
+
+function InAppWarning() {
+  const [copied, setCopied] = useState(null)
+  if (!isInAppBrowser(navigator.userAgent)) return null
+  const link = window.location.origin + window.location.pathname
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(link); setCopied(true) } catch { setCopied(false) }
+  }
+  return (
+    <>
+      <Notice tone="warn">Parece que abriste la página dentro de otra app. Ahí el ingreso con Google puede fallar: <strong>abrila en Chrome o Safari</strong>.</Notice>
+      <button type="button" className="btn ghost" onClick={copy}>{copied ? 'Enlace copiado' : 'Copiar enlace'}</button>
+      {copied === false && <p className="uid">No se pudo copiar. Copiá esta dirección: <code>{link}</code></p>}
+    </>
+  )
 }
 
 function Login() {
@@ -78,7 +95,7 @@ function ProfileForm({ user, profile }) {
   const [name, setName] = useState(profile?.name || user.name)
   const [group, setGroup] = useState(profile ? `${profile.course}-${profile.section}` : '')
   const { busy, note, run } = useAction()
-  const groups = COURSES.flatMap((c) => Object.keys(c.sections).map((s) => [`${c.id}-${s}`, `${c.title} «${s}»`]))
+  const groups = COURSE_NAMES.flatMap((c) => c.sections.map((s) => [`${c.id}-${s}`, `${c.title} «${s}»`]))
   return (
     <form className="card fields" onSubmit={(e) => {
       e.preventDefault()
@@ -113,7 +130,7 @@ export default function Account() {
                 <Notice tone="error">No pudimos cargar tu cuenta. Revisá la conexión.</Notice>
                 {user && <button type="button" className="btn" onClick={() => loadAccount(user)}>Reintentar</button>}
               </>
-            ) : !user ? <><Privacy /><Login /></>
+            ) : !user ? <><InAppWarning /><Privacy /><Login /></>
               : (
                 <>
                   {teacher
@@ -124,7 +141,8 @@ export default function Account() {
                         <ProfileForm key={user.uid} user={user} profile={profile} />
                         {profile && <a className="btn" href="#/progreso">Ver mi progreso</a>}
                       </>}
-                  <p className="uid">Identificador de la cuenta: <code>{user.uid}</code></p>
+                  {/* Solo hace falta para dar de alta la cuenta docente, antes de completar un perfil. */}
+                  {!profile && <p className="uid">Identificador de la cuenta: <code>{user.uid}</code></p>}
                   <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>
                 </>
               )}

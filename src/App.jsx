@@ -4,9 +4,10 @@ import Home from './Home'
 import ThemeToggle from './shared/ThemeToggle'
 import { accountsEnabled, startAccounts, useAccount, canEnter } from './account/store'
 import Notice from './shared/Notice'
-import MyProgress from './account/MyProgress'
+import LoadBoundary from './shared/LoadBoundary'
 import Account from './account/Account'
 
+const MyProgress = lazy(() => import('./account/MyProgress'))
 const Teacher = lazy(() => import('./account/Teacher'))
 // Pantallas que no figuran en la portada.
 const EXTRA = [
@@ -75,11 +76,13 @@ export default function App() {
 
       <main id="contenido" ref={main} tabIndex={-1}>
         {account.saveError && <Notice tone="warn">No se pudo guardar tu último resultado. Revisá la conexión.</Notice>}
-        <Suspense fallback={<p role="status">Cargando…</p>}>
-          {unconfigured ? <Notice tone="warn">Falta configurar Firebase (ver docs/FIREBASE.md).</Notice>
-            : !allowed ? <Account />
-              : section ? <section.Component rest={rest} /> : <Home />}
-        </Suspense>
+        <LoadBoundary key={path}>
+          <Suspense fallback={<p role="status">Cargando…</p>}>
+            {unconfigured ? <Notice tone="warn">Falta configurar Firebase (ver docs/FIREBASE.md).</Notice>
+              : !allowed ? <Account />
+                : section ? <section.Component rest={rest} /> : <Home />}
+          </Suspense>
+        </LoadBoundary>
       </main>
 
       <footer className="credit">

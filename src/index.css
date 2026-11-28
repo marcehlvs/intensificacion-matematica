@@ -683,8 +683,9 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-2); margin: var(--s-3) 0 0; }
 .counts dt { font-size: var(--fs-xs); color: var(--text-muted); }
 .counts dd { margin: 0; font-weight: 700; }
-.upload { display: grid; gap: var(--s-2); font-size: var(--fs-sm); font-weight: 600; }
-.upload input { max-width: 100%; }
+.upload { justify-self: center; gap: var(--s-2); cursor: pointer; }
+.upload:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.session { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-2) var(--s-3); margin-bottom: var(--s-4); font-size: var(--fs-sm); color: var(--text-muted); overflow-wrap: anywhere; }
 .nav a.account-link { width: var(--tap); padding: 0; flex: none; }
 @media (max-width: 479px) {
   .nav { gap: 2px; }
@@ -720,7 +721,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .pdfcell span.yes { color: var(--ok); font-weight: 700; }
 .roster summary { cursor: pointer; font-weight: 700; min-height: var(--tap); display: flex; align-items: center; }
 .roster textarea { width: 100%; font: inherit; padding: var(--s-3); border-radius: 10px; border: var(--bw) solid var(--border-strong); background: var(--surface); color: var(--text); }
-.narrow input[type='email'], .narrow input[type='password'] { width: 100%; }
+.narrow input[type='email'], .narrow input[type='password'], .narrow input[type='search'] { width: 100%; }
 
 @media print {
   html, body { margin: 0; padding: 0; }

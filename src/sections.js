@@ -1,7 +1,10 @@
 // Secciones de la página. Para quitar el examen de ingreso:
-// 1) borrá su bloque de esta lista y el `import` de arriba, y 2) borrá la carpeta src/ingreso/.
-import Ingreso from './ingreso/Ingreso'
-import Intensificacion from './intensificacion/Intensificacion'
+// 1) borrá su bloque de esta lista y su línea `lazy` de arriba, y 2) borrá la carpeta src/ingreso/.
+import { lazy } from 'react'
+
+// Cada sección se descarga recién cuando se abre.
+const Ingreso = lazy(() => import('./ingreso/Ingreso'))
+const Intensificacion = lazy(() => import('./intensificacion/Intensificacion'))
 
 export const SECTIONS = [
   {

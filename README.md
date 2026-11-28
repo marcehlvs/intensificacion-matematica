@@ -31,7 +31,7 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 - **Estados**: vacío (estadísticas, sin respuestas incorrectas), error (página no encontrada, almacenamiento bloqueado, ítems a revisar), éxito (resultado) y cargando («Preparando…» del PDF).
 
 ## Quitar el examen de ingreso
-1. En `src/sections.js`, borrar `import Ingreso ...` y su bloque en `SECTIONS`.
+1. En `src/sections.js`, borrar la línea `const Ingreso = lazy(...)` y su bloque en `SECTIONS`.
 2. Borrar la carpeta `src/ingreso/`.
 
 ## Publicar

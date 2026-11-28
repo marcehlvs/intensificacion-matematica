@@ -1,7 +1,8 @@
 // Panel docente: tabla de rendimiento por tema de cada curso, y padrón para saber quién no ingresó.
 import { useState } from 'react'
 import Notice from '../shared/Notice'
-import { GROUPS, useLoad, Status, downloadCsv, groupName } from './common'
+import { useLoad, Status, downloadCsv, groupName } from './common'
+import { GROUPS } from './groups'
 import { termReport, hasActivity, summarize, parseRoster, missingFrom, releasedExtras, MIN_ITEMS, WEAK_BELOW } from './progressData'
 import { unpack } from '../firebase/privateMaterial'
 import { fmtDate } from './logic'

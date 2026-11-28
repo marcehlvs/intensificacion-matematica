@@ -1,12 +1,9 @@
-// Pegá acá la configuración de tu proyecto (Firebase → Configuración del proyecto → Tus apps → Web).
-// Estos datos no son secretos: la protección la dan las reglas de firestore.rules.
-// Con «null», la app funciona igual y no muestra el ingreso ni registra nada. Guía: docs/FIREBASE.md
-export const firebaseConfig = null
-
-// Ejemplo:
-// export const firebaseConfig = {
-//   apiKey: '...',
-//   authDomain: 'tu-proyecto.firebaseapp.com',
-//   projectId: 'tu-proyecto',
-//   appId: '...',
-// }
+export const firebaseConfig = {
+  apiKey: "AIzaSyCPDFODDMBXFGu5Q7z7aQfGSbHfvOtGsCU",
+  authDomain: "intensificacion-matematica.firebaseapp.com",
+  projectId: "intensificacion-matematica",
+  storageBucket: "intensificacion-matematica.firebasestorage.app",
+  messagingSenderId: "595177017637",
+  appId: "1:595177017637:web:1721bac3eb1038e91dcacc",
+  measurementId: "G-219V3FZGRE"
+};

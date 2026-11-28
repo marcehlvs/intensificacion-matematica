@@ -6,10 +6,9 @@ import Empty from '../shared/Empty'
 import Dialog from '../shared/Dialog'
 import { Chart } from '../shared/Icons'
 import Activity from '../intensificacion/engine/Activity'
-import { COURSES } from '../intensificacion/data/courses'
 import { unpack } from '../firebase/privateMaterial'
 import { useAccount, backend } from './store'
-import { toCsv, fmtDate, readPrivateFile } from './logic'
+import { fmtDate, readPrivateFile, matchesSearch } from './logic'
 import { ClassProgress, Roster } from './ClassProgress'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 
@@ -27,6 +26,7 @@ function History({ uid }) {
 function Students() {
   const { data, error, reload } = useLoad('listStudents')
   const [group, setGroup] = useState('')
+  const [search, setSearch] = useState('')
   const [open, setOpen] = useState(null)
   const [remove, setRemove] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -34,13 +34,16 @@ function Students() {
   if (!data.length) return <Empty icon={<Chart />} title="Todavía no hay alumnos registrados">Cuando alguien cree su cuenta, va a aparecer acá.</Empty>
 
   const groups = [...new Set(data.map(groupName))].sort()
-  const list = data.filter((s) => !group || groupName(s) === group).sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  const list = data.filter((s) => (!group || groupName(s) === group) && matchesSearch(s, search)).sort((a, b) => a.name.localeCompare(b.name, 'es'))
   const download = () => downloadCsv('registro-alumnos.csv', [['Alumno', 'Email', 'Curso', 'Ingresos', 'Último ingreso', 'Clics en PDF'],
     ...list.map((s) => [s.name, s.email, groupName(s), s.visits, fmtDate(s.lastVisitAt), s.pdfClicks])])
 
   return (
     <>
       <div className="fields">
+        <label className="field"><span>Buscar alumno</span>
+          <input type="search" placeholder="Nombre o email" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
         <label className="field"><span>Curso</span>
           <select value={group} onChange={(e) => setGroup(e.target.value)}>
             <option value="">Todos</option>
@@ -50,6 +53,7 @@ function Students() {
       </div>
       <p className="qpts">{list.length} {list.length === 1 ? 'alumno' : 'alumnos'}</p>
       {failed && <Notice tone="error">No se pudo borrar el registro. Volvé a intentar.</Notice>}
+      {list.length === 0 && <Notice tone="info">No hay alumnos que coincidan. Probá con otro nombre o elegí «Todos» los cursos.</Notice>}
       {list.map((s) => (
         <article key={s.uid} className="card">
           <h3 className="h3">{s.name}</h3>
@@ -64,7 +68,7 @@ function Students() {
         </article>
       ))}
       <div className="footer">
-        <button type="button" className="btn" onClick={download}>Descargar planilla (CSV)</button>
+        <button type="button" className="btn" disabled={!list.length} onClick={download}>Descargar planilla (CSV)</button>
         <button type="button" className="btn ghost" onClick={reload}>Actualizar</button>
       </div>
       {remove && (
@@ -135,8 +139,10 @@ function PrivateExams() {
           </div>
         </article>
       ))}
-      <label className="upload"><span>{data.length ? 'Reemplazar desde un archivo' : 'Cargar archivo'}</span>
-        <input type="file" accept=".json,application/json" onChange={(e) => { upload(e.target.files[0]); e.target.value = '' }} />
+      <label className="btn ghost upload">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+        {data.length ? 'Reemplazar desde un archivo' : 'Cargar archivo'}
+        <input className="sr-only" type="file" accept=".json,application/json" onChange={(e) => { upload(e.target.files[0]); e.target.value = '' }} />
       </label>
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
       {ask && (
@@ -149,7 +155,11 @@ function PrivateExams() {
 }
 
 export default function Teacher() {
-  const { status, teacher } = useAccount()
+  const { status, user, teacher } = useAccount()
+  const logout = async () => {
+    await (await backend()).logout()
+    window.location.hash = '#/'
+  }
   const [tab, setTab] = useState('progreso')
   if (status === 'loading') return <p className="narrow" role="status">Cargando…</p>
   if (!teacher) {
@@ -158,6 +168,10 @@ export default function Teacher() {
   return (
     <>
       <header className="hero"><h1>Panel docente</h1></header>
+      <div className="session">
+        <span>{user.email}</span>
+        <button type="button" className="btn small ghost" onClick={logout}>Cerrar sesión</button>
+      </div>
       <div className={tab === 'progreso' ? 'wide-panel' : 'narrow'}>
         <div className="modes" role="group" aria-label="Sección del panel">
           {[['progreso', 'Progreso'], ['alumnos', 'Ingresos'], ['material', 'Material']].map(([id, label]) => (

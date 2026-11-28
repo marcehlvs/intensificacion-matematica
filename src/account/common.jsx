@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
-import { COURSES } from '../intensificacion/data/courses'
+import { COURSE_NAMES } from '../intensificacion/data/groups'
 import { backend } from './store'
 import { toCsv } from './logic'
 
-export const groupName = (s) => `${COURSES.find((c) => c.id === s.course)?.title || s.course} «${s.section}»`
-
-export const GROUPS = COURSES.flatMap((c) => Object.keys(c.sections).map((section) => ({
-  id: `${c.id}-${section}`, course: c.id, section, label: `${c.title} «${section}»`, short: `${c.id}.º ${section}`, terms: c.sections[section].terms,
-})))
+export const groupName = (s) => `${COURSE_NAMES.find((c) => c.id === s.course)?.title || s.course} «${s.section}»`
 
 // Llama a una función del backend. «args» tienen que ser valores simples.
 export function useLoad(name, arg) {

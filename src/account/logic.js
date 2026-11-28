@@ -24,3 +24,15 @@ export function readPrivateFile(text) {
   if (!ok) throw new Error('formato')
   return data.exams
 }
+
+// Navegadores internos de otras apps (Instagram, Facebook, etc.): Google suele rechazar el ingreso desde ahí.
+export const isInAppBrowser = (ua = '') => /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|TikTok|musical_ly|Snapchat|; wv\)/i.test(ua)
+  // En iPhone y iPad, una vista web embebida no se identifica como «Safari».
+  || (/iPhone|iPad|iPod/.test(ua) && /AppleWebKit/.test(ua) && !/Safari/.test(ua))
+
+// Busca sin distinguir mayúsculas ni tildes; cada palabra puede estar en cualquier orden.
+const plain = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+export const matchesSearch = (student, text) => {
+  const where = plain(`${student.name} ${student.email}`)
+  return plain(text).split(/\s+/).every((word) => where.includes(word))
+}

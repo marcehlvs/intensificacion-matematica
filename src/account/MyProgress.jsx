@@ -1,6 +1,7 @@
 // Progreso del propio alumno.
 import Notice from '../shared/Notice'
-import { GROUPS, useLoad, Status } from './common'
+import { useLoad, Status } from './common'
+import { GROUPS } from './groups'
 import { termReport, hasActivity, examen2Id, WEAK_BELOW } from './progressData'
 import { unpack } from '../firebase/privateMaterial'
 import { useAccount } from './store'
