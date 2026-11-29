@@ -1,0 +1,53 @@
+// Avatar que recupera el color. PRUEBA: por ahora lo ve solo el docente y se guarda en este navegador
+// (no usa Firebase ni cambia lo que se registra de los alumnos).
+import { userKey } from '../shared/storage'
+
+export const STAGES = ['Pelo', 'Rostro', 'Capucha', 'Mangas', 'Campera', 'Cierre e insignia', 'Medio fondo', 'Fondo completo']
+
+// Aciertos que hacen falta para la etapa k (de 1 a 8): se reparten según cuántos ítems hay.
+export const neededFor = (k, total) => Math.ceil((k * total) / STAGES.length)
+
+export const stageFor = (done, total) => (total > 0
+  ? STAGES.filter((_, i) => done >= neededFor(i + 1, total)).length
+  : 0)
+
+export const emptyReward = () => ({ won: [], best: 0, glasses: false })
+
+// Ítems que hay para resolver: en los de «elegí», solo los que se piden.
+export const requiredCount = (exercises) => exercises.reduce((s, e) => s
+  + (e.choose ? e.choose.groups.slice(0, e.choose.k).reduce((n, g) => n + g.length, 0) : e.items.length), 0)
+
+// ids: todos los ítems visibles (incluidas todas las opciones de «elegí»); total: los que se piden.
+const doneOf = (won, ids, total) => Math.min(total, ids.filter((id) => won.includes(id)).length)
+
+// Cada ítem suma una sola vez. La etapa alcanzada no se pierde, aunque después cambie el total de ítems.
+export function addWin(reward, itemId, ids, total) {
+  const won = reward.won.includes(itemId) ? reward.won : [...reward.won, itemId]
+  return { ...reward, won, best: Math.max(reward.best, stageFor(doneOf(won, ids, total), total)) }
+}
+
+// Cuenta solo si está bien y no abrió el desarrollo en esta ronda (ni antes ni después de la primera comprobación).
+export const earns = ({ ok, sawSteps }) => !!ok && !sawSteps
+
+export function progressOf(reward, ids, total) {
+  const done = doneOf(reward.won, ids, total)
+  const stage = Math.max(reward.best, stageFor(done, total))
+  const next = stage < STAGES.length ? { name: STAGES[stage], left: Math.max(1, neededFor(stage + 1, total) - done) } : null
+  return { done, total, stage, next }
+}
+
+// No empieza con «intensificacion:» a propósito: «Reiniciar todo el progreso» no borra lo ganado.
+const key = (activityId) => userKey(`avatar:${activityId}`)
+
+export function loadReward(activityId) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key(activityId)))
+    return Array.isArray(saved?.won) ? { ...emptyReward(), ...saved } : emptyReward()
+  } catch {
+    return emptyReward()
+  }
+}
+
+export function saveReward(activityId, reward) {
+  try { localStorage.setItem(key(activityId), JSON.stringify(reward)) } catch { /* sin almacenamiento */ }
+}

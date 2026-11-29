@@ -1,0 +1,37 @@
+import { describe, it, expect } from 'vitest'
+import { STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount } from '../src/avatar/rewards'
+
+const ids = (n) => Array.from({ length: n }, (_, i) => `i${i}`)
+
+describe('avatar', () => {
+  it('con 22 ítems desbloquea a los 3, 6, 9, 11, 14, 17, 20 y 22', () => {
+    expect(STAGES.map((_, i) => neededFor(i + 1, 22))).toEqual([3, 6, 9, 11, 14, 17, 20, 22])
+    expect(stageFor(0, 22)).toBe(0)
+    expect(stageFor(22, 22)).toBe(8)
+    expect(stageFor(0, 0)).toBe(0)
+  })
+  it('cada ítem suma una sola vez', () => {
+    const all = ids(22)
+    const r = addWin(addWin(emptyReward(), 'i0', all, 22), 'i0', all, 22)
+    expect(progressOf(r, all, 22).done).toBe(1)
+  })
+  it('no suma si está mal o si abrió el desarrollo', () => {
+    expect(earns({ ok: true, sawSteps: false })).toBe(true)
+    expect(earns({ ok: true, sawSteps: true })).toBe(false)
+    expect(earns({ ok: false, sawSteps: false })).toBe(false)
+  })
+  it('lo recuperado no se pierde si cambia el total', () => {
+    let r = emptyReward()
+    ids(6).forEach((id) => { r = addWin(r, id, ids(16), 16) })
+    expect(progressOf(r, ids(16), 16).stage).toBe(3)
+    expect(progressOf(r, ids(30), 30).stage).toBe(3)
+    expect(progressOf(r, ids(30), 30).next.left).toBeGreaterThan(0)
+  })
+  it('en «elegí» pide solo los necesarios y no cuenta de más', () => {
+    const e = { items: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], choose: { k: 2, groups: [['a'], ['b'], ['c']] } }
+    expect(requiredCount([e])).toBe(2)
+    let r = emptyReward()
+    ;['b', 'c', 'a'].forEach((id) => { r = addWin(r, id, ['a', 'b', 'c'], 2) })
+    expect(progressOf(r, ['a', 'b', 'c'], 2).done).toBe(2)
+  })
+})

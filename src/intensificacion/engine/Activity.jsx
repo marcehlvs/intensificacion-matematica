@@ -14,6 +14,8 @@ import { Plane, TriangleFigure, NumberLine, Trapezoid } from './Geometry'
 import Printable from './Printable'
 import { trackPdf, trackResults, useAccount } from '../../account/store'
 import Field, { KeyCtx } from './Field'
+import AvatarCard from '../../avatar/AvatarCard'
+import { addWin, earns, loadReward, saveReward, progressOf, requiredCount } from '../../avatar/rewards'
 import { fieldsOf, isFieldOk, isFilled, isItemOk, isOpen, linesOk, countedItems, isSkipped, show, itemResult } from './check'
 
 const row0 = (item) => item.table.rows[0].length
@@ -42,6 +44,7 @@ export default function Activity({ activity: given, course, term }) {
   }), [])
   const { values, checked, submitted } = state
   const exam = activity.mode === 'examen'
+  const [reward, setReward] = useState(() => loadReward(given.id))
 
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(state)) } catch { /* sin almacenamiento */ }
@@ -53,18 +56,28 @@ export default function Activity({ activity: given, course, term }) {
   const pending = activity.exercises.flatMap((e) => countedItems(e, values, 'filled'))
     .filter((i) => !fieldsOf(i).every((f) => isFilled(values[f.key]))).length
 
+  // Avatar (prueba): solo el docente y solo en la práctica.
+  const showAvatar = teacher && !exam
+  const rewardIds = activity.exercises.flatMap((e) => e.items.map((i) => i.id))
+  const rewardTotal = requiredCount(activity.exercises)
+  const updateReward = (next) => { setReward(next); saveReward(given.id, next) }
+
   const change = (item, key, v) => setState((s) => (s.submitted ? s : {
     ...s, values: { ...s.values, [key]: v }, checked: { ...s.checked, [item.id]: false },
   }))
   // En la práctica cuenta la primera comprobación de cada ítem; «Empezar de nuevo» abre una ronda nueva.
   const check = (item) => {
     const result = itemResult(item, values, !!state.helped?.[item.id])
+    if (showAvatar && earns({ ok: isItemOk(item, values), sawSteps: !!(state.helped?.[item.id] || state.seen?.[item.id]) })) {
+      updateReward(addWin(reward, item.id, rewardIds, rewardTotal))
+    }
     if (state.first?.[item.id] === undefined) trackResults(activity.id, { [item.id]: result })
     setState((s) => ({ ...s, checked: { ...s.checked, [item.id]: true }, first: { [item.id]: result, ...s.first } }))
   }
   // En la práctica, abrir el desarrollo antes de la primera comprobación queda guardado, aunque se recargue la página.
   const toggleSteps = (item) => {
     if (!exam && !open[item.id] && state.first?.[item.id] === undefined) setState((s) => ({ ...s, helped: { ...s.helped, [item.id]: true } }))
+    if (!exam && !open[item.id]) setState((s) => ({ ...s, seen: { ...s.seen, [item.id]: true } }))
     setOpen((o) => ({ ...o, [item.id]: !o[item.id] }))
   }
   const submit = () => {
@@ -214,6 +227,10 @@ export default function Activity({ activity: given, course, term }) {
         </section>
       )}
       {!canSave && <Notice tone="warn">Tu navegador no permite guardar el avance: si cerrás la página, vas a perder lo que resolviste.</Notice>}
+
+      {showAvatar && (
+        <AvatarCard progress={progressOf(reward, rewardIds, rewardTotal)} glasses={reward.glasses} onGlasses={(glasses) => updateReward({ ...reward, glasses })} />
+      )}
 
       {!(exam && submitted) && (
         <div className="tally" role="group" aria-label="Avance">
