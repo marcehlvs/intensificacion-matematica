@@ -4,14 +4,15 @@ import Dialog from '../../shared/Dialog'
 import Notice from '../../shared/Notice'
 import { storageAvailable } from '../../shared/storage'
 import { activityKey } from '../../shared/progress'
-import { applyHidden } from '../data/hidden'
+import { applyHidden, isHidden, termIdOf } from '../data/hidden'
+import EyeToggle from './EyeToggle'
 import Ring, { toneOf } from '../../shared/Ring'
 import Dock, { DockSpace, DockProgress } from '../../shared/Dock'
 import { XYChart, PieChart } from './Charts'
 import { FunctionGraph, Sketches } from './Graphs'
 import { Plane, TriangleFigure, NumberLine, Trapezoid } from './Geometry'
 import Printable from './Printable'
-import { trackPdf, trackResults } from '../../account/store'
+import { trackPdf, trackResults, useAccount } from '../../account/store'
 import Field, { KeyCtx } from './Field'
 import { fieldsOf, isFieldOk, isFilled, isItemOk, isOpen, linesOk, countedItems, isSkipped, show, itemResult } from './check'
 
@@ -23,6 +24,7 @@ const load = (key) => {
 
 // mode 'practica': cada ítem se comprueba por separado. mode 'examen': se corrige todo al final.
 export default function Activity({ activity: given, course, term }) {
+  const { teacher } = useAccount() // además, vuelve a dibujar cuando cambia la lista de ocultos
   const activity = applyHidden(given) // sin los ejercicios que el docente ocultó
   // Los exámenes cambiaron de casilleros: se guardan aparte de las respuestas de la versión anterior.
   const storageKey = activityKey(activity)
@@ -226,13 +228,22 @@ export default function Activity({ activity: given, course, term }) {
         </div>
       )}
 
-      {activity.exercises.map((e) => (
-        <section key={e.n} className="section">
-          <h2><span>Ejercicio {e.n}</span> {e.title}</h2>
-          {e.statement && <div className="card statement"><p className="prompt"><Rich text={e.statement} /></p>{e.data && <p className="rawdata">{e.data}</p>}</div>}
-          {e.items.map((item) => renderItem(item, e))}
-        </section>
-      ))}
+      {/* El docente ve también los ocultos (plegados), para poder volver a mostrarlos. */}
+      {(teacher ? given : activity).exercises.map((e) => {
+        const off = teacher && isHidden(termIdOf(given.id), e.n)
+        const heading = <h2><span>Ejercicio {e.n}</span> {e.title}</h2>
+        return (
+          <section key={e.n} className="section">
+            {teacher ? <div className="ex-head">{heading}<EyeToggle activity={given} n={e.n} /></div> : heading}
+            {off ? <p className="qpts">Oculto: los alumnos no lo ven, no sale en el PDF y no cuenta en las métricas.</p> : (
+              <>
+                {e.statement && <div className="card statement"><p className="prompt"><Rich text={e.statement} /></p>{e.data && <p className="rawdata">{e.data}</p>}</div>}
+                {e.items.map((item) => renderItem(item, e))}
+              </>
+            )}
+          </section>
+        )
+      })}
 
       <div className="footer">
         {exam && !submitted && (
