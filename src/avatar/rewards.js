@@ -19,6 +19,10 @@ export const GIRL_STAGES = ['Pelo', 'Rostro', 'Accesorio', 'Remera', 'Insignia',
 // Las versiones «sin accesorios» no tienen gorra ni anteojos: el color de fondo se reparte en cuatro etapas.
 export const SIN_STAGES = ['Pelo', 'Rostro', 'Remera', 'Insignia', 'Un cuarto del fondo', 'Medio fondo', 'Casi todo el fondo', 'Fondo completo']
 
+// El chico de camisa a cuadros: igual que las chicas, con «Camisa» en lugar de «Remera».
+export const SHIRT_STAGES = GIRL_STAGES.map((s) => (s === 'Remera' ? 'Camisa' : s))
+export const SHIRT_SIN_STAGES = SIN_STAGES.map((s) => (s === 'Remera' ? 'Camisa' : s))
+
 // Lo que lleva en la cabeza. Cada opción tiene sus nueve imágenes (e0 a e8) en public/avatar/<carpeta>.
 export const HEADS = [
   { id: 'nada', name: 'Sin nada', folder: 'capucha' },
@@ -45,6 +49,11 @@ export const CHARACTERS = [
     { id: 'sol', name: 'Anteojos de sol', folder: 'rulos-sol' },
     { id: 'gorra-anteojos', name: 'Gorra y anteojos', folder: 'rulos-gorra-anteojos' },
   ] },
+  { id: 'camisa', name: 'Alan', stages: SHIRT_STAGES, looks: [
+    { id: 'sin', name: 'Sin accesorios', folder: 'camisa-sin', stages: SHIRT_SIN_STAGES },
+    { id: 'anteojos', name: 'Anteojos', folder: 'camisa-anteojos' },
+    { id: 'gorra', name: 'Gorra', folder: 'camisa-gorra' },
+  ] },
 ]
 // Ojos que siguen lo que hace el alumno. Se marcan por carpeta de imágenes (la cara cambia entre versiones).
 // Coordenadas de la imagen (1200 × 896): centro de cada ojo, semiejes del ojo abierto (rx, ry) y radio del iris.
@@ -56,7 +65,9 @@ const BUZO_EYES = { eyes: [{ cx: 530, cy: 281 }, { cx: 654, cy: 281 }], rx: 22, 
 const BROWN = { irisColor: '#6b4226', colorFrom: 2 }
 const ONDULADO_EYES = { eyes: [{ cx: 399, cy: 282.5 }, { cx: 515, cy: 281.5 }], rx: 19, ry: 7, r: 7.5, ...BROWN }
 const rulosEyes = (left, right) => ({ eyes: [{ ...left, angle: 10 }, { ...right, angle: -12 }], rx: 21, ry: 6.5, r: 7, ...BROWN })
+const CAMISA_EYES = { eyes: [{ cx: 548.5, cy: 310.5 }, { cx: 665.5, cy: 312.5 }], rx: 18.5, ry: 6, r: 7, ...BROWN }
 export const EYES = {
+  'camisa-sin': CAMISA_EYES, 'camisa-anteojos': CAMISA_EYES, 'camisa-gorra': CAMISA_EYES,
   capucha: BUZO_EYES, 'capucha-gorra': BUZO_EYES, 'capucha-puesta': BUZO_EYES,
   'ondulado-sin': { ...ONDULADO_EYES, eyes: [{ cx: 393, cy: 281 }, { cx: 517, cy: 281 }] },
   'ondulado-anteojos': ONDULADO_EYES, 'ondulado-gorra': ONDULADO_EYES, 'ondulado-gorra-anteojos': ONDULADO_EYES,
@@ -74,6 +85,9 @@ export const FOCUS = {
   'ondulado-anteojos': { fx: 0.38, fy: 0.32 }, 'ondulado-gorra': { fx: 0.38, fy: 0.29 }, 'ondulado-gorra-anteojos': { fx: 0.38, fy: 0.29 },
   'rulos-gorra': { fx: 0.48, fy: 0.29 }, 'rulos-gorra-anteojos': { fx: 0.48, fy: 0.29 }, 'rulos-sol': { fx: 0.48, fy: 0.29 },
 }
+Object.assign(FOCUS, {
+  'camisa-sin': { fx: 0.505, fy: 0.32 }, 'camisa-anteojos': { fx: 0.505, fy: 0.32 }, 'camisa-gorra': { fx: 0.505, fy: 0.29 },
+})
 export const focusOf = (folder) => FOCUS[folder] || null
 
 // Hacia dónde mira: de -1 a 1 en cada eje, según dónde está el objetivo respecto del avatar.

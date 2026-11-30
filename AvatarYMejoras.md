@@ -1,7 +1,7 @@
 # Avatar y mejoras
 
 Qué estamos haciendo, en qué paso estamos y qué sigue.
-Última actualización: 30 de noviembre de 2026 (7.ª tanda).
+Última actualización: 30 de noviembre de 2026 (8.ª tanda).
 
 ## Prioridad
 
@@ -35,12 +35,13 @@ Orden en que aparece el color: pelo, rostro, capucha, mangas, campera, cierre e 
 | `buzo` | Leo | Chico de buzo |
 | `ondulado` | Sofía | Pelo ondulado |
 | `rulos` | Ada | Rulos |
+| `camisa` | Alan | Chico de camisa a cuadros |
 
 Para cambiarlos: `src/avatar/rewards.js`, lista `CHARACTERS`, **solo el campo `name`**. Los `id` están en `firestore.rules` y en las elecciones guardadas. En el resto de este archivo se usan las descripciones de antes.
 
 ## En qué paso estamos
 
-**Paso 7: alumnos (en curso).** Lo ganado ya se guarda en la cuenta; falta probarlo publicado. El paso 6 (más personajes) sigue pendiente. El avatar lo ven los alumnos (y el docente) solo en las prácticas. Lo ganado y el personaje se guardan en la cuenta y no cambia lo que se registra de los alumnos.
+**Paso 7: alumnos (en curso).** Lo ganado ya se guarda en la cuenta; falta probarlo publicado. El paso 6 quedó cerrado con cuatro personajes. El avatar lo ven los alumnos (y el docente) solo en las prácticas. Lo ganado y el personaje se guardan en la cuenta y no cambia lo que se registra de los alumnos.
 
 | Paso | Qué es | Estado |
 |---|---|---|
@@ -49,7 +50,7 @@ Para cambiarlos: `src/avatar/rewards.js`, lista `CHARACTERS`, **solo el campo `n
 | 3 | Gorra y capucha puesta | Hecho, falta probarlo con la app publicada |
 | 4 | Las dos chicas, con sus accesorios | Hecho (3 versiones cada una), falta probarlo con la app publicada |
 | 5 | Ojos que siguen el movimiento | Hecho para los tres personajes en todas sus versiones (menos anteojos de sol, que no muestra los ojos); falta probarlo publicado |
-| 6 | Los demás personajes | Pendiente |
+| 6 | Cuarto personaje | Hecho (Alan); el grupo queda en cuatro. Falta verlo publicado |
 | 7 | Avatar para los alumnos | Visible para alumnos desde el 30/11. El personaje se elige al ingresar y se guarda en la cuenta y lo ganado también (hecho, falta probarlo con Firebase real). Falta sumar los exámenes |
 
 ### Paso 2: avatar móvil
@@ -127,15 +128,18 @@ La idea: el avatar ya está en pantalla y, mientras se mueve el mouse, sus ojos 
 - **A cuidar:** que se vea natural con el avatar chico y con anteojos; que quede quieto si está activado «reducir movimiento»; que no distraiga al resolver.
 - **Cómo avanzar:** primero una prueba con el chico de buzo. Si convence, se aplica a los demás.
 
-### Paso 6: los demás personajes
+### Paso 6: el cuarto personaje
 
-**Estado (30/11): esperando las imágenes.** En el repositorio solo están los originales de las dos chicas (`docs/avatar-fuentes/`). Para integrarlos hacen falta los originales en blanco y negro, en la mejor resolución posible (los anteriores son de 2400 × 1792), de frente, con los ojos visibles y sin texto.
+**Hecho (30/11). El grupo queda cerrado en cuatro:** Leo, Sofía, Ada y Alan. No se suman el chico de pelo oscuro ni otra chica.
 
-Grupo elegido: chico de buzo (integrado), chica de pelo ondulado, chica de rulos, chico de camisa a cuadros, chico de pelo oscuro y una chica más.
-
-- Generar la chica que falta: anteojos, trenzas o pelo atado, buzo amplio, insignia de estrella de ocho puntas **con círculo**, fondo tranquilo de plano cartesiano, sin letras, números ni color.
-- Chico de la camisa: unificar insignia y marco, sacar la mancha gris cerca del ojo y destapar la insignia.
-- La imagen del chico del pizarrón queda afuera: las fórmulas no tienen sentido.
+- Alan (chico de camisa a cuadros): sin accesorios, anteojos y gorra, con ojos que siguen el movimiento y zoom en la cara.
+- Originales en `docs/avatar-fuentes/camisa-*.jpg`; las imágenes se generan con `python3 scripts/colorear_camisa.py` (con `--zonas` se ven las máscaras).
+- Se reemplazó la estrella, que la camisa tapaba, por la brújula con anillo, y se borró la mancha gris junto al ojo.
+- Etapas como las de los otros, con «Camisa» en lugar de «Remera». Los anteojos toman color rojo y la gorra, azul.
+- En la versión con gorra cambian un poco el pelo y la expresión, porque así es el original. No hay versión con gorra y anteojos.
+- «Elegí tu personaje» y el selector de la ventanita muestran los cuatro en dos columnas.
+- Revisado en un navegador de escritorio (también con ancho de celular). Falta verlo publicado.
+- **Hay que publicar las reglas** para que la cuenta acepte la elección de Alan.
 
 ### Paso 7: alumnos
 
@@ -224,3 +228,4 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 | 30/11 | 5.ª tanda: ojos en todas las versiones que los muestran, corrección del recorte del iris, nombres Leo, Sofía y Ada, y paso al curso propio al elegir personaje. |
 | 30/11 | 6.ª tanda: las respuestas y lo ganado por el avatar se guardan en la cuenta para seguir en otro dispositivo; reinicios, aviso de privacidad y reglas actualizados. |
 | 30/11 | 7.ª tanda: revisión de contenidos hecha por el docente; Examen 2 cargado y en prueba; puntaje oculto sobre 100 y avisos en el panel docente. |
+| 30/11 | 8.ª tanda: cuarto y último personaje (Alan), con tres versiones; selector en dos columnas. |

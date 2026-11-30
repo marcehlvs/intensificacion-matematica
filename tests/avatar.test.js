@@ -102,6 +102,19 @@ describe('Personajes', () => {
   })
 })
 
+describe('cuarto personaje', () => {
+  it('son cuatro, y el de camisa tiene tres versiones con «Camisa» entre sus etapas', () => {
+    expect(CHARACTERS.map((c) => c.id)).toEqual(['buzo', 'ondulado', 'rulos', 'camisa'])
+    expect(characterOf('camisa').looks.map((l) => l.id)).toEqual(['sin', 'anteojos', 'gorra'])
+    for (const look of ['sin', 'anteojos', 'gorra']) {
+      const stages = stagesOf({ character: 'camisa', look })
+      expect(stages).toHaveLength(8)
+      expect(stages).toContain('Camisa')
+      expect(stages).not.toContain('Remera')
+    }
+  })
+})
+
 describe('ojos que siguen lo que hace el alumno', () => {
   it('mira hacia donde está el objetivo, con tope en 1', () => {
     expect(gazeOf({ x: 0, y: 0 }, { x: 1000, y: 0 })).toEqual({ x: 1, y: 0 })

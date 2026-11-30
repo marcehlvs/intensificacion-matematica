@@ -119,7 +119,7 @@ service cloud.firestore {
           && docId == 'avatar'
           && request.resource.data.keys().hasOnly(['character', 'look', 'head', 'glasses', 'updatedAt'])
           && request.resource.data.keys().hasAll(['character', 'updatedAt'])
-          && request.resource.data.character in ['buzo', 'ondulado', 'rulos']
+          && request.resource.data.character in ['buzo', 'ondulado', 'rulos', 'camisa']
           && (!('look' in request.resource.data) || request.resource.data.look in ['sin', 'anteojos', 'gorra', 'sol', 'gorra-anteojos'])
           && (!('head' in request.resource.data) || request.resource.data.head in ['nada', 'gorra', 'capucha'])
           && (!('glasses' in request.resource.data) || request.resource.data.glasses is bool)

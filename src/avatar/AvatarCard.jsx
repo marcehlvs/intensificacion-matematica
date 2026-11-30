@@ -186,7 +186,7 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
             {stagesOf(reward).map((name, i) => <i key={name} className={i < stage ? 'on' : undefined} />)}
           </div>
           <p className="avatar-label" aria-hidden="true">Personaje</p>
-          <div className="avatar-heads" role="group" aria-label="Personaje">
+          <div className="avatar-heads two" role="group" aria-label="Personaje">
             {CHARACTERS.map((c) => (
               <button key={c.id} type="button" aria-pressed={character.id === c.id} onClick={() => onChange({ character: c.id })}>{c.name}</button>
             ))}
