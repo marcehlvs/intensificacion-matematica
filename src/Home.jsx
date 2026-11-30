@@ -8,10 +8,6 @@ const ICONS = {
   intensificacion: (
     <svg {...svg}><path d="M4 4v16h16" /><path d="M8 15l4-4 3 3 5-6" /></svg>
   ),
-  // Hoja de examen con tilde
-  ingreso: (
-    <svg {...svg}><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4h6v3H9z" /><path d="M9 14l2 2 4-4" /></svg>
-  ),
 }
 const FALLBACK = <svg {...svg}><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>
 

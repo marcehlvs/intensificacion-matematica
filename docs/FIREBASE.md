@@ -77,7 +77,6 @@ Después borrá el registro de prueba desde el panel.
 - Avance = ítems respondidos o trabajados con ayuda sobre el total del cuatrimestre.
 - PDF: se registra el clic, no si el archivo se guardó.
 - Ingreso nuevo: después de 30 minutos sin actividad.
-- El examen de ingreso exige cuenta, pero sus resultados no aparecen en el panel.
 
 ## Límites
 - Los resultados los envía el navegador del alumno: sirven para seguimiento, no como prueba ni calificación.

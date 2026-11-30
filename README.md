@@ -1,9 +1,8 @@
-# Matemática – Intensificación y examen de ingreso
+# Matemática – Intensificación
 
-App React + Vite (KaTeX para las fórmulas) con dos secciones:
+App React + Vite (KaTeX para las fórmulas) con una sección:
 
 - **Intensificación** (`#/intensificacion`): recuperación de contenidos adeudados y acreditación de cuatrimestres pendientes. Organizada por curso (1.º a 6.º), sección y cuatrimestre: una práctica (modelo), el Examen 1 y el Examen 2, cada uno con botón «Descargar PDF» (hoja para resolver, sin respuestas; `engine/Printable.jsx`). Cursos: 1.º A, 2.º A, 3.º A, 5.º A y B (mismo contenido) y 6.º B. El **Examen 2 no está en el código**: vive en Firestore, lo ve solo el docente y este decide cuándo habilitarlo para cada curso (ver docs/FIREBASE.md).
-- **Examen de ingreso** (`#/ingreso`, temporal): tres exámenes de 100 puntos, con corrección al final, desarrollo paso a paso, cronómetro y estadísticas. Sus respuestas y estadísticas quedan en el navegador (no figuran en el panel).
 
 - **Ingreso obligatorio con email**: el alumno completa su perfil (nombre, curso y sección), ve solo el material de su curso y ve su progreso por tema (`#/progreso`) y el docente (`#/docente`) ve el de cada curso, los ingresos, los PDF y el Examen 2 (que habilita o esconde por curso).
 
@@ -11,7 +10,7 @@ App React + Vite (KaTeX para las fórmulas) con dos secciones:
 ```
 npm install
 npm run dev      # desarrollo
-npm test         # pruebas del corrector, los cursos y el ingreso
+npm test         # pruebas del corrector, los cursos y las cuentas
 npm run build    # genera /dist
 npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 ```
@@ -19,7 +18,6 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 ## Estructura
 - `src/sections.js`: lista de secciones (portada y menú).
 - `src/intensificacion/`: sección de intensificación `data/courses.js` define cursos y secciones, `data/1A.js` el contenido y `engine/` la corrección y los gráficos.
-- `src/ingreso/`: todo lo del examen de ingreso. Los exámenes (tiempo, título y etiqueta «Nuevo») se configuran en `exams.js`.
 - `src/avatar/`: el avatar que recupera el color (prueba); las imágenes están en `public/avatar/`.
 - `src/shared/Rich.jsx`: fórmulas entre `$...$` (LaTeX). Un signo de pesos va escapado: `\$450`.
 
@@ -34,7 +32,7 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 ## Puntaje de los exámenes
 Al corregir el Examen 1 o 2, el alumno ve «Examen corregido» y el puntaje queda oculto, junto con la corrección, hasta que toca **Ver mi puntaje**.
 - Sobre 100: todos los ejercicios visibles valen lo mismo y, dentro de cada uno, sus ítems (`scoreOf` en `engine/check.js`). Un ítem suma entero o no suma. En los de «elegí» cuentan solo los pedidos.
-- En el panel docente, solapa **Notas**: puntaje de cada alumno, si ya lo vio, filtro por curso y planilla CSV. Los nuevos se marcan, con un contador en la solapa y en el ícono de la cuenta, hasta marcarlos como leídos. Es un aviso dentro de la app (no manda correo ni notificación al celular).
+- En el panel docente, solapa **Notas**: puntaje de cada alumno, si ya lo vio, filtro por curso y planilla CSV. Los nuevos se marcan, con un contador en la solapa y en el ícono de la cuenta, hasta marcarlos como leídos. Es un aviso dentro de la app (no manda notificación al celular). Para recibirlo también **por correo**, hay un script opcional y gratuito: ver [docs/NOTAS-POR-CORREO.md](docs/NOTAS-POR-CORREO.md).
 - Queda registrada la **primera corrección** (`users/{uid}/notas/{actividad}`); las reglas no dejan que el alumno la cambie. Si repite el examen ve el puntaje de ese intento, pero el del panel no cambia.
 - Un examen corregido antes de este cambio llega al panel cuando el alumno lo vuelve a abrir.
 - El puntaje se calcula en el dispositivo del alumno y el Examen 1 viaja con la página: alguien con conocimientos técnicos podría alterarlo. «Mi progreso» muestra porcentajes por tema aunque no se haya abierto el puntaje.
@@ -47,7 +45,7 @@ Las respuestas de intensificación y lo ganado por el avatar se guardan en el na
 - «Empezar de nuevo» vale para todos los dispositivos y no borra lo ganado por el avatar.
 - Lo resuelto antes de este cambio se sube la primera vez que se abre la app en el dispositivo donde está.
 - El panel docente no muestra las respuestas, aunque las reglas permiten leerlas a la cuenta docente (lo necesita para borrarlas al eliminar un alumno) y quien administra el proyecto las puede ver en la consola de Firebase.
-- El examen de ingreso y la posición de la ventanita siguen solo en el navegador.
+- La posición de la ventanita sigue solo en el navegador.
 - Necesita las reglas publicadas (`npm run deploy`).
 
 ## Ocultar ejercicios
@@ -65,11 +63,6 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 |---|---|---|---|
 | Reiniciar todo el progreso (prueba) | Intensificación: lista de cursos y página de cada curso | Docente | Sus respuestas, el avance de todas las actividades y lo ganado por el avatar, en el navegador y en la cuenta (no el personaje elegido ni su lugar). Necesita conexión. |
 | Empezar de nuevo | Al final de cada actividad | Todos | Las respuestas de esa actividad, en todos los dispositivos. No borra lo ganado por el avatar. |
-| Borrar estadísticas | Examen de ingreso, «Mis estadísticas» | Todos | El historial del ingreso guardado en ese navegador. |
-
-## Quitar el examen de ingreso
-1. En `src/sections.js`, borrar la línea `const Ingreso = lazy(...)` y su bloque en `SECTIONS`.
-2. Borrar la carpeta `src/ingreso/`.
 
 ## Publicar
 La app se publica en Firebase Hosting: ver [docs/FIREBASE.md](docs/FIREBASE.md).
