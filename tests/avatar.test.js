@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { clamp, MARGIN, FLOOR } from '../src/avatar/position'
+import { clamp, sideWidth, sidePosition, MARGIN, FLOOR } from '../src/avatar/position'
 import { describe, it, expect } from 'vitest'
 import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf, gazeOf, eyesOf, stagesOf, SIN_STAGES } from '../src/avatar/rewards'
 
@@ -131,5 +131,18 @@ describe('versiones sin accesorios', () => {
   it('las versiones con accesorios conservan sus etapas', () => {
     expect(stagesOf({ character: 'rulos', look: 'sol' })).toEqual(GIRL_STAGES)
     expect(stagesOf({})).toEqual(STAGES)
+  })
+})
+
+describe('lugar automático del avatar', () => {
+  it('va en el margen izquierdo solo si entra sin tapar los ejercicios', () => {
+    expect(sideWidth(100)).toBeNull() // celular, tablet
+    expect(sideWidth(147)).toBe(127) // notebook de 1366 px
+    expect(sideWidth(424)).toBe(210) // monitor grande: con tope
+  })
+  it('queda pegado al contenido y no se sale de la pantalla', () => {
+    const left = (g, w, v) => v - sidePosition(g, w, v).right - w
+    expect(left(424, 210, 1920)).toBe(202) // termina 12 px antes del contenido
+    expect(left(147, 260, 1366)).toBe(8) // abierto, más ancho que el margen
   })
 })

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { STAGES, HEADS, CHARACTERS, characterOf, lookOf, headOf, folderOf, eyesOf, focusOf, stagesOf, gazeOf } from './rewards'
 import AvatarChooser from './AvatarChooser'
-import { clamp, loadPosition, savePosition } from './position'
+import { START, clamp, loadPosition, savePosition, clearPosition, sideWidth, sidePosition } from './position'
 
 const src = (reward, stage) => `${import.meta.env.BASE_URL}avatar/${folderOf(reward)}/e${stage}.jpg`
 
@@ -56,7 +56,8 @@ function useGaze(boxRef, enabled) {
 const IRIS = '#2b2830'
 const Eyes = ({ config, gaze, stage }) => {
   const iris = config.irisColor && stage >= config.colorFrom ? config.irisColor : IRIS
-  const mx = config.rx - config.r * 0.6, my = config.ry - config.r * 0.45 // hasta dónde puede correrse el iris
+  // Hasta dónde puede correrse el iris: poco, para que no parezca que mira de reojo.
+  const mx = (config.rx - config.r * 0.6) * 0.65, my = (config.ry - config.r * 0.45) * 0.65
   return (
     <svg viewBox="0 0 1200 896" aria-hidden="true">
       {config.eyes.map((e, i) => (
@@ -98,8 +99,9 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
   const { done, total, stage, next } = progress
   const character = characterOf(reward.character)
   const [open, setOpen] = useState(false)
-  const [position, setPosition] = useState(loadPosition) // dónde la dejó
-  const [shown, setShown] = useState(position) // dónde entra con el tamaño actual
+  const [position, setPosition] = useState(loadPosition) // dónde la dejó (null: lugar automático)
+  const [shown, setShown] = useState(position || START) // dónde entra con el tamaño actual
+  const [width, setWidth] = useState(null) // ancho cerrada en el margen; null: el de la hoja de estilos
   const box = useRef(null)
   const drag = useRef(null)
   const dragged = useRef(false)
@@ -109,12 +111,23 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
   const fit = (p) => (box.current ? clamp(p, { width: box.current.offsetWidth, height: box.current.offsetHeight },
     { width: document.documentElement.clientWidth, height: window.innerHeight }) : p)
 
-  useLayoutEffect(() => { setShown(fit(position)) }, [position, open])
+  const place = () => {
+    const el = box.current
+    if (!el) return
+    if (position) { setWidth(null); setShown(fit(position)); return }
+    const gutter = document.getElementById('contenido')?.getBoundingClientRect().left ?? 0
+    const side = sideWidth(gutter)
+    setWidth(side)
+    // El ancho se aplica antes de medir, para ubicarla con el tamaño que va a tener.
+    el.style.width = side && !open ? `${side}px` : ''
+    setShown(fit(side ? sidePosition(gutter, el.offsetWidth, document.documentElement.clientWidth) : START))
+  }
+
+  useLayoutEffect(() => { place() }, [position, open])
   useEffect(() => {
-    const onResize = () => setShown(fit(position))
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [position])
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [position, open])
 
   const move = (p) => { const next_ = fit(p); setPosition(next_); setShown(next_); return next_ }
   const handle = {
@@ -148,7 +161,7 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
   }
 
   const view = (
-    <section ref={box} className={`avatar ${open ? 'open' : ''} ${typing ? 'typing' : ''}`} style={{ right: shown.right, bottom: shown.bottom }} aria-label="Avatar">
+    <section ref={box} className={`avatar ${open ? 'open' : ''} ${typing ? 'typing' : ''}`} style={{ right: shown.right, bottom: shown.bottom, width: !open && width ? width : undefined }} aria-label="Avatar">
       <button type="button" className="avatar-handle" aria-expanded={open} {...handle}
         aria-label={`Avatar: ${done} de ${total} ítems. ${open ? 'Tocá para achicarlo' : 'Tocá para ver el avance'}. Se puede arrastrar o mover con las flechas.`}>
         <span key={done} className={done > first.current ? 'avatar-pop' : undefined}><Art stage={stage} reward={reward} gaze={gaze} zoom /></span>
@@ -164,19 +177,27 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
             <strong>{done} de {total} ítems.</strong>{' '}
             {next ? `${next.left === 1 ? 'Falta 1' : `Faltan ${next.left}`} para: ${next.name}.` : '¡Personaje completo!'}
           </p>
+          <div className="avatar-steps" aria-hidden="true">
+            {stagesOf(reward).map((name, i) => <i key={name} className={i < stage ? 'on' : undefined} />)}
+          </div>
+          <p className="avatar-label" aria-hidden="true">Personaje</p>
           <div className="avatar-heads" role="group" aria-label="Personaje">
             {CHARACTERS.map((c) => (
               <button key={c.id} type="button" aria-pressed={character.id === c.id} onClick={() => onChange({ character: c.id })}>{c.name}</button>
             ))}
           </div>
           {character.looks ? (
-            <div className="avatar-heads" role="group" aria-label="Versión">
+            <>
+            <p className="avatar-label" aria-hidden="true">Versión</p>
+            <div className="avatar-heads two" role="group" aria-label="Versión">
               {character.looks.map((l) => (
                 <button key={l.id} type="button" aria-pressed={lookOf(character, reward.look).id === l.id} onClick={() => onChange({ look: l.id })}>{l.name}</button>
               ))}
             </div>
+            </>
           ) : (
             <>
+              <p className="avatar-label" aria-hidden="true">En la cabeza</p>
               <div className="avatar-heads" role="group" aria-label="En la cabeza">
                 {HEADS.map((h) => (
                   <button key={h.id} type="button" aria-pressed={headOf(reward.head).id === h.id} onClick={() => onChange({ head: h.id })}>{h.name}</button>
@@ -186,6 +207,7 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
             </>
           )}
           <p className="qpts">Se guarda en este dispositivo. Arrastralo para cambiarlo de lugar.</p>
+          {position && <button type="button" className="link" onClick={() => { clearPosition(); setPosition(null) }}>Volver al lugar original</button>}
         </div>
       )}
     </section>

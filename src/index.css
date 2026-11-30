@@ -884,8 +884,8 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .avatar-art { position: relative; display: block; }
 .avatar-zoom { position: relative; display: block; }
 /* Con el avatar cerrado se ve la cara más cerca, para que se note la mirada. Abierto, se ve entero. */
-.avatar:not(.open) .avatar-art.zoomed, .chooser-card .avatar-art.zoomed { aspect-ratio: 1200 / 896; overflow: hidden; --z: 1.9; }
-.avatar:not(.open) .avatar-art.zoomed .avatar-zoom, .chooser-card .avatar-art.zoomed .avatar-zoom { position: absolute; width: calc(var(--z) * 100%); left: calc((.5 - var(--fx) * var(--z)) * 100%); top: calc((.42 - var(--fy) * var(--z)) * 100%); }
+.avatar:not(.open) .avatar-art.zoomed, .chooser-card .avatar-art.zoomed { aspect-ratio: 1200 / 896; overflow: hidden; --z: 1.75; }
+.avatar:not(.open) .avatar-art.zoomed .avatar-zoom, .chooser-card .avatar-art.zoomed .avatar-zoom { position: absolute; width: calc(var(--z) * 100%); left: calc((.5 - var(--fx) * var(--z)) * 100%); top: min(0%, calc((.47 - var(--fy) * var(--z)) * 100%)); }
 .chooser { max-width: 560px; }
 .chooser-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
 .chooser-card { display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 4px; border: 2px solid #b9b7c0; border-radius: 12px; background: #fff; color: #17161a; font: inherit; font-weight: 600; font-size: .875rem; cursor: pointer; min-height: 44px; }
@@ -903,7 +903,13 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .avatar-panel .qpts { color: #55535c; }
 .avatar-heads { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
 .avatar-heads button { flex: 1 1 72px; min-height: 44px; padding: 4px; border: 1px solid #b9b7c0; border-radius: 8px; background: #fff; color: #17161a; font: inherit; font-size: .8125rem; cursor: pointer; }
-.avatar-heads button[aria-pressed="true"] { border-color: #17161a; background: #17161a; color: #fff; font-weight: 700; }
+.avatar-heads button[aria-pressed="true"] { border-color: #1e40af; background: #1e40af; color: #fff; font-weight: 700; }
+.avatar-heads.two { display: grid; grid-template-columns: 1fr 1fr; }
+.avatar-panel .avatar-label { margin: 8px 0 -2px; font-size: .75rem; font-weight: 700; color: #55535c; }
+.avatar-steps { display: flex; gap: 3px; margin: 6px 0 2px; }
+.avatar-steps i { flex: 1; height: 6px; border-radius: 99px; background: #dcdae2; }
+.avatar-steps i.on { background: #1e40af; }
+.avatar-panel .link { color: #1e40af; }
 .avatar-opt { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
 @media (max-width: 600px) {
   .avatar:not(.open) { width: 112px; }

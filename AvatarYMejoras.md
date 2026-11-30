@@ -1,7 +1,7 @@
 # Avatar y mejoras
 
 Qué estamos haciendo, en qué paso estamos y qué sigue.
-Última actualización: 30 de noviembre de 2026 (noche, 2.ª tanda).
+Última actualización: 30 de noviembre de 2026 (3.ª tanda).
 
 ## Prioridad
 
@@ -130,6 +130,16 @@ Grupo elegido: chico de buzo (integrado), chica de pelo ondulado, chica de rulos
 - Sumar los exámenes después de la corrección.
 - Decidir si el avance sigue siendo por actividad o se acumula.
 
+### Estética (30/11, 3.ª tanda)
+
+- **Lugar:** a la izquierda, pegado al contenido, si el margen libre alcanza (120 px o más para el avatar; tope de 210 px). Si no alcanza (celular, tablet), abajo a la derecha: a la izquierda taparía los enunciados y «Comprobar».
+- Quien ya lo había arrastrado conserva su lugar. Al abrirlo aparece **Volver al lugar original**.
+- Abierto es más ancho y puede tapar parte de un ejercicio hasta que se cierra.
+- **Encuadre:** menos zoom, para no cortar el pelo.
+- **Panel:** barra de ocho etapas, rótulos para cada grupo, botones en el azul de la app y las cuatro versiones en dos columnas.
+- **Mirada:** el iris se mueve menos, para que no parezca que mira de reojo.
+- Falta verlo publicado y en un celular real.
+
 ## Botón «Reiniciar todo el progreso (prueba)»
 
 Al revisarlo, borraba las respuestas, pero tenía dos problemas: no avisaba al terminar y dejaba el avatar con color. Ahora reinicia también el avatar de prueba (conserva su lugar en la pantalla) y muestra un aviso. No modifica lo registrado por los alumnos.
@@ -183,4 +193,5 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 | 30/11 | Las dos chicas: seis versiones coloreadas, elección de personaje y de versión. |
 | 30/11 | El avatar pasa a verse para los alumnos en las prácticas. |
 | 30/11 | 2.ª tanda: zoom sobre la cara con el avatar cerrado (más grande), selector «Elegí tu personaje», elección guardada por cuenta, versiones sin accesorios generadas con `scripts/colorear_sin_accesorios.py` y ojos del pelo ondulado. |
+| 30/11 | 3.ª tanda: avatar a la izquierda cuando hay margen, encuadre, panel y mirada más suave. |
 | 30/11 | Ojos que siguen el mouse, el toque o el casillero activo (chico de buzo). Imágenes sin accesorios guardadas en `docs/avatar-fuentes/`, sin integrar. |
