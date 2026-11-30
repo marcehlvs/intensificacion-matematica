@@ -29,7 +29,7 @@ describe('ingreso en dos dispositivos (cuenta docente)', () => {
     const user = { uid: 'yo', email: 'a@b.com', verified: true }
     const phone = device(), pc = device()
     phone.setItem('intensificacion:v1:6A-c1-practica@yo', JSON.stringify({ values: { x: '(1;5)' }, checked: { '1a': true } }))
-    phone.setItem('avatar:6A-c1-practica@yo', JSON.stringify({ won: ['1a'], best: 0 }))
+    phone.setItem('avatar:6A-c1-practica@yo', JSON.stringify({ by: { rulos: { won: ['1a'], best: 0 } } }))
     phone.setItem('avatar:pref@yo', JSON.stringify({ character: 'rulos', look: 'gorra' }))
 
     globalThis.localStorage = phone
@@ -40,13 +40,13 @@ describe('ingreso en dos dispositivos (cuenta docente)', () => {
     globalThis.localStorage = pc
     await loadAccount(user)
     expect(JSON.parse(pc.getItem('intensificacion:v1:6A-c1-practica@yo')).values.x).toBe('(1;5)')
-    expect(JSON.parse(pc.getItem('avatar:6A-c1-practica@yo')).won).toEqual(['1a'])
+    expect(JSON.parse(pc.getItem('avatar:6A-c1-practica@yo')).by.rulos.won).toEqual(['1a'])
     expect(JSON.parse(pc.getItem('avatar:pref@yo'))).toEqual({ character: 'rulos', look: 'gorra' })
 
     await wipeBackups()
     globalThis.localStorage = phone
     await loadAccount(user)
     expect(JSON.parse(phone.getItem('intensificacion:v1:6A-c1-practica@yo')).values).toEqual({})
-    expect(JSON.parse(phone.getItem('avatar:6A-c1-practica@yo')).won).toEqual([])
+    expect(JSON.parse(phone.getItem('avatar:6A-c1-practica@yo')).by).toEqual({})
   })
 })

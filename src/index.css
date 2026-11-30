@@ -905,6 +905,8 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .avatar-heads button[aria-pressed="true"] { border-color: #1e40af; background: #1e40af; color: #fff; font-weight: 700; }
 .avatar-heads.two { display: grid; grid-template-columns: 1fr 1fr; }
 .avatar-panel .avatar-label { margin: 8px 0 -2px; font-size: .75rem; font-weight: 700; color: #55535c; }
+.avatar-panel .avatar-hint { margin: 6px 0 0; font-size: .75rem; color: #55535c; }
+.avatar-panel button:disabled { opacity: .55; cursor: not-allowed; }
 .avatar-steps { display: flex; gap: 3px; margin: 6px 0 2px; }
 .avatar-steps i { flex: 1; height: 6px; border-radius: 99px; background: #dcdae2; }
 .avatar-steps i.on { background: #1e40af; }

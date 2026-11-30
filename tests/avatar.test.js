@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { courseHash } from '../src/account/logic'
 import { clamp, sideWidth, sidePosition, MARGIN, FLOOR } from '../src/avatar/position'
 import { describe, it, expect } from 'vitest'
-import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf, gazeOf, eyesOf, stagesOf, SIN_STAGES, cleanPref, defaultPref, CLOUD_PREF_KEYS } from '../src/avatar/rewards'
+import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf, gazeOf, eyesOf, stagesOf, SIN_STAGES, cleanPref, defaultPref, CLOUD_PREF_KEYS, kindOf, canPick, unlockInfo, switchCharacter, saveReward, loadReward } from '../src/avatar/rewards'
 
 const ids = (n) => Array.from({ length: n }, (_, i) => `i${i}`)
 
@@ -199,5 +199,69 @@ describe('elección del personaje (se guarda en la cuenta)', () => {
     expect(rules).toMatch(/docId == 'avatar'/)
     const block = rules.slice(rules.indexOf('match /ajustes/'), rules.indexOf('// Lectura de todo el progreso'))
     expect(block).toMatch(/isStudent\(uid\)/)
+  })
+})
+
+// Un navegador de mentira para probar lo guardado por personaje.
+const shim = () => {
+  const m = new Map()
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size } }
+}
+
+describe('avatar: cada personaje por su cuenta y desbloqueos', () => {
+  const ids2 = ['a', 'b']
+  const full = (character) => ['a', 'b'].reduce((r, id) => addWin(r, id, ids2, 2), { ...emptyReward(), character })
+
+  it('reconoce la práctica, el Examen 1 y el Examen 2 por el final del id', () => {
+    expect(kindOf('1A-c1-practica')).toBe('practica')
+    expect(kindOf('5A-c2-examen-1')).toBe('examen-1')
+    expect(kindOf('6A-c1-examen-2')).toBe('examen-2')
+    expect(kindOf('1A-c1-otra')).toBe(null)
+  })
+  it('cada personaje arranca de cero en cada actividad y conserva lo suyo al volver', () => {
+    globalThis.localStorage = shim()
+    const leo = full('buzo')
+    saveReward('1A-c1-practica', leo)
+    const sofia = switchCharacter('1A-c1-practica', leo, 'ondulado')
+    expect(sofia).toMatchObject({ character: 'ondulado', won: [], best: 0 })
+    saveReward('1A-c1-practica', sofia)
+    expect(switchCharacter('1A-c1-practica', sofia, 'buzo')).toMatchObject({ character: 'buzo', best: 8 })
+    // En otra actividad, Leo también arranca de cero.
+    expect(loadReward('1A-c1-examen-1')).toMatchObject({ won: [], best: 0 })
+  })
+  it('lo ganado antes (sin personaje) pasa al personaje elegido', () => {
+    globalThis.localStorage = shim()
+    localStorage.setItem('avatar:pref', JSON.stringify({ character: 'rulos' }))
+    localStorage.setItem('avatar:1A-c1-practica', JSON.stringify({ won: ['a'], best: 3 }))
+    expect(loadReward('1A-c1-practica')).toMatchObject({ character: 'rulos', won: ['a'], best: 3 })
+    expect(unlockInfo().owned).toEqual(['rulos'])
+  })
+  it('se habilita un personaje más por cada actividad completada (hasta tres)', () => {
+    globalThis.localStorage = shim()
+    saveReward('1A-c1-practica', { ...emptyReward(), character: 'buzo', won: ['a'], best: 3 })
+    let info = unlockInfo()
+    expect(info.slots).toBe(1)
+    expect(canPick(info, 'buzo', 'buzo')).toBe(true)
+    expect(canPick(info, 'buzo', 'ondulado')).toBe(false)
+
+    saveReward('1A-c1-practica', full('buzo'))
+    info = unlockInfo()
+    expect(info).toMatchObject({ kinds: ['practica'], slots: 2 })
+    expect(canPick(info, 'buzo', 'ondulado')).toBe(true) // elige cualquiera
+
+    // Gana algo con Sofía: ya son dos en uso, no entra un tercero hasta completar el Examen 1.
+    saveReward('1A-c1-practica', switchCharacter('1A-c1-practica', full('buzo'), 'ondulado'))
+    saveReward('1A-c1-practica', { ...emptyReward(), character: 'ondulado', won: ['a'], best: 3 })
+    info = unlockInfo()
+    expect(canPick(info, 'ondulado', 'buzo')).toBe(true)
+    expect(canPick(info, 'ondulado', 'rulos')).toBe(false)
+
+    // Completar un examen (con cualquier personaje) habilita otro; los tres exámenes dan los cuatro.
+    saveReward('1A-c1-examen-1', full('ondulado'))
+    saveReward('1A-c1-examen-2', full('buzo'))
+    info = unlockInfo()
+    expect(info.slots).toBe(4)
+    expect(canPick(info, 'ondulado', 'rulos')).toBe(true)
+    expect(canPick(info, 'ondulado', 'camisa')).toBe(true)
   })
 })

@@ -16,7 +16,7 @@ import { trackPdf, trackResults, trackScore, useAccount, activityChanged } from 
 import { stable } from '../../account/backup'
 import Field, { KeyCtx } from './Field'
 import AvatarCard from '../../avatar/AvatarCard'
-import { addWin, earns, loadReward, saveReward, progressOf, requiredCount } from '../../avatar/rewards'
+import { addWin, earns, loadReward, saveReward, switchCharacter, progressOf, requiredCount } from '../../avatar/rewards'
 import { fieldsOf, isFieldOk, isFilled, isItemOk, isOpen, linesOk, countedItems, isSkipped, show, itemResult, scoreOf } from './check'
 
 const row0 = (item) => item.table.rows[0].length
@@ -70,8 +70,9 @@ export default function Activity({ activity: given, course, term }) {
   const pending = activity.exercises.flatMap((e) => countedItems(e, values, 'filled'))
     .filter((i) => !fieldsOf(i).every((f) => isFilled(values[f.key]))).length
 
-  // Avatar: lo ven los alumnos (y el docente) en las prácticas, no en los exámenes.
-  const showAvatar = !exam
+  // Avatar: lo ven los alumnos (y el docente) en las prácticas y en los exámenes. En la práctica suma al comprobar cada ítem;
+  // en el examen, al corregir. Cada personaje lleva su propio avance en cada actividad.
+  const showAvatar = true
   const rewardIds = activity.exercises.flatMap((e) => e.items.map((i) => i.id))
   const rewardTotal = requiredCount(activity.exercises)
   const updateReward = (next) => {
@@ -86,7 +87,7 @@ export default function Activity({ activity: given, course, term }) {
   // En la práctica cuenta la primera comprobación de cada ítem; «Empezar de nuevo» abre una ronda nueva.
   const check = (item) => {
     const result = itemResult(item, values, !!state.helped?.[item.id])
-    if (showAvatar && earns({ ok: isItemOk(item, values), sawSteps: !!(state.helped?.[item.id] || state.seen?.[item.id]) })) {
+    if (!exam && earns({ ok: isItemOk(item, values), sawSteps: !!(state.helped?.[item.id] || state.seen?.[item.id]) })) {
       updateReward(addWin(reward, item.id, rewardIds, rewardTotal))
     }
     if (state.first?.[item.id] === undefined) trackResults(activity.id, { [item.id]: result })
@@ -102,6 +103,9 @@ export default function Activity({ activity: given, course, term }) {
     // En el panel cuenta el primer examen corregido; repetirlo sirve para practicar.
     trackResults(activity.id, results(), { firstOnly: true })
     sendScore(false)
+    // El avatar suma al corregir: los ítems bien resueltos van al personaje que está en uso.
+    const won = items.reduce((r, i) => (isItemOk(i, values) ? addWin(r, i.id, rewardIds, rewardTotal) : r), reward)
+    if (won.won !== reward.won) updateReward(won)
     setState((s) => ({ ...s, submitted: true }))
     setKbOpen(null)
     setAsk(null)
@@ -256,7 +260,9 @@ export default function Activity({ activity: given, course, term }) {
 
       {showAvatar && (
         <AvatarCard progress={progressOf(reward, rewardIds, rewardTotal)} typing={!!kbOpen} reward={reward}
-          onChange={(change) => updateReward({ ...reward, ...change })} />
+          onChange={(change) => updateReward(change.character && change.character !== reward.character
+            ? { ...switchCharacter(given.id, reward, change.character), ...change }
+            : { ...reward, ...change })} />
       )}
 
       {!(exam && submitted) && (

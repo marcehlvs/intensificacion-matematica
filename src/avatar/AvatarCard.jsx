@@ -1,7 +1,7 @@
 // Avatar flotante: una ventanita chica que se puede arrastrar. Al tocarla se abre con el avance.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { STAGES, HEADS, CHARACTERS, characterOf, lookOf, headOf, folderOf, eyesOf, focusOf, stagesOf, gazeOf } from './rewards'
+import { STAGES, HEADS, CHARACTERS, characterOf, lookOf, headOf, folderOf, eyesOf, focusOf, stagesOf, gazeOf, unlockInfo, canPick, UNLOCK_KINDS } from './rewards'
 import { START, clamp, loadPosition, savePosition, clearPosition, sideWidth, sidePosition } from './position'
 
 const src = (reward, stage) => `${import.meta.env.BASE_URL}avatar/${folderOf(reward)}/e${stage}.jpg`
@@ -106,6 +106,7 @@ const ARROWS = { ArrowLeft: [16, 0], ArrowRight: [-16, 0], ArrowUp: [0, 16], Arr
 export default function AvatarCard({ progress, reward, onChange, typing }) {
   const { done, total, stage, next } = progress
   const character = characterOf(reward.character)
+  const unlocks = unlockInfo()
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState(loadPosition) // dónde la dejó (null: lugar automático)
   const [shown, setShown] = useState(position || START) // dónde entra con el tamaño actual
@@ -187,10 +188,19 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
           </div>
           <p className="avatar-label" aria-hidden="true">Personaje</p>
           <div className="avatar-heads two" role="group" aria-label="Personaje">
-            {CHARACTERS.map((c) => (
-              <button key={c.id} type="button" aria-pressed={character.id === c.id} onClick={() => onChange({ character: c.id })}>{c.name}</button>
-            ))}
+            {CHARACTERS.map((c) => {
+              const open = canPick(unlocks, character.id, c.id)
+              return (
+                <button key={c.id} type="button" aria-pressed={character.id === c.id} disabled={!open}
+                  title={open ? undefined : 'Se desbloquea al completar la práctica, el Examen 1 o el Examen 2'}
+                  onClick={() => onChange({ character: c.id })}>{c.name}{open ? '' : ' 🔒'}</button>
+              )
+            })}
           </div>
+          <p className="avatar-hint">
+            Cada personaje gana color por separado en cada actividad. Completá la práctica, el Examen 1 y el Examen 2 para desbloquear más personajes
+            ({unlocks.kinds.length} de {UNLOCK_KINDS.length}).
+          </p>
           {character.looks ? (
             <>
             <p className="avatar-label" aria-hidden="true">Versión</p>

@@ -9,7 +9,7 @@ import {
   query, orderBy, limit, increment, serverTimestamp, collectionGroup, runTransaction, onSnapshot,
 } from 'firebase/firestore'
 import { firebaseConfig } from './config'
-import { toDoc, fromDoc } from '../account/backup'
+import { toDoc, fromDoc, legacyOf } from '../account/backup'
 import { scoreOf } from '../intensificacion/engine/check'
 
 const app = initializeApp(firebaseConfig)
@@ -68,11 +68,11 @@ export const saveAvatarPref = (uid, pref) => setDoc(avatarRef(uid), { ...pref, u
 // Respaldo para seguir en otro dispositivo: respuestas y lo ganado por el avatar, un documento por actividad.
 const backupRef = (uid, activity) => doc(db, 'users', uid, 'respaldo', activity)
 export const listBackups = async (uid) => Object.fromEntries(
-  (await getDocs(collection(db, 'users', uid, 'respaldo'))).docs.map((d) => [d.id, fromDoc(d.data())]))
+  (await getDocs(collection(db, 'users', uid, 'respaldo'))).docs.map((d) => [d.id, fromDoc(d.data(), legacyOf(localStorage, uid))]))
 // Lee y escribe en un solo paso, para que dos dispositivos no se pisen.
 export const transactBackup = (uid, activity, decide) => runTransaction(db, async (tx) => {
   const ref = backupRef(uid, activity)
-  const next = decide(fromDoc((await tx.get(ref)).data()))
+  const next = decide(fromDoc((await tx.get(ref)).data(), legacyOf(localStorage, uid)))
   if (next) tx.set(ref, { ...toDoc(next), updatedAt: serverTimestamp() })
 })
 

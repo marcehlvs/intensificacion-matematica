@@ -21,12 +21,13 @@ const account = () => {
 const ID = '6A-c1-practica'
 const sync = (d, cloud) => syncOne(d, 'u', ID, 'v1', cloud.transact(ID))
 const state = (d) => JSON.parse(d.getItem(`intensificacion:v1:${ID}@u`))
-const reward = (d) => JSON.parse(d.getItem(`avatar:${ID}@u`))
+// Lo ganado por el personaje por defecto («buzo»), que es el de las pruebas sin personaje elegido.
+const reward = (d, id = 'buzo') => JSON.parse(d.getItem(`avatar:${ID}@u`))?.by?.[id] ?? { won: [], best: 0 }
 // Lo que hace la actividad: guarda y marca que hay cambios.
 const solve = (d, patch, won) => {
   const s = state(d) || { values: {}, checked: {}, submitted: false }
   d.setItem(`intensificacion:v1:${ID}@u`, JSON.stringify({ ...s, ...patch, values: { ...s.values, ...patch.values }, checked: { ...s.checked, ...patch.checked } }))
-  if (won) d.setItem(`avatar:${ID}@u`, JSON.stringify({ won, best: 1 }))
+  if (won) d.setItem(`avatar:${ID}@u`, JSON.stringify({ by: { buzo: { won, best: 1 } } }))
   d.removeItem(cleanKey('u', ID))
 }
 
@@ -47,7 +48,7 @@ describe('seguir en otro dispositivo', () => {
     solve(pc, {})
     await sync(pc, cloud)
     expect(state(pc).values).toEqual({ a: '3' })
-    expect(fromDoc(cloud.docs[ID]).won).toEqual(['1a'])
+    expect(fromDoc(cloud.docs[ID]).by.buzo.won).toEqual(['1a'])
   })
 
   it('si los dos tenían cosas distintas, se juntan', async () => {
@@ -131,5 +132,32 @@ describe('seguir en otro dispositivo', () => {
     const allowed = block.match(/hasOnly\(\[([^\]]*)\]/)[1].match(/\w+/g)
     expect(allowed.sort()).toEqual([...Object.keys(toDoc(wiped('v1'))), 'updatedAt'].sort())
     expect(block).toMatch(/isStudent\(uid\)/)
+  })
+  it('cada personaje lleva su avance: al juntar dos dispositivos no se mezclan', async () => {
+    const cloud = account(), phone = device(), pc = device()
+    phone.setItem(`avatar:${ID}@u`, JSON.stringify({ by: { buzo: { won: ['1a'], best: 2 } } }))
+    pc.setItem(`avatar:${ID}@u`, JSON.stringify({ by: { rulos: { won: ['1b'], best: 1 } } }))
+    await sync(phone, cloud)
+    await sync(pc, cloud)
+    expect(reward(pc, 'buzo')).toEqual({ won: ['1a'], best: 2 })
+    expect(reward(pc, 'rulos')).toEqual({ won: ['1b'], best: 1 })
+    await sync(phone, cloud)
+    expect(reward(phone, 'rulos')).toEqual({ won: ['1b'], best: 1 })
+  })
+  it('lo ganado antes de existir «by» pasa al personaje elegido, en el navegador y en la cuenta', async () => {
+    const cloud = account(), phone = device()
+    phone.setItem(`avatar:${ID}@u`, JSON.stringify({ won: ['1a'], best: 3 }))
+    phone.setItem('avatar:pref@u', JSON.stringify({ character: 'ondulado' }))
+    await sync(phone, cloud)
+    expect(reward(phone, 'ondulado')).toEqual({ won: ['1a'], best: 3 })
+    expect(fromDoc(cloud.docs[ID]).by).toEqual({ ondulado: { won: ['1a'], best: 3 } })
+    // Un documento de la cuenta anterior al cambio (sin «by») también se asigna al personaje elegido.
+    const old = { v: 'v1', state: '{}', won: ['1z'], best: 2, epoch: 0 }
+    expect(fromDoc(old, 'camisa').by).toEqual({ camisa: { won: ['1z'], best: 2 } })
+    // Y lo que se sube sigue cumpliendo lo que piden las reglas (won, best y by como texto).
+    const doc = toDoc(fromDoc(cloud.docs[ID]))
+    expect(doc.won).toEqual(['1a'])
+    expect(doc.best).toBe(3)
+    expect(typeof doc.by).toBe('string')
   })
 })

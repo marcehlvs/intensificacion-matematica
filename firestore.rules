@@ -100,13 +100,14 @@ service cloud.firestore {
         allow read: if isOwner(uid) || isTeacher();
         allow create, update: if isStudent(uid)
           && activityId.size() <= 60
-          && request.resource.data.keys().hasOnly(['v', 'state', 'won', 'best', 'epoch', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['v', 'state', 'won', 'best', 'epoch', 'by', 'updatedAt'])
           && request.resource.data.keys().hasAll(['v', 'state', 'won', 'best', 'epoch', 'updatedAt'])
           && request.resource.data.v in ['v1', 'v2']
           && request.resource.data.state is string && request.resource.data.state.size() <= 60000
           && request.resource.data.won is list && request.resource.data.won.size() <= 100
           && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 8
           && request.resource.data.epoch is int && request.resource.data.epoch >= 0
+          && (!('by' in request.resource.data) || (request.resource.data.by is string && request.resource.data.by.size() <= 20000))
           && request.resource.data.updatedAt == request.time;
         allow delete: if isTeacher();
       }

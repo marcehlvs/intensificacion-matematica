@@ -187,10 +187,30 @@ export function replacePrefs(pref) {
 let prefListener = null
 export const setPrefListener = (fn) => { prefListener = fn }
 
+// Lo ganado se guarda por personaje: { by: { [personaje]: { won, best } }, epoch }. Cada personaje arranca de cero en cada
+// actividad. Lo guardado antes (won y best sueltos) pasa al personaje que el alumno tiene elegido.
+const readSaved = (activityId) => { try { return JSON.parse(localStorage.getItem(key(activityId))) } catch { return null } }
+export const legacyCharacter = (pref) => characterOf(pref?.character).id
+export function byOf(saved, legacyId = CHARACTERS[0].id) {
+  const by = {}
+  if (saved?.by && typeof saved.by === 'object') {
+    for (const [id, r] of Object.entries(saved.by)) {
+      if (!CHARACTERS.some((c) => c.id === id) || !r || typeof r !== 'object') continue
+      by[id] = { won: Array.isArray(r.won) ? r.won.filter((x) => typeof x === 'string') : [], best: Math.min(STAGES.length, Math.max(0, Math.trunc(Number(r.best)) || 0)) }
+    }
+  } else if ((Array.isArray(saved?.won) && saved.won.length) || saved?.best) {
+    by[legacyId] = { won: Array.isArray(saved.won) ? saved.won : [], best: Math.min(STAGES.length, Math.max(0, Math.trunc(Number(saved.best)) || 0)) }
+  }
+  return by
+}
+export const hasBy = (by) => Object.values(by || {}).some((r) => r.won.length || r.best)
+
 export function loadReward(activityId) {
   try {
-    const saved = JSON.parse(localStorage.getItem(key(activityId)))
-    return { ...(Array.isArray(saved?.won) ? { ...emptyReward(), ...saved } : emptyReward()), ...loadPrefs() }
+    const prefs = loadPrefs()
+    const id = legacyCharacter(prefs)
+    const mine = byOf(readSaved(activityId), id)[id]
+    return { ...emptyReward(), ...(mine || {}), ...prefs }
   } catch {
     return emptyReward()
   }
@@ -199,11 +219,59 @@ export function loadReward(activityId) {
 export function saveReward(activityId, reward) {
   let changed = false
   try {
-    const progress = Object.fromEntries(Object.entries(reward).filter(([k]) => !PREF_KEYS.includes(k)))
+    const saved = readSaved(activityId) || {}
+    const id = characterOf(reward.character).id
+    const by = byOf(saved, legacyCharacter(loadPrefs()))
+    by[id] = { won: reward.won, best: reward.best }
     const before = JSON.stringify(cleanPref(loadPrefs()))
-    localStorage.setItem(key(activityId), JSON.stringify(progress))
+    localStorage.setItem(key(activityId), JSON.stringify({ ...(saved.epoch ? { epoch: saved.epoch } : {}), by }))
     localStorage.setItem(prefKey(), JSON.stringify(pick(reward, PREF_KEYS)))
     changed = before !== JSON.stringify(cleanPref(loadPrefs()))
   } catch { /* sin almacenamiento */ }
   if (changed) prefListener?.()
+}
+
+// Pasar a otro personaje en esta actividad: se guarda lo del actual y se muestra lo que el nuevo ya tenga (si no, de cero).
+export function switchCharacter(activityId, reward, characterId) {
+  const from = characterOf(reward.character).id
+  const by = byOf(readSaved(activityId), legacyCharacter(loadPrefs()))
+  by[from] = { won: reward.won, best: reward.best }
+  const to = by[characterOf(characterId).id]
+  return { ...reward, character: characterId, won: to?.won || [], best: to?.best || 0 }
+}
+
+// ---------- Personajes que se pueden usar ----------
+// Se empieza con uno (el que se elige al ingresar). Se habilita uno más al completar (todas las mejoras, con cualquier personaje)
+// la práctica, el Examen 1 y el Examen 2: hasta tres. La actividad se reconoce por el final de su id.
+export const UNLOCK_KINDS = ['practica', 'examen-1', 'examen-2']
+export const kindOf = (activityId) => UNLOCK_KINDS.find((k) => activityId === k || activityId.endsWith(`-${k}`)) || null
+
+// Lee lo guardado en este navegador (que ya junta lo de la cuenta al ingresar).
+export function unlockInfo() {
+  const kinds = new Set(), owned = new Set()
+  try {
+    const suffix = userKey('')
+    const legacy = legacyCharacter(loadPrefs())
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (!k.startsWith('avatar:') || (suffix ? !k.endsWith(suffix) : k.includes('@'))) continue
+      const activityId = k.slice('avatar:'.length, suffix ? -suffix.length : undefined)
+      if (['pref', 'sync'].includes(activityId)) continue
+      let saved
+      try { saved = JSON.parse(localStorage.getItem(k)) } catch { continue }
+      const by = byOf(saved, legacy)
+      const kind = kindOf(activityId)
+      for (const [id, r] of Object.entries(by)) {
+        if (r.won.length) owned.add(id)
+        if (kind && r.best >= STAGES.length) kinds.add(kind)
+      }
+    }
+  } catch { /* sin almacenamiento */ }
+  return { kinds: [...kinds], owned: [...owned], slots: 1 + kinds.size }
+}
+
+// Un personaje se puede elegir si es el actual, si ya ganó algo, o si todavía queda lugar para uno nuevo.
+export function canPick(info, currentId, id) {
+  if (id === currentId || info.owned.includes(id)) return true
+  return new Set([...info.owned, currentId, id]).size <= info.slots
 }

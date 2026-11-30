@@ -2,12 +2,17 @@
 // para seguir en otro dispositivo. El navegador sigue siendo la copia de trabajo: acá se combinan las dos.
 // No usa Firebase directamente (se le pasa cómo leer y escribir), así se puede probar.
 //
-// Registro: { v: 'v1' | 'v2', state, won: [], best: 0, epoch: 0 }
+// Registro: { v: 'v1' | 'v2', state, by: { [personaje]: { won: [], best: 0 } }, epoch: 0 }
 //  - state: lo que guarda Activity.jsx. state.round sube con «Empezar de nuevo».
+//  - by: lo ganado por el avatar, por personaje (cada uno arranca de cero en cada actividad).
 //  - epoch: sube cuando el docente reinicia todo; borra lo ganado por el avatar.
+
+import { byOf, hasBy, legacyCharacter } from '../avatar/rewards'
 
 const stateKey = (uid, id, v) => `intensificacion:${v}:${id}@${uid}`
 const rewardKey = (uid, id) => `avatar:${id}@${uid}`
+// Personaje elegido en este navegador: lo ganado antes de existir «by» se le asigna a él.
+export const legacyOf = (storage, uid) => { try { return legacyCharacter(JSON.parse(storage.getItem(`avatar:pref@${uid}`))) } catch { return legacyCharacter(null) } }
 // Presente: lo de este navegador ya está en la cuenta y no cambió desde entonces.
 export const cleanKey = (uid, id) => `respaldo:${id}@${uid}`
 
@@ -23,26 +28,40 @@ const any = (o) => !!o && Object.keys(o).length > 0
 
 // Sin nada que valga la pena subir.
 export const isBlank = (r) => !r || (!(r.state?.round) && !any(r.state?.values) && !any(r.state?.checked) && !any(r.state?.first)
-  && !any(r.state?.helped) && !any(r.state?.seen) && !r.state?.submitted && !r.won.length && !r.best && !r.epoch)
+  && !any(r.state?.helped) && !any(r.state?.seen) && !r.state?.submitted && !hasBy(r.by) && !r.epoch)
 
 export function readLocal(storage, uid, id, v) {
   const state = parse(storage.getItem(stateKey(uid, id, v)))
   const reward = parse(storage.getItem(rewardKey(uid, id)))
   if (!state && !reward) return null
-  return { v, state, won: Array.isArray(reward?.won) ? reward.won : [], best: reward?.best || 0, epoch: reward?.epoch || 0 }
+  return { v, state, by: byOf(reward, legacyOf(storage, uid)), epoch: reward?.epoch || 0 }
 }
 
 function writeLocal(storage, uid, id, r) {
   if (r.state) storage.setItem(stateKey(uid, id, r.v), JSON.stringify(r.state))
-  if (r.won.length || r.best || r.epoch) {
-    const before = parse(storage.getItem(rewardKey(uid, id))) || {}
-    storage.setItem(rewardKey(uid, id), JSON.stringify({ ...before, won: r.won, best: r.best, epoch: r.epoch }))
-  }
+  if (hasBy(r.by) || r.epoch) storage.setItem(rewardKey(uid, id), JSON.stringify({ epoch: r.epoch, by: r.by }))
 }
 
 // Documento de la cuenta <-> registro. Las respuestas viajan como texto.
-export const toDoc = (r) => ({ v: r.v, state: JSON.stringify(r.state || {}), won: r.won, best: r.best, epoch: r.epoch })
-export const fromDoc = (d) => (d ? { v: d.v, state: parse(d.state) || {}, won: Array.isArray(d.won) ? d.won : [], best: d.best || 0, epoch: d.epoch || 0 } : null)
+// «won» y «best» se siguen escribiendo (todos los personajes juntos) porque las reglas los piden; lo que vale es «by».
+export const toDoc = (r) => ({
+  v: r.v, state: JSON.stringify(r.state || {}), epoch: r.epoch, by: JSON.stringify(r.by || {}),
+  won: [...new Set(Object.values(r.by || {}).flatMap((x) => x.won))].slice(0, 100),
+  best: Math.max(0, ...Object.values(r.by || {}).map((x) => x.best)),
+})
+// Un documento sin «by» es de antes: lo ganado pasa al personaje elegido (legacyId).
+export const fromDoc = (d, legacyId) => (d ? {
+  v: d.v, state: parse(d.state) || {}, epoch: d.epoch || 0,
+  by: byOf(typeof d.by === 'string' ? { by: parse(d.by) } : d, legacyId),
+} : null)
+
+function mergeBy(a, b) {
+  const out = {}
+  for (const id of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+    out[id] = { won: [...new Set([...(a?.[id]?.won || []), ...(b?.[id]?.won || [])])], best: Math.max(a?.[id]?.best || 0, b?.[id]?.best || 0) }
+  }
+  return out
+}
 
 function mergeState(cloud, local, clean) {
   if (!local) return cloud
@@ -64,8 +83,8 @@ export function merge(cloud, local, clean) {
   if (!local) return cloud
   const reward = cloud.epoch !== local.epoch
     ? (cloud.epoch > local.epoch ? cloud : local)
-    : { won: [...new Set([...cloud.won, ...local.won])], best: Math.max(cloud.best, local.best), epoch: cloud.epoch }
-  return { v: cloud.v, state: mergeState(cloud.state, local.state, clean), won: reward.won, best: reward.best, epoch: reward.epoch }
+    : { by: mergeBy(cloud.by, local.by), epoch: cloud.epoch }
+  return { v: cloud.v, state: mergeState(cloud.state, local.state, clean), by: reward.by, epoch: reward.epoch }
 }
 
 // Sincroniza una actividad. «transact(decidir)» lee lo de la cuenta, llama a decidir(nube) y escribe
@@ -112,5 +131,5 @@ export const versionOf = (local, cloud, id) => local[id] || cloud[id]?.v || 'v1'
 export const wiped = (v, cloud, local) => ({
   v,
   state: { values: {}, checked: {}, submitted: false, round: Math.max(cloud?.state?.round || 0, local?.state?.round || 0) + 1 },
-  won: [], best: 0, epoch: Math.max(cloud?.epoch || 0, local?.epoch || 0) + 1,
+  by: {}, epoch: Math.max(cloud?.epoch || 0, local?.epoch || 0) + 1,
 })
