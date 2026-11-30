@@ -19,11 +19,13 @@ const EXTRA = [
 ]
 
 function AccountLink({ current }) {
-  const { user, teacher } = useAccount()
-  const label = teacher ? 'Panel docente' : user ? 'Mi cuenta' : 'Ingresar'
+  const { user, teacher, scores } = useAccount()
+  const unread = teacher ? (scores || []).filter((s) => !s.read).length : 0
+  const label = (teacher ? 'Panel docente' : user ? 'Mi cuenta' : 'Ingresar') + (unread ? `: ${unread} ${unread === 1 ? 'nota nueva' : 'notas nuevas'}` : '')
   return (
     <a className={`account-link ${user ? 'signed' : ''}`} href={teacher ? '#/docente' : '#/cuenta'} aria-label={label} title={label} aria-current={current ? 'page' : undefined}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
+      {unread > 0 && <span className="account-badge" aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
     </a>
   )
 }

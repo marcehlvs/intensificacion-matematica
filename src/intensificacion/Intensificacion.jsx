@@ -18,14 +18,15 @@ const BASE = '#/intensificacion'
 // Estado de una actividad: sin empezar, en curso («12 de 21») o terminada (corregida con X %).
 function Status({ p }) {
   if (p.status === 'none') return <p className="status"><span className="status-chip">Sin empezar</span></p>
-  const text = p.status === 'done' ? (p.exam ? `${p.pct}%` : `${p.done} de ${p.total}`) : `${p.done} de ${p.total}`
+  const graded = p.status === 'done' && p.exam
+  const text = graded ? (p.hidden ? 'Puntaje oculto' : `${p.pct} / 100`) : `${p.done} de ${p.total}`
   const chip = p.status === 'done' ? (p.exam ? 'Corregida' : 'Completa') : 'En curso'
   return (
     <p className={`status ${p.status}`}>
       <span className="status-chip">{chip}</span>
       <span>{text}</span>
       <span className="bar small" role="progressbar" aria-label="Avance de la actividad" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done}>
-        <span className={`fill ${p.status === 'done' && p.exam ? toneOf(p.pct) : ''}`} style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
+        <span className={`fill ${graded && !p.hidden ? toneOf(p.pct) : ''}`} style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
       </span>
     </p>
   )

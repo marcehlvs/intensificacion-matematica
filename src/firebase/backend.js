@@ -6,10 +6,11 @@ import {
 } from 'firebase/auth'
 import {
   getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch,
-  query, orderBy, limit, increment, serverTimestamp, collectionGroup, runTransaction,
+  query, orderBy, limit, increment, serverTimestamp, collectionGroup, runTransaction, onSnapshot,
 } from 'firebase/firestore'
 import { firebaseConfig } from './config'
 import { toDoc, fromDoc } from '../account/backup'
+import { scoreOf } from '../intensificacion/engine/check'
 
 const app = initializeApp(firebaseConfig)
 const auth = getAuth(app)
@@ -90,6 +91,31 @@ export async function recordResults(uid, activity, items, { firstOnly = false } 
   await setDoc(ref, { items, updatedAt: serverTimestamp() }, { merge: true })
 }
 
+// Puntaje de un examen: se crea una sola vez (la primera corrección) y después solo se anota cuándo lo vio.
+export const saveScore = (uid, activity, { label, exercises, items, seen }) => runTransaction(db, async (tx) => {
+  const ref = doc(db, 'users', uid, 'notas', activity)
+  const saved = (await tx.get(ref)).data()
+  if (saved) {
+    if (seen && !saved.seenAt) tx.update(ref, { seenAt: serverTimestamp() })
+    return
+  }
+  // Si ya había resultados de una primera corrección, el puntaje sale de esos.
+  const first = (await tx.get(progressRef(uid, activity))).data()?.items
+  const { score, ok, total } = scoreOf(exercises, first && Object.keys(first).length ? first : items)
+  tx.set(ref, { score, ok, total, label: label.slice(0, 160), at: serverTimestamp(), seenAt: seen ? serverTimestamp() : null, read: false })
+})
+// Panel docente: todos los puntajes, y se actualizan solos.
+export const watchScores = (next, fail) => onSnapshot(collectionGroup(db, 'notas'), (snap) => next(snap.docs.map((d) => ({
+  uid: d.ref.parent.parent.id, id: d.id, ...d.data(), at: toDate(d.data().at), seenAt: toDate(d.data().seenAt),
+}))), fail)
+export async function markScoresRead(list) {
+  for (let i = 0; i < list.length; i += 400) {
+    const batch = writeBatch(db)
+    list.slice(i, i + 400).forEach((s) => batch.update(doc(db, 'users', s.uid, 'notas', s.id), { read: true }))
+    await batch.commit()
+  }
+}
+
 const byActivity = (docs) => Object.fromEntries(docs.map((d) => [d.id, d.data()]))
 export const getProgress = async (uid) => byActivity((await getDocs(collection(db, 'users', uid, 'progreso'))).docs)
 
@@ -111,7 +137,7 @@ export async function listEvents(uid) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
 }
 export async function deleteStudent(uid) {
-  const parts = await Promise.all(['events', 'progreso', 'ajustes', 'respaldo'].map((name) => getDocs(collection(db, 'users', uid, name))))
+  const parts = await Promise.all(['events', 'progreso', 'ajustes', 'respaldo', 'notas'].map((name) => getDocs(collection(db, 'users', uid, name))))
   const events = parts.flatMap((p) => p.docs)
   for (let i = 0; i < events.length; i += 400) {
     const batch = writeBatch(db)

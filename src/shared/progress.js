@@ -1,7 +1,7 @@
 // Avance guardado de cada actividad de Intensificación (lo escribe Activity.jsx en localStorage).
 import { userKey, clearUserKeys } from './storage'
 import { applyHidden } from '../intensificacion/data/hidden'
-import { countedItems, fieldsOf, isFilled, isItemOk } from '../intensificacion/engine/check'
+import { countedItems, fieldsOf, isFilled, isItemOk, itemResult, scoreOf } from '../intensificacion/engine/check'
 
 // Botón de prueba del docente: borra de este navegador el avance de todas las actividades de
 // Intensificación y también el avatar de prueba (no su lugar en la pantalla).
@@ -12,7 +12,8 @@ export const activityKey = (a) => userKey(`intensificacion:${a.mode === 'examen'
 
 // status: 'none' | 'progress' | 'done'
 // done: ítems completados (en práctica, los comprobados bien; en examen, los completos o, ya corregido, todos)
-// score: solo exámenes corregidos, ítems bien
+// score: solo exámenes corregidos, ítems bien. pct: en esos, el puntaje sobre 100.
+// hidden: examen corregido cuyo puntaje todavía no se pidió ver.
 export function activityProgress(given) {
   const activity = applyHidden(given)
   let state = null
@@ -25,7 +26,8 @@ export function activityProgress(given) {
 
   if (exam && submitted) {
     const score = items.filter((i) => isItemOk(i, values)).length
-    return { status: 'done', done: total, total, score, pct: Math.round((score / total) * 100), exam }
+    const pct = scoreOf(activity.exercises, Object.fromEntries(items.map((i) => [i.id, itemResult(i, values)]))).score
+    return { status: 'done', done: total, total, score, pct, hidden: !state.scoreSeen, exam }
   }
   const touched = Object.values(values).some(isFilled) || Object.values(checked).some(Boolean)
   if (!touched) return { status: 'none', done: 0, total, pct: 0, exam }

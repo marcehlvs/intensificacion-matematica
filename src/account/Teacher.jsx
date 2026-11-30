@@ -11,6 +11,7 @@ import { useAccount, backend } from './store'
 import { fmtDate, readPrivateFile, matchesSearch } from './logic'
 import { ClassProgress, Roster } from './ClassProgress'
 import Exercises from './Exercises'
+import Scores, { unreadOf } from './Scores'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 
 function History({ uid }) {
@@ -156,12 +157,13 @@ function PrivateExams() {
 }
 
 export default function Teacher() {
-  const { status, user, teacher } = useAccount()
+  const { status, user, teacher, scores } = useAccount()
   const logout = async () => {
     await (await backend()).logout()
     window.location.hash = '#/'
   }
   const [tab, setTab] = useState('progreso')
+  const unread = unreadOf(scores).length
   if (status === 'loading') return <p className="narrow" role="status">Cargando…</p>
   if (!teacher) {
     return <Empty icon={<Chart />} title="Esta sección es solo para el docente" action={<a className="btn" href="#/cuenta">Ir a mi cuenta</a>}>Ingresá con la cuenta docente.</Empty>
@@ -173,13 +175,18 @@ export default function Teacher() {
         <span>{user.email}</span>
         <button type="button" className="btn small ghost" onClick={logout}>Cerrar sesión</button>
       </div>
+      {unread > 0 && tab !== 'notas' && (
+        <div className="narrow">
+          <Notice tone="info">Tenés {unread} {unread === 1 ? 'examen corregido nuevo' : 'exámenes corregidos nuevos'}. <button type="button" className="link" onClick={() => setTab('notas')}>Ver notas</button></Notice>
+        </div>
+      )}
       <div className={tab === 'progreso' ? 'wide-panel' : 'narrow'}>
         <div className="modes" role="group" aria-label="Sección del panel">
-          {[['progreso', 'Progreso'], ['alumnos', 'Ingresos'], ['ejercicios', 'Ejercicios'], ['material', 'Material']].map(([id, label]) => (
+          {[['progreso', 'Progreso'], ['notas', unread ? `Notas (${unread})` : 'Notas'], ['alumnos', 'Ingresos'], ['ejercicios', 'Ejercicios'], ['material', 'Material']].map(([id, label]) => (
             <button key={id} type="button" aria-pressed={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
-        {tab === 'progreso' ? <ClassProgress /> : tab === 'alumnos' ? <><Roster /><Students /></> : tab === 'ejercicios' ? <Exercises /> : <PrivateExams />}
+        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'alumnos' ? <><Roster /><Students /></> : tab === 'ejercicios' ? <Exercises /> : <PrivateExams />}
       </div>
     </>
   )

@@ -69,6 +69,30 @@ service cloud.firestore {
         allow delete: if isTeacher();
       }
 
+      // Puntaje de cada examen. El alumno lo crea una sola vez (la primera corrección) y después solo puede
+      // anotar cuándo lo vio. El docente lo marca como leído.
+      match /notas/{activityId} {
+        allow read: if isOwner(uid) || isTeacher();
+        allow create: if isStudent(uid)
+          && activityId.size() <= 60
+          && request.resource.data.keys().hasOnly(['score', 'ok', 'total', 'label', 'at', 'seenAt', 'read'])
+          && request.resource.data.keys().hasAll(['score', 'ok', 'total', 'label', 'at', 'seenAt', 'read'])
+          && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= 100
+          && request.resource.data.ok is int && request.resource.data.ok >= 0
+          && request.resource.data.total is int && request.resource.data.ok <= request.resource.data.total
+          && request.resource.data.label is string && request.resource.data.label.size() <= 160
+          && request.resource.data.at == request.time
+          && (request.resource.data.seenAt == null || request.resource.data.seenAt == request.time)
+          && request.resource.data.read == false;
+        allow update: if (isStudent(uid)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt'])
+            && resource.data.seenAt == null && request.resource.data.seenAt == request.time)
+          || (isTeacher()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+            && request.resource.data.read is bool);
+        allow delete: if isTeacher();
+      }
+
       // Respaldo para seguir en otro dispositivo: respuestas y avance del avatar. Lo escribe solo su dueño
       // (alumno o docente, con email verificado). El docente lo puede borrar (al eliminar un alumno);
       // el panel no lo muestra.
@@ -106,6 +130,11 @@ service cloud.firestore {
 
     // Lectura de todo el progreso para el panel docente.
     match /{path=**}/progreso/{activityId} {
+      allow read: if isTeacher();
+    }
+
+    // Lectura de todos los puntajes (avisos del panel docente).
+    match /{path=**}/notas/{activityId} {
       allow read: if isTeacher();
     }
 

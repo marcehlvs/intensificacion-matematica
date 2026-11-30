@@ -12,14 +12,15 @@ import { XYChart, PieChart } from './Charts'
 import { FunctionGraph, Sketches } from './Graphs'
 import { Plane, TriangleFigure, NumberLine, Trapezoid } from './Geometry'
 import Printable from './Printable'
-import { trackPdf, trackResults, useAccount, activityChanged } from '../../account/store'
+import { trackPdf, trackResults, trackScore, useAccount, activityChanged } from '../../account/store'
 import { stable } from '../../account/backup'
 import Field, { KeyCtx } from './Field'
 import AvatarCard from '../../avatar/AvatarCard'
 import { addWin, earns, loadReward, saveReward, progressOf, requiredCount } from '../../avatar/rewards'
-import { fieldsOf, isFieldOk, isFilled, isItemOk, isOpen, linesOk, countedItems, isSkipped, show, itemResult } from './check'
+import { fieldsOf, isFieldOk, isFilled, isItemOk, isOpen, linesOk, countedItems, isSkipped, show, itemResult, scoreOf } from './check'
 
 const row0 = (item) => item.table.rows[0].length
+const points = (x) => x.toLocaleString('es-AR', { maximumFractionDigits: 1 })
 
 const load = (key) => {
   try { return JSON.parse(localStorage.getItem(key)) || {} } catch { return {} }
@@ -55,8 +56,16 @@ export default function Activity({ activity: given, course, term }) {
     activityChanged(given.id, version)
   }, [storageKey, state])
 
+  // En los exámenes, el puntaje y la corrección quedan ocultos hasta que se pide verlos.
+  const revealed = exam && submitted && !!state.scoreSeen
   const items = activity.exercises.flatMap((e) => countedItems(e, values))
-  const okCount = items.filter((i) => isItemOk(i, values)).length
+  const results = () => Object.fromEntries(items.map((i) => [i.id, itemResult(i, values)]))
+  const grade = exam && submitted ? scoreOf(activity.exercises, results()) : null
+  // Aviso al panel docente. Se puede repetir: en la cuenta queda solo la primera corrección.
+  const sendScore = (seen) => trackScore(activity.id, `${course} · ${term} · ${activity.title}`, activity.exercises, results(), seen)
+  // Por si no se pudo enviar en su momento (sin conexión) o el examen se corrigió antes de que existiera el puntaje.
+  useEffect(() => { if (exam && submitted) sendScore(!!state.scoreSeen) }, [])
+  const revealScore = () => { setState((s) => ({ ...s, scoreSeen: true })); sendScore(true) }
   const checkedOk = items.filter((i) => checked[i.id] && isItemOk(i, values)).length
   const pending = activity.exercises.flatMap((e) => countedItems(e, values, 'filled'))
     .filter((i) => !fieldsOf(i).every((f) => isFilled(values[f.key]))).length
@@ -91,7 +100,8 @@ export default function Activity({ activity: given, course, term }) {
   }
   const submit = () => {
     // En el panel cuenta el primer examen corregido; repetirlo sirve para practicar.
-    trackResults(activity.id, Object.fromEntries(items.map((i) => [i.id, itemResult(i, values)])), { firstOnly: true })
+    trackResults(activity.id, results(), { firstOnly: true })
+    sendScore(false)
     setState((s) => ({ ...s, submitted: true }))
     setKbOpen(null)
     setAsk(null)
@@ -123,7 +133,7 @@ export default function Activity({ activity: given, course, term }) {
 
   const renderItem = (item, exercise) => {
     const skipped = exam && submitted && isSkipped(exercise, item, values)
-    const reveal = !skipped && (exam ? submitted : !!checked[item.id])
+    const reveal = !skipped && (exam ? revealed : !!checked[item.id])
     const ok = reveal && isItemOk(item, values)
     const markOf = (f) => (reveal ? isFieldOk(f, values[f.key]) : undefined)
     const wrong = reveal ? fieldsOf(item).filter((f) => !isFieldOk(f, values[f.key])) : []
@@ -181,7 +191,7 @@ export default function Activity({ activity: given, course, term }) {
             <button type="button" className="btn small" disabled={!fieldsOf(item).some((f) => isFilled(values[f.key]))}
               onClick={() => check(item)}>Comprobar</button>
           )}
-          {(!exam || submitted) && (
+          {(!exam || revealed) && (
             <button type="button" className="link" aria-expanded={!!open[item.id]} onClick={() => toggleSteps(item)}>
               {open[item.id] ? 'Ocultar desarrollo' : 'Ver desarrollo paso a paso'}
             </button>
@@ -196,7 +206,7 @@ export default function Activity({ activity: given, course, term }) {
           </p>
         )}
         {!exam && state.helped?.[item.id] && <p className="qpts">Abriste el desarrollo antes de comprobar: este ítem se registra como «con ayuda».</p>}
-        {open[item.id] && (!exam || submitted) && (
+        {open[item.id] && (!exam || revealed) && (
           <ol className="steps">{item.steps.map((s, i) => <li key={i}><Rich text={s} /></li>)}</ol>
         )}
       </article>
@@ -213,25 +223,31 @@ export default function Activity({ activity: given, course, term }) {
       </div>
       <Printable activity={activity} course={course} term={term} />
 
-      {exam && submitted && (
+      {exam && submitted && !revealed && (
+        <section className="result score-hidden" aria-labelledby="corregido">
+          <h2 id="corregido">Examen corregido</h2>
+          <p>Tu puntaje está oculto. Cuando quieras, tocá el botón para ver cuánto sacaste y la corrección.</p>
+          <button type="button" className="btn" onClick={revealScore}>Ver mi puntaje</button>
+        </section>
+      )}
+      {revealed && (
         <section className="result" aria-labelledby="resultado">
           <div className="result-head">
-            <Ring pct={Math.round((okCount / items.length) * 100)} size={112} stroke={10} animate tone={toneOf(Math.round((okCount / items.length) * 100))}>
-              {Math.round((okCount / items.length) * 100)}%
-            </Ring>
+            <Ring pct={grade.score} size={112} stroke={10} animate tone={toneOf(grade.score)}>{grade.score}</Ring>
             <div>
-              <h2 id="resultado">Resultado</h2>
-              <p className="big">{okCount}<small> / {items.length} ítems correctos</small></p>
+              <h2 id="resultado" tabIndex={-1} ref={(el) => el?.focus({ preventScroll: true })}>Tu puntaje</h2>
+              <p className="big">{grade.score}<small> / 100 puntos</small></p>
+              <p className="qpts">{grade.ok} de {grade.total} ítems correctos</p>
             </div>
           </div>
-          <p className="pct">Un ítem cuenta como correcto cuando todos sus casilleros están bien.</p>
+          <p className="pct">Cada ejercicio vale lo mismo. Un ítem suma cuando todos sus casilleros están bien.</p>
           <p className="qpts">En el progreso queda registrado el primer examen que corregís. Podés repetirlo para practicar.</p>
-          {okCount === items.length
+          {grade.score === 100
             ? <Notice tone="success">¡Excelente! Resolviste todos los ítems bien.</Notice>
             : <Notice tone="info">Abrí «Ver desarrollo paso a paso» en los ítems marcados para repasar cómo se resuelven.</Notice>}
           <ul className="breakdown">
-            {activity.exercises.map((e) => (
-              <li key={e.n} className="brow"><span>Ej. {e.n} · {e.title}</span><strong>{countedItems(e, values).filter((i) => isItemOk(i, values)).length}/{countedItems(e, values).length}</strong></li>
+            {grade.parts.map((p) => (
+              <li key={p.n} className="brow"><span>Ej. {p.n} · {p.title}</span><strong>{points(p.points)} de {points(p.max)} puntos</strong></li>
             ))}
           </ul>
         </section>

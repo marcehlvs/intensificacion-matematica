@@ -9,7 +9,7 @@ import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/da
 
 export const accountsEnabled = !!firebaseConfig
 
-let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, teacher: false, saveError: false, backupError: false, version: 0, avatarAsk: false, hidden: hiddenKeys() }
+let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, teacher: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys() }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
 export const useAccount = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => state)
@@ -54,6 +54,31 @@ export function trackResults(activity, items, options) {
 // Cuenta con la que se puede usar la app (alumno o docente): la que guarda su avance y su personaje.
 const accountUid = () => (canEnter(state) ? state.user.uid : null)
 const bump = () => set({ version: state.version + 1 }) // vuelve a dibujar las actividades con lo que llegó
+
+// Puntaje de un examen corregido (solo alumnos). «seen»: ya pidió verlo. Es el aviso que llega al panel.
+export function trackScore(activity, label, exercises, items, seen) {
+  const uid = tracked()
+  if (!uid || !Object.keys(items).length) return
+  backend().then((b) => b.saveScore(uid, activity, { label, exercises, items, seen }))
+    .then(() => state.saveError && set({ saveError: false }))
+    .catch(() => set({ saveError: true }))
+}
+
+// El docente recibe los puntajes al momento, mientras tiene la app abierta.
+let stopScores = null
+function watchScores(teacher) {
+  stopScores?.()
+  stopScores = null
+  set({ scores: null, scoresError: false })
+  if (!teacher) return
+  const uid = state.user?.uid
+  backend().then((b) => {
+    if (state.user?.uid !== uid) return
+    stopScores?.()
+    stopScores = b.watchScores((scores) => set({ scores, scoresError: false }), () => set({ scoresError: true }))
+  }).catch(() => set({ scoresError: true }))
+}
+export const retryScores = () => watchScores(state.teacher)
 
 // ---------- Respuestas y avance del avatar: se guardan en la cuenta para seguir en otro dispositivo ----------
 const timers = new Map() // idDeActividad -> { timer, run }
@@ -191,6 +216,7 @@ export async function saveHidden(list) {
 
 export async function loadAccount(user) {
   setStorageScope(user?.uid)
+  if (!user) watchScores(false)
   if (!user) return set({ status: 'ready', user: null, profile: null, teacher: false, avatarAsk: false, backupError: false })
   set({ status: 'loading', user })
   try {
@@ -202,6 +228,7 @@ export async function loadAccount(user) {
     set({ user })
     if (teacher || (user.verified && profile)) await syncAndWait(user.uid, teacher)
     set({ status: 'ready', user, profile, teacher })
+    watchScores(teacher)
     touch()
   } catch {
     set({ status: 'error', user })

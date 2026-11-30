@@ -53,6 +53,7 @@ Cada cambio posterior se publica con `npm run deploy`.
 
 ## 6. Antes de compartir: comprobá las reglas
 Con una cuenta de prueba de alumno (de un curso, por ejemplo 1.º A):
+- Corregí un examen: tiene que quedar el puntaje oculto y aparecer el aviso en tu panel, solapa **Notas**. Tocá «Ver mi puntaje»: en el panel tiene que pasar a «Ya vio su puntaje». Marcala como leída.
 - Resolvé un ítem en el celular, esperá unos segundos e ingresá en la computadora con la misma cuenta: tienen que aparecer la respuesta y el color del avatar. No debe salir el aviso «no se pudo sincronizar».
 - Si usa contraseña, no debe entrar hasta verificar el email.
 - Resolvé dos ítems, comprobalos y tocá «Descargar PDF»: tienen que verse en «Mi progreso» y en tu panel.
@@ -67,7 +68,7 @@ Después borrá el registro de prueba desde el panel.
 ## Cómo se calcula
 - **Práctica:** cuenta la primera comprobación de cada ítem en cada ronda. Con «Empezar de nuevo» un resultado nuevo reemplaza al anterior.
 - **Exámenes:** cuenta la primera corrección guardada. Repetir el examen no la cambia. Para reiniciarla, borrar el documento de esa actividad en
-  `users/{uid}/progreso` desde la consola de Firebase.
+  `users/{uid}/progreso` y en `users/{uid}/notas` desde la consola de Firebase.
 - **Con ayuda:** en la práctica, abrir el desarrollo antes de comprobar. **Sin responder:** ítem de examen sin nada escrito.
   Ninguno de los dos entra en el porcentaje de aciertos; el panel los muestra aparte.
 - Los resultados guardados antes de esta versión solo dicen bien o mal.

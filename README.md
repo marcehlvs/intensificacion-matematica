@@ -31,6 +31,15 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 - **Accesibilidad**: enlace «Saltar al contenido», foco visible, `aria-current`, `aria-expanded`, barras de progreso con `role="progressbar"`, respuestas marcadas con ícono además del color, `prefers-reduced-motion`.
 - **Estados**: vacío (estadísticas, sin respuestas incorrectas), error (página no encontrada, almacenamiento bloqueado, ítems a revisar), éxito (resultado) y cargando («Preparando…» del PDF).
 
+## Puntaje de los exámenes
+Al corregir el Examen 1 o 2, el alumno ve «Examen corregido» y el puntaje queda oculto, junto con la corrección, hasta que toca **Ver mi puntaje**.
+- Sobre 100: todos los ejercicios visibles valen lo mismo y, dentro de cada uno, sus ítems (`scoreOf` en `engine/check.js`). Un ítem suma entero o no suma. En los de «elegí» cuentan solo los pedidos.
+- En el panel docente, solapa **Notas**: puntaje de cada alumno, si ya lo vio, filtro por curso y planilla CSV. Los nuevos se marcan, con un contador en la solapa y en el ícono de la cuenta, hasta marcarlos como leídos. Es un aviso dentro de la app (no manda correo ni notificación al celular).
+- Queda registrada la **primera corrección** (`users/{uid}/notas/{actividad}`); las reglas no dejan que el alumno la cambie. Si repite el examen ve el puntaje de ese intento, pero el del panel no cambia.
+- Un examen corregido antes de este cambio llega al panel cuando el alumno lo vuelve a abrir.
+- El puntaje se calcula en el dispositivo del alumno y el Examen 1 viaja con la página: alguien con conocimientos técnicos podría alterarlo. «Mi progreso» muestra porcentajes por tema aunque no se haya abierto el puntaje.
+- Las pruebas del docente no generan avisos. Necesita las reglas publicadas.
+
 ## Seguir en otro dispositivo
 Las respuestas de intensificación y lo ganado por el avatar se guardan en el navegador y en la cuenta (`users/{uid}/respaldo/{actividad}`), para alumnos y docente. La lógica para combinarlos está en `src/account/backup.js`.
 - Se sube un instante después de cada cambio y al salir de la pestaña. Se baja al ingresar, al volver a la pestaña y al recuperar la conexión (no es en vivo mientras las dos pantallas están a la vista).

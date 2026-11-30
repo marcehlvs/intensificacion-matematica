@@ -1,7 +1,7 @@
 # Avatar y mejoras
 
 Qué estamos haciendo, en qué paso estamos y qué sigue.
-Última actualización: 30 de noviembre de 2026 (6.ª tanda).
+Última actualización: 30 de noviembre de 2026 (7.ª tanda).
 
 ## Prioridad
 
@@ -9,6 +9,10 @@ Qué estamos haciendo, en qué paso estamos y qué sigue.
 2. El avatar, sin descuidar lo anterior.
 
 Este repositorio es público: acá no va el material privado (Examen 2) ni su contenido.
+
+## Exámenes: puntaje sobre 100
+
+Hecho el 30/11 (detalle en el README): puntaje oculto hasta que el alumno pide verlo, y solapa **Notas** con aviso de los nuevos en el panel docente. Probado con pruebas automáticas y la vista del alumno en un navegador; **falta probar las reglas y el aviso en Firebase real**.
 
 ## La idea del avatar
 
@@ -125,6 +129,8 @@ La idea: el avatar ya está en pantalla y, mientras se mueve el mouse, sus ojos 
 
 ### Paso 6: los demás personajes
 
+**Estado (30/11): esperando las imágenes.** En el repositorio solo están los originales de las dos chicas (`docs/avatar-fuentes/`). Para integrarlos hacen falta los originales en blanco y negro, en la mejor resolución posible (los anteriores son de 2400 × 1792), de frente, con los ojos visibles y sin texto.
+
 Grupo elegido: chico de buzo (integrado), chica de pelo ondulado, chica de rulos, chico de camisa a cuadros, chico de pelo oscuro y una chica más.
 
 - Generar la chica que falta: anteojos, trenzas o pelo atado, buzo amplio, insignia de estrella de ocho puntas **con círculo**, fondo tranquilo de plano cartesiano, sin letras, números ni color.
@@ -173,11 +179,14 @@ Se revisaron las respuestas de las actividades de 1.º, 2.º, 3.º, 5.º y 6.º.
 - **Integral definida con resultado exacto:** acepta el valor exacto (por ejemplo, e − 1) o redondeado a dos decimales.
 - **Redacción:** se corrigieron la consigna de los goles (3.º), las explicaciones de límites, rectas y continuidad (6.º), el texto de los logaritmos (5.º) y los signos menos.
 
-### Pendiente de revisar
+### Revisión de contenidos
 
-- Comparar 6.º año con un modelo de examen propio, si aparece. Es el único que no se armó a partir de un modelo.
-- Que el docente lea las consignas en la app publicada.
-- Probar con Firebase real y revisar los PDF.
+**Hecha por el docente (30/11).**
+
+### En prueba
+
+- Recorrido con alumnos de prueba (30/11, en curso).
+- Examen 2: ya cargado en la app (30/11), en prueba.
 
 Si ya había respuestas registradas de la ecuación 1b anterior, quedan como estaban.
 
@@ -214,3 +223,4 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 | 30/11 | 4.ª tanda (paso 7): «Elegí tu personaje» al ingresar en vez de en la primera práctica, elección guardada en la cuenta (`users/{uid}/ajustes/avatar`) con respaldo en el navegador, reglas de Firestore y pruebas. No cambia lo que se registra del progreso. |
 | 30/11 | 5.ª tanda: ojos en todas las versiones que los muestran, corrección del recorte del iris, nombres Leo, Sofía y Ada, y paso al curso propio al elegir personaje. |
 | 30/11 | 6.ª tanda: las respuestas y lo ganado por el avatar se guardan en la cuenta para seguir en otro dispositivo; reinicios, aviso de privacidad y reglas actualizados. |
+| 30/11 | 7.ª tanda: revisión de contenidos hecha por el docente; Examen 2 cargado y en prueba; puntaje oculto sobre 100 y avisos en el panel docente. |

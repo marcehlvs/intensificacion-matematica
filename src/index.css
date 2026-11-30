@@ -917,3 +917,9 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 }
 @media (prefers-reduced-motion: reduce) { .avatar-pop { animation: none; } }
 @media print { .avatar { display: none; } }
+
+/* ---------- Puntaje de los exámenes ---------- */
+.score-hidden { text-align: center; }
+.account-link { position: relative; }
+.account-badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #c62828; color: #fff; font-size: .6875rem; font-weight: 700; line-height: 18px; text-align: center; }
+.score-row.new { border-left: 4px solid #c62828; }

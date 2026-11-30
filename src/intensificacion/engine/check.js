@@ -238,6 +238,23 @@ export function countedItems(exercise, values, by = 'ok') {
   return ranked.slice(0, k).sort((a, b) => a.order - b.order).flatMap((g) => g.items)
 }
 
+// Puntaje de un examen sobre 100: todos los ejercicios valen lo mismo y, dentro de cada uno, todos sus ítems.
+// Un ítem suma entero o no suma. En los de «elegí», se piden solo k grupos.
+// results: { idDelÍtem: true | false | 'blanco' }.
+export function scoreOf(exercises, results) {
+  const parts = exercises.map((e) => {
+    const total = e.choose ? e.choose.groups.slice(0, e.choose.k).reduce((n, g) => n + g.length, 0) : e.items.length
+    const ok = Math.min(total, e.items.filter((i) => results[i.id] === true).length)
+    return { n: e.n, title: e.title, ok, total, max: 100 / exercises.length, points: total ? (ok / total) * (100 / exercises.length) : 0 }
+  })
+  return {
+    score: Math.round(parts.reduce((s, p) => s + p.points, 0)),
+    ok: parts.reduce((s, p) => s + p.ok, 0),
+    total: parts.reduce((s, p) => s + p.total, 0),
+    parts,
+  }
+}
+
 // Un ítem queda «sin elegir» si su grupo está vacío y ya hay otros k grupos con respuestas.
 export function isSkipped(exercise, item, values) {
   if (!exercise.choose) return false
