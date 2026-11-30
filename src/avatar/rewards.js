@@ -16,6 +16,9 @@ export const emptyReward = () => ({ won: [], best: 0, glasses: false })
 // Las chicas tienen otras etapas: el «accesorio» (gorra o anteojos) toma color en la tercera.
 export const GIRL_STAGES = ['Pelo', 'Rostro', 'Accesorio', 'Remera', 'Insignia', 'Un poco de fondo', 'Medio fondo', 'Fondo completo']
 
+// Las versiones «sin accesorios» no tienen gorra ni anteojos: el color de fondo se reparte en cuatro etapas.
+export const SIN_STAGES = ['Pelo', 'Rostro', 'Remera', 'Insignia', 'Un cuarto del fondo', 'Medio fondo', 'Casi todo el fondo', 'Fondo completo']
+
 // Lo que lleva en la cabeza. Cada opción tiene sus nueve imágenes (e0 a e8) en public/avatar/<carpeta>.
 export const HEADS = [
   { id: 'nada', name: 'Sin nada', folder: 'capucha' },
@@ -29,22 +32,36 @@ export const headOf = (id) => HEADS.find((h) => h.id === id) || HEADS[0]
 export const CHARACTERS = [
   { id: 'buzo', name: 'Chico de buzo', stages: STAGES },
   { id: 'ondulado', name: 'Pelo ondulado', stages: GIRL_STAGES, looks: [
+    { id: 'sin', name: 'Sin accesorios', folder: 'ondulado-sin', stages: SIN_STAGES },
     { id: 'anteojos', name: 'Anteojos', folder: 'ondulado-anteojos' },
     { id: 'gorra', name: 'Gorra', folder: 'ondulado-gorra' },
     { id: 'gorra-anteojos', name: 'Gorra y anteojos', folder: 'ondulado-gorra-anteojos' },
   ] },
   { id: 'rulos', name: 'Rulos', stages: GIRL_STAGES, looks: [
+    { id: 'sin', name: 'Sin accesorios', folder: 'rulos-sin', stages: SIN_STAGES },
     { id: 'gorra', name: 'Gorra', folder: 'rulos-gorra' },
     { id: 'sol', name: 'Anteojos de sol', folder: 'rulos-sol' },
     { id: 'gorra-anteojos', name: 'Gorra y anteojos', folder: 'rulos-gorra-anteojos' },
   ] },
 ]
-// Ojos que siguen lo que hace el alumno. Coordenadas de la imagen (1200 × 896): centro de cada ojo,
-// semiejes del ojo abierto (rx, ry) y radio del iris. Los personajes que no figuran acá miran fijo.
+// Ojos que siguen lo que hace el alumno. Se marcan por carpeta de imágenes (la cara cambia entre versiones).
+// Coordenadas de la imagen (1200 × 896): centro de cada ojo, semiejes del ojo abierto (rx, ry) y radio del iris.
+// Las versiones que no figuran acá miran fijo (las de anteojos de sol no tienen ojos a la vista; en las rulos
+// la cabeza está inclinada y un mechón tapa el ojo izquierdo: falta resolverlo).
+// irisColor/colorFrom: desde esa etapa los ojos del dibujo tienen color (el chico de buzo los tiene verdes).
+const BUZO_EYES = { eyes: [{ cx: 530, cy: 281 }, { cx: 654, cy: 281 }], rx: 22, ry: 8, r: 8.5, irisColor: '#4a9a4f', colorFrom: 2 }
 export const EYES = {
-  buzo: { eyes: [{ cx: 530, cy: 281 }, { cx: 654, cy: 281 }], rx: 22, ry: 8, r: 8.5 },
+  capucha: BUZO_EYES, 'capucha-gorra': BUZO_EYES, 'capucha-puesta': BUZO_EYES,
+  'ondulado-sin': { eyes: [{ cx: 393, cy: 281 }, { cx: 517, cy: 281 }], rx: 19, ry: 7, r: 7.5 },
 }
-export const eyesOf = (characterId) => EYES[characterId] || null
+export const eyesOf = (folder) => EYES[folder] || null
+
+// Zoom sobre la cara con el avatar cerrado (para que se vea la mirada): centro de la cara como fracción de la imagen.
+export const FOCUS = {
+  capucha: { fx: 0.49, fy: 0.31 }, 'capucha-gorra': { fx: 0.49, fy: 0.31 }, 'capucha-puesta': { fx: 0.49, fy: 0.31 },
+  'ondulado-sin': { fx: 0.38, fy: 0.335 }, 'rulos-sin': { fx: 0.48, fy: 0.33 },
+}
+export const focusOf = (folder) => FOCUS[folder] || null
 
 // Hacia dónde mira: de -1 a 1 en cada eje, según dónde está el objetivo respecto del avatar.
 // Cerca del avatar mira menos (no «se bizquea»); lejos, llega al tope.
@@ -62,6 +79,12 @@ export const lookOf = (character, id) => character.looks?.find((l) => l.id === i
 export function folderOf(reward) {
   const c = characterOf(reward?.character)
   return c.looks ? lookOf(c, reward?.look).folder : headOf(reward?.head).folder
+}
+
+// Nombres de las etapas del personaje y la versión elegidos.
+export function stagesOf(reward) {
+  const c = characterOf(reward?.character)
+  return (c.looks && lookOf(c, reward?.look)?.stages) || c.stages
 }
 
 // Ítems que hay para resolver: en los de «elegí», solo los que se piden.
@@ -83,7 +106,7 @@ export const earns = ({ ok, sawSteps }) => !!ok && !sawSteps
 export function progressOf(reward, ids, total) {
   const done = doneOf(reward.won, ids, total)
   const stage = Math.max(reward.best, stageFor(done, total))
-  const names = characterOf(reward.character).stages
+  const names = stagesOf(reward)
   const next = stage < names.length ? { name: names[stage], left: Math.max(1, neededFor(stage + 1, total) - done) } : null
   return { done, total, stage, next }
 }
@@ -92,15 +115,29 @@ export function progressOf(reward, ids, total) {
 // Solo lo borra «Reiniciar todo el progreso (prueba)», que ve únicamente el docente, o el propio navegador.
 const key = (activityId) => userKey(`avatar:${activityId}`)
 
+// Lo que el alumno elige (personaje, versión, gorra, anteojos) vale para todas las actividades de su cuenta;
+// lo ganado (los aciertos y las etapas) es por actividad.
+export const PREF_KEYS = ['character', 'look', 'head', 'glasses', 'asked']
+const prefKey = () => userKey('avatar:pref')
+const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]))
+
+function loadPrefs() {
+  try { return pick(JSON.parse(localStorage.getItem(prefKey())) || {}, PREF_KEYS) } catch { return {} }
+}
+
 export function loadReward(activityId) {
   try {
     const saved = JSON.parse(localStorage.getItem(key(activityId)))
-    return Array.isArray(saved?.won) ? { ...emptyReward(), ...saved } : emptyReward()
+    return { ...(Array.isArray(saved?.won) ? { ...emptyReward(), ...saved } : emptyReward()), ...loadPrefs() }
   } catch {
     return emptyReward()
   }
 }
 
 export function saveReward(activityId, reward) {
-  try { localStorage.setItem(key(activityId), JSON.stringify(reward)) } catch { /* sin almacenamiento */ }
+  try {
+    const progress = Object.fromEntries(Object.entries(reward).filter(([k]) => !PREF_KEYS.includes(k)))
+    localStorage.setItem(key(activityId), JSON.stringify(progress))
+    localStorage.setItem(prefKey(), JSON.stringify(pick(reward, PREF_KEYS)))
+  } catch { /* sin almacenamiento */ }
 }

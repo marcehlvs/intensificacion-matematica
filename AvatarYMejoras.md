@@ -1,7 +1,7 @@
 # Avatar y mejoras
 
 Qué estamos haciendo, en qué paso estamos y qué sigue.
-Última actualización: 30 de noviembre de 2026 (noche).
+Última actualización: 30 de noviembre de 2026 (noche, 2.ª tanda).
 
 ## Prioridad
 
@@ -34,7 +34,7 @@ Orden en que aparece el color: pelo, rostro, capucha, mangas, campera, cierre e 
 | 2 | Avatar móvil y más chico | Hecho, falta probarlo con la app publicada |
 | 3 | Gorra y capucha puesta | Hecho, falta probarlo con la app publicada |
 | 4 | Las dos chicas, con sus accesorios | Hecho (3 versiones cada una), falta probarlo con la app publicada |
-| 5 | Ojos que siguen el movimiento | Hecho para el chico de buzo (prueba), falta probarlo publicado. Falta marcar los ojos de las chicas |
+| 5 | Ojos que siguen el movimiento | Hecho para el chico de buzo y la chica de pelo ondulado sin accesorios; falta probarlo publicado. Faltan las demás versiones |
 | 6 | Los demás personajes | Pendiente |
 | 7 | Avatar para los alumnos | Visible para alumnos desde el 30/11 (se guarda en el navegador). Falta: elegir personaje al registrarse y guardarlo en Firebase |
 
@@ -74,15 +74,21 @@ En la ventanita abierta ahora se elige el **personaje** (chico de buzo, pelo ond
 
 #### Versiones sin accesorios: ¿hacían falta las imágenes que pasaste?
 
-**Sí, hacían falta, y ya están guardadas** en `docs/avatar-fuentes/` (`sinAccesoriosOndulado.jpg` y `sinAccesoriosRulos.jpg`, 2400 × 1792, en blanco y negro). Quedan **fuera de `public/`**, así que no se publican ni pesan en la app.
+**Sí, hacían falta, y ya están integradas (30/11, 2.ª tanda).** Los originales están en `docs/avatar-fuentes/` (`sinAccesoriosOndulado.jpg` y `sinAccesoriosRulos.jpg`, 2400 × 1792, en blanco y negro). Quedan **fuera de `public/`**, así que no se publican ni pesan en la app. Las imágenes que usa la app se **generan con `scripts/colorear_sin_accesorios.py`** (`python3 scripts/colorear_sin_accesorios.py`) y salen en `public/avatar/ondulado-sin` y `public/avatar/rulos-sin` (`e0` a `e8`, 840 × 627).
 
-Todavía **no están integradas**. Cada versión necesita sus nueve imágenes (`e0` a `e8`): `e0` es la imagen en blanco y negro y `e1` a `e8` son las etapas con color. Para integrarlas:
+Cómo quedó:
+- Son la **primera versión** de cada chica (la que aparece al elegir el personaje).
+- Etapas (`SIN_STAGES`): Pelo, Rostro, Remera, Insignia y el fondo en cuatro partes (un cuarto, mitad, tres cuartos y completo). Así ninguna etapa queda sin cambio visible.
+- Misma paleta que las otras versiones de cada una (pelo castaño, remera azul o coral, insignia dorada, fondo violeta o verde azulado).
+- La insignia (brújula con anillo) se copia de `ondulado-gorra`, porque las ilustraciones nuevas no la traen.
+- Retoque pendiente: queda un halo blanco fino en el borde del pelo y los brazos que asoman abajo quedan sin pintar. Si molesta, se ajustan las semillas y el polígono del pelo en el script y se vuelve a correr.
 
-1. Crear `public/avatar/ondulado-sin` y `public/avatar/rulos-sin` con `e0` a `e8`, achicadas igual que las otras carpetas (840 × 627).
-2. Colorear `e1` a `e8` con las mismas zonas que las demás versiones (pelo, rostro, remera, insignia y fondo). El script con que se coloreó el resto **no está en el repo**: conviene guardarlo en `scripts/` cuando se rehaga.
-3. Pegar la insignia (brújula con anillo), porque estas imágenes no la traen.
-4. Agregar el `look` en `CHARACTERS` (`rewards.js`).
-5. Como no hay accesorio, usar `GIRL_STAGES` sin «Accesorio» (por ejemplo, reemplazarla por «Campera» o repartir ese paso entre las demás), para que ninguna etapa quede sin cambio visible.
+Cómo se hizo (por si se rehacen o se agregan más):
+
+1. Medir en el script las «semillas» de cada zona (rostro, cuello, remera), el polígono del pelo y el marco del fondo (coordenadas en 1200 × 896).
+2. Correr el script: pinta por zonas (rostro y remera con «multiplicar», pelo con un mapa de grises a marrones, fondo por franjas) y pega la insignia.
+3. Agregar el `look` en `CHARACTERS` (`rewards.js`) con sus `stages`.
+4. Las versiones viejas (con gorra o anteojos) siguen con `GIRL_STAGES`; el script no las regenera (no está el original en blanco y negro sin pintar).
 
 ### Paso 5: ojos que siguen el movimiento
 
@@ -92,6 +98,8 @@ Todavía **no están integradas**. Cada versión necesita sus nueve imágenes (`
 - Se dibuja el blanco del ojo, el iris y un brillo sobre la imagen; el iris tiene tope para no salirse. Cerca del avatar mira menos, y lejos llega al tope.
 - Con «reducir movimiento» queda el dibujo original, sin seguimiento.
 - Para sumar otro personaje o versión: agregar su entrada en `EYES` con el centro de cada ojo, los semiejes (`rx`, `ry`) y el radio del iris, medidos en la imagen de 1200 × 896. **La cara cambia entre versiones, así que cada versión de las chicas necesita sus coordenadas.** Las versiones con anteojos de sol no tienen ojos visibles: quedan sin seguimiento.
+- **Qué ojos están medidos** (`EYES`, por carpeta): chico de buzo (las tres opciones de cabeza) y chica de pelo ondulado sin accesorios. El iris del buzo es verde desde la etapa «Rostro», como en el dibujo.
+- **Pendiente:** rulos (la cabeza está inclinada y un mechón tapa el ojo izquierdo: hace falta un ojo con inclinación) y las versiones con gorra o anteojos de las dos chicas.
 - Falta verlo en un celular real y con el avatar abierto.
 
 Idea original:
@@ -115,8 +123,9 @@ Grupo elegido: chico de buzo (integrado), chica de pelo ondulado, chica de rulos
 
 ### Paso 7: alumnos
 
-- (Hecho el 30/11) Que lo vean los alumnos en las prácticas; hoy el personaje se elige en la ventanita y se guarda en el navegador de cada cuenta.
-- Elegir personaje al registrarse.
+- (Hecho el 30/11) Que lo vean los alumnos en las prácticas.
+- (Hecho el 30/11) Elegir personaje: la primera vez que el alumno entra a una práctica aparece «Elegí tu personaje» (`AvatarChooser.jsx`), con «Elegir después». La elección (personaje, versión, gorra, anteojos) vale para **todas las actividades de la cuenta**; lo ganado sigue siendo por actividad. Se guarda en el navegador (clave `avatar:pref`).
+- Elegir personaje al registrarse (pantalla de registro, no solo en la primera práctica).
 - Guardar el personaje y el avance en la cuenta (requiere cambios en Firebase y en sus reglas).
 - Sumar los exámenes después de la corrección.
 - Decidir si el avance sigue siendo por actividad o se acumula.
@@ -173,4 +182,5 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 | 30/11 | Botón de reiniciar corregido. Gorra y capucha. |
 | 30/11 | Las dos chicas: seis versiones coloreadas, elección de personaje y de versión. |
 | 30/11 | El avatar pasa a verse para los alumnos en las prácticas. |
+| 30/11 | 2.ª tanda: zoom sobre la cara con el avatar cerrado (más grande), selector «Elegí tu personaje», elección guardada por cuenta, versiones sin accesorios generadas con `scripts/colorear_sin_accesorios.py` y ojos del pelo ondulado. |
 | 30/11 | Ojos que siguen el mouse, el toque o el casillero activo (chico de buzo). Imágenes sin accesorios guardadas en `docs/avatar-fuentes/`, sin integrar. |

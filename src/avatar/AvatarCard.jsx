@@ -1,7 +1,8 @@
 // Avatar flotante: una ventanita chica que se puede arrastrar. Al tocarla se abre con el avance.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { STAGES, HEADS, CHARACTERS, characterOf, lookOf, headOf, folderOf, eyesOf, gazeOf } from './rewards'
+import { STAGES, HEADS, CHARACTERS, characterOf, lookOf, headOf, folderOf, eyesOf, focusOf, stagesOf, gazeOf } from './rewards'
+import AvatarChooser from './AvatarChooser'
 import { clamp, loadPosition, savePosition } from './position'
 
 const src = (reward, stage) => `${import.meta.env.BASE_URL}avatar/${folderOf(reward)}/e${stage}.jpg`
@@ -31,7 +32,7 @@ function useGaze(boxRef, enabled) {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         const r = boxRef.current?.getBoundingClientRect()
-        if (r) setGaze(gazeOf({ x: r.left + r.width / 2, y: r.top + r.height / 3 }, { x, y }))
+        if (r) setGaze(gazeOf({ x: r.left + r.width / 2, y: r.top + r.height * 0.35 }, { x, y }))
       })
     }
     const onPointer = (e) => look(e.clientX, e.clientY)
@@ -53,7 +54,8 @@ function useGaze(boxRef, enabled) {
 }
 
 const IRIS = '#2b2830'
-const Eyes = ({ config, gaze }) => {
+const Eyes = ({ config, gaze, stage }) => {
+  const iris = config.irisColor && stage >= config.colorFrom ? config.irisColor : IRIS
   const mx = config.rx - config.r * 0.6, my = config.ry - config.r * 0.45 // hasta dónde puede correrse el iris
   return (
     <svg viewBox="0 0 1200 896" aria-hidden="true">
@@ -62,7 +64,8 @@ const Eyes = ({ config, gaze }) => {
           <clipPath id={`eye-clip-${i}`}><ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} /></clipPath>
           <ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} fill="#fdfcfa" />
           <g clipPath={`url(#eye-clip-${i})`} style={{ transition: 'transform .12s ease-out', transform: `translate(${gaze.x * mx}px, ${gaze.y * my}px)` }}>
-            <circle cx={e.cx} cy={e.cy} r={config.r} fill={IRIS} />
+            <circle cx={e.cx} cy={e.cy} r={config.r} fill={iris} />
+            <circle cx={e.cx} cy={e.cy} r={config.r * 0.45} fill="#17161a" />
             <circle cx={e.cx + config.r * 0.35} cy={e.cy - config.r * 0.35} r={config.r * 0.28} fill="#fff" />
           </g>
           <ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} fill="none" stroke="#17161a" strokeWidth="2.5" />
@@ -73,14 +76,18 @@ const Eyes = ({ config, gaze }) => {
 }
 
 // Los anteojos dibujados encima son solo del chico de buzo: las chicas ya traen sus accesorios en la imagen.
-const Art = ({ stage, reward, gaze }) => {
-  const eyes = eyesOf(characterOf(reward.character).id)
+export const Art = ({ stage, reward, gaze, zoom }) => {
+  const folder = folderOf(reward)
+  const eyes = eyesOf(folder)
+  const focus = zoom ? focusOf(folder) : null // zoom sobre la cara, si se conoce dónde está
   return (
-  <span className="avatar-art">
+  <span className={`avatar-art${focus ? ' zoomed' : ''}`} style={focus ? { '--fx': focus.fx, '--fy': focus.fy } : undefined}>
+   <span className="avatar-zoom">
     <img src={src(reward, stage)} width="840" height="627" draggable="false"
-      alt={stage ? `Personaje con ${stage} de ${STAGES.length} partes a color` : 'Personaje en blanco y negro'} />
-    {eyes && gaze && <Eyes config={eyes} gaze={gaze} />}
+      alt={stage ? `Personaje con ${stage} de ${stagesOf(reward).length} partes a color` : 'Personaje en blanco y negro'} />
+    {eyes && gaze && <Eyes config={eyes} gaze={gaze} stage={stage} />}
     {!characterOf(reward.character).looks && reward.glasses && <Glasses short={headOf(reward.head).id === 'capucha'} />}
+   </span>
   </span>
   )
 }
@@ -97,7 +104,7 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
   const drag = useRef(null)
   const dragged = useRef(false)
   const first = useRef(done) // salta solo cuando suma un acierto
-  const gaze = useGaze(box, !!eyesOf(character.id))
+  const gaze = useGaze(box, !!eyesOf(folderOf(reward)))
 
   const fit = (p) => (box.current ? clamp(p, { width: box.current.offsetWidth, height: box.current.offsetHeight },
     { width: document.documentElement.clientWidth, height: window.innerHeight }) : p)
@@ -144,10 +151,13 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
     <section ref={box} className={`avatar ${open ? 'open' : ''} ${typing ? 'typing' : ''}`} style={{ right: shown.right, bottom: shown.bottom }} aria-label="Avatar">
       <button type="button" className="avatar-handle" aria-expanded={open} {...handle}
         aria-label={`Avatar: ${done} de ${total} ítems. ${open ? 'Tocá para achicarlo' : 'Tocá para ver el avance'}. Se puede arrastrar o mover con las flechas.`}>
-        <span key={done} className={done > first.current ? 'avatar-pop' : undefined}><Art stage={stage} reward={reward} gaze={gaze} /></span>
+        <span key={done} className={done > first.current ? 'avatar-pop' : undefined}><Art stage={stage} reward={reward} gaze={gaze} zoom /></span>
         <span className="avatar-count" aria-hidden="true">{done}/{total}</span>
       </button>
       <p className="sr-only" role="status">{done} de {total} ítems.</p>
+      {!reward.character && !reward.asked && !typing && (
+        <AvatarChooser onPick={(id) => onChange({ character: id, asked: true })} onLater={() => onChange({ asked: true })} />
+      )}
       {open && (
         <div className="avatar-panel">
           <p>
@@ -175,7 +185,7 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
               <label className="avatar-opt"><input type="checkbox" checked={!!reward.glasses} onChange={(e) => onChange({ glasses: e.target.checked })} /> Anteojos</label>
             </>
           )}
-          <p className="qpts">Es tuyo: se guarda en este dispositivo. Arrastralo para cambiarlo de lugar.</p>
+          <p className="qpts">Se guarda en este dispositivo. Arrastralo para cambiarlo de lugar.</p>
         </div>
       )}
     </section>

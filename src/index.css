@@ -876,12 +876,23 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 }
 
 /* Avatar */
-.avatar { position: fixed; z-index: 25; width: 128px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: #fff; color: #17161a; box-shadow: 0 6px 22px rgba(8, 14, 24, .35); }
+.avatar { position: fixed; z-index: 25; width: 144px; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: #fff; color: #17161a; box-shadow: 0 6px 22px rgba(8, 14, 24, .35); }
 .avatar.open { width: min(260px, calc(100vw - 16px)); max-height: calc(100vh - 104px); max-height: calc(100dvh - 104px); overflow-y: auto; }
 .avatar-handle { position: relative; display: block; width: 100%; padding: 0; border: 0; background: #fff; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .avatar-handle:active { cursor: grabbing; }
 .avatar-handle > span:first-child { display: block; }
 .avatar-art { position: relative; display: block; }
+.avatar-zoom { position: relative; display: block; }
+/* Con el avatar cerrado se ve la cara más cerca, para que se note la mirada. Abierto, se ve entero. */
+.avatar:not(.open) .avatar-art.zoomed, .chooser-card .avatar-art.zoomed { aspect-ratio: 1200 / 896; overflow: hidden; --z: 1.9; }
+.avatar:not(.open) .avatar-art.zoomed .avatar-zoom, .chooser-card .avatar-art.zoomed .avatar-zoom { position: absolute; width: calc(var(--z) * 100%); left: calc((.5 - var(--fx) * var(--z)) * 100%); top: calc((.42 - var(--fy) * var(--z)) * 100%); }
+.chooser { max-width: 560px; }
+.chooser-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.chooser-card { display: flex; flex-direction: column; gap: 6px; align-items: stretch; padding: 4px; border: 2px solid #b9b7c0; border-radius: 12px; background: #fff; color: #17161a; font: inherit; font-weight: 600; font-size: .875rem; cursor: pointer; min-height: 44px; }
+.chooser-card:hover { border-color: #17161a; }
+.chooser-card:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.chooser-card .avatar-art { border-radius: 8px; }
+@media (max-width: 480px) { .chooser-grid { grid-template-columns: 1fr; } .chooser-card { flex-direction: row; align-items: center; } .chooser-card .avatar-art { width: 45%; flex: none; } }
 .avatar-art img { display: block; width: 100%; height: auto; pointer-events: none; }
 .avatar-art svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .avatar-count { position: absolute; right: 4px; bottom: 4px; padding: 1px 7px; border-radius: 99px; background: #17161a; color: #fff; font-size: .75rem; font-weight: 700; }
@@ -895,7 +906,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .avatar-heads button[aria-pressed="true"] { border-color: #17161a; background: #17161a; color: #fff; font-weight: 700; }
 .avatar-opt { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
 @media (max-width: 600px) {
-  .avatar:not(.open) { width: 96px; }
+  .avatar:not(.open) { width: 112px; }
   .avatar.typing { visibility: hidden; } /* mientras escribe no tapa el casillero */
 }
 @media (prefers-reduced-motion: reduce) { .avatar-pop { animation: none; } }

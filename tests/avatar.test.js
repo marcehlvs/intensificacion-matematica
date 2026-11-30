@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { clamp, MARGIN, FLOOR } from '../src/avatar/position'
 import { describe, it, expect } from 'vitest'
-import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf, gazeOf, eyesOf } from '../src/avatar/rewards'
+import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf, gazeOf, eyesOf, stagesOf, SIN_STAGES } from '../src/avatar/rewards'
 
 const ids = (n) => Array.from({ length: n }, (_, i) => `i${i}`)
 
@@ -82,16 +82,17 @@ describe('Personajes', () => {
   })
   it('las chicas usan su versión elegida, o la primera si no hay o no existe', () => {
     expect(folderOf({ character: 'rulos', look: 'sol' })).toBe('rulos-sol')
-    expect(folderOf({ character: 'rulos' })).toBe('rulos-gorra')
-    expect(folderOf({ character: 'ondulado', look: 'no-existe' })).toBe('ondulado-anteojos')
+    expect(folderOf({ character: 'rulos' })).toBe('rulos-sin')
+    expect(folderOf({ character: 'ondulado', look: 'no-existe' })).toBe('ondulado-sin')
     expect(lookOf(characterOf('buzo'), 'sol')).toBeNull()
   })
   it('el próximo paso usa los nombres de etapa del personaje', () => {
-    const girl = { ...emptyReward(), character: 'rulos' }
+    const girl = { ...emptyReward(), character: 'rulos', look: 'gorra' } // con accesorio: la tercera etapa es «Accesorio»
     expect(progressOf(girl, ids(8), 8).next.name).toBe('Pelo')
     expect(progressOf(emptyReward(), ids(8), 8).next.name).toBe('Pelo')
     const r = addWin(addWin(addWin(girl, 'i0', ids(8), 8), 'i1', ids(8), 8), 'i2', ids(8), 8)
     expect(progressOf(r, ids(8), 8).next.name).toBe('Remera')
+    expect(progressOf({ ...r, look: 'sin' }, ids(8), 8).next.name).toBe('Insignia') // sin accesorios: Pelo, Rostro, Remera, Insignia
     expect(progressOf({ ...r, character: 'buzo' }, ids(8), 8).next.name).toBe('Mangas')
   })
   it('cambiar de personaje o de versión no toca lo ganado', () => {
@@ -110,8 +111,25 @@ describe('ojos que siguen lo que hace el alumno', () => {
     expect(Math.hypot(...Object.values(gazeOf({ x: 0, y: 0 }, { x: 40, y: 0 })))).toBeLessThan(0.3)
     expect(gazeOf({ x: 5, y: 5 }, { x: 5, y: 5 })).toEqual({ x: 0, y: 0 })
   })
-  it('el chico de buzo tiene los ojos marcados y el resto todavía no', () => {
-    expect(eyesOf('buzo').eyes).toHaveLength(2)
-    expect(eyesOf('rulos')).toBeNull()
+  it('se marcan por carpeta: buzo y ondulado sin accesorios sí; rulos y anteojos de sol todavía no', () => {
+    expect(eyesOf('capucha').eyes).toHaveLength(2)
+    expect(eyesOf('ondulado-sin').eyes).toHaveLength(2)
+    expect(eyesOf('rulos-sin')).toBeNull()
+    expect(eyesOf('rulos-sol')).toBeNull()
+  })
+})
+
+describe('versiones sin accesorios', () => {
+  it('son la primera versión de cada chica y tienen ocho etapas con su propio nombre', () => {
+    for (const id of ['ondulado', 'rulos']) {
+      const r = { character: id }
+      expect(folderOf(r)).toBe(`${id}-sin`)
+      expect(stagesOf(r)).toEqual(SIN_STAGES)
+      expect(stagesOf(r)).toHaveLength(8)
+    }
+  })
+  it('las versiones con accesorios conservan sus etapas', () => {
+    expect(stagesOf({ character: 'rulos', look: 'sol' })).toEqual(GIRL_STAGES)
+    expect(stagesOf({})).toEqual(STAGES)
   })
 })
