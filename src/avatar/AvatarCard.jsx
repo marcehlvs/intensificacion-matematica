@@ -1,10 +1,10 @@
 // Avatar flotante: una ventanita chica que se puede arrastrar. Al tocarla se abre con el avance.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { STAGES, HEADS, headOf } from './rewards'
+import { STAGES, HEADS, CHARACTERS, characterOf, lookOf, headOf, folderOf } from './rewards'
 import { clamp, loadPosition, savePosition } from './position'
 
-const src = (head, stage) => `${import.meta.env.BASE_URL}avatar/${headOf(head).folder}/e${stage}.jpg`
+const src = (reward, stage) => `${import.meta.env.BASE_URL}avatar/${folderOf(reward)}/e${stage}.jpg`
 
 // Anteojos dibujados encima, en las mismas coordenadas que la imagen (1200 × 896).
 // Con la capucha puesta las patillas son cortas: más afuera quedan detrás de la tela.
@@ -19,18 +19,20 @@ const Glasses = ({ short }) => (
   </svg>
 )
 
-const Art = ({ stage, glasses, head }) => (
+// Los anteojos dibujados encima son solo del chico de buzo: las chicas ya traen sus accesorios en la imagen.
+const Art = ({ stage, reward }) => (
   <span className="avatar-art">
-    <img src={src(head, stage)} width="840" height="627" draggable="false"
+    <img src={src(reward, stage)} width="840" height="627" draggable="false"
       alt={stage ? `Personaje con ${stage} de ${STAGES.length} partes a color` : 'Personaje en blanco y negro'} />
-    {glasses && <Glasses short={headOf(head).id === 'capucha'} />}
+    {!characterOf(reward.character).looks && reward.glasses && <Glasses short={headOf(reward.head).id === 'capucha'} />}
   </span>
 )
 
 const ARROWS = { ArrowLeft: [16, 0], ArrowRight: [-16, 0], ArrowUp: [0, 16], ArrowDown: [0, -16] }
 
-export default function AvatarCard({ progress, glasses, onGlasses, head, onHead, typing }) {
+export default function AvatarCard({ progress, reward, onChange, typing }) {
   const { done, total, stage, next } = progress
+  const character = characterOf(reward.character)
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState(loadPosition) // dónde la dejó
   const [shown, setShown] = useState(position) // dónde entra con el tamaño actual
@@ -84,7 +86,7 @@ export default function AvatarCard({ progress, glasses, onGlasses, head, onHead,
     <section ref={box} className={`avatar ${open ? 'open' : ''} ${typing ? 'typing' : ''}`} style={{ right: shown.right, bottom: shown.bottom }} aria-label="Avatar">
       <button type="button" className="avatar-handle" aria-expanded={open} {...handle}
         aria-label={`Avatar: ${done} de ${total} ítems. ${open ? 'Tocá para achicarlo' : 'Tocá para ver el avance'}. Se puede arrastrar o mover con las flechas.`}>
-        <span key={done} className={done > first.current ? 'avatar-pop' : undefined}><Art stage={stage} glasses={glasses} head={head} /></span>
+        <span key={done} className={done > first.current ? 'avatar-pop' : undefined}><Art stage={stage} reward={reward} /></span>
         <span className="avatar-count" aria-hidden="true">{done}/{total}</span>
       </button>
       <p className="sr-only" role="status">{done} de {total} ítems.</p>
@@ -94,12 +96,27 @@ export default function AvatarCard({ progress, glasses, onGlasses, head, onHead,
             <strong>{done} de {total} ítems.</strong>{' '}
             {next ? `${next.left === 1 ? 'Falta 1' : `Faltan ${next.left}`} para: ${next.name}.` : '¡Personaje completo!'}
           </p>
-          <div className="avatar-heads" role="group" aria-label="En la cabeza">
-            {HEADS.map((h) => (
-              <button key={h.id} type="button" aria-pressed={headOf(head).id === h.id} onClick={() => onHead(h.id)}>{h.name}</button>
+          <div className="avatar-heads" role="group" aria-label="Personaje">
+            {CHARACTERS.map((c) => (
+              <button key={c.id} type="button" aria-pressed={character.id === c.id} onClick={() => onChange({ character: c.id })}>{c.name}</button>
             ))}
           </div>
-          <label className="avatar-opt"><input type="checkbox" checked={glasses} onChange={(e) => onGlasses(e.target.checked)} /> Anteojos</label>
+          {character.looks ? (
+            <div className="avatar-heads" role="group" aria-label="Versión">
+              {character.looks.map((l) => (
+                <button key={l.id} type="button" aria-pressed={lookOf(character, reward.look).id === l.id} onClick={() => onChange({ look: l.id })}>{l.name}</button>
+              ))}
+            </div>
+          ) : (
+            <>
+              <div className="avatar-heads" role="group" aria-label="En la cabeza">
+                {HEADS.map((h) => (
+                  <button key={h.id} type="button" aria-pressed={headOf(reward.head).id === h.id} onClick={() => onChange({ head: h.id })}>{h.name}</button>
+                ))}
+              </div>
+              <label className="avatar-opt"><input type="checkbox" checked={!!reward.glasses} onChange={(e) => onChange({ glasses: e.target.checked })} /> Anteojos</label>
+            </>
+          )}
           <p className="qpts">Prueba: lo ves solo vos. Arrastralo para cambiarlo de lugar.</p>
         </div>
       )}

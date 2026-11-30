@@ -890,8 +890,8 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .avatar-panel { padding: 8px 12px; font-size: .875rem; }
 .avatar-panel p { margin: 0 0 4px; }
 .avatar-panel .qpts { color: #55535c; }
-.avatar-heads { display: flex; gap: 4px; margin: 6px 0 2px; }
-.avatar-heads button { flex: 1; min-height: 44px; padding: 4px; border: 1px solid #b9b7c0; border-radius: 8px; background: #fff; color: #17161a; font: inherit; font-size: .8125rem; cursor: pointer; }
+.avatar-heads { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+.avatar-heads button { flex: 1 1 72px; min-height: 44px; padding: 4px; border: 1px solid #b9b7c0; border-radius: 8px; background: #fff; color: #17161a; font: inherit; font-size: .8125rem; cursor: pointer; }
 .avatar-heads button[aria-pressed="true"] { border-color: #17161a; background: #17161a; color: #fff; font-weight: 700; }
 .avatar-opt { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; cursor: pointer; }
 @media (max-width: 600px) {

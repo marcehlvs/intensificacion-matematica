@@ -26,14 +26,14 @@ Orden en que aparece el color: pelo, rostro, capucha, mangas, campera, cierre e 
 
 ## En qué paso estamos
 
-**Paso 3: gorra y capucha (hecho, falta probarlo con la app publicada).** El avatar sigue siendo una prueba: lo ve solo el docente y solo en las prácticas. Se guarda en el navegador: no usa Firebase y no cambia lo que se registra de los alumnos.
+**Paso 4: las dos chicas (hecho, falta probarlo con la app publicada).** El avatar sigue siendo una prueba: lo ve solo el docente y solo en las prácticas. Se guarda en el navegador: no usa Firebase y no cambia lo que se registra de los alumnos.
 
 | Paso | Qué es | Estado |
 |---|---|---|
 | 1 | Primer personaje (chico de buzo), color por etapas y anteojos | Hecho |
 | 2 | Avatar móvil y más chico | Hecho, falta probarlo con la app publicada |
 | 3 | Gorra y capucha puesta | Hecho, falta probarlo con la app publicada |
-| 4 | Las dos chicas, con sus accesorios | Sigue |
+| 4 | Las dos chicas, con sus accesorios | Hecho (3 versiones cada una), falta probarlo con la app publicada |
 | 5 | Ojos que siguen el movimiento | Pendiente |
 | 6 | Los demás personajes | Pendiente |
 | 7 | Avatar para los alumnos | Pendiente |
@@ -57,20 +57,20 @@ Se interpretó «móvil» como «se puede mover de lugar». Si la idea era que s
 
 ### Paso 4: las dos chicas
 
-Ya están estas imágenes, con el mismo encuadre que sus originales:
+En la ventanita abierta ahora se elige el **personaje** (chico de buzo, pelo ondulado o rulos). Las chicas tienen sus versiones ya dibujadas: se elige la versión y no se dibujan anteojos encima. La elección se guarda en el navegador y no cambia lo ganado.
 
-| Personaje | Ya hay | Falta armar combinando |
+| Personaje | Versiones disponibles | Carpeta en `public/avatar/` |
 |---|---|---|
-| Pelo ondulado (poliedros) | sin accesorios, anteojos, anteojos y gorra | solo gorra |
-| Rulos (ciudad) | sin accesorios, anteojos de sol, gorra | gorra y anteojos de sol |
+| Pelo ondulado | anteojos · gorra · gorra y anteojos | `ondulado-anteojos`, `ondulado-gorra`, `ondulado-gorra-anteojos` |
+| Rulos | gorra · anteojos de sol · gorra y anteojos | `rulos-gorra`, `rulos-sol`, `rulos-gorra-anteojos` |
 
-Falta confirmar que las combinaciones se puedan armar sin generar imágenes nuevas. También:
+- Cada versión tiene sus nueve imágenes (`e0` a `e8`). El color se aplicó a las ilustraciones en blanco y negro marcando las zonas (pelo, rostro, accesorio, remera, insignia y fondo).
+- Etapas de las chicas: Pelo, Rostro, **Accesorio** (la gorra o los anteojos), Remera, Insignia, Un poco de fondo, Medio fondo y Fondo completo.
+- La insignia es la brújula con anillo, igual en todas las versiones (las que no la tenían la recibieron pegada).
+- Las seis ilustraciones son generaciones distintas: el rostro y el pelo cambian un poco entre versiones. La gorra de rulos con anteojos está dada vuelta y sus anteojos son transparentes, distintos de los de sol.
+- Hay manchas chicas de color en algunos bordes del pelo; se pueden retocar si molestan.
 
-- cambiar la insignia de la chica de rulos por la brújula con anillo, igual en todas sus versiones;
-- unificar el marco (usar el simple);
-- marcar las zonas de color y agregar la elección de personaje en la prueba.
-
-**Corrección sobre los poliedros:** antes se había anotado que estaban mal dibujados. Se revisaron las aristas de un dodecaedro y de un icosaedro completos y están bien. Los cubos se ven coherentes. Los poliedros tapados o cortados no se pueden verificar. No hace falta rehacer el fondo.
+**Falta:** las versiones **sin accesorios** de las dos chicas, y gorra sola de rulos con anteojos de sol si se quiere. Con una versión sin accesorios, la etapa «Accesorio» no mostraría ningún cambio.
 
 ### Paso 5: ojos que siguen el movimiento
 
@@ -138,8 +138,8 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 
 - `src/avatar/AvatarCard.jsx`: la ventanita.
 - `src/avatar/position.js`: posición y límites de la pantalla.
-- `src/avatar/rewards.js`: reglas, etapas y opciones de la cabeza.
-- `public/avatar/`: imágenes (`capucha`, `capucha-gorra` y `capucha-puesta` son las tres opciones del chico de buzo).
+- `src/avatar/rewards.js`: reglas, etapas, personajes y sus versiones.
+- `public/avatar/`: imágenes (`capucha`, `capucha-gorra` y `capucha-puesta` son las tres opciones del chico de buzo; el resto son las de las chicas).
 - `tests/avatar.test.js`: pruebas.
 
 ## Registro de pasos
@@ -148,3 +148,4 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 |---|---|
 | 29/11 | Correcciones de contenidos, ecuación 1b con resultado entero y avatar móvil (publicado en GitHub, commit «avatar y correcciones»). |
 | 30/11 | Botón de reiniciar corregido. Gorra y capucha. |
+| 30/11 | Las dos chicas: seis versiones coloreadas, elección de personaje y de versión. |

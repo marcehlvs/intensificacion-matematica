@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { clamp, MARGIN, FLOOR } from '../src/avatar/position'
 import { describe, it, expect } from 'vitest'
-import { STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf } from '../src/avatar/rewards'
+import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf } from '../src/avatar/rewards'
 
 const ids = (n) => Array.from({ length: n }, (_, i) => `i${i}`)
 
@@ -61,5 +61,41 @@ describe('Gorra y capucha', () => {
   it('cambiar lo de la cabeza no toca lo ganado', () => {
     const r = addWin(emptyReward(), 'i0', ids(8), 8)
     expect(progressOf({ ...r, head: 'capucha' }, ids(8), 8)).toEqual(progressOf(r, ids(8), 8))
+  })
+})
+
+describe('Personajes', () => {
+  it('cada versión de cada personaje tiene sus nueve imágenes', () => {
+    for (const c of CHARACTERS.filter((x) => x.looks)) {
+      for (const l of c.looks) for (let n = 0; n <= c.stages.length; n++) expect(existsSync(`public/avatar/${l.folder}/e${n}.jpg`), `${l.folder} e${n}`).toBe(true)
+    }
+  })
+  it('todos los personajes tienen la misma cantidad de etapas', () => {
+    for (const c of CHARACTERS) expect(c.stages).toHaveLength(STAGES.length)
+    expect(GIRL_STAGES).toHaveLength(8)
+  })
+  it('sin elección guardada (o desconocida) va el chico de buzo', () => {
+    expect(characterOf(undefined).id).toBe('buzo')
+    expect(characterOf('otro').id).toBe('buzo')
+    expect(folderOf(emptyReward())).toBe('capucha')
+    expect(folderOf({ ...emptyReward(), head: 'gorra' })).toBe('capucha-gorra')
+  })
+  it('las chicas usan su versión elegida, o la primera si no hay o no existe', () => {
+    expect(folderOf({ character: 'rulos', look: 'sol' })).toBe('rulos-sol')
+    expect(folderOf({ character: 'rulos' })).toBe('rulos-gorra')
+    expect(folderOf({ character: 'ondulado', look: 'no-existe' })).toBe('ondulado-anteojos')
+    expect(lookOf(characterOf('buzo'), 'sol')).toBeNull()
+  })
+  it('el próximo paso usa los nombres de etapa del personaje', () => {
+    const girl = { ...emptyReward(), character: 'rulos' }
+    expect(progressOf(girl, ids(8), 8).next.name).toBe('Pelo')
+    expect(progressOf(emptyReward(), ids(8), 8).next.name).toBe('Pelo')
+    const r = addWin(addWin(addWin(girl, 'i0', ids(8), 8), 'i1', ids(8), 8), 'i2', ids(8), 8)
+    expect(progressOf(r, ids(8), 8).next.name).toBe('Remera')
+    expect(progressOf({ ...r, character: 'buzo' }, ids(8), 8).next.name).toBe('Mangas')
+  })
+  it('cambiar de personaje o de versión no toca lo ganado', () => {
+    const r = addWin(emptyReward(), 'i0', ids(8), 8)
+    expect(progressOf({ ...r, character: 'ondulado', look: 'gorra' }, ids(8), 8).done).toBe(1)
   })
 })

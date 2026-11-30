@@ -13,6 +13,9 @@ export const stageFor = (done, total) => (total > 0
 
 export const emptyReward = () => ({ won: [], best: 0, glasses: false })
 
+// Las chicas tienen otras etapas: el «accesorio» (gorra o anteojos) toma color en la tercera.
+export const GIRL_STAGES = ['Pelo', 'Rostro', 'Accesorio', 'Remera', 'Insignia', 'Un poco de fondo', 'Medio fondo', 'Fondo completo']
+
 // Lo que lleva en la cabeza. Cada opción tiene sus nueve imágenes (e0 a e8) en public/avatar/<carpeta>.
 export const HEADS = [
   { id: 'nada', name: 'Sin nada', folder: 'capucha' },
@@ -20,6 +23,29 @@ export const HEADS = [
   { id: 'capucha', name: 'Capucha', folder: 'capucha-puesta' },
 ]
 export const headOf = (id) => HEADS.find((h) => h.id === id) || HEADS[0]
+
+// Personajes. El chico de buzo se arma con «lo de la cabeza» y los anteojos dibujados encima;
+// las chicas tienen versiones ya dibujadas (cada una con sus nueve imágenes en public/avatar/<carpeta>).
+export const CHARACTERS = [
+  { id: 'buzo', name: 'Chico de buzo', stages: STAGES },
+  { id: 'ondulado', name: 'Pelo ondulado', stages: GIRL_STAGES, looks: [
+    { id: 'anteojos', name: 'Anteojos', folder: 'ondulado-anteojos' },
+    { id: 'gorra', name: 'Gorra', folder: 'ondulado-gorra' },
+    { id: 'gorra-anteojos', name: 'Gorra y anteojos', folder: 'ondulado-gorra-anteojos' },
+  ] },
+  { id: 'rulos', name: 'Rulos', stages: GIRL_STAGES, looks: [
+    { id: 'gorra', name: 'Gorra', folder: 'rulos-gorra' },
+    { id: 'sol', name: 'Anteojos de sol', folder: 'rulos-sol' },
+    { id: 'gorra-anteojos', name: 'Gorra y anteojos', folder: 'rulos-gorra-anteojos' },
+  ] },
+]
+export const characterOf = (id) => CHARACTERS.find((c) => c.id === id) || CHARACTERS[0]
+export const lookOf = (character, id) => character.looks?.find((l) => l.id === id) || character.looks?.[0] || null
+// Carpeta con las nueve imágenes del personaje elegido (con su versión, si la tiene).
+export function folderOf(reward) {
+  const c = characterOf(reward?.character)
+  return c.looks ? lookOf(c, reward?.look).folder : headOf(reward?.head).folder
+}
 
 // Ítems que hay para resolver: en los de «elegí», solo los que se piden.
 export const requiredCount = (exercises) => exercises.reduce((s, e) => s
@@ -40,7 +66,8 @@ export const earns = ({ ok, sawSteps }) => !!ok && !sawSteps
 export function progressOf(reward, ids, total) {
   const done = doneOf(reward.won, ids, total)
   const stage = Math.max(reward.best, stageFor(done, total))
-  const next = stage < STAGES.length ? { name: STAGES[stage], left: Math.max(1, neededFor(stage + 1, total) - done) } : null
+  const names = characterOf(reward.character).stages
+  const next = stage < names.length ? { name: names[stage], left: Math.max(1, neededFor(stage + 1, total) - done) } : null
   return { done, total, stage, next }
 }
 
