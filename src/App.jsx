@@ -6,6 +6,7 @@ import { accountsEnabled, startAccounts, useAccount, canEnter, chooseAvatar } fr
 import Notice from './shared/Notice'
 import LoadBoundary from './shared/LoadBoundary'
 import Account from './account/Account'
+import { courseHash } from './account/logic'
 
 const MyProgress = lazy(() => import('./account/MyProgress'))
 const Teacher = lazy(() => import('./account/Teacher'))
@@ -88,7 +89,8 @@ export default function App() {
 
       {allowed && !unconfigured && account.avatarAsk && (
         <Suspense fallback={null}>
-          <AvatarChooser onPick={chooseAvatar} onLater={() => chooseAvatar()} />
+          <AvatarChooser onLater={() => chooseAvatar()}
+            onPick={(id) => { chooseAvatar(id); window.location.hash = courseHash(account.profile) }} />
         </Suspense>
       )}
 

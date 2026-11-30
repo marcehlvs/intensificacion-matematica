@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
+import { courseHash } from '../src/account/logic'
 import { clamp, sideWidth, sidePosition, MARGIN, FLOOR } from '../src/avatar/position'
 import { describe, it, expect } from 'vitest'
 import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf, gazeOf, eyesOf, stagesOf, SIN_STAGES, cleanPref, defaultPref, CLOUD_PREF_KEYS } from '../src/avatar/rewards'
@@ -111,11 +112,20 @@ describe('ojos que siguen lo que hace el alumno', () => {
     expect(Math.hypot(...Object.values(gazeOf({ x: 0, y: 0 }, { x: 40, y: 0 })))).toBeLessThan(0.3)
     expect(gazeOf({ x: 5, y: 5 }, { x: 5, y: 5 })).toEqual({ x: 0, y: 0 })
   })
-  it('se marcan por carpeta: buzo y ondulado sin accesorios sí; rulos y anteojos de sol todavía no', () => {
-    expect(eyesOf('capucha').eyes).toHaveLength(2)
-    expect(eyesOf('ondulado-sin').eyes).toHaveLength(2)
-    expect(eyesOf('rulos-sin')).toBeNull()
-    expect(eyesOf('rulos-sol')).toBeNull()
+  it('todas las versiones tienen ojos que siguen, menos la de anteojos de sol', () => {
+    const folders = [...HEADS.map((h) => h.folder), ...CHARACTERS.flatMap((c) => (c.looks || []).map((l) => l.folder))]
+    expect(folders.filter((f) => !eyesOf(f))).toEqual(['rulos-sol'])
+    folders.filter(eyesOf).forEach((f) => expect(eyesOf(f).eyes, f).toHaveLength(2))
+  })
+})
+
+describe('después de elegir el personaje', () => {
+  it('lleva al curso y sección del perfil', () => {
+    expect(courseHash({ course: '6', section: 'B' })).toBe('#/intensificacion/6/B')
+    expect(courseHash({ course: '5', section: 'A' })).toBe('#/intensificacion/5/A')
+  })
+  it('sin perfil o sin material va a la lista de cursos', () => {
+    for (const p of [null, { course: '4', section: 'A' }, { course: '1', section: 'B' }]) expect(courseHash(p)).toBe('#/intensificacion')
   })
 })
 

@@ -1,5 +1,5 @@
 // Avatar flotante: una ventanita chica que se puede arrastrar. Al tocarla se abre con el avance.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { STAGES, HEADS, CHARACTERS, characterOf, lookOf, headOf, folderOf, eyesOf, focusOf, stagesOf, gazeOf } from './rewards'
 import { START, clamp, loadPosition, savePosition, clearPosition, sideWidth, sidePosition } from './position'
@@ -54,23 +54,32 @@ function useGaze(boxRef, enabled) {
 
 const IRIS = '#2b2830'
 const Eyes = ({ config, gaze, stage }) => {
+  const id = useId().replace(/:/g, '') // cada avatar con sus propios recortes
   const iris = config.irisColor && stage >= config.colorFrom ? config.irisColor : IRIS
   // Hasta dónde puede correrse el iris: poco, para que no parezca que mira de reojo.
   const mx = (config.rx - config.r * 0.6) * 0.65, my = (config.ry - config.r * 0.45) * 0.65
   return (
     <svg viewBox="0 0 1200 896" aria-hidden="true">
-      {config.eyes.map((e, i) => (
-        <g key={i}>
-          <clipPath id={`eye-clip-${i}`}><ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} /></clipPath>
-          <ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} fill="#fdfcfa" />
-          <g clipPath={`url(#eye-clip-${i})`} style={{ transition: 'transform .12s ease-out', transform: `translate(${gaze.x * mx}px, ${gaze.y * my}px)` }}>
-            <circle cx={e.cx} cy={e.cy} r={config.r} fill={iris} />
-            <circle cx={e.cx} cy={e.cy} r={config.r * 0.45} fill="#17161a" />
-            <circle cx={e.cx + config.r * 0.35} cy={e.cy - config.r * 0.35} r={config.r * 0.28} fill="#fff" />
+      {config.eyes.map((e, i) => {
+        // La mirada se pasa a los ejes del ojo, que puede estar inclinado.
+        const a = ((e.angle || 0) * Math.PI) / 180
+        const gx = gaze.x * Math.cos(a) + gaze.y * Math.sin(a), gy = gaze.y * Math.cos(a) - gaze.x * Math.sin(a)
+        return (
+          <g key={i} transform={e.angle ? `rotate(${e.angle} ${e.cx} ${e.cy})` : undefined}>
+            <clipPath id={`eye-${id}-${i}`}><ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} /></clipPath>
+            <ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} fill={config.white || '#fdfcfa'} />
+            {/* El recorte va en un grupo quieto: si estuviera en el que se mueve, se correría junto con el iris. */}
+            <g clipPath={`url(#eye-${id}-${i})`}>
+              <g style={{ transition: 'transform .12s ease-out', transform: `translate(${gx * mx}px, ${gy * my}px)` }}>
+                <circle cx={e.cx} cy={e.cy} r={config.r} fill={iris} />
+                <circle cx={e.cx} cy={e.cy} r={config.r * 0.45} fill="#17161a" />
+                <circle cx={e.cx + config.r * 0.35} cy={e.cy - config.r * 0.35} r={config.r * 0.28} fill="#fff" />
+              </g>
+            </g>
+            <ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} fill="none" stroke="#17161a" strokeWidth="2.5" />
           </g>
-          <ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} fill="none" stroke="#17161a" strokeWidth="2.5" />
-        </g>
-      ))}
+        )
+      })}
     </svg>
   )
 }
@@ -202,7 +211,7 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
               <label className="avatar-opt"><input type="checkbox" checked={!!reward.glasses} onChange={(e) => onChange({ glasses: e.target.checked })} /> Anteojos</label>
             </>
           )}
-          <p className="qpts">Se guarda en este dispositivo. Arrastralo para cambiarlo de lugar.</p>
+          <p className="qpts">El avance se guarda en este dispositivo. Arrastralo para cambiarlo de lugar.</p>
           {position && <button type="button" className="link" onClick={() => { clearPosition(); setPosition(null) }}>Volver al lugar original</button>}
         </div>
       )}

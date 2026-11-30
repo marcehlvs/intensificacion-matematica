@@ -1,7 +1,7 @@
 # Avatar y mejoras
 
 Qué estamos haciendo, en qué paso estamos y qué sigue.
-Última actualización: 30 de noviembre de 2026 (4.ª tanda).
+Última actualización: 30 de noviembre de 2026 (5.ª tanda).
 
 ## Prioridad
 
@@ -24,9 +24,19 @@ Un personaje de cómic en blanco y negro que **recupera el color con los acierto
 
 Orden en que aparece el color: pelo, rostro, capucha, mangas, campera, cierre e insignia, medio fondo y fondo completo.
 
+## Nombres
+
+| `id` (no cambiar) | Nombre visible | Antes |
+|---|---|---|
+| `buzo` | Leo | Chico de buzo |
+| `ondulado` | Sofía | Pelo ondulado |
+| `rulos` | Ada | Rulos |
+
+Para cambiarlos: `src/avatar/rewards.js`, lista `CHARACTERS`, **solo el campo `name`**. Los `id` están en `firestore.rules` y en las elecciones guardadas. En el resto de este archivo se usan las descripciones de antes.
+
 ## En qué paso estamos
 
-**Paso 4: las dos chicas (hecho, falta probarlo con la app publicada).** El avatar lo ven los alumnos (y el docente) solo en las prácticas. Lo ganado se guarda en el navegador de cada cuenta y no cambia lo que se registra de los alumnos. El personaje elegido ya se guarda también en la cuenta (paso 7); lo ganado todavía no.
+**Paso 7: alumnos (en curso).** Falta probar con la app publicada y guardar lo ganado en la cuenta. El paso 6 (más personajes) sigue pendiente. El avatar lo ven los alumnos (y el docente) solo en las prácticas. Lo ganado se guarda en el navegador de cada cuenta y no cambia lo que se registra de los alumnos. El personaje elegido ya se guarda también en la cuenta (paso 7); lo ganado todavía no.
 
 | Paso | Qué es | Estado |
 |---|---|---|
@@ -34,7 +44,7 @@ Orden en que aparece el color: pelo, rostro, capucha, mangas, campera, cierre e 
 | 2 | Avatar móvil y más chico | Hecho, falta probarlo con la app publicada |
 | 3 | Gorra y capucha puesta | Hecho, falta probarlo con la app publicada |
 | 4 | Las dos chicas, con sus accesorios | Hecho (3 versiones cada una), falta probarlo con la app publicada |
-| 5 | Ojos que siguen el movimiento | Hecho para el chico de buzo y la chica de pelo ondulado sin accesorios; falta probarlo publicado. Faltan las demás versiones |
+| 5 | Ojos que siguen el movimiento | Hecho para los tres personajes en todas sus versiones (menos anteojos de sol, que no muestra los ojos); falta probarlo publicado |
 | 6 | Los demás personajes | Pendiente |
 | 7 | Avatar para los alumnos | Visible para alumnos desde el 30/11. El personaje se elige al ingresar y se guarda en la cuenta (hecho, falta probarlo con Firebase real y publicar las reglas). Falta guardar lo ganado |
 
@@ -92,15 +102,15 @@ Cómo se hizo (por si se rehacen o se agregan más):
 
 ### Paso 5: ojos que siguen el movimiento
 
-**Estado: hecho como prueba con el chico de buzo.** Se ve en las prácticas; la lógica está en `useGaze` y `Eyes` (`AvatarCard.jsx`) y las coordenadas de los ojos, en `EYES` (`rewards.js`).
+**Estado: hecho para los tres personajes (30/11, 5.ª tanda).** La lógica está en `useGaze` y `Eyes` (`AvatarCard.jsx`) y las coordenadas, en `EYES` (`rewards.js`).
 
 - Los ojos miran el **mouse**, el **botón o la tecla que se toca** (también en el celular) y el **casillero donde se escribe**.
-- Se dibuja el blanco del ojo, el iris y un brillo sobre la imagen; el iris tiene tope para no salirse. Cerca del avatar mira menos, y lejos llega al tope.
-- Con «reducir movimiento» queda el dibujo original, sin seguimiento.
-- Para sumar otro personaje o versión: agregar su entrada en `EYES` con el centro de cada ojo, los semiejes (`rx`, `ry`) y el radio del iris, medidos en la imagen de 1200 × 896. **La cara cambia entre versiones, así que cada versión de las chicas necesita sus coordenadas.** Las versiones con anteojos de sol no tienen ojos visibles: quedan sin seguimiento.
-- **Qué ojos están medidos** (`EYES`, por carpeta): chico de buzo (las tres opciones de cabeza) y chica de pelo ondulado sin accesorios. El iris del buzo es verde desde la etapa «Rostro», como en el dibujo.
-- **Pendiente:** rulos (la cabeza está inclinada y un mechón tapa el ojo izquierdo: hace falta un ojo con inclinación) y las versiones con gorra o anteojos de las dos chicas.
-- Falta verlo en un celular real y con el avatar abierto.
+- Se dibuja el blanco del ojo, el iris y un brillo sobre la imagen. Con «reducir movimiento» queda el dibujo original.
+- Medidos: chico de buzo (tres opciones), pelo ondulado (cuatro versiones) y rulos (sin accesorios, gorra, gorra y anteojos). La de **anteojos de sol** queda sin seguimiento porque no se ven los ojos.
+- Rulos: cada ojo tiene su inclinación (`angle`). Con lentes oscurecidos, el blanco es más apagado (`white`). En las chicas el iris es marrón desde la etapa «Rostro».
+- Corregido: el recorte del iris se movía junto con el iris. Además, cada avatar usa ahora sus propios identificadores de recorte.
+- El zoom sobre la cara con el avatar cerrado ya está en todas las versiones.
+- Revisado en un navegador de escritorio con las imágenes sueltas. Falta verlo publicado y en un celular real.
 
 Idea original:
 
@@ -124,13 +134,13 @@ Grupo elegido: chico de buzo (integrado), chica de pelo ondulado, chica de rulos
 ### Paso 7: alumnos
 
 - (Hecho el 30/11) Que lo vean los alumnos en las prácticas.
-- (Hecho el 30/11) Que lo vean los alumnos en las prácticas.
 - (Hecho el 30/11, 4.ª tanda) **Elegir personaje al ingresar.** Cuando el alumno ya puede usar la app (email verificado y datos completos, o sea, recién registrado también) y todavía no eligió, aparece «Elegí tu personaje» (`AvatarChooser.jsx`, montado en `App.jsx`) con el texto de que el personaje va a ir mejorando y ganando color a medida que resuelve ejercicios. Tiene «Elegir después» (no se vuelve a ofrecer en ese navegador; se cambia siempre desde la ventanita). Ya no aparece en la primera práctica. El docente no lo ve: elige desde la ventanita. Sin Firebase configurado (modo desarrollo) tampoco aparece al ingresar.
 - (Hecho el 30/11, 4.ª tanda) **Guardado en la cuenta.** La elección (personaje, versión, gorra, anteojos) vale para **todas las actividades**; lo ganado sigue siendo por actividad y no se toca. Se guarda en el documento `users/{uid}/ajustes/avatar` (aparte del progreso: no cambia lo que se registra) y siempre también en el navegador (`avatar:pref`).
   - Al ingresar: si la cuenta tiene elección, se usa (así se ve igual en otro dispositivo); si no la tiene pero el navegador sí (alumnos que ya habían elegido), se sube. Cada cambio hecho en la ventanita también se sube.
   - Sin conexión o si falla: sigue andando con el navegador. Se marca `avatar:sync` y en el próximo ingreso se vuelve a intentar subir lo del navegador (en ese caso gana el navegador). «Elegir después» no se guarda en la cuenta.
   - Cualquier valor que llegue de la cuenta o del navegador se limpia (`cleanPref`) antes de usarse.
 - **Reglas** (`firestore.rules`, bloque `ajustes`): el alumno solo puede crear o cambiar el documento `avatar` de **su propia** cuenta, con email verificado, solo con `character`, `look`, `head`, `glasses` y `updatedAt` (hora del servidor), y con valores de la lista (`character`, `look` y `head` iguales a los de la app: una prueba avisa si se desparejan). El docente puede leer y borrar; nadie más lee. No se tocaron las reglas de `users`, `events` ni `progreso`. Al borrar un alumno desde el panel también se borra este documento. **Hay que publicar las reglas** (`npm run deploy` o `npx firebase-tools deploy --only firestore:rules`).
+- (Hecho el 30/11, 5.ª tanda) Al elegir el personaje en «Elegí tu personaje», el alumno va a su curso y sección (`courseHash` en `src/account/logic.js`). Si su curso no tiene material, va a la lista de cursos. Con «Elegir después», o al cambiarlo desde la ventanita, se queda donde está. Falta probarlo con una cuenta de alumno real.
 - Falta: guardar en la cuenta el avance (lo ganado).
 - Sumar los exámenes después de la corrección.
 - Decidir si el avance sigue siendo por actividad o se acumula.
@@ -202,3 +212,4 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 | 30/11 | 3.ª tanda: avatar a la izquierda cuando hay margen, encuadre, panel y mirada más suave. |
 | 30/11 | Ojos que siguen el mouse, el toque o el casillero activo (chico de buzo). Imágenes sin accesorios guardadas en `docs/avatar-fuentes/`, sin integrar. |
 | 30/11 | 4.ª tanda (paso 7): «Elegí tu personaje» al ingresar en vez de en la primera práctica, elección guardada en la cuenta (`users/{uid}/ajustes/avatar`) con respaldo en el navegador, reglas de Firestore y pruebas. No cambia lo que se registra del progreso. |
+| 30/11 | 5.ª tanda: ojos en todas las versiones que los muestran, corrección del recorte del iris, nombres Leo, Sofía y Ada, y paso al curso propio al elegir personaje. |

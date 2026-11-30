@@ -1,4 +1,12 @@
 // Reglas del registro (sin Firebase, para poder probarlas).
+import { COURSE_NAMES } from '../intensificacion/data/groups'
+
+// Dirección del curso y sección del perfil. Si no hay perfil o ese curso no tiene material, la lista de cursos.
+export function courseHash(profile) {
+  const c = COURSE_NAMES.find((x) => x.id === profile?.course)
+  return c?.sections.includes(profile.section) ? `#/intensificacion/${c.id}/${profile.section}` : '#/intensificacion'
+}
+
 export const VISIT_GAP_MS = 30 * 60 * 1000
 
 // Es un ingreso nuevo si pasaron 30 minutos sin actividad: recargar la página no suma.

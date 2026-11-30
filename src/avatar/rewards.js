@@ -27,17 +27,19 @@ export const HEADS = [
 ]
 export const headOf = (id) => HEADS.find((h) => h.id === id) || HEADS[0]
 
-// Personajes. El chico de buzo se arma con «lo de la cabeza» y los anteojos dibujados encima;
+// Personajes. «name» es lo que se ve y se puede cambiar libremente; los «id» no se tocan
+// (están en las reglas de Firestore y en las elecciones ya guardadas).
+// El chico de buzo se arma con «lo de la cabeza» y los anteojos dibujados encima;
 // las chicas tienen versiones ya dibujadas (cada una con sus nueve imágenes en public/avatar/<carpeta>).
 export const CHARACTERS = [
-  { id: 'buzo', name: 'Chico de buzo', stages: STAGES },
-  { id: 'ondulado', name: 'Pelo ondulado', stages: GIRL_STAGES, looks: [
+  { id: 'buzo', name: 'Leo', stages: STAGES },
+  { id: 'ondulado', name: 'Sofía', stages: GIRL_STAGES, looks: [
     { id: 'sin', name: 'Sin accesorios', folder: 'ondulado-sin', stages: SIN_STAGES },
     { id: 'anteojos', name: 'Anteojos', folder: 'ondulado-anteojos' },
     { id: 'gorra', name: 'Gorra', folder: 'ondulado-gorra' },
     { id: 'gorra-anteojos', name: 'Gorra y anteojos', folder: 'ondulado-gorra-anteojos' },
   ] },
-  { id: 'rulos', name: 'Rulos', stages: GIRL_STAGES, looks: [
+  { id: 'rulos', name: 'Ada', stages: GIRL_STAGES, looks: [
     { id: 'sin', name: 'Sin accesorios', folder: 'rulos-sin', stages: SIN_STAGES },
     { id: 'gorra', name: 'Gorra', folder: 'rulos-gorra' },
     { id: 'sol', name: 'Anteojos de sol', folder: 'rulos-sol' },
@@ -46,13 +48,21 @@ export const CHARACTERS = [
 ]
 // Ojos que siguen lo que hace el alumno. Se marcan por carpeta de imágenes (la cara cambia entre versiones).
 // Coordenadas de la imagen (1200 × 896): centro de cada ojo, semiejes del ojo abierto (rx, ry) y radio del iris.
-// Las versiones que no figuran acá miran fijo (las de anteojos de sol no tienen ojos a la vista; en las rulos
-// la cabeza está inclinada y un mechón tapa el ojo izquierdo: falta resolverlo).
-// irisColor/colorFrom: desde esa etapa los ojos del dibujo tienen color (el chico de buzo los tiene verdes).
+// Las versiones que no figuran acá miran fijo (la de anteojos de sol no tiene los ojos a la vista).
+// angle: inclinación de cada ojo en grados (la chica de rulos tiene la cabeza inclinada).
+// white: color del blanco del ojo (más apagado detrás de lentes oscurecidos).
+// irisColor/colorFrom: desde esa etapa los ojos del dibujo tienen color.
 const BUZO_EYES = { eyes: [{ cx: 530, cy: 281 }, { cx: 654, cy: 281 }], rx: 22, ry: 8, r: 8.5, irisColor: '#4a9a4f', colorFrom: 2 }
+const BROWN = { irisColor: '#6b4226', colorFrom: 2 }
+const ONDULADO_EYES = { eyes: [{ cx: 399, cy: 282.5 }, { cx: 515, cy: 281.5 }], rx: 19, ry: 7, r: 7.5, ...BROWN }
+const rulosEyes = (left, right) => ({ eyes: [{ ...left, angle: 10 }, { ...right, angle: -12 }], rx: 21, ry: 6.5, r: 7, ...BROWN })
 export const EYES = {
   capucha: BUZO_EYES, 'capucha-gorra': BUZO_EYES, 'capucha-puesta': BUZO_EYES,
-  'ondulado-sin': { eyes: [{ cx: 393, cy: 281 }, { cx: 517, cy: 281 }], rx: 19, ry: 7, r: 7.5 },
+  'ondulado-sin': { ...ONDULADO_EYES, eyes: [{ cx: 393, cy: 281 }, { cx: 517, cy: 281 }] },
+  'ondulado-anteojos': ONDULADO_EYES, 'ondulado-gorra': ONDULADO_EYES, 'ondulado-gorra-anteojos': ONDULADO_EYES,
+  'rulos-sin': rulosEyes({ cx: 524, cy: 303 }, { cx: 630.5, cy: 295.5 }),
+  'rulos-gorra': rulosEyes({ cx: 524, cy: 303 }, { cx: 630, cy: 295 }),
+  'rulos-gorra-anteojos': { ...rulosEyes({ cx: 524, cy: 303 }, { cx: 630.5, cy: 295.5 }), white: '#cfc8c2' },
 }
 export const eyesOf = (folder) => EYES[folder] || null
 
@@ -60,6 +70,9 @@ export const eyesOf = (folder) => EYES[folder] || null
 export const FOCUS = {
   capucha: { fx: 0.49, fy: 0.31 }, 'capucha-gorra': { fx: 0.49, fy: 0.31 }, 'capucha-puesta': { fx: 0.49, fy: 0.31 },
   'ondulado-sin': { fx: 0.38, fy: 0.335 }, 'rulos-sin': { fx: 0.48, fy: 0.33 },
+  // Con gorra el encuadre sube un poco, para no cortarla.
+  'ondulado-anteojos': { fx: 0.38, fy: 0.32 }, 'ondulado-gorra': { fx: 0.38, fy: 0.29 }, 'ondulado-gorra-anteojos': { fx: 0.38, fy: 0.29 },
+  'rulos-gorra': { fx: 0.48, fy: 0.29 }, 'rulos-gorra-anteojos': { fx: 0.48, fy: 0.29 }, 'rulos-sol': { fx: 0.48, fy: 0.29 },
 }
 export const focusOf = (folder) => FOCUS[folder] || null
 
