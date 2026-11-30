@@ -211,7 +211,7 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
               <label className="avatar-opt"><input type="checkbox" checked={!!reward.glasses} onChange={(e) => onChange({ glasses: e.target.checked })} /> Anteojos</label>
             </>
           )}
-          <p className="qpts">El avance se guarda en este dispositivo. Arrastralo para cambiarlo de lugar.</p>
+          <p className="qpts">El avance se guarda en tu cuenta. Arrastralo para cambiarlo de lugar.</p>
           {position && <button type="button" className="link" onClick={() => { clearPosition(); setPosition(null) }}>Volver al lugar original</button>}
         </div>
       )}

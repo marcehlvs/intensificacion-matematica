@@ -1,5 +1,5 @@
-// Avatar que recupera el color. Lo ven los alumnos en las prácticas. Lo ganado se guarda en este navegador;
-// la elección del personaje también en la cuenta (no cambia lo que se registra del progreso de los alumnos).
+// Avatar que recupera el color. Lo ven los alumnos en las prácticas. Lo ganado y la elección del personaje
+// se guardan en el navegador y en la cuenta (no cambia lo que se registra del progreso de los alumnos).
 import { userKey } from '../shared/storage'
 
 export const STAGES = ['Pelo', 'Rostro', 'Capucha', 'Mangas', 'Campera', 'Cierre e insignia', 'Medio fondo', 'Fondo completo']

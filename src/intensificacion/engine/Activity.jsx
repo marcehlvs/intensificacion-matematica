@@ -12,7 +12,8 @@ import { XYChart, PieChart } from './Charts'
 import { FunctionGraph, Sketches } from './Graphs'
 import { Plane, TriangleFigure, NumberLine, Trapezoid } from './Geometry'
 import Printable from './Printable'
-import { trackPdf, trackResults, useAccount } from '../../account/store'
+import { trackPdf, trackResults, useAccount, activityChanged } from '../../account/store'
+import { stable } from '../../account/backup'
 import Field, { KeyCtx } from './Field'
 import AvatarCard from '../../avatar/AvatarCard'
 import { addWin, earns, loadReward, saveReward, progressOf, requiredCount } from '../../avatar/rewards'
@@ -46,8 +47,12 @@ export default function Activity({ activity: given, course, term }) {
   const exam = activity.mode === 'examen'
   const [reward, setReward] = useState(() => loadReward(given.id))
 
+  const version = exam ? 'v2' : 'v1'
   useEffect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify(state)) } catch { /* sin almacenamiento */ }
+    // Solo si cambió de verdad: abrir una actividad no cuenta como cambio.
+    if (stable(load(storageKey)) === stable(state)) return
+    try { localStorage.setItem(storageKey, JSON.stringify(state)) } catch { return /* sin almacenamiento */ }
+    activityChanged(given.id, version)
   }, [storageKey, state])
 
   const items = activity.exercises.flatMap((e) => countedItems(e, values))
@@ -60,7 +65,11 @@ export default function Activity({ activity: given, course, term }) {
   const showAvatar = !exam
   const rewardIds = activity.exercises.flatMap((e) => e.items.map((i) => i.id))
   const rewardTotal = requiredCount(activity.exercises)
-  const updateReward = (next) => { setReward(next); saveReward(given.id, next) }
+  const updateReward = (next) => {
+    setReward(next)
+    saveReward(given.id, next)
+    if (next.won !== reward.won) activityChanged(given.id, version)
+  }
 
   const change = (item, key, v) => setState((s) => (s.submitted ? s : {
     ...s, values: { ...s.values, [key]: v }, checked: { ...s.checked, [item.id]: false },
@@ -89,7 +98,8 @@ export default function Activity({ activity: given, course, term }) {
     window.scrollTo(0, 0)
   }
   const reset = () => {
-    setState({ values: {}, checked: {}, submitted: false })
+    // La ronda nueva reemplaza a la anterior también en los otros dispositivos.
+    setState((s) => ({ values: {}, checked: {}, submitted: false, round: (s.round || 0) + 1 }))
     setOpen({})
     setAsk(null)
     window.scrollTo(0, 0)
@@ -280,7 +290,7 @@ export default function Activity({ activity: given, course, term }) {
         >
           {ask === 'submit'
             ? `Tenés ${pending} ${pending === 1 ? 'ítem incompleto' : 'ítems incompletos'}.`
-            : 'Se borrarán las respuestas de esta actividad.'}
+            : 'Se borrarán las respuestas de esta actividad, en todos tus dispositivos.'}
         </Dialog>
       )}
 

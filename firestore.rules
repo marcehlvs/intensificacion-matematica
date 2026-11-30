@@ -69,6 +69,24 @@ service cloud.firestore {
         allow delete: if isTeacher();
       }
 
+      // Respaldo para seguir en otro dispositivo: respuestas y avance del avatar. Lo escribe solo su dueño
+      // (alumno o docente, con email verificado). El docente lo puede borrar (al eliminar un alumno);
+      // el panel no lo muestra.
+      match /respaldo/{activityId} {
+        allow read: if isOwner(uid) || isTeacher();
+        allow create, update: if isStudent(uid)
+          && activityId.size() <= 60
+          && request.resource.data.keys().hasOnly(['v', 'state', 'won', 'best', 'epoch', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['v', 'state', 'won', 'best', 'epoch', 'updatedAt'])
+          && request.resource.data.v in ['v1', 'v2']
+          && request.resource.data.state is string && request.resource.data.state.size() <= 60000
+          && request.resource.data.won is list && request.resource.data.won.size() <= 100
+          && request.resource.data.best is int && request.resource.data.best >= 0 && request.resource.data.best <= 8
+          && request.resource.data.epoch is int && request.resource.data.epoch >= 0
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isTeacher();
+      }
+
       // Personaje elegido: un solo documento («avatar») que el alumno escribe solo en su cuenta.
       // Solo personaje, versión, gorra y anteojos (con valores de la lista); el resto de la cuenta no se toca.
       match /ajustes/{docId} {

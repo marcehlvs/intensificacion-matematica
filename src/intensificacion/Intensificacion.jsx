@@ -5,10 +5,11 @@ import Empty from '../shared/Empty'
 import { Compass, Arrow } from '../shared/Icons'
 import Ring, { toneOf } from '../shared/Ring'
 import Notice from '../shared/Notice'
+import { loadPrefs, savePrefs } from '../avatar/rewards'
 import { activityProgress, courseProgress, resetAllProgress } from '../shared/progress'
 import Dialog from '../shared/Dialog'
 import { useLoad, Status as LoadStatus } from '../account/common'
-import { useAccount } from '../account/store'
+import { useAccount, wipeBackups } from '../account/store'
 import { examen2Id } from '../account/progressData'
 import { unpack } from '../firebase/privateMaterial'
 
@@ -30,17 +31,27 @@ function Status({ p }) {
   )
 }
 
-// Solo para el docente, mientras prueba el material: borra el avance guardado en este navegador.
+// Solo para el docente, mientras prueba el material: borra su propio avance, en el navegador y en su cuenta.
 // (El progreso de los alumnos en Firebase no se toca.)
 function ResetProgress({ onDone }) {
   const [ask, setAsk] = useState(false)
   const [erased, setErased] = useState(null) // cuántas cosas borró la última vez
-  const confirm = () => { setErased(resetAllProgress()); setAsk(false); onDone() }
+  const [failed, setFailed] = useState(false)
+  const confirm = async () => {
+    setAsk(false)
+    setFailed(false)
+    try { await wipeBackups() } catch { setErased(null); return setFailed(true) }
+    const pref = loadPrefs() // el personaje elegido se conserva
+    setErased(resetAllProgress())
+    savePrefs(pref)
+    onDone()
+  }
   return (
     <>
+      {failed && <Notice tone="error">No se pudo reiniciar. Revisá la conexión: no se borró nada en este navegador.</Notice>}
       {erased !== null && (
         <Notice tone={erased ? 'success' : 'info'}>
-          {erased ? 'Listo: se reiniciaron el avance y el avatar en este navegador.' : 'No había nada guardado para borrar en este navegador.'}
+          {erased ? 'Listo: se reiniciaron tu avance y el del avatar.' : 'No había nada guardado para borrar en este navegador.'}
         </Notice>
       )}
       <p className="backlink">
@@ -48,7 +59,7 @@ function ResetProgress({ onDone }) {
       </p>
       {ask && (
         <Dialog title="¿Reiniciar todo el progreso?" confirmLabel="Sí, borrar todo" onCancel={() => setAsk(false)} onConfirm={confirm}>
-          Se borrarán las respuestas, el avance de todas las actividades y el avatar de prueba guardados en este navegador. Lo que ya registraron los alumnos no se modifica.
+          Se borrarán tus respuestas, el avance de todas las actividades y lo ganado por tu avatar, en este navegador y en tu cuenta (todos tus dispositivos). Lo que ya registraron los alumnos no se modifica.
         </Dialog>
       )}
     </>

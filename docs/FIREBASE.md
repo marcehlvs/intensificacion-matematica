@@ -53,6 +53,7 @@ Cada cambio posterior se publica con `npm run deploy`.
 
 ## 6. Antes de compartir: comprobá las reglas
 Con una cuenta de prueba de alumno (de un curso, por ejemplo 1.º A):
+- Resolvé un ítem en el celular, esperá unos segundos e ingresá en la computadora con la misma cuenta: tienen que aparecer la respuesta y el color del avatar. No debe salir el aviso «no se pudo sincronizar».
 - Si usa contraseña, no debe entrar hasta verificar el email.
 - Resolvé dos ítems, comprobalos y tocá «Descargar PDF»: tienen que verse en «Mi progreso» y en tu panel.
 - Entrá a `#/docente`: tiene que decir que es solo para el docente.

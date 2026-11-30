@@ -6,9 +6,10 @@ import {
 } from 'firebase/auth'
 import {
   getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch,
-  query, orderBy, limit, increment, serverTimestamp, collectionGroup,
+  query, orderBy, limit, increment, serverTimestamp, collectionGroup, runTransaction,
 } from 'firebase/firestore'
 import { firebaseConfig } from './config'
+import { toDoc, fromDoc } from '../account/backup'
 
 const app = initializeApp(firebaseConfig)
 const auth = getAuth(app)
@@ -63,6 +64,17 @@ const avatarRef = (uid) => doc(db, 'users', uid, 'ajustes', 'avatar')
 export const getAvatarPref = async (uid) => (await getDoc(avatarRef(uid))).data() ?? null
 export const saveAvatarPref = (uid, pref) => setDoc(avatarRef(uid), { ...pref, updatedAt: serverTimestamp() })
 
+// Respaldo para seguir en otro dispositivo: respuestas y lo ganado por el avatar, un documento por actividad.
+const backupRef = (uid, activity) => doc(db, 'users', uid, 'respaldo', activity)
+export const listBackups = async (uid) => Object.fromEntries(
+  (await getDocs(collection(db, 'users', uid, 'respaldo'))).docs.map((d) => [d.id, fromDoc(d.data())]))
+// Lee y escribe en un solo paso, para que dos dispositivos no se pisen.
+export const transactBackup = (uid, activity, decide) => runTransaction(db, async (tx) => {
+  const ref = backupRef(uid, activity)
+  const next = decide(fromDoc((await tx.get(ref)).data()))
+  if (next) tx.set(ref, { ...toDoc(next), updatedAt: serverTimestamp() })
+})
+
 export async function recordPdf(uid, activity, label) {
   const batch = writeBatch(db)
   batch.update(userRef(uid), { pdfClicks: increment(1) })
@@ -99,7 +111,7 @@ export async function listEvents(uid) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
 }
 export async function deleteStudent(uid) {
-  const parts = await Promise.all(['events', 'progreso', 'ajustes'].map((name) => getDocs(collection(db, 'users', uid, name))))
+  const parts = await Promise.all(['events', 'progreso', 'ajustes', 'respaldo'].map((name) => getDocs(collection(db, 'users', uid, name))))
   const events = parts.flatMap((p) => p.docs)
   for (let i = 0; i < events.length; i += 400) {
     const batch = writeBatch(db)

@@ -78,7 +78,9 @@ export default function App() {
 
       <main id="contenido" ref={main} tabIndex={-1}>
         {account.saveError && <Notice tone="warn">No se pudo guardar tu último resultado. Revisá la conexión.</Notice>}
-        <LoadBoundary key={path}>
+        {account.backupError && <Notice tone="warn">Tu avance está guardado en este dispositivo, pero no se pudo sincronizar con tu cuenta. Revisá la conexión.</Notice>}
+        {/* «version» cambia cuando llega avance de otro dispositivo: la sección se vuelve a dibujar. */}
+        <LoadBoundary key={root === 'intensificacion' ? `${path}|${account.version}` : path}>
           <Suspense fallback={<p role="status">Cargando…</p>}>
             {unconfigured ? <Notice tone="warn">Falta configurar Firebase (ver docs/FIREBASE.md).</Notice>
               : !allowed ? <Account />

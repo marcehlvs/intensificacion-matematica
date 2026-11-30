@@ -31,22 +31,32 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 - **Accesibilidad**: enlace «Saltar al contenido», foco visible, `aria-current`, `aria-expanded`, barras de progreso con `role="progressbar"`, respuestas marcadas con ícono además del color, `prefers-reduced-motion`.
 - **Estados**: vacío (estadísticas, sin respuestas incorrectas), error (página no encontrada, almacenamiento bloqueado, ítems a revisar), éxito (resultado) y cargando («Preparando…» del PDF).
 
+## Seguir en otro dispositivo
+Las respuestas de intensificación y lo ganado por el avatar se guardan en el navegador y en la cuenta (`users/{uid}/respaldo/{actividad}`), para alumnos y docente. La lógica para combinarlos está en `src/account/backup.js`.
+- Se sube un instante después de cada cambio y al salir de la pestaña. Se baja al ingresar, al volver a la pestaña y al recuperar la conexión (no es en vivo mientras las dos pantallas están a la vista).
+- Si hubo cambios en los dos dispositivos, se juntan; en un mismo casillero gana el dispositivo que está sincronizando.
+- «Empezar de nuevo» vale para todos los dispositivos y no borra lo ganado por el avatar.
+- Lo resuelto antes de este cambio se sube la primera vez que se abre la app en el dispositivo donde está.
+- El panel docente no muestra las respuestas, aunque las reglas permiten leerlas a la cuenta docente (lo necesita para borrarlas al eliminar un alumno) y quien administra el proyecto las puede ver en la consola de Firebase.
+- El examen de ingreso y la posición de la ventanita siguen solo en el navegador.
+- Necesita las reglas publicadas (`npm run deploy`).
+
 ## Ocultar ejercicios
 En el panel docente, solapa **Ejercicios**, se muestra u oculta cualquier ejercicio de cualquier curso y cuatrimestre. Un ejercicio oculto desaparece de la Práctica, el Examen 1 y el Examen 2 (y de los PDF) y deja de contar en el avance y en las métricas; los resultados ya guardados no se pierden. La lista se guarda en Firestore (`config/ocultos`); mientras no se guarde ninguna, rige la inicial de `src/intensificacion/data/hidden.js` (5.º A y B, 2.º cuatrimestre, ejercicio 4). Siempre queda al menos un ejercicio visible por cuatrimestre.
 
 ## Avatar (prueba)
-Un personaje en blanco y negro que recupera el color con los aciertos. Lo ven los **alumnos** (y el docente) **solo en las prácticas**, no en los exámenes; lo ganado se guarda en el navegador de cada cuenta y no cambia lo que se registra de los alumnos. El personaje elegido se guarda en la cuenta; lo ganado todavía no se sincroniza entre dispositivos. Sus ojos siguen el mouse, el toque o el casillero donde se escribe (en todas las versiones menos la de anteojos de sol). Los personajes son Leo, Sofía y Ada. La primera vez el alumno elige su personaje y pasa a su curso. Es una ventanita con zoom en la cara: si hay margen libre, aparece **a la izquierda** sin tapar los ejercicios (y se agranda según el espacio); en pantallas angostas, abajo a la derecha. Se puede arrastrar y, al abrirla, volver al lugar original; al tocarla se abre, y ahí se elige **sin nada, gorra o capucha** y los **anteojos**.
+Un personaje en blanco y negro que recupera el color con los aciertos. Lo ven los **alumnos** (y el docente) **solo en las prácticas**, no en los exámenes; lo ganado y el personaje elegido se guardan en la cuenta y no cambia lo que se registra de los alumnos. Sus ojos siguen el mouse, el toque o el casillero donde se escribe (en todas las versiones menos la de anteojos de sol). Los personajes son Leo, Sofía y Ada. La primera vez el alumno elige su personaje y pasa a su curso. Es una ventanita con zoom en la cara: si hay margen libre, aparece **a la izquierda** sin tapar los ejercicios (y se agranda según el espacio); en pantallas angostas, abajo a la derecha. Se puede arrastrar y, al abrirla, volver al lugar original; al tocarla se abre, y ahí se elige **sin nada, gorra o capucha** y los **anteojos**.
 
 El estado de cada paso, las reglas y lo que sigue están en [AvatarYMejoras.md](AvatarYMejoras.md).
 
 ## Botones que borran datos
-Todos borran **solo lo guardado en ese navegador**, para la cuenta que está en uso. Ninguno modifica lo que los alumnos ya registraron en Firebase.
+Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados que ve el panel docente.
 
 | Botón | Dónde | Quién lo ve | Qué borra |
 |---|---|---|---|
-| Reiniciar todo el progreso (prueba) | Intensificación: lista de cursos y página de cada curso | Docente | Respuestas y avance de todas las actividades y el avatar de prueba (no su lugar en la pantalla). Avisa al terminar. |
-| Empezar de nuevo | Al final de cada actividad | Todos | Las respuestas de esa actividad. No borra lo ganado por el avatar. |
-| Borrar estadísticas | Examen de ingreso, «Mis estadísticas» | Todos | El historial de estadísticas del ingreso. |
+| Reiniciar todo el progreso (prueba) | Intensificación: lista de cursos y página de cada curso | Docente | Sus respuestas, el avance de todas las actividades y lo ganado por el avatar, en el navegador y en la cuenta (no el personaje elegido ni su lugar). Necesita conexión. |
+| Empezar de nuevo | Al final de cada actividad | Todos | Las respuestas de esa actividad, en todos los dispositivos. No borra lo ganado por el avatar. |
+| Borrar estadísticas | Examen de ingreso, «Mis estadísticas» | Todos | El historial del ingreso guardado en ese navegador. |
 
 ## Quitar el examen de ingreso
 1. En `src/sections.js`, borrar la línea `const Ingreso = lazy(...)` y su bloque en `SECTIONS`.

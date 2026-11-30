@@ -4,11 +4,12 @@ import { firebaseConfig } from '../firebase/config'
 import { isNewVisit } from './logic'
 import { setStorageScope, userKey } from '../shared/storage'
 import { loadPrefs, savePrefs, replacePrefs, cleanPref, defaultPref, setPrefListener } from '../avatar/rewards'
+import { syncOne, localActivities, versionOf, readLocal, wiped, cleanKey } from './backup'
 import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/data/hidden'
 
 export const accountsEnabled = !!firebaseConfig
 
-let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, teacher: false, saveError: false, avatarAsk: false, hidden: hiddenKeys() }
+let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, teacher: false, saveError: false, backupError: false, version: 0, avatarAsk: false, hidden: hiddenKeys() }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
 export const useAccount = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => state)
@@ -50,6 +51,90 @@ export function trackResults(activity, items, options) {
     .catch(() => set({ saveError: true }))
 }
 
+// Cuenta con la que se puede usar la app (alumno o docente): la que guarda su avance y su personaje.
+const accountUid = () => (canEnter(state) ? state.user.uid : null)
+const bump = () => set({ version: state.version + 1 }) // vuelve a dibujar las actividades con lo que llegó
+
+// ---------- Respuestas y avance del avatar: se guardan en la cuenta para seguir en otro dispositivo ----------
+const timers = new Map() // idDeActividad -> { timer, run }
+
+async function backupOne(uid, id, v, transact) {
+  const b = await backend()
+  const result = await syncOne(localStorage, uid, id, v, transact || ((decide) => b.transactBackup(uid, id, decide)))
+  if (result.again) schedule(uid, id, v)
+  return result
+}
+
+function schedule(uid, id, v, wait = 1500) {
+  clearTimeout(timers.get(id)?.timer)
+  const run = () => {
+    clearTimeout(timers.get(id)?.timer)
+    timers.delete(id)
+    backupOne(uid, id, v)
+      .then((r) => { if (state.backupError) set({ backupError: false }); if (r.changed) bump() })
+      .catch(() => set({ backupError: true })) // queda marcado como pendiente y se reintenta
+  }
+  timers.set(id, { run, timer: setTimeout(run, wait) })
+}
+
+// Lo llama la actividad cada vez que cambian las respuestas o el avatar gana algo.
+export function activityChanged(id, v) {
+  const uid = accountUid()
+  if (!uid) return
+  try { localStorage.removeItem(cleanKey(uid, id)) } catch { return }
+  schedule(uid, id, v)
+}
+
+const flush = () => [...timers.values()].forEach((t) => t.run())
+
+// Trae lo de la cuenta y sube lo pendiente. Devuelve true si cambió algo en este navegador.
+async function syncBackups(uid) {
+  try {
+    const cloud = await (await backend()).listBackups(uid)
+    const local = localActivities(localStorage, uid)
+    const results = await Promise.allSettled([...new Set([...Object.keys(local), ...Object.keys(cloud)])].map((id) => {
+      // Sin cambios acá y ya leído de la cuenta: no hace falta otra consulta.
+      const read = localStorage.getItem(cleanKey(uid, id)) && cloud[id]
+      return backupOne(uid, id, versionOf(local, cloud, id), read ? async (decide) => { decide(cloud[id]) } : undefined)
+    }))
+    set({ backupError: results.some((r) => r.status === 'rejected') })
+    return results.some((r) => r.value?.changed)
+  } catch {
+    set({ backupError: true })
+    return false
+  }
+}
+
+// Personaje y avance. Se usa al ingresar, al volver a la pestaña y al recuperar la conexión.
+let syncing = null, syncingUid = null
+function syncAccount(uid, teacher) {
+  if (syncing && syncingUid === uid) return syncing
+  syncingUid = uid
+  const run = Promise.all([syncAvatar(uid, teacher), syncBackups(uid)])
+    .then((changed) => { if (changed.some(Boolean) && state.user?.uid === uid) bump() })
+    .finally(() => { if (syncing === run) syncing = null })
+  syncing = run
+  return run
+}
+// Espera la sincronización antes de mostrar las actividades, pero sin trabar la app si la conexión es mala.
+const syncAndWait = (uid, teacher) => Promise.race([syncAccount(uid, teacher), new Promise((ok) => setTimeout(ok, 6000))])
+
+// «Reiniciar todo el progreso (prueba)»: deja vacío lo de la cuenta, para que no reaparezca.
+export async function wipeBackups() {
+  const uid = accountUid()
+  if (!uid) return
+  timers.forEach((t) => clearTimeout(t.timer))
+  timers.clear()
+  await syncing
+  const b = await backend()
+  const cloud = await b.listBackups(uid)
+  const local = localActivities(localStorage, uid)
+  await Promise.all([...new Set([...Object.keys(local), ...Object.keys(cloud)])].map((id) => {
+    const v = versionOf(local, cloud, id)
+    return b.transactBackup(uid, id, (now) => wiped(v, now, readLocal(localStorage, uid, id, v)))
+  }))
+}
+
 // ---------- Personaje del avatar: se elige al ingresar y se guarda en la cuenta ----------
 // Siempre queda también en el navegador («avatar:pref»): sin conexión o si falla la cuenta, sigue andando.
 // «avatar:sync» marca que lo último que se eligió no llegó a la cuenta; en el próximo ingreso se vuelve a intentar.
@@ -58,7 +143,7 @@ const setPending = (on) => { try { on ? localStorage.setItem(syncKey(), '1') : l
 const isPending = () => { try { return !!localStorage.getItem(syncKey()) } catch { return false } }
 
 function pushAvatar() {
-  const uid = tracked()
+  const uid = accountUid()
   const pref = cleanPref(loadPrefs())
   if (!uid || !pref.character) return
   setPending(true)
@@ -66,20 +151,20 @@ function pushAvatar() {
 }
 setPrefListener(pushAvatar)
 
-let avatarSyncedFor = null
-// Una vez por cuenta y por sesión: trae la elección de la cuenta (o sube la del navegador) y ve si hay que ofrecerla.
-async function syncAvatar() {
-  const uid = tracked()
-  if (!uid || avatarSyncedFor === uid) return
-  avatarSyncedFor = uid
+// Trae la elección de la cuenta (o sube la del navegador) y ve si hay que ofrecerla (solo a alumnos).
+// Devuelve true si cambió la de este navegador.
+async function syncAvatar(uid, teacher) {
+  const before = JSON.stringify(cleanPref(loadPrefs()))
   try {
     const b = await backend()
     const cloud = cleanPref(await b.getAvatarPref(uid))
+    if (state.user?.uid !== uid) return false
     if (cloud.character && !isPending()) replacePrefs(cloud)
     else if (cleanPref(loadPrefs()).character) { await b.saveAvatarPref(uid, cleanPref(loadPrefs())); setPending(false) }
   } catch { /* sin conexión: sigue con el navegador */ }
   const prefs = loadPrefs()
-  if (state.user?.uid === uid && !prefs.character && !prefs.asked) set({ avatarAsk: true })
+  if (!teacher && state.user?.uid === uid && !prefs.character && !prefs.asked) set({ avatarAsk: true })
+  return before !== JSON.stringify(cleanPref(prefs))
 }
 
 // characterId: el personaje elegido; sin nada es «Elegir después» (no se vuelve a ofrecer).
@@ -106,16 +191,18 @@ export async function saveHidden(list) {
 
 export async function loadAccount(user) {
   setStorageScope(user?.uid)
-  if (!user) { avatarSyncedFor = null; return set({ status: 'ready', user: null, profile: null, teacher: false, avatarAsk: false }) }
+  if (!user) return set({ status: 'ready', user: null, profile: null, teacher: false, avatarAsk: false, backupError: false })
   set({ status: 'loading', user })
   try {
     const b = await backend()
     const teacher = await b.isTeacher(user.uid)
     const profile = teacher || !user.verified ? null : await b.getProfile(user.uid)
     await refreshHidden()
+    // Antes de mostrar las actividades llega lo resuelto en otros dispositivos.
+    set({ user })
+    if (teacher || (user.verified && profile)) await syncAndWait(user.uid, teacher)
     set({ status: 'ready', user, profile, teacher })
     touch()
-    syncAvatar()
   } catch {
     set({ status: 'error', user })
   }
@@ -130,7 +217,7 @@ export async function saveProfile(data) {
     writeLast(user.uid)
   }
   set({ profile: { ...profile, ...data, email: user.email } })
-  syncAvatar()
+  if (!profile) await syncAndWait(user.uid, false)
 }
 
 let started = false
@@ -142,5 +229,11 @@ export function startAccounts() {
   const activity = () => { if (Date.now() - seen > 60000) { seen = Date.now(); touch() } }
   window.addEventListener('pointerdown', activity)
   window.addEventListener('keydown', activity)
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') touch() })
+  const resync = () => { const uid = accountUid(); if (uid) syncAccount(uid, state.teacher) }
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return flush() // al salir se sube lo pendiente
+    touch()
+    resync()
+  })
+  window.addEventListener('online', resync)
 }

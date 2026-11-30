@@ -1,7 +1,7 @@
 # Avatar y mejoras
 
 Qué estamos haciendo, en qué paso estamos y qué sigue.
-Última actualización: 30 de noviembre de 2026 (5.ª tanda).
+Última actualización: 30 de noviembre de 2026 (6.ª tanda).
 
 ## Prioridad
 
@@ -36,7 +36,7 @@ Para cambiarlos: `src/avatar/rewards.js`, lista `CHARACTERS`, **solo el campo `n
 
 ## En qué paso estamos
 
-**Paso 7: alumnos (en curso).** Falta probar con la app publicada y guardar lo ganado en la cuenta. El paso 6 (más personajes) sigue pendiente. El avatar lo ven los alumnos (y el docente) solo en las prácticas. Lo ganado se guarda en el navegador de cada cuenta y no cambia lo que se registra de los alumnos. El personaje elegido ya se guarda también en la cuenta (paso 7); lo ganado todavía no.
+**Paso 7: alumnos (en curso).** Lo ganado ya se guarda en la cuenta; falta probarlo publicado. El paso 6 (más personajes) sigue pendiente. El avatar lo ven los alumnos (y el docente) solo en las prácticas. Lo ganado y el personaje se guardan en la cuenta y no cambia lo que se registra de los alumnos.
 
 | Paso | Qué es | Estado |
 |---|---|---|
@@ -46,7 +46,7 @@ Para cambiarlos: `src/avatar/rewards.js`, lista `CHARACTERS`, **solo el campo `n
 | 4 | Las dos chicas, con sus accesorios | Hecho (3 versiones cada una), falta probarlo con la app publicada |
 | 5 | Ojos que siguen el movimiento | Hecho para los tres personajes en todas sus versiones (menos anteojos de sol, que no muestra los ojos); falta probarlo publicado |
 | 6 | Los demás personajes | Pendiente |
-| 7 | Avatar para los alumnos | Visible para alumnos desde el 30/11. El personaje se elige al ingresar y se guarda en la cuenta (hecho, falta probarlo con Firebase real y publicar las reglas). Falta guardar lo ganado |
+| 7 | Avatar para los alumnos | Visible para alumnos desde el 30/11. El personaje se elige al ingresar y se guarda en la cuenta y lo ganado también (hecho, falta probarlo con Firebase real). Falta sumar los exámenes |
 
 ### Paso 2: avatar móvil
 
@@ -141,7 +141,7 @@ Grupo elegido: chico de buzo (integrado), chica de pelo ondulado, chica de rulos
   - Cualquier valor que llegue de la cuenta o del navegador se limpia (`cleanPref`) antes de usarse.
 - **Reglas** (`firestore.rules`, bloque `ajustes`): el alumno solo puede crear o cambiar el documento `avatar` de **su propia** cuenta, con email verificado, solo con `character`, `look`, `head`, `glasses` y `updatedAt` (hora del servidor), y con valores de la lista (`character`, `look` y `head` iguales a los de la app: una prueba avisa si se desparejan). El docente puede leer y borrar; nadie más lee. No se tocaron las reglas de `users`, `events` ni `progreso`. Al borrar un alumno desde el panel también se borra este documento. **Hay que publicar las reglas** (`npm run deploy` o `npx firebase-tools deploy --only firestore:rules`).
 - (Hecho el 30/11, 5.ª tanda) Al elegir el personaje en «Elegí tu personaje», el alumno va a su curso y sección (`courseHash` en `src/account/logic.js`). Si su curso no tiene material, va a la lista de cursos. Con «Elegir después», o al cambiarlo desde la ventanita, se queda donde está. Falta probarlo con una cuenta de alumno real.
-- Falta: guardar en la cuenta el avance (lo ganado).
+- (Hecho el 30/11, 6.ª tanda) **Seguir en otro dispositivo:** lo ganado y las respuestas se guardan en `users/{uid}/respaldo/{actividad}` (ver README). El docente también sincroniza su avance y su personaje. Cambió el aviso de privacidad: ahora las respuestas sí se guardan en la cuenta; **avisar a los alumnos que ya habían ingresado**. Probado con una cuenta simulada; **las reglas no se probaron en el emulador ni en Firebase real**.
 - Sumar los exámenes después de la corrección.
 - Decidir si el avance sigue siendo por actividad o se acumula.
 
@@ -213,3 +213,4 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 | 30/11 | Ojos que siguen el mouse, el toque o el casillero activo (chico de buzo). Imágenes sin accesorios guardadas en `docs/avatar-fuentes/`, sin integrar. |
 | 30/11 | 4.ª tanda (paso 7): «Elegí tu personaje» al ingresar en vez de en la primera práctica, elección guardada en la cuenta (`users/{uid}/ajustes/avatar`) con respaldo en el navegador, reglas de Firestore y pruebas. No cambia lo que se registra del progreso. |
 | 30/11 | 5.ª tanda: ojos en todas las versiones que los muestran, corrección del recorte del iris, nombres Leo, Sofía y Ada, y paso al curso propio al elegir personaje. |
+| 30/11 | 6.ª tanda: las respuestas y lo ganado por el avatar se guardan en la cuenta para seguir en otro dispositivo; reinicios, aviso de privacidad y reglas actualizados. |
