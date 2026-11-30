@@ -18,7 +18,7 @@ function tokenize(src) {
       out.push(name === 'x' ? { t: 'x' } : name in CONSTS ? { t: 'const', v: CONSTS[name], name } : { t: 'fn', f: FUNCS[name], name })
       i += name.length; continue
     }
-    if ('+-*/^()'.includes(s[i])) { out.push({ t: 'op', v: s[i] }); i++; continue }
+    if ('+-*/^()|'.includes(s[i])) { out.push({ t: 'op', v: s[i] }); i++; continue }
     return null
   }
   return out
@@ -30,9 +30,10 @@ function parse(src, make) {
   const toks = tokenize(src)
   if (!toks || !toks.length) return null
   let p = 0
+  let bars = 0 // dentro de |…|, la barra siguiente cierra
   const peek = () => toks[p]
   const isOp = (v) => peek()?.t === 'op' && peek().v === v
-  const startsPrimary = () => { const k = peek(); return k && (k.t === 'num' || k.t === 'x' || k.t === 'const' || k.t === 'fn' || (k.t === 'op' && k.v === '(')) }
+  const startsPrimary = () => { const k = peek(); return k && (k.t === 'num' || k.t === 'x' || k.t === 'const' || k.t === 'fn' || (k.t === 'op' && (k.v === '(' || (k.v === '|' && !bars)))) }
   const fail = () => { throw new Error('parse') }
 
   function expr() {
@@ -75,6 +76,14 @@ function parse(src, make) {
       if (isOp(')')) p++
       else if (p < toks.length) fail()
       return make.group(a)
+    }
+    if (k.t === 'op' && k.v === '|') {
+      bars++
+      const a = expr()
+      bars--
+      if (isOp('|')) p++
+      else if (p < toks.length) fail()
+      return make.fn({ name: 'abs', f: Math.abs }, a)
     }
     return fail()
   }

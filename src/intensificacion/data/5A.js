@@ -1,7 +1,7 @@
 // 5.º año. Las hojas no indican sección: se cargó como «A». La práctica transcribe las hojas del profesor; en el
 // 2.º cuatrimestre el ejercicio 4 (producto de funciones) se oculta desde el panel docente (ver hidden.js) y se agregaron estadística y combinatoria.
 import { activitySet } from './builders'
-import { setEquation, valueEquation, surdEquation, absStudy, logStudy, expStudy, chooseExercise, productExercise, sturgesExercise, countingExercise } from './builders5'
+import { setEquation, valueEquation, absStudy, logStudy, expStudy, chooseExercise, productExercise, sturgesExercise, countingExercise } from './builders5'
 
 const r = String.raw
 
@@ -58,21 +58,22 @@ const c1Ex1 = [
 const single = (i) => [i]
 const logEquations = (a, b, c) => chooseExercise(1, 'Ecuaciones logarítmicas (elegí 2 de 3)',
   'Resolvé 2 (dos) de las 3 (tres) ecuaciones y verificá el resultado. Si resolvés las tres, se cuentan las dos mejores.', 2,
-  [single(valueEquation('1a', ...a)), single(surdEquation('1b', ...b)), single({ ...setEquation('1c', ...c) })])
+  [single(valueEquation('1a', ...a)), single(valueEquation('1b', ...b)), single({ ...setEquation('1c', ...c) })])
 const logFunctions = (f, g) => chooseExercise(2, 'Funciones logarítmicas (elegí 1 de 2)',
   'Elegí 1 (una) de las 2 (dos) funciones (a o b). Hallá dominio, asíntota, imagen, intersección con los ejes, crecimiento, positividad y negatividad, y graficá.', 1,
   [logStudy('2a', ...f), logStudy('2b', ...g)])
 const expFunctions = (f, g) => chooseExercise(3, 'Funciones exponenciales (elegí 1 de 2)',
   'Elegí 1 (una) de las 2 (dos) funciones (a o b). Hallá dominio, asíntota, imagen, intersección con los ejes, crecimiento, positividad y negatividad, y graficá.', 1,
   [expStudy('3a', ...f), expStudy('3b', ...g)])
-const outer = (a, b, c) => `(−∞ ; ${a}) ∪ (${b} ; ${c})`
-const mixed = (a, b, c) => `(${a} ; ${b}) ∪ (${c} ; +∞)`
+const signed = (v) => String(v).replace('-', '−')
+const outer = (a, b, c) => `(−∞ ; ${signed(a)}) ∪ (${signed(b)} ; ${signed(c)})`
+const mixed = (a, b, c) => `(${signed(a)} ; ${signed(b)}) ∪ (${signed(c)} ; +∞)`
 
 const c2Modelo = [
   logEquations(
     [r`\log_3(x^2) + \log_{81} x = 3 \cdot \log_9 x + \frac{3}{2}`, 9, [r`Paso todo a base 3 con $t = \log_3 x$: $2t + \frac{t}{4} = \frac{3}{2}t + \frac{3}{2}$.`, r`$\frac{3}{4}t = \frac{3}{2}$, entonces $t = 2$ y $x = 9$.`]],
-    [r`\log_9 x - \log_9(x - 1) = \log_9(x - 2) + 4^{-0{,}5}`, [5, 7, 3], [r`$4^{-0{,}5} = \frac{1}{2}$. Dominio: $x > 2$.`, r`$\log_9 \dfrac{x}{(x-1)(x-2)} = \frac{1}{2}$, entonces $x = 3(x - 1)(x - 2)$.`,
-      r`$3x^2 - 10x + 6 = 0$, con soluciones $x = \dfrac{5 \pm \sqrt{7}}{3}$.`, r`Solo está en el dominio $x = \dfrac{5 + \sqrt{7}}{3} \approx 2{,}55$.`]],
+    [r`\log_9 x - \log_9(x - 4) = \log_9(x - 5) + 4^{-0{,}5}`, 6, [r`$4^{-0{,}5} = \frac{1}{2}$. Dominio: $x > 5$.`, r`$\log_9 \dfrac{x}{(x-4)(x-5)} = \frac{1}{2}$, entonces $x = 3(x - 4)(x - 5)$.`,
+      r`$3x^2 - 28x + 60 = 0$, con soluciones $x = 6$ y $x = \dfrac{10}{3}$.`, r`$\dfrac{10}{3}$ no pertenece al dominio. Entonces $x = 6$.`]],
     [r`2 \cdot \ln x = \ln(5x - 6)`, ['2', '3'], [r`Dominio: $x > \frac{6}{5}$.`, r`$x^2 = 5x - 6$, es decir, $x^2 - 5x + 6 = 0$.`, r`$S = \{2 ; 3\}$: las dos están en el dominio.`]],
   ),
   logFunctions(
@@ -106,7 +107,7 @@ const c2Modelo = [
 const c2Ex1 = [
   logEquations(
     [r`\log_2(x^2) + \log_{16} x = 3 \cdot \log_4 x + \frac{3}{2}`, 4, [r`Con $t = \log_2 x$: $2t + \frac{t}{4} = \frac{3}{2}t + \frac{3}{2}$, entonces $t = 2$ y $x = 4$.`]],
-    [r`\log_4 x - \log_4(x - 1) = \log_4(x - 3) + 4^{-0{,}5}`, [9, 33, 4], [r`Dominio: $x > 3$.`, r`$x = 2(x - 1)(x - 3)$, es decir, $2x^2 - 9x + 6 = 0$.`, r`Sirve $x = \dfrac{9 + \sqrt{33}}{4} \approx 3{,}69$.`]],
+    [r`\log_4 x - \log_4(x - 3) = \log_4(x - 5) + 4^{-0{,}5}`, 6, [r`Dominio: $x > 5$.`, r`$x = 2(x - 3)(x - 5)$, es decir, $2x^2 - 17x + 30 = 0$.`, r`Las soluciones son $6$ y $\dfrac{5}{2}$. Solo $x = 6$ pertenece al dominio.`]],
     [r`2 \cdot \ln x = \ln(7x - 12)`, ['3', '4'], [r`$x^2 - 7x + 12 = 0$, entonces $S = \{3 ; 4\}$.`]],
   ),
   logFunctions(

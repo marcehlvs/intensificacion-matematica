@@ -1,3 +1,4 @@
+import { clamp, MARGIN, FLOOR } from '../src/avatar/position'
 import { describe, it, expect } from 'vitest'
 import { STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount } from '../src/avatar/rewards'
 
@@ -33,5 +34,16 @@ describe('avatar', () => {
     let r = emptyReward()
     ;['b', 'c', 'a'].forEach((id) => { r = addWin(r, id, ['a', 'b', 'c'], 2) })
     expect(progressOf(r, ['a', 'b', 'c'], 2).done).toBe(2)
+  })
+})
+
+describe('Ventanita flotante', () => {
+  const box = { width: 128, height: 96 }, view = { width: 400, height: 800 }
+  it('queda donde se la deja si entra en la pantalla', () => {
+    expect(clamp({ right: 50, bottom: 300 }, box, view)).toEqual({ right: 50, bottom: 300 })
+  })
+  it('no se puede sacar de la pantalla ni tapa la barra de abajo', () => {
+    expect(clamp({ right: -80, bottom: 0 }, box, view)).toEqual({ right: MARGIN, bottom: FLOOR })
+    expect(clamp({ right: 900, bottom: 900 }, box, view)).toEqual({ right: 400 - 128 - MARGIN, bottom: 800 - 96 - MARGIN })
   })
 })

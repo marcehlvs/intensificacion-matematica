@@ -29,9 +29,6 @@ const unique = (list) => [...new Set(list)]
 // ---------- Ecuaciones con módulo y exponenciales ----------
 export const setEquation = (id, expr, solutions, steps) => item(id, `$${expr}$`, [numset(solutions.length ? solutions : '∅', '')], steps)
 export const valueEquation = (id, expr, answer, steps) => item(id, `$${expr}$`, [num(answer, { label: 'x =', aria: 'x =' })], steps)
-// Solución de la forma (a + √b) / c: se pide solo el valor de x, escrito en forma exacta.
-export const surdEquation = (id, expr, answer, steps) => item(id, `$${expr}$. Escribí el valor exacto de $x$.`, [
-  { kind: 'surdfrac', answer: answer.map(Number), label: 'x =', aria: 'x =' }], steps)
 
 // ---------- Estudio de f(x) = A·|m·x + n| + k ----------
 export function absStudy(id, tex, { A, m, n, k, simplified }) {
@@ -102,6 +99,8 @@ export function logStudy(id, tex, { a, b, m, n, k, position, window = [-12, 12, 
   const below = m > 0 ? open(H, R) : open(NEG, R), above = m > 0 ? open(R, INF) : open(R, H)
   const pos = increasing ? above : below
   const neg = pos === above ? below : above
+  const argTex = `${m === 1 ? '' : m === -1 ? '-' : m}x ${n < 0 ? '-' : '+'} ${Math.abs(n)}`
+  const logTex = b ? `\\log_{${baseTex}}` : '\\ln'
   const make = (aa, mm, nn) => ({ f: (x) => (mm * x + nn > 0 ? (aa * Math.log(mm * x + nn)) / Math.log(base) + k : mm * x + nn === 0 ? (aa > 0 ? -Infinity : Infinity) : NaN) })
   const graphOf = (aa, mm, nn) => ({ curves: [make(aa, mm, nn)], asymptote: { x: -nn / mm } })
   return [
@@ -112,7 +111,7 @@ export function logStudy(id, tex, { a, b, m, n, k, position, window = [-12, 12, 
       `El argumento tiene que ser positivo: $${m === 1 ? '' : m === -1 ? '-' : m}x ${n < 0 ? '-' : '+'} ${Math.abs(n)} > 0$, entonces el dominio es ${domain}.`,
       `La asíntota vertical es $x = ${H}$. La imagen de una función logarítmica es ℝ.`]),
     interceptItem(`${id}2`, root, y0, [
-      `Eje x: $\\log_{${baseTex}}(\\ldots) = ${fmt(-k / a)}$, así que el argumento vale $${baseTex}^{${fmt(-k / a)}}$. Resulta $x ${isSimple(root) ? '=' : '\\approx'} ${R.replace(',', '{,}').replace('−', '-')}$.`,
+      `Eje x: $${logTex}(${argTex}) = ${fmt(-k / a)}$, así que el argumento vale $${baseTex}^{${fmt(-k / a)}}$. Resulta $x ${isSimple(root) ? '=' : '\\approx'} ${R.replace(',', '{,}').replace('−', '-')}$.`,
       y0 === null ? 'Eje y: $x = 0$ no pertenece al dominio, así que no corta al eje y.' : `Eje y: se reemplaza $x = 0$ y se obtiene $y ${isSimple(y0) ? '=' : '≈'} ${fmt(y0)}$.`]),
     signItem(`${id}3`, increasing, pos, neg, unique([above, below, domain, '∅']), [
       `La función es ${increasing ? 'creciente' : 'decreciente'}. Cambia de signo en la raíz.`, `C⁺ = ${pos} y C⁻ = ${neg}.`]),
@@ -253,18 +252,28 @@ export function sturgesExercise({ n, statement, data, variable, min, max, amplit
 // ---------- Combinatoria y probabilidad ----------
 const KINDS = ['Permutación sin repetición', 'Permutación con repetición', 'Variación sin repetición', 'Variación con repetición', 'Combinación']
 
+function roundedProbability(text) {
+  const [a, b] = String(text).split('/').map(Number)
+  if (!b) return undefined
+  const value = a / b
+  if (Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-9) return undefined
+  return { tol: 0.0005, display: `${text} ≈ ${value.toFixed(3).replace('.', ',')}` }
+}
+
 export function countingExercise(n, problems, combinatorial, probability) {
   const letters = 'abcdefg'
   const counting = problems.map(([text, kind, answer, steps], i) => item(`${n}${letters[i]}`, text,
     [sel('¿Qué se usa?', KINDS, KINDS[kind]), num(answer, { label: 'Cantidad', aria: 'Cantidad:' })], steps))
   const [cn, ck, cv, csteps] = combinatorial
   const [ptext, pans, psteps] = probability
+  // Si la fracción no tiene decimal exacto, también se acepta redondeada a tres cifras o más.
+  const rounded = roundedProbability(pans)
   const comb = item(`${n}e`, `Calculá el número combinatorio $\\dbinom{${cn}}{${ck}}$.`, [num(cv, { label: 'Resultado' })], csteps)
   return {
     n, title: 'Combinatoria y probabilidad',
     statement: 'En cada situación, decidí si importa el orden y si se pueden repetir elementos. Después calculá.',
     // Orden: permutaciones, variaciones, número combinatorio, combinación y probabilidad.
     items: [...counting.slice(0, 4), comb, { ...counting[4], id: `${n}f`, fields: counting[4].fields.map((f, i) => ({ ...f, key: `${n}f-${i}` })) },
-      item(`${n}g`, ptext, [num(pans, { label: 'Probabilidad (fracción o decimal)', aria: 'Probabilidad:' })], psteps)],
+      item(`${n}g`, ptext, [num(pans, { label: rounded ? 'Probabilidad (fracción, o decimal con al menos tres cifras)' : 'Probabilidad (fracción o decimal)', aria: 'Probabilidad:', ...rounded })], psteps)],
   }
 }

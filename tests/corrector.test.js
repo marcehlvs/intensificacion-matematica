@@ -57,3 +57,34 @@ describe('Cursos', () => {
     expect(sections).toEqual({ 1: 'A', 2: 'A', 3: 'A', 5: 'AB', 6: 'B' })
   })
 })
+
+describe('Formas equivalentes de escribir una respuesta', () => {
+  const find = (id, itemId) => activities.find((a) => a.id === id).exercises.flatMap((e) => e.items).find((i) => i.id === itemId)
+
+  it('probabilidad: acepta la fracción y el decimal redondeado a tres cifras', () => {
+    const f = fieldsOf(find('5A-c2-examen-1', '6g')).at(-1)
+    for (const ok of ['5/14', '10/28', '0,357', '0.3571']) expect(isFieldOk(f, ok), ok).toBe(true)
+    for (const bad of ['0,36', '0,35', '5/8']) expect(isFieldOk(f, bad), bad).toBe(false)
+  })
+
+  it('raíz en una fracción: los sumandos van en cualquier orden', () => {
+    const f = { kind: 'surdfrac', answer: [9, 33, 4] }
+    for (const ok of ['(9+√33)/4', '(√33+9)/4']) expect(isFieldOk(f, ok), ok).toBe(true)
+    for (const bad of ['(9-√33)/4', '(√9+33)/4']) expect(isFieldOk(f, bad), bad).toBe(false)
+    expect(isFieldOk({ kind: 'surdfrac', answer: [-9, 33, 4] }, '(√33−9)/4')).toBe(true)
+  })
+
+  it('acepta ln|x| con barras', () => {
+    const f = { kind: 'expr', antiderivative: true, answer: '3*sin(x)+2*e^x-ln|x|' }
+    for (const ok of ['3sen(x)+2e^x-ln|x|', '3 sen x + 2e^x − ln|x| + C', '3sen(x)+2e^x-ln(x)', '3sen(x)+2e^x-ln(|x|)']) expect(isFieldOk(f, ok), ok).toBe(true)
+    for (const bad of ['3sen(x)+2e^x+ln|x|', '3sen(x)+2e^x-|x|']) expect(isFieldOk(f, bad), bad).toBe(false)
+    expect(isFieldOk({ kind: 'expr', answer: 'abs(x-1)', points: [-2, -1, 0.5, 2, 3, 4] }, '|x−1|')).toBe(true)
+    expect(isFieldOk({ kind: 'expr', answer: '2*abs(x)', points: [-2, -1, 0.5, 2, 3, 4] }, '2|x|')).toBe(true)
+  })
+
+  it('integral definida: acepta el valor exacto y el redondeado', () => {
+    const f = fieldsOf(find('6A-c2-practica', '8f')).at(-1)
+    for (const ok of ['e-1', 'e − 1', '-1+e', '1,72']) expect(isFieldOk(f, ok), ok).toBe(true)
+    for (const bad of ['e', 'e+1', '1,7', 'x+e-1']) expect(isFieldOk(f, bad), bad).toBe(false)
+  })
+})

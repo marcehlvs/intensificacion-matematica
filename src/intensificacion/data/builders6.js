@@ -117,7 +117,7 @@ export function lineExplicit(id, P, d) {
   return item(id, r`Escribí la ecuación explícita $y = mx + n$ de la misma recta, con $\vec{d} = ${vt(d)}$ y $P = ${vt(P)}$.`, [
     num(qs(m), { label: 'Pendiente: m =', aria: 'Pendiente:' }), num(qs(n), { label: 'Ordenada al origen: n =', aria: 'Ordenada:' }),
   ], [
-    r`La pendiente es el cociente de las componentes del vector director: $m = \dfrac{${d[1]}}{${d[0]}} = ${qt(m)}$.`,
+    r`La pendiente es el cociente de las componentes del vector director: $m = ${fracEq(d[1], d[0], m)}$.`,
     r`Reemplazo el punto $P$: $${P[1]} = ${qt(m)} \cdot ${par(P[0])} + n$, entonces $n = ${qt(n)}$.`,
     r`$y = ${qt(m)}x ${qn(n) < 0 ? '-' : '+'} ${qt(Q(Math.abs(n.n), n.d))}$.`,
   ])
@@ -316,6 +316,15 @@ function limitInf(N, D, dir) {
   return { kind: 'inf', sign: Math.sign(ln / ld) * (dir < 0 && (dn - dd) % 2 ? -1 : 1), dn, dd }
 }
 
+// «a/b = resultado», sin repetir la fracción cuando ya está simplificada.
+const fracEq = (a, b, q) => r`\dfrac{${a}}{${b}}${a === q.n && b === q.d && a > 0 && q.d !== 1 ? '' : ` = ${qt(q)}`}`
+// Cómo se escribe P = (x − a)·cociente.
+function factored(P, a) {
+  const { q } = divLinear(P, a)
+  if (q.length > 1) return r`$${polyTex(P)} = (${sub(a)})(${polyTex(q)})$`
+  return q[0] === 1 ? r`$${polyTex(P)}$ ya es ese factor` : r`$${polyTex(P)} = ${q[0]}(${sub(a)})$`
+}
+
 const sideTex = (s) => (s < 0 ? '^{-}' : s > 0 ? '^{+}' : '')
 const fracTex = (N, D) => r`\dfrac{${polyTex(N)}}{${polyTex(D)}}`
 
@@ -325,11 +334,11 @@ export function limRational(id, N, D, a, side = 0) {
   const tex = r`\lim_{x \to ${a}${sideTex(side)}} ${fracTex(N, D)}`
   const nA = pEval(N, a), dA = pEval(D, a)
   const steps = [r`Reemplazo $x = ${a}$: el numerador vale $${nA}$ y el denominador vale $${dA}$.`]
-  if (res.kind === 'num' && res.cancelled === 0) steps.push(r`El denominador no se anula: no hay indeterminación. El límite es $\dfrac{${nA}}{${dA}} = ${qt(res.value)}$.`)
+  if (res.kind === 'num' && res.cancelled === 0) steps.push(r`El denominador no se anula: no hay indeterminación. El límite es $${fracEq(nA, dA, res.value)}$.`)
   else if (res.cancelled) {
     steps.push(r`Queda $\frac{0}{0}$: es una indeterminación. Factorizo y simplifico el factor $(${sub(a)})$.`)
-    steps.push(r`$${polyTex(N)} = (${sub(a)})(${polyTex(divLinear(N, a).q)})$ y $${polyTex(D)} = (${sub(a)})(${polyTex(divLinear(D, a).q)})$.`)
-    steps.push(res.kind === 'num' ? r`Reemplazo en lo que queda: $\dfrac{${pEval(res.n, a)}}{${pEval(res.d, a)}} = ${qt(res.value)}$.`
+    steps.push(r`${factored(N, a)} y ${factored(D, a)}.`)
+    steps.push(res.kind === 'num' ? r`Reemplazo en lo que queda: $${fracEq(pEval(res.n, a), pEval(res.d, a), res.value)}$.`
       : r`Al reemplazar queda un número distinto de 0 dividido por 0: el límite es infinito o no existe, según el signo por cada lado.`)
   } else steps.push(r`El numerador no se anula y el denominador tiende a 0: el límite es infinito o no existe. Hay que estudiar el signo del denominador a cada lado de $${a}$.`)
   if (res.kind === 'inf') steps.push(r`El límite es $${limWords(res)}$.`)
@@ -343,8 +352,15 @@ export function limInfinity(id, N, D, dir = 1) {
   const tex = r`\lim_{x \to ${dir > 0 ? '+' : '-'}\infty} ${fracTex(N, D)}`
   const steps = [r`Es una indeterminación $\frac{\infty}{\infty}$. Comparo los grados: el numerador tiene grado ${res.dn} y el denominador, grado ${res.dd}.`]
   if (res.dn < res.dd) steps.push('Si el grado del denominador es mayor, el cociente tiende a 0.')
-  else if (res.dn === res.dd) steps.push(r`Si los grados son iguales, el límite es el cociente de los coeficientes principales: $\dfrac{${N[res.dn]}}{${D[res.dd]}} = ${qt(res.value)}$.`)
-  else steps.push(r`Si el grado del numerador es mayor, el límite es infinito. El signo sale de $\dfrac{${N[res.dn]}}{${D[res.dd]}}$ y de la paridad de $${res.dn - res.dd}$${dir < 0 ? ' (con x negativo)' : ''}.`)
+  else if (res.dn === res.dd) steps.push(r`Si los grados son iguales, el límite es el cociente de los coeficientes principales: $${fracEq(N[res.dn], D[res.dd], res.value)}$.`)
+  else {
+    const gap = res.dn - res.dd, lead = Q(N[res.dn], D[res.dd])
+    const leadTex = qn(lead) === 1 ? '' : qn(lead) === -1 ? '-' : qt(lead)
+    const power = gap === 1 ? 'x' : `x^{${gap}}`
+    const powerSign = dir < 0 && gap % 2 ? 'negativo' : 'positivo'
+    steps.push(r`Si el grado del numerador es mayor, el límite es infinito. Para el signo se miran los términos de mayor grado: el cociente se comporta como $${leadTex}${power}$.`)
+    steps.push(r`Cuando $x \to ${dir > 0 ? '+' : '-'}\infty$, $${power}$ es ${powerSign} y el coeficiente es ${qn(lead) > 0 ? 'positivo' : 'negativo'}.`)
+  }
   steps.push(r`El límite es $${limWords(res)}$.`)
   return item(id, `$${tex}$`, [lim(limAns(res), 'Límite =')], steps)
 }
@@ -562,9 +578,12 @@ export function optimization(n, kind, P) {
 export const integralItem = (id, tex, answer, steps, display) => item(id, r`$\displaystyle\int ${tex}\,dx$`, [
   { kind: 'expr', antiderivative: true, answer, label: 'F(x) =', aria: 'Primitiva:', ...(display ? { display } : {}) }], steps)
 
-export function definiteItem(id, lo, hi, tex, F, display, value, steps) {
-  return item(id, r`$\displaystyle\int_{${lo}}^{${hi}} ${tex}\,dx$. Hallá una primitiva y aplicá la regla de Barrow.`, [
+// exact: valor exacto que también se acepta cuando el resultado no es entero (por ejemplo, «e-1»).
+export function definiteItem(id, lo, hi, tex, F, display, value, steps, exact) {
+  const extra = exact ? ' Podés escribir el valor exacto o redondeado a dos decimales.' : ''
+  return item(id, r`$\displaystyle\int_{${lo}}^{${hi}} ${tex}\,dx$. Hallá una primitiva y aplicá la regla de Barrow.${extra}`, [
     { kind: 'expr', antiderivative: true, answer: F, label: 'F(x) =', aria: 'Primitiva:', ...(display ? { display } : {}) },
-    num(isInt(value) ? Math.round(value) : String(r2(value)), { label: 'Valor de la integral =', aria: 'Integral:', ...(isInt(value) ? {} : { tol: 0.01 }) }),
+    num(isInt(value) ? Math.round(value) : String(r2(value)), { label: 'Valor de la integral =', aria: 'Integral:', ...(isInt(value) ? {} : { tol: 0.01 }),
+      ...(exact ? { exact, display: `${exact.replace('-', ' − ')} ≈ ${String(r2(value)).replace('.', ',')}` } : {}) }),
   ], steps)
 }

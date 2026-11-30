@@ -88,7 +88,7 @@ const goals = (n) => ungroupedExercise({ n, variable: 'Goles', statement: 'Se re
   questions: [
     { q: '¿En cuántos partidos hizo como máximo 1 gol?', answer: 9, step: 'Como máximo 1: es F de 1, o sea 9 partidos.' },
     { q: '¿Qué porcentaje de partidos hizo 3 goles o más?', answer: 20, step: '3 o más: 3 + 1 = 4 partidos, el 20 %.' },
-    { q: '¿Cuántos goles convirtió en total en esos partidos?', answer: 32, step: 'Es la suma de los productos x · f: 32 goles.' },
+    { q: '¿Cuántos goles convirtió en total en los 20 partidos?', answer: 32, step: 'Es la suma de los productos x · f: 32 goles.' },
   ] })
 const siblings = (n) => ungroupedExercise({ n, variable: 'Herm.', statement: 'Se les preguntó a 20 estudiantes cuántos hermanos tienen:', data: '1, 1, 3, 1, 4, 3, 2, 0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 4, 0, 0.',
   values: [[0, 3], [1, 7], [2, 5], [3, 3], [4, 2]], median: 1.5,

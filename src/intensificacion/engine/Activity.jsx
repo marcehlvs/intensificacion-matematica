@@ -229,7 +229,7 @@ export default function Activity({ activity: given, course, term }) {
       {!canSave && <Notice tone="warn">Tu navegador no permite guardar el avance: si cerrás la página, vas a perder lo que resolviste.</Notice>}
 
       {showAvatar && (
-        <AvatarCard progress={progressOf(reward, rewardIds, rewardTotal)} glasses={reward.glasses} onGlasses={(glasses) => updateReward({ ...reward, glasses })} />
+        <AvatarCard progress={progressOf(reward, rewardIds, rewardTotal)} typing={!!kbOpen} glasses={reward.glasses} onGlasses={(glasses) => updateReward({ ...reward, glasses })} />
       )}
 
       {!(exam && submitted) && (

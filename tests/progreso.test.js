@@ -191,12 +191,16 @@ describe('6.º año: los resultados de vectores se escriben entre paréntesis', 
   })
 })
 
-describe('Ecuación con raíz (5.º, ejercicio 1b): se pide solo x', () => {
-  it('un único casillero «x =» y sin la forma a, b, c', () => {
-    const modelo = COURSES.find((c) => c.id === '5').sections.A.terms[1].activities[0]
-    const it1b = modelo.exercises[0].items.find((i) => i.id === '1b')
-    expect(it1b.prompt).not.toMatch(/forma/)
+describe('Ecuaciones logarítmicas de 5.º (ejercicio 1b): resultado entero', () => {
+  it.each([0, 1])('actividad %i: un único casillero «x =» con respuesta entera que verifica', (i) => {
+    const activity = COURSES.find((c) => c.id === '5').sections.A.terms[1].activities[i]
+    const it1b = activity.exercises[0].items.find((x) => x.id === '1b')
     expect(it1b.fields).toHaveLength(1)
-    expect(it1b.fields[0]).toMatchObject({ kind: 'surdfrac', label: 'x =', answer: [5, 7, 3] })
+    const [, base, p, q] = it1b.prompt.match(/\\log_(\d+) x - \\log_\d+\(x - (\d+)\) = \\log_\d+\(x - (\d+)\)/).map(Number)
+    const x = Number(it1b.fields[0].answer)
+    expect(Number.isInteger(x)).toBe(true)
+    expect(x).toBeGreaterThan(Math.max(p, q))
+    const log = (v) => Math.log(v) / Math.log(base)
+    expect(log(x) - log(x - p)).toBeCloseTo(log(x - q) + 0.5)
   })
 })

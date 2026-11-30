@@ -185,8 +185,8 @@ const cont = ([a, b, k]) => ({
 })
 const cases = (rows) => r`f(x) = \begin{cases} ${rows.map(([e, c]) => `${e} & \\text{si } ${c}`).join(' \\\\ ')} \end{cases}`
 const three = (a, f, fa, lim_) => [
-  `Condición 1: $f(${a}) = ${fa}$ ${fa === 'no existe' ? '(la función no está definida en ese punto)' : ''}.`,
-  `Condición 2: el límite en $x = ${a}$ es ${lim_}.`,
+  fa === 'no existe' ? `Condición 1: $f(${a})$ no existe (la función no está definida en ese punto).` : `Condición 1: $f(${a}) = ${fa}$.`,
+  `Condición 2: el límite en $x = ${a}$ ${lim_ === 'no existe' ? 'no existe' : `es ${lim_}`}.`,
 ]
 
 const asym = ([a, b]) => ({
@@ -249,11 +249,11 @@ const c2Modelo = [
   optimization(7, 'perimetro', 80),
   integrals({
     a: [r`(6x^2 - 4x + 5)`, '2*x^3-2*x^2+5*x', [r`Se integra cada término con $\int x^n dx = \frac{x^{n+1}}{n+1}$.`, r`$F(x) = 2x^3 - 2x^2 + 5x + C$.`]],
-    b: [r`(3\cos x + 2e^{x} - \tfrac{1}{x})`, '3*sin(x)+2*e^x-ln(x)', [r`$\int \cos x\,dx = \mathrm{sen}\,x$, $\int e^x dx = e^x$ y $\int \frac{1}{x}dx = \ln|x|$.`, r`$F(x) = 3\,\mathrm{sen}\,x + 2e^x - \ln|x| + C$.`]],
+    b: [r`(3\cos x + 2e^{x} - \tfrac{1}{x})`, '3*sin(x)+2*e^x-ln|x|', [r`$\int \cos x\,dx = \mathrm{sen}\,x$, $\int e^x dx = e^x$ y $\int \frac{1}{x}dx = \ln|x|$.`, r`$F(x) = 3\,\mathrm{sen}\,x + 2e^x - \ln|x| + C$.`]],
     c: [r`2x(x^2 + 1)^3`, '(x^2+1)^4/4', [r`Sustitución: $u = x^2 + 1$, entonces $du = 2x\,dx$.`, r`$\int u^3 du = \dfrac{u^4}{4}$. Vuelvo a $x$: $F(x) = \dfrac{(x^2 + 1)^4}{4} + C$.`]],
     d: [r`x\,e^{x^2}`, 'e^(x^2)/2', [r`Sustitución: $u = x^2$, entonces $du = 2x\,dx$ y $x\,dx = \frac{du}{2}$.`, r`$\int e^{u}\,\frac{du}{2} = \frac{e^u}{2}$. $F(x) = \dfrac{e^{x^2}}{2} + C$.`]],
     e: ['0', '2', '(3x^2 + 1)', 'x^3+x', 'x³ + x', 10, [r`Una primitiva es $F(x) = x^3 + x$.`, r`Barrow: $F(2) - F(0) = (8 + 2) - 0 = 10$.`]],
-    f: ['0', '1', 'e^{x}', 'e^x', 'eˣ', Math.E - 1, [r`Una primitiva es $F(x) = e^x$.`, r`Barrow: $F(1) - F(0) = e - 1 \approx 1{,}72$.`]],
+    f: ['0', '1', 'e^{x}', 'e^x', 'eˣ', Math.E - 1, [r`Una primitiva es $F(x) = e^x$.`, r`Barrow: $F(1) - F(0) = e - 1 \approx 1{,}72$.`], 'e-1'],
   }),
   graphLimits(GI1),
 ]
@@ -280,7 +280,7 @@ const c2Ex1 = [
   optimization(7, 'rio', 120),
   integrals({
     a: [r`(4x^3 - 9x^2 + 2)`, 'x^4-3*x^3+2*x', [r`Se integra cada término con $\int x^n dx = \frac{x^{n+1}}{n+1}$.`, r`$F(x) = x^4 - 3x^3 + 2x + C$.`]],
-    b: [r`(5\,\mathrm{sen}\,x - \tfrac{3}{x} + e^{x})`, '-5*cos(x)-3*ln(x)+e^x', [r`$\int \mathrm{sen}\,x\,dx = -\cos x$, $\int \frac{1}{x}dx = \ln|x|$ y $\int e^x dx = e^x$.`, r`$F(x) = -5\cos x - 3\ln|x| + e^x + C$.`]],
+    b: [r`(5\,\mathrm{sen}\,x - \tfrac{3}{x} + e^{x})`, '-5*cos(x)-3*ln|x|+e^x', [r`$\int \mathrm{sen}\,x\,dx = -\cos x$, $\int \frac{1}{x}dx = \ln|x|$ y $\int e^x dx = e^x$.`, r`$F(x) = -5\cos x - 3\ln|x| + e^x + C$.`]],
     c: [r`3x^2(x^3 - 2)^4`, '(x^3-2)^5/5', [r`Sustitución: $u = x^3 - 2$, entonces $du = 3x^2\,dx$.`, r`$\int u^4 du = \dfrac{u^5}{5}$. $F(x) = \dfrac{(x^3 - 2)^5}{5} + C$.`]],
     d: [r`\cos(2x + 1)`, 'sin(2*x+1)/2', [r`Sustitución: $u = 2x + 1$, entonces $du = 2\,dx$ y $dx = \frac{du}{2}$.`, r`$\int \cos u\,\frac{du}{2} = \frac{\mathrm{sen}\,u}{2}$. $F(x) = \dfrac{\mathrm{sen}(2x + 1)}{2} + C$.`]],
     e: ['1', '3', '(2x - 1)', 'x^2-x', 'x² − x', 6, [r`Una primitiva es $F(x) = x^2 - x$.`, r`Barrow: $F(3) - F(1) = (9 - 3) - (1 - 1) = 6$.`]],

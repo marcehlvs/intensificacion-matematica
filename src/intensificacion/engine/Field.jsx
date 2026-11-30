@@ -15,6 +15,7 @@ const EXPR_KEYS = [
   { show: 'π', insert: 'π', name: 'pi' },
   { show: 'eˣ', insert: 'e^(', name: 'e elevado a' },
   { show: 'ln', insert: 'ln(', name: 'logaritmo natural' },
+  { show: '|x|', insert: '|', name: 'barra de valor absoluto (una para abrir y otra para cerrar)' },
   { show: 'sen', insert: 'sen(', name: 'seno' },
   { show: 'cos', insert: 'cos(', name: 'coseno' },
   { show: 'tan', insert: 'tan(', name: 'tangente' },

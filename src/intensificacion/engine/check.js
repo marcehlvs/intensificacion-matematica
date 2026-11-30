@@ -1,4 +1,4 @@
-import { exprEqual, parseLimit } from './expr'
+import { compile, exprEqual, parseLimit } from './expr'
 // Corrección de respuestas escritas.
 
 // Número en formato argentino: «3.902,35», «0,5», «23/12», «$ 40», «15%», «90°». Devuelve null si no se entiende.
@@ -140,10 +140,16 @@ function isSurd(raw, [a, b]) {
   const coef = m[1] === '' || m[1] === '+' ? 1 : m[1] === '-' ? -1 : Number(m[1])
   return coef === a && Number(m[2]) === b
 }
-// (a + √b) / c
+// (a + √b) / c, con los dos sumandos en cualquier orden.
 function isSurdFraction(raw, [a, b, c]) {
-  const m = rootsOnly(raw).replace(/:/g, '/').match(/^\((-?\d+)\+√(\d+)\)\/(\d+)$/)
+  const s = rootsOnly(raw).replace(/:/g, '/').replace(/^\(√(\d+)\+?(-?\d+)\)/, '($2+√$1)')
+  const m = s.match(/^\((-?\d+)\+√(\d+)\)\/(\d+)$/)
   return !!m && Number(m[1]) === a && Number(m[2]) === b && Number(m[3]) === c
+}
+// Valor exacto escrito como cuenta sin x (por ejemplo, «e−1»).
+function isExactValue(raw, exact) {
+  const got = compile(String(raw ?? '')), want = compile(exact)
+  return !!got && !/x/i.test(String(raw)) && same(got(0), want(0))
 }
 // Intervalo «(−∞ ; 3]»
 function parseInterval(raw) {
@@ -188,6 +194,7 @@ export function isFieldOk(field, value) {
     return end !== null && Math.abs(end - field.end) < 0.01 && r.closed === (field.closed ? 'c' : 'a') && r.dir === field.dir
   }
   if (field.kind === 'factor') return isFactorization(value, field.answer)
+  if (field.exact && isExactValue(value, field.exact)) return true
   if (field.kind === 'angle') {
     const v = value || []
     const nums = [0, 1, 2].map((i) => (/^\d+$/.test((v[i] || '').trim()) ? Number(v[i]) : null))
@@ -256,10 +263,11 @@ export const show = (field) => {
   if (field.kind === 'surdfrac') return `(${field.answer[0]} + √${field.answer[1]}) / ${field.answer[2]}`
   if (field.kind === 'interval') return field.answer
   if (field.kind === 'exprset') return field.display
-  if (field.kind === 'expr') return field.display || field.answer.replace(/sqrt/g, '√').replace(/\^(\d)(?!\d)/g, (_, d) => SUP[d]).replace(/\*/g, '·')
+  if (field.kind === 'expr') return field.display || field.answer.replace(/sin\(/g, 'sen(').replace(/sqrt/g, '√').replace(/\^(\d)(?!\d)/g, (_, d) => SUP[d]).replace(/\*/g, '·')
   if (field.kind === 'limit') return field.display || (field.answer === 'inf' ? '+∞' : field.answer === '-inf' ? '−∞' : field.answer === 'dne' ? 'no existe' : field.tol ? `≈ ${es(field.answer)}` : es(field.answer).replace('-', '−'))
   if (field.kind === 'numset') return field.answer === '∅' ? '∅' : `{${field.answer.map(es).join(' ; ')}}`
   if (field.kind === 'sketch') return `gráfico ${field.answer}`
+  if (field.kind === 'num' && field.display) return field.display
   if (field.kind === 'num' && field.tol) return `≈ ${es(field.answer)}`
   if (field.kind === 'angle') return `${field.answer[0]}° ${field.answer[1]}′ ${field.answer[2]}″`
   if (field.kind === 'factor') return factorText(field.answer)
