@@ -924,3 +924,24 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .account-link { position: relative; }
 .account-badge { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #c62828; color: #fff; font-size: .6875rem; font-weight: 700; line-height: 18px; text-align: center; }
 .score-row.new { border-left: 4px solid #c62828; }
+
+/* ---------- Intro (video de bienvenida antes del ingreso) ---------- */
+.intro {
+  position: fixed; inset: 0; z-index: 200; overflow-y: auto; outline: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-4);
+  padding: var(--s-4); background: var(--bg);
+}
+.intro-stage {
+  position: relative; aspect-ratio: 16 / 9; overflow: hidden;
+  width: min(100%, 1280px, calc((100dvh - 128px) * 16 / 9));
+  background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-lg); box-shadow: var(--sh-2);
+}
+.intro-stage video, .intro-stage img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.intro-badge {
+  position: absolute; left: var(--s-3); bottom: var(--s-3); margin: 0; padding: var(--s-1) var(--s-3);
+  background: var(--surface); color: var(--text); border: var(--bw) solid var(--border); border-radius: var(--r-pill); font-size: var(--fs-sm);
+}
+.intro-note { width: min(100%, 640px); }
+.intro-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-3); width: min(100%, 640px); }
+.intro-bar .btn { flex: 1 1 160px; }
+.intro-cta { min-height: 52px; font-size: var(--fs-lg); }

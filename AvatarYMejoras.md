@@ -231,3 +231,4 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 | 30/11 | 6.ª tanda: las respuestas y lo ganado por el avatar se guardan en la cuenta para seguir en otro dispositivo; reinicios, aviso de privacidad y reglas actualizados. |
 | 30/11 | 7.ª tanda: revisión de contenidos hecha por el docente; Examen 2 cargado y en prueba; puntaje oculto sobre 100 y avisos en el panel docente. |
 | 30/11 | 8.ª tanda: cuarto y último personaje (Alan), con tres versiones; selector en dos columnas. |
+| 30/11 | 9.ª tanda: video de intro antes del ingreso (`src/intro/`, archivos en `public/intro/`): empieza sin sonido con botón «Activar sonido», «Saltar intro» y, al terminar, «Ingresar» (lleva a `#/cuenta`); una vez por sesión, `#/intro` la abre a pedido. El personaje principal del video pasa a ser Leo. No cambia lo que se registra. |

@@ -7,10 +7,12 @@ import Notice from './shared/Notice'
 import LoadBoundary from './shared/LoadBoundary'
 import Account from './account/Account'
 import { courseHash } from './account/logic'
+import { introSeen, markIntroSeen } from './intro/seen'
 
 const MyProgress = lazy(() => import('./account/MyProgress'))
 const Teacher = lazy(() => import('./account/Teacher'))
 const AvatarChooser = lazy(() => import('./avatar/AvatarChooser'))
+const IntroVideo = lazy(() => import('./intro/IntroVideo'))
 // Pantallas que no figuran en la portada.
 const EXTRA = [
   { path: 'cuenta', label: 'Mi cuenta', Component: Account },
@@ -51,6 +53,10 @@ export default function App() {
   const allowed = accountsEnabled ? canEnter(account) : true
   // En la versión publicada nunca se abre sin Firebase configurado.
   const unconfigured = !accountsEnabled && import.meta.env.PROD
+  // Intro en video: una vez por sesión, antes del ingreso (sin cuenta abierta). «#/intro» la abre a pedido.
+  const [introDone, setIntroDone] = useState(introSeen)
+  const showIntro = !unconfigured && (root === 'intro' || (accountsEnabled && !introDone && account.status === 'ready' && !account.user))
+  const enterFromIntro = () => { markIntroSeen(); setIntroDone(true); window.location.hash = '#/cuenta' }
   useEffect(() => {
     document.title = `${section ? section.label : 'Inicio'} – Matemática`
     // Al cambiar de pantalla el foco pasa al contenido (lectores de pantalla y teclado).
@@ -59,7 +65,8 @@ export default function App() {
   }, [path, section])
 
   return (
-    <div className="app">
+    <>
+    <div className="app" inert={showIntro ? '' : undefined}>
       <a className="skip" href="#contenido" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Saltar al contenido</a>
       <div className="nav-wrap">
         <nav className="nav" aria-label="Secciones">
@@ -103,5 +110,7 @@ export default function App() {
         <span className="credit-note">Material de práctica no oficial</span>
       </footer>
     </div>
+    {showIntro && <Suspense fallback={null}><IntroVideo onEnter={enterFromIntro} /></Suspense>}
+    </>
   )
 }
