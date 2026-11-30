@@ -1,4 +1,4 @@
-// Primera vez: el alumno elige su personaje. Después lo puede cambiar desde la ventanita del avatar.
+// Al ingresar: el alumno elige su personaje (si todavía no eligió). Después lo puede cambiar desde la ventanita del avatar.
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { CHARACTERS } from './rewards'
@@ -28,7 +28,7 @@ export default function AvatarChooser({ onPick, onLater }) {
     <div className="overlay">
       <div ref={ref} className="dialog chooser" role="dialog" aria-modal="true" aria-labelledby="chooser-title">
         <h2 id="chooser-title">Elegí tu personaje</h2>
-        <p>Está en blanco y negro y va ganando color con tus aciertos. Lo podés cambiar cuando quieras.</p>
+        <p>Tu personaje va a ir mejorando: empieza en blanco y negro y gana color a medida que resolvés ejercicios. Lo podés cambiar cuando quieras.</p>
         <div className="chooser-grid">
           {CHARACTERS.map((c) => (
             <button key={c.id} type="button" className="chooser-card" onClick={() => onPick(c.id)}>

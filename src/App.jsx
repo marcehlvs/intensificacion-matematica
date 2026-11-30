@@ -2,13 +2,14 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { SECTIONS } from './sections'
 import Home from './Home'
 import ThemeToggle from './shared/ThemeToggle'
-import { accountsEnabled, startAccounts, useAccount, canEnter } from './account/store'
+import { accountsEnabled, startAccounts, useAccount, canEnter, chooseAvatar } from './account/store'
 import Notice from './shared/Notice'
 import LoadBoundary from './shared/LoadBoundary'
 import Account from './account/Account'
 
 const MyProgress = lazy(() => import('./account/MyProgress'))
 const Teacher = lazy(() => import('./account/Teacher'))
+const AvatarChooser = lazy(() => import('./avatar/AvatarChooser'))
 // Pantallas que no figuran en la portada.
 const EXTRA = [
   { path: 'cuenta', label: 'Mi cuenta', Component: Account },
@@ -84,6 +85,12 @@ export default function App() {
           </Suspense>
         </LoadBoundary>
       </main>
+
+      {allowed && !unconfigured && account.avatarAsk && (
+        <Suspense fallback={null}>
+          <AvatarChooser onPick={chooseAvatar} onLater={() => chooseAvatar()} />
+        </Suspense>
+      )}
 
       <footer className="credit">
         Creado por el Prof. Juan Marcelo Bejarano

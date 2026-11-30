@@ -1,7 +1,7 @@
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { clamp, sideWidth, sidePosition, MARGIN, FLOOR } from '../src/avatar/position'
 import { describe, it, expect } from 'vitest'
-import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf, gazeOf, eyesOf, stagesOf, SIN_STAGES } from '../src/avatar/rewards'
+import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf, gazeOf, eyesOf, stagesOf, SIN_STAGES, cleanPref, defaultPref, CLOUD_PREF_KEYS } from '../src/avatar/rewards'
 
 const ids = (n) => Array.from({ length: n }, (_, i) => `i${i}`)
 
@@ -144,5 +144,37 @@ describe('lugar automático del avatar', () => {
     const left = (g, w, v) => v - sidePosition(g, w, v).right - w
     expect(left(424, 210, 1920)).toBe(202) // termina 12 px antes del contenido
     expect(left(147, 260, 1366)).toBe(8) // abierto, más ancho que el margen
+  })
+})
+
+describe('elección del personaje (se guarda en la cuenta)', () => {
+  const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+  const listIn = (field) => [...rules.match(new RegExp(`data\\.${field} in \\[([^\\]]*)\\]`))[1].matchAll(/'([^']+)'/g)].map((m) => m[1])
+
+  it('deja solo valores válidos', () => {
+    expect(cleanPref(null)).toEqual({})
+    expect(cleanPref({ character: 'otro', look: 'gorra' })).toEqual({})
+    expect(cleanPref({ character: 'rulos', look: 'sol', head: 'capucha', glasses: true, asked: true, extra: 1 }))
+      .toEqual({ character: 'rulos', look: 'sol', head: 'capucha', glasses: true })
+    expect(cleanPref({ character: 'buzo', look: 'sol', head: 'gorro', glasses: 'si' })).toEqual({ character: 'buzo' })
+  })
+  it('lo que se ofrece al principio es válido y solo lleva los cuatro campos', () => {
+    CHARACTERS.forEach((c) => {
+      const d = defaultPref(c.id)
+      expect(d).toEqual(cleanPref(d))
+      expect(Object.keys(d).every((k) => CLOUD_PREF_KEYS.includes(k))).toBe(true)
+      expect(d.look).toBe(c.looks?.[0].id)
+    })
+  })
+  it('las reglas de Firestore aceptan exactamente los personajes, versiones y cabezas de la app', () => {
+    expect(listIn('character').sort()).toEqual(CHARACTERS.map((c) => c.id).sort())
+    expect(listIn('look').sort()).toEqual([...new Set(CHARACTERS.flatMap((c) => (c.looks || []).map((l) => l.id)))].sort())
+    expect(listIn('head').sort()).toEqual(HEADS.map((h) => h.id).sort())
+  })
+  it('las reglas solo dejan escribir esos campos en el documento «avatar» de la propia cuenta', () => {
+    expect(rules).toMatch(/hasOnly\(\['character', 'look', 'head', 'glasses', 'updatedAt'\]\)/)
+    expect(rules).toMatch(/docId == 'avatar'/)
+    const block = rules.slice(rules.indexOf('match /ajustes/'), rules.indexOf('// Lectura de todo el progreso'))
+    expect(block).toMatch(/isStudent\(uid\)/)
   })
 })

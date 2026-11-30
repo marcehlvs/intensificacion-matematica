@@ -1,5 +1,5 @@
-// Avatar que recupera el color. Lo ven los alumnos en las prácticas y se guarda en este navegador
-// (todavía no usa Firebase ni cambia lo que se registra de los alumnos).
+// Avatar que recupera el color. Lo ven los alumnos en las prácticas. Lo ganado se guarda en este navegador;
+// la elección del personaje también en la cuenta (no cambia lo que se registra del progreso de los alumnos).
 import { userKey } from '../shared/storage'
 
 export const STAGES = ['Pelo', 'Rostro', 'Capucha', 'Mangas', 'Campera', 'Cierre e insignia', 'Medio fondo', 'Fondo completo']
@@ -117,13 +117,48 @@ const key = (activityId) => userKey(`avatar:${activityId}`)
 
 // Lo que el alumno elige (personaje, versión, gorra, anteojos) vale para todas las actividades de su cuenta;
 // lo ganado (los aciertos y las etapas) es por actividad.
-export const PREF_KEYS = ['character', 'look', 'head', 'glasses', 'asked']
+// Se guarda siempre en el navegador (clave «avatar:pref») y, para los alumnos, también en su cuenta de Firebase.
+// «asked» (ya se le ofreció elegir) queda solo en el navegador.
+export const CLOUD_PREF_KEYS = ['character', 'look', 'head', 'glasses']
+export const PREF_KEYS = [...CLOUD_PREF_KEYS, 'asked']
 const prefKey = () => userKey('avatar:pref')
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]))
 
-function loadPrefs() {
+export function loadPrefs() {
   try { return pick(JSON.parse(localStorage.getItem(prefKey())) || {}, PREF_KEYS) } catch { return {} }
 }
+
+// Deja solo valores válidos de la elección (lo que llegue de la cuenta o del navegador no se toma a ciegas).
+export function cleanPref(data) {
+  const out = {}
+  if (!data || typeof data !== 'object') return out
+  const c = CHARACTERS.find((x) => x.id === data.character)
+  if (!c) return out
+  out.character = c.id
+  if (c.looks?.some((l) => l.id === data.look)) out.look = data.look
+  if (HEADS.some((h) => h.id === data.head)) out.head = data.head
+  if (typeof data.glasses === 'boolean') out.glasses = data.glasses
+  return out
+}
+
+// Elección que se ofrece al principio: la primera versión y sin gorra ni anteojos.
+export const defaultPref = (characterId) => {
+  const c = characterOf(characterId)
+  return cleanPref({ character: c.id, look: c.looks?.[0].id, head: 'nada', glasses: false })
+}
+
+// Cambia la elección guardada en el navegador (lo que no se nombra queda como estaba).
+export function savePrefs(patch) {
+  try { localStorage.setItem(prefKey(), JSON.stringify({ ...loadPrefs(), ...pick(patch, PREF_KEYS) })) } catch { /* sin almacenamiento */ }
+}
+// La reemplaza entera (por ejemplo, con la que vino de la cuenta).
+export function replacePrefs(pref) {
+  try { localStorage.setItem(prefKey(), JSON.stringify({ ...pick(loadPrefs(), ['asked']), ...pick(pref, CLOUD_PREF_KEYS) })) } catch { /* sin almacenamiento */ }
+}
+
+// Aviso para quien quiera guardar la elección en otro lado (la cuenta) cuando cambia.
+let prefListener = null
+export const setPrefListener = (fn) => { prefListener = fn }
 
 export function loadReward(activityId) {
   try {
@@ -135,9 +170,13 @@ export function loadReward(activityId) {
 }
 
 export function saveReward(activityId, reward) {
+  let changed = false
   try {
     const progress = Object.fromEntries(Object.entries(reward).filter(([k]) => !PREF_KEYS.includes(k)))
+    const before = JSON.stringify(cleanPref(loadPrefs()))
     localStorage.setItem(key(activityId), JSON.stringify(progress))
     localStorage.setItem(prefKey(), JSON.stringify(pick(reward, PREF_KEYS)))
+    changed = before !== JSON.stringify(cleanPref(loadPrefs()))
   } catch { /* sin almacenamiento */ }
+  if (changed) prefListener?.()
 }

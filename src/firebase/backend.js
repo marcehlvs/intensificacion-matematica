@@ -58,6 +58,11 @@ export async function recordVisit(uid) {
 }
 const progressRef = (uid, activity) => doc(db, 'users', uid, 'progreso', activity)
 
+// Personaje elegido (personaje, versión, gorra y anteojos). Va aparte del progreso: no cambia lo que se registra.
+const avatarRef = (uid) => doc(db, 'users', uid, 'ajustes', 'avatar')
+export const getAvatarPref = async (uid) => (await getDoc(avatarRef(uid))).data() ?? null
+export const saveAvatarPref = (uid, pref) => setDoc(avatarRef(uid), { ...pref, updatedAt: serverTimestamp() })
+
 export async function recordPdf(uid, activity, label) {
   const batch = writeBatch(db)
   batch.update(userRef(uid), { pdfClicks: increment(1) })
@@ -94,7 +99,7 @@ export async function listEvents(uid) {
   return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
 }
 export async function deleteStudent(uid) {
-  const parts = await Promise.all(['events', 'progreso'].map((name) => getDocs(collection(db, 'users', uid, name))))
+  const parts = await Promise.all(['events', 'progreso', 'ajustes'].map((name) => getDocs(collection(db, 'users', uid, name))))
   const events = parts.flatMap((p) => p.docs)
   for (let i = 0; i < events.length; i += 400) {
     const batch = writeBatch(db)

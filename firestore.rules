@@ -68,6 +68,22 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
         allow delete: if isTeacher();
       }
+
+      // Personaje elegido: un solo documento («avatar») que el alumno escribe solo en su cuenta.
+      // Solo personaje, versión, gorra y anteojos (con valores de la lista); el resto de la cuenta no se toca.
+      match /ajustes/{docId} {
+        allow read: if isOwner(uid) || isTeacher();
+        allow create, update: if isStudent(uid)
+          && docId == 'avatar'
+          && request.resource.data.keys().hasOnly(['character', 'look', 'head', 'glasses', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['character', 'updatedAt'])
+          && request.resource.data.character in ['buzo', 'ondulado', 'rulos']
+          && (!('look' in request.resource.data) || request.resource.data.look in ['sin', 'anteojos', 'gorra', 'sol', 'gorra-anteojos'])
+          && (!('head' in request.resource.data) || request.resource.data.head in ['nada', 'gorra', 'capucha'])
+          && (!('glasses' in request.resource.data) || request.resource.data.glasses is bool)
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isTeacher();
+      }
     }
 
     // Lectura de todo el progreso para el panel docente.

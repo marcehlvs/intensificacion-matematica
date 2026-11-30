@@ -2,7 +2,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { STAGES, HEADS, CHARACTERS, characterOf, lookOf, headOf, folderOf, eyesOf, focusOf, stagesOf, gazeOf } from './rewards'
-import AvatarChooser from './AvatarChooser'
 import { START, clamp, loadPosition, savePosition, clearPosition, sideWidth, sidePosition } from './position'
 
 const src = (reward, stage) => `${import.meta.env.BASE_URL}avatar/${folderOf(reward)}/e${stage}.jpg`
@@ -168,9 +167,6 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
         <span className="avatar-count" aria-hidden="true">{done}/{total}</span>
       </button>
       <p className="sr-only" role="status">{done} de {total} ítems.</p>
-      {!reward.character && !reward.asked && !typing && (
-        <AvatarChooser onPick={(id) => onChange({ character: id, asked: true })} onLater={() => onChange({ asked: true })} />
-      )}
       {open && (
         <div className="avatar-panel">
           <p>

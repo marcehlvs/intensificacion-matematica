@@ -1,7 +1,7 @@
 # Avatar y mejoras
 
 Qué estamos haciendo, en qué paso estamos y qué sigue.
-Última actualización: 30 de noviembre de 2026 (3.ª tanda).
+Última actualización: 30 de noviembre de 2026 (4.ª tanda).
 
 ## Prioridad
 
@@ -26,7 +26,7 @@ Orden en que aparece el color: pelo, rostro, capucha, mangas, campera, cierre e 
 
 ## En qué paso estamos
 
-**Paso 4: las dos chicas (hecho, falta probarlo con la app publicada).** El avatar lo ven los alumnos (y el docente) solo en las prácticas. Se guarda en el navegador de cada cuenta: no usa Firebase y no cambia lo que se registra de los alumnos. Falta guardarlo en la cuenta para que lo sigan viendo al cambiar de dispositivo.
+**Paso 4: las dos chicas (hecho, falta probarlo con la app publicada).** El avatar lo ven los alumnos (y el docente) solo en las prácticas. Lo ganado se guarda en el navegador de cada cuenta y no cambia lo que se registra de los alumnos. El personaje elegido ya se guarda también en la cuenta (paso 7); lo ganado todavía no.
 
 | Paso | Qué es | Estado |
 |---|---|---|
@@ -36,7 +36,7 @@ Orden en que aparece el color: pelo, rostro, capucha, mangas, campera, cierre e 
 | 4 | Las dos chicas, con sus accesorios | Hecho (3 versiones cada una), falta probarlo con la app publicada |
 | 5 | Ojos que siguen el movimiento | Hecho para el chico de buzo y la chica de pelo ondulado sin accesorios; falta probarlo publicado. Faltan las demás versiones |
 | 6 | Los demás personajes | Pendiente |
-| 7 | Avatar para los alumnos | Visible para alumnos desde el 30/11 (se guarda en el navegador). Falta: elegir personaje al registrarse y guardarlo en Firebase |
+| 7 | Avatar para los alumnos | Visible para alumnos desde el 30/11. El personaje se elige al ingresar y se guarda en la cuenta (hecho, falta probarlo con Firebase real y publicar las reglas). Falta guardar lo ganado |
 
 ### Paso 2: avatar móvil
 
@@ -124,9 +124,14 @@ Grupo elegido: chico de buzo (integrado), chica de pelo ondulado, chica de rulos
 ### Paso 7: alumnos
 
 - (Hecho el 30/11) Que lo vean los alumnos en las prácticas.
-- (Hecho el 30/11) Elegir personaje: la primera vez que el alumno entra a una práctica aparece «Elegí tu personaje» (`AvatarChooser.jsx`), con «Elegir después». La elección (personaje, versión, gorra, anteojos) vale para **todas las actividades de la cuenta**; lo ganado sigue siendo por actividad. Se guarda en el navegador (clave `avatar:pref`).
-- Elegir personaje al registrarse (pantalla de registro, no solo en la primera práctica).
-- Guardar el personaje y el avance en la cuenta (requiere cambios en Firebase y en sus reglas).
+- (Hecho el 30/11) Que lo vean los alumnos en las prácticas.
+- (Hecho el 30/11, 4.ª tanda) **Elegir personaje al ingresar.** Cuando el alumno ya puede usar la app (email verificado y datos completos, o sea, recién registrado también) y todavía no eligió, aparece «Elegí tu personaje» (`AvatarChooser.jsx`, montado en `App.jsx`) con el texto de que el personaje va a ir mejorando y ganando color a medida que resuelve ejercicios. Tiene «Elegir después» (no se vuelve a ofrecer en ese navegador; se cambia siempre desde la ventanita). Ya no aparece en la primera práctica. El docente no lo ve: elige desde la ventanita. Sin Firebase configurado (modo desarrollo) tampoco aparece al ingresar.
+- (Hecho el 30/11, 4.ª tanda) **Guardado en la cuenta.** La elección (personaje, versión, gorra, anteojos) vale para **todas las actividades**; lo ganado sigue siendo por actividad y no se toca. Se guarda en el documento `users/{uid}/ajustes/avatar` (aparte del progreso: no cambia lo que se registra) y siempre también en el navegador (`avatar:pref`).
+  - Al ingresar: si la cuenta tiene elección, se usa (así se ve igual en otro dispositivo); si no la tiene pero el navegador sí (alumnos que ya habían elegido), se sube. Cada cambio hecho en la ventanita también se sube.
+  - Sin conexión o si falla: sigue andando con el navegador. Se marca `avatar:sync` y en el próximo ingreso se vuelve a intentar subir lo del navegador (en ese caso gana el navegador). «Elegir después» no se guarda en la cuenta.
+  - Cualquier valor que llegue de la cuenta o del navegador se limpia (`cleanPref`) antes de usarse.
+- **Reglas** (`firestore.rules`, bloque `ajustes`): el alumno solo puede crear o cambiar el documento `avatar` de **su propia** cuenta, con email verificado, solo con `character`, `look`, `head`, `glasses` y `updatedAt` (hora del servidor), y con valores de la lista (`character`, `look` y `head` iguales a los de la app: una prueba avisa si se desparejan). El docente puede leer y borrar; nadie más lee. No se tocaron las reglas de `users`, `events` ni `progreso`. Al borrar un alumno desde el panel también se borra este documento. **Hay que publicar las reglas** (`npm run deploy` o `npx firebase-tools deploy --only firestore:rules`).
+- Falta: guardar en la cuenta el avance (lo ganado).
 - Sumar los exámenes después de la corrección.
 - Decidir si el avance sigue siendo por actividad o se acumula.
 
@@ -180,7 +185,8 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 
 - `src/avatar/AvatarCard.jsx`: la ventanita.
 - `src/avatar/position.js`: posición y límites de la pantalla.
-- `src/avatar/rewards.js`: reglas, etapas, personajes y sus versiones.
+- `src/avatar/rewards.js`: reglas, etapas, personajes y sus versiones; también la elección guardada (`cleanPref`, `savePrefs`, `loadPrefs`).
+- `src/avatar/AvatarChooser.jsx`: «Elegí tu personaje» al ingresar. La lógica de guardado en la cuenta está en `src/account/store.js` (`chooseAvatar`) y `src/firebase/backend.js`.
 - `public/avatar/`: imágenes (`capucha`, `capucha-gorra` y `capucha-puesta` son las tres opciones del chico de buzo; el resto son las de las chicas).
 - `tests/avatar.test.js`: pruebas.
 
@@ -195,3 +201,4 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 | 30/11 | 2.ª tanda: zoom sobre la cara con el avatar cerrado (más grande), selector «Elegí tu personaje», elección guardada por cuenta, versiones sin accesorios generadas con `scripts/colorear_sin_accesorios.py` y ojos del pelo ondulado. |
 | 30/11 | 3.ª tanda: avatar a la izquierda cuando hay margen, encuadre, panel y mirada más suave. |
 | 30/11 | Ojos que siguen el mouse, el toque o el casillero activo (chico de buzo). Imágenes sin accesorios guardadas en `docs/avatar-fuentes/`, sin integrar. |
+| 30/11 | 4.ª tanda (paso 7): «Elegí tu personaje» al ingresar en vez de en la primera práctica, elección guardada en la cuenta (`users/{uid}/ajustes/avatar`) con respaldo en el navegador, reglas de Firestore y pruebas. No cambia lo que se registra del progreso. |
