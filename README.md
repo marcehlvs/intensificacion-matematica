@@ -20,6 +20,7 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 - `src/sections.js`: lista de secciones (portada y menú).
 - `src/intensificacion/`: sección de intensificación `data/courses.js` define cursos y secciones, `data/1A.js` el contenido y `engine/` la corrección y los gráficos.
 - `src/ingreso/`: todo lo del examen de ingreso. Los exámenes (tiempo, título y etiqueta «Nuevo») se configuran en `exams.js`.
+- `src/avatar/`: el avatar que recupera el color (prueba); las imágenes están en `public/avatar/`.
 - `src/shared/Rich.jsx`: fórmulas entre `$...$` (LaTeX). Un signo de pesos va escapado: `\$450`.
 
 ## Sistema de diseño
@@ -32,6 +33,20 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 
 ## Ocultar ejercicios
 En el panel docente, solapa **Ejercicios**, se muestra u oculta cualquier ejercicio de cualquier curso y cuatrimestre. Un ejercicio oculto desaparece de la Práctica, el Examen 1 y el Examen 2 (y de los PDF) y deja de contar en el avance y en las métricas; los resultados ya guardados no se pierden. La lista se guarda en Firestore (`config/ocultos`); mientras no se guarde ninguna, rige la inicial de `src/intensificacion/data/hidden.js` (5.º A y B, 2.º cuatrimestre, ejercicio 4). Siempre queda al menos un ejercicio visible por cuatrimestre.
+
+## Avatar (prueba)
+Un personaje en blanco y negro que recupera el color con los aciertos. Por ahora lo ve **solo el docente** y **solo en las prácticas**; se guarda en el navegador y no cambia lo que se registra de los alumnos. Es una ventanita que se arrastra; al tocarla se abre, y ahí se elige **sin nada, gorra o capucha** y los **anteojos**.
+
+El estado de cada paso, las reglas y lo que sigue están en [AvatarYMejoras.md](AvatarYMejoras.md).
+
+## Botones que borran datos
+Todos borran **solo lo guardado en ese navegador**, para la cuenta que está en uso. Ninguno modifica lo que los alumnos ya registraron en Firebase.
+
+| Botón | Dónde | Quién lo ve | Qué borra |
+|---|---|---|---|
+| Reiniciar todo el progreso (prueba) | Intensificación: lista de cursos y página de cada curso | Docente | Respuestas y avance de todas las actividades y el avatar de prueba (no su lugar en la pantalla). Avisa al terminar. |
+| Empezar de nuevo | Al final de cada actividad | Todos | Las respuestas de esa actividad. No borra lo ganado por el avatar. |
+| Borrar estadísticas | Examen de ingreso, «Mis estadísticas» | Todos | El historial de estadísticas del ingreso. |
 
 ## Quitar el examen de ingreso
 1. En `src/sections.js`, borrar la línea `const Ingreso = lazy(...)` y su bloque en `SECTIONS`.

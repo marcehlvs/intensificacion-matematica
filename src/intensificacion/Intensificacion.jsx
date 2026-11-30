@@ -4,6 +4,7 @@ import Activity from './engine/Activity'
 import Empty from '../shared/Empty'
 import { Compass, Arrow } from '../shared/Icons'
 import Ring, { toneOf } from '../shared/Ring'
+import Notice from '../shared/Notice'
 import { activityProgress, courseProgress, resetAllProgress } from '../shared/progress'
 import Dialog from '../shared/Dialog'
 import { useLoad, Status as LoadStatus } from '../account/common'
@@ -33,15 +34,21 @@ function Status({ p }) {
 // (El progreso de los alumnos en Firebase no se toca.)
 function ResetProgress({ onDone }) {
   const [ask, setAsk] = useState(false)
-  const confirm = () => { resetAllProgress(); setAsk(false); onDone() }
+  const [erased, setErased] = useState(null) // cuántas cosas borró la última vez
+  const confirm = () => { setErased(resetAllProgress()); setAsk(false); onDone() }
   return (
     <>
+      {erased !== null && (
+        <Notice tone={erased ? 'success' : 'info'}>
+          {erased ? 'Listo: se reiniciaron el avance y el avatar en este navegador.' : 'No había nada guardado para borrar en este navegador.'}
+        </Notice>
+      )}
       <p className="backlink">
         <button type="button" className="btn ghost small" onClick={() => setAsk(true)}>Reiniciar todo el progreso (prueba)</button>
       </p>
       {ask && (
         <Dialog title="¿Reiniciar todo el progreso?" confirmLabel="Sí, borrar todo" onCancel={() => setAsk(false)} onConfirm={confirm}>
-          Se borrarán las respuestas y el avance de todas las actividades guardados en este navegador. Lo que ya registraron los alumnos no se modifica.
+          Se borrarán las respuestas, el avance de todas las actividades y el avatar de prueba guardados en este navegador. Lo que ya registraron los alumnos no se modifica.
         </Dialog>
       )}
     </>

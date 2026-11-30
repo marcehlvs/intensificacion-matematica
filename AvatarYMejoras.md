@@ -1,7 +1,7 @@
 # Avatar y mejoras
 
 Qué estamos haciendo, en qué paso estamos y qué sigue.
-Última actualización: 29 de noviembre de 2026.
+Última actualización: 30 de noviembre de 2026.
 
 ## Prioridad
 
@@ -26,16 +26,17 @@ Orden en que aparece el color: pelo, rostro, capucha, mangas, campera, cierre e 
 
 ## En qué paso estamos
 
-**Paso 2: avatar de prueba, flotante.** Lo ve solo el docente y solo en las prácticas. Se guarda en el navegador: no usa Firebase y no cambia lo que se registra de los alumnos.
+**Paso 3: gorra y capucha (hecho, falta probarlo con la app publicada).** El avatar sigue siendo una prueba: lo ve solo el docente y solo en las prácticas. Se guarda en el navegador: no usa Firebase y no cambia lo que se registra de los alumnos.
 
 | Paso | Qué es | Estado |
 |---|---|---|
 | 1 | Primer personaje (chico de buzo), color por etapas y anteojos | Hecho |
 | 2 | Avatar móvil y más chico | Hecho, falta probarlo con la app publicada |
-| 3 | Gorra y capucha puesta | Sigue |
-| 4 | Ojos que siguen el movimiento | Pendiente |
-| 5 | Más personajes | Pendiente |
-| 6 | Avatar para los alumnos | Pendiente |
+| 3 | Gorra y capucha puesta | Hecho, falta probarlo con la app publicada |
+| 4 | Las dos chicas, con sus accesorios | Sigue |
+| 5 | Ojos que siguen el movimiento | Pendiente |
+| 6 | Los demás personajes | Pendiente |
+| 7 | Avatar para los alumnos | Pendiente |
 
 ### Paso 2: avatar móvil
 
@@ -50,14 +51,28 @@ Se interpretó «móvil» como «se puede mover de lugar». Si la idea era que s
 
 ### Paso 3: gorra y capucha
 
-Ya están las dos imágenes del mismo personaje y con el mismo encuadre. Falta:
+- En el avatar abierto se elige **sin nada, gorra o capucha**. La elección queda guardada y no cambia lo ganado.
+- Cada opción tiene sus nueve imágenes. La gorra toma color en la primera etapa, junto con el pelo; la capucha puesta, en la etapa «Capucha».
+- Los anteojos se pueden usar con las tres opciones. Con la capucha, las patillas son más cortas.
 
-- marcar las zonas de color de cada una (la gorra necesita su propio color);
-- preparar las etapas de color de cada variante;
-- ajustar las patillas de los anteojos cuando la capucha está puesta;
-- agregar el selector: sin nada, gorra o capucha.
+### Paso 4: las dos chicas
 
-### Paso 4: ojos que siguen el movimiento
+Ya están estas imágenes, con el mismo encuadre que sus originales:
+
+| Personaje | Ya hay | Falta armar combinando |
+|---|---|---|
+| Pelo ondulado (poliedros) | sin accesorios, anteojos, anteojos y gorra | solo gorra |
+| Rulos (ciudad) | sin accesorios, anteojos de sol, gorra | gorra y anteojos de sol |
+
+Falta confirmar que las combinaciones se puedan armar sin generar imágenes nuevas. También:
+
+- cambiar la insignia de la chica de rulos por la brújula con anillo, igual en todas sus versiones;
+- unificar el marco (usar el simple);
+- marcar las zonas de color y agregar la elección de personaje en la prueba.
+
+**Corrección sobre los poliedros:** antes se había anotado que estaban mal dibujados. Se revisaron las aristas de un dodecaedro y de un icosaedro completos y están bien. Los cubos se ven coherentes. Los poliedros tapados o cortados no se pueden verificar. No hace falta rehacer el fondo.
+
+### Paso 5: ojos que siguen el movimiento
 
 La idea: el avatar ya está en pantalla y, mientras se mueve el mouse, sus ojos lo siguen.
 
@@ -68,25 +83,24 @@ La idea: el avatar ya está en pantalla y, mientras se mueve el mouse, sus ojos 
 - **A cuidar:** que se vea natural con el avatar chico y con anteojos; que quede quieto si está activado «reducir movimiento»; que no distraiga al resolver.
 - **Cómo avanzar:** primero una prueba con el chico de buzo. Si convence, se aplica a los demás.
 
-### Paso 5: más personajes
+### Paso 6: los demás personajes
 
-Grupo elegido: chico de buzo (ya integrado), chico de camisa a cuadros, chico de pelo oscuro, chica de los poliedros, chica de la ciudad y una chica más.
-
-Antes de integrarlos:
+Grupo elegido: chico de buzo (integrado), chica de pelo ondulado, chica de rulos, chico de camisa a cuadros, chico de pelo oscuro y una chica más.
 
 - Generar la chica que falta: anteojos, trenzas o pelo atado, buzo amplio, insignia de estrella de ocho puntas **con círculo**, fondo tranquilo de plano cartesiano, sin letras, números ni color.
-- Unificar la insignia (brújula con anillo) en la chica de la ciudad y el chico de la camisa.
-- Usar en todos el marco simple.
-- Chico de la camisa: sacar la mancha gris cerca del ojo y destapar la insignia.
-- Chica de los poliedros: corregir los poliedros del fondo, que no son geométricamente correctos.
+- Chico de la camisa: unificar insignia y marco, sacar la mancha gris cerca del ojo y destapar la insignia.
 - La imagen del chico del pizarrón queda afuera: las fórmulas no tienen sentido.
 
-### Paso 6: alumnos
+### Paso 7: alumnos
 
 - Elegir personaje al registrarse.
 - Guardar el personaje y el avance en la cuenta (requiere cambios en Firebase y en sus reglas).
 - Sumar los exámenes después de la corrección.
 - Decidir si el avance sigue siendo por actividad o se acumula.
+
+## Botón «Reiniciar todo el progreso (prueba)»
+
+Al revisarlo, borraba las respuestas, pero tenía dos problemas: no avisaba al terminar y dejaba el avatar con color. Ahora reinicia también el avatar de prueba (conserva su lugar en la pantalla) y muestra un aviso. No modifica lo registrado por los alumnos.
 
 ## Mejoras en los contenidos
 
@@ -124,6 +138,13 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 
 - `src/avatar/AvatarCard.jsx`: la ventanita.
 - `src/avatar/position.js`: posición y límites de la pantalla.
-- `src/avatar/rewards.js`: reglas y etapas.
-- `public/avatar/`: imágenes.
+- `src/avatar/rewards.js`: reglas, etapas y opciones de la cabeza.
+- `public/avatar/`: imágenes (`capucha`, `capucha-gorra` y `capucha-puesta` son las tres opciones del chico de buzo).
 - `tests/avatar.test.js`: pruebas.
+
+## Registro de pasos
+
+| Fecha | Qué se hizo |
+|---|---|
+| 29/11 | Correcciones de contenidos, ecuación 1b con resultado entero y avatar móvil (publicado en GitHub, commit «avatar y correcciones»). |
+| 30/11 | Botón de reiniciar corregido. Gorra y capucha. |

@@ -1,6 +1,7 @@
+import { existsSync } from 'node:fs'
 import { clamp, MARGIN, FLOOR } from '../src/avatar/position'
 import { describe, it, expect } from 'vitest'
-import { STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount } from '../src/avatar/rewards'
+import { STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf } from '../src/avatar/rewards'
 
 const ids = (n) => Array.from({ length: n }, (_, i) => `i${i}`)
 
@@ -45,5 +46,20 @@ describe('Ventanita flotante', () => {
   it('no se puede sacar de la pantalla ni tapa la barra de abajo', () => {
     expect(clamp({ right: -80, bottom: 0 }, box, view)).toEqual({ right: MARGIN, bottom: FLOOR })
     expect(clamp({ right: 900, bottom: 900 }, box, view)).toEqual({ right: 400 - 128 - MARGIN, bottom: 800 - 96 - MARGIN })
+  })
+})
+
+describe('Gorra y capucha', () => {
+  it('cada opción tiene sus nueve imágenes', () => {
+    for (const h of HEADS) for (let n = 0; n <= STAGES.length; n++) expect(existsSync(`public/avatar/${h.folder}/e${n}.jpg`), `${h.folder} e${n}`).toBe(true)
+  })
+  it('sin elección guardada (o desconocida) va sin nada', () => {
+    expect(headOf(undefined).id).toBe('nada')
+    expect(headOf('sombrero').id).toBe('nada')
+    expect(headOf('gorra').folder).toBe('capucha-gorra')
+  })
+  it('cambiar lo de la cabeza no toca lo ganado', () => {
+    const r = addWin(emptyReward(), 'i0', ids(8), 8)
+    expect(progressOf({ ...r, head: 'capucha' }, ids(8), 8)).toEqual(progressOf(r, ids(8), 8))
   })
 })

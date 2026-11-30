@@ -13,6 +13,14 @@ export const stageFor = (done, total) => (total > 0
 
 export const emptyReward = () => ({ won: [], best: 0, glasses: false })
 
+// Lo que lleva en la cabeza. Cada opción tiene sus nueve imágenes (e0 a e8) en public/avatar/<carpeta>.
+export const HEADS = [
+  { id: 'nada', name: 'Sin nada', folder: 'capucha' },
+  { id: 'gorra', name: 'Gorra', folder: 'capucha-gorra' },
+  { id: 'capucha', name: 'Capucha', folder: 'capucha-puesta' },
+]
+export const headOf = (id) => HEADS.find((h) => h.id === id) || HEADS[0]
+
 // Ítems que hay para resolver: en los de «elegí», solo los que se piden.
 export const requiredCount = (exercises) => exercises.reduce((s, e) => s
   + (e.choose ? e.choose.groups.slice(0, e.choose.k).reduce((n, g) => n + g.length, 0) : e.items.length), 0)
@@ -36,7 +44,8 @@ export function progressOf(reward, ids, total) {
   return { done, total, stage, next }
 }
 
-// No empieza con «intensificacion:» a propósito: «Reiniciar todo el progreso» no borra lo ganado.
+// Va aparte de las respuestas: «Empezar de nuevo» en una actividad no borra lo ganado.
+// Solo lo borra «Reiniciar todo el progreso (prueba)», que ve únicamente el docente.
 const key = (activityId) => userKey(`avatar:${activityId}`)
 
 export function loadReward(activityId) {

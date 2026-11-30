@@ -3,8 +3,10 @@ import { userKey, clearUserKeys } from './storage'
 import { applyHidden } from '../intensificacion/data/hidden'
 import { countedItems, fieldsOf, isFilled, isItemOk } from '../intensificacion/engine/check'
 
-// Borra el avance guardado en este navegador de todas las actividades de Intensificación.
-export const resetAllProgress = () => clearUserKeys('intensificacion:')
+// Botón de prueba del docente: borra de este navegador el avance de todas las actividades de
+// Intensificación y también el avatar de prueba (no su lugar en la pantalla).
+// Devuelve cuántas claves borró.
+export const resetAllProgress = () => clearUserKeys('intensificacion:') + clearUserKeys('avatar:')
 
 export const activityKey = (a) => userKey(`intensificacion:${a.mode === 'examen' ? 'v2' : 'v1'}:${a.id}`)
 

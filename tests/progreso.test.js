@@ -61,7 +61,7 @@ describe('Dispositivo compartido', () => {
 })
 
 describe('Reiniciar el progreso (prueba)', () => {
-  it('borra solo el avance de Intensificación de la cuenta actual', () => {
+  it('borra el avance y el avatar de prueba, solo de la cuenta actual', () => {
     const store = new Map()
     globalThis.localStorage = {
       getItem: (k) => (store.has(k) ? store.get(k) : null),
@@ -78,11 +78,14 @@ describe('Reiniciar el progreso (prueba)', () => {
     store.set('intensificacion:v1:x@beto', '{}')
     store.set('ingreso:estado@ana', '{}')
     store.set('theme', 'dark')
+    store.set('avatar:5A-c2-practica@ana', '{"won":["1b"]}')
+    store.set('avatar:5A-c2-practica@beto', '{"won":["1b"]}')
+    store.set('avatar-pos@ana', '{"right":20,"bottom":120}')
 
     expect(activityProgress(practice).status).not.toBe('none')
-    expect(resetAllProgress()).toBe(2)
+    expect(resetAllProgress()).toBe(3)
     expect(activityProgress(practice).status).toBe('none')
-    expect([...store.keys()].sort()).toEqual(['ingreso:estado@ana', 'intensificacion:v1:x@beto', 'theme'])
+    expect([...store.keys()].sort()).toEqual(['avatar-pos@ana', 'avatar:5A-c2-practica@beto', 'ingreso:estado@ana', 'intensificacion:v1:x@beto', 'theme'])
     setStorageScope('')
   })
 })
