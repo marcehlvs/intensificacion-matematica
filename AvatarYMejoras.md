@@ -1,7 +1,7 @@
 # Avatar y mejoras
 
 Qué estamos haciendo, en qué paso estamos y qué sigue.
-Última actualización: 30 de noviembre de 2026.
+Última actualización: 30 de noviembre de 2026 (noche).
 
 ## Prioridad
 
@@ -26,7 +26,7 @@ Orden en que aparece el color: pelo, rostro, capucha, mangas, campera, cierre e 
 
 ## En qué paso estamos
 
-**Paso 4: las dos chicas (hecho, falta probarlo con la app publicada).** El avatar sigue siendo una prueba: lo ve solo el docente y solo en las prácticas. Se guarda en el navegador: no usa Firebase y no cambia lo que se registra de los alumnos.
+**Paso 4: las dos chicas (hecho, falta probarlo con la app publicada).** El avatar lo ven los alumnos (y el docente) solo en las prácticas. Se guarda en el navegador de cada cuenta: no usa Firebase y no cambia lo que se registra de los alumnos. Falta guardarlo en la cuenta para que lo sigan viendo al cambiar de dispositivo.
 
 | Paso | Qué es | Estado |
 |---|---|---|
@@ -34,9 +34,9 @@ Orden en que aparece el color: pelo, rostro, capucha, mangas, campera, cierre e 
 | 2 | Avatar móvil y más chico | Hecho, falta probarlo con la app publicada |
 | 3 | Gorra y capucha puesta | Hecho, falta probarlo con la app publicada |
 | 4 | Las dos chicas, con sus accesorios | Hecho (3 versiones cada una), falta probarlo con la app publicada |
-| 5 | Ojos que siguen el movimiento | Pendiente |
+| 5 | Ojos que siguen el movimiento | Hecho para el chico de buzo (prueba), falta probarlo publicado. Falta marcar los ojos de las chicas |
 | 6 | Los demás personajes | Pendiente |
-| 7 | Avatar para los alumnos | Pendiente |
+| 7 | Avatar para los alumnos | Visible para alumnos desde el 30/11 (se guarda en el navegador). Falta: elegir personaje al registrarse y guardarlo en Firebase |
 
 ### Paso 2: avatar móvil
 
@@ -72,7 +72,29 @@ En la ventanita abierta ahora se elige el **personaje** (chico de buzo, pelo ond
 
 **Falta:** las versiones **sin accesorios** de las dos chicas, y gorra sola de rulos con anteojos de sol si se quiere. Con una versión sin accesorios, la etapa «Accesorio» no mostraría ningún cambio.
 
+#### Versiones sin accesorios: ¿hacían falta las imágenes que pasaste?
+
+**Sí, hacían falta, y ya están guardadas** en `docs/avatar-fuentes/` (`sinAccesoriosOndulado.jpg` y `sinAccesoriosRulos.jpg`, 2400 × 1792, en blanco y negro). Quedan **fuera de `public/`**, así que no se publican ni pesan en la app.
+
+Todavía **no están integradas**. Cada versión necesita sus nueve imágenes (`e0` a `e8`): `e0` es la imagen en blanco y negro y `e1` a `e8` son las etapas con color. Para integrarlas:
+
+1. Crear `public/avatar/ondulado-sin` y `public/avatar/rulos-sin` con `e0` a `e8`, achicadas igual que las otras carpetas (840 × 627).
+2. Colorear `e1` a `e8` con las mismas zonas que las demás versiones (pelo, rostro, remera, insignia y fondo). El script con que se coloreó el resto **no está en el repo**: conviene guardarlo en `scripts/` cuando se rehaga.
+3. Pegar la insignia (brújula con anillo), porque estas imágenes no la traen.
+4. Agregar el `look` en `CHARACTERS` (`rewards.js`).
+5. Como no hay accesorio, usar `GIRL_STAGES` sin «Accesorio» (por ejemplo, reemplazarla por «Campera» o repartir ese paso entre las demás), para que ninguna etapa quede sin cambio visible.
+
 ### Paso 5: ojos que siguen el movimiento
+
+**Estado: hecho como prueba con el chico de buzo.** Se ve en las prácticas; la lógica está en `useGaze` y `Eyes` (`AvatarCard.jsx`) y las coordenadas de los ojos, en `EYES` (`rewards.js`).
+
+- Los ojos miran el **mouse**, el **botón o la tecla que se toca** (también en el celular) y el **casillero donde se escribe**.
+- Se dibuja el blanco del ojo, el iris y un brillo sobre la imagen; el iris tiene tope para no salirse. Cerca del avatar mira menos, y lejos llega al tope.
+- Con «reducir movimiento» queda el dibujo original, sin seguimiento.
+- Para sumar otro personaje o versión: agregar su entrada en `EYES` con el centro de cada ojo, los semiejes (`rx`, `ry`) y el radio del iris, medidos en la imagen de 1200 × 896. **La cara cambia entre versiones, así que cada versión de las chicas necesita sus coordenadas.** Las versiones con anteojos de sol no tienen ojos visibles: quedan sin seguimiento.
+- Falta verlo en un celular real y con el avatar abierto.
+
+Idea original:
 
 La idea: el avatar ya está en pantalla y, mientras se mueve el mouse, sus ojos lo siguen.
 
@@ -93,6 +115,7 @@ Grupo elegido: chico de buzo (integrado), chica de pelo ondulado, chica de rulos
 
 ### Paso 7: alumnos
 
+- (Hecho el 30/11) Que lo vean los alumnos en las prácticas; hoy el personaje se elige en la ventanita y se guarda en el navegador de cada cuenta.
 - Elegir personaje al registrarse.
 - Guardar el personaje y el avance en la cuenta (requiere cambios en Firebase y en sus reglas).
 - Sumar los exámenes después de la corrección.
@@ -149,3 +172,5 @@ El Examen 2 no está en el repositorio: se carga desde el panel del docente. Si 
 | 29/11 | Correcciones de contenidos, ecuación 1b con resultado entero y avatar móvil (publicado en GitHub, commit «avatar y correcciones»). |
 | 30/11 | Botón de reiniciar corregido. Gorra y capucha. |
 | 30/11 | Las dos chicas: seis versiones coloreadas, elección de personaje y de versión. |
+| 30/11 | El avatar pasa a verse para los alumnos en las prácticas. |
+| 30/11 | Ojos que siguen el mouse, el toque o el casillero activo (chico de buzo). Imágenes sin accesorios guardadas en `docs/avatar-fuentes/`, sin integrar. |

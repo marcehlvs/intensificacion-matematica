@@ -35,7 +35,7 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 En el panel docente, solapa **Ejercicios**, se muestra u oculta cualquier ejercicio de cualquier curso y cuatrimestre. Un ejercicio oculto desaparece de la Práctica, el Examen 1 y el Examen 2 (y de los PDF) y deja de contar en el avance y en las métricas; los resultados ya guardados no se pierden. La lista se guarda en Firestore (`config/ocultos`); mientras no se guarde ninguna, rige la inicial de `src/intensificacion/data/hidden.js` (5.º A y B, 2.º cuatrimestre, ejercicio 4). Siempre queda al menos un ejercicio visible por cuatrimestre.
 
 ## Avatar (prueba)
-Un personaje en blanco y negro que recupera el color con los aciertos. Por ahora lo ve **solo el docente** y **solo en las prácticas**; se guarda en el navegador y no cambia lo que se registra de los alumnos. Es una ventanita que se arrastra; al tocarla se abre, y ahí se elige **sin nada, gorra o capucha** y los **anteojos**.
+Un personaje en blanco y negro que recupera el color con los aciertos. Lo ven los **alumnos** (y el docente) **solo en las prácticas**, no en los exámenes; se guarda en el navegador de cada cuenta y no cambia lo que se registra de los alumnos. Todavía no se sincroniza entre dispositivos (eso requiere Firebase). Sus ojos siguen el mouse, el toque o el casillero donde se escribe (por ahora, el chico de buzo). Es una ventanita que se arrastra; al tocarla se abre, y ahí se elige **sin nada, gorra o capucha** y los **anteojos**.
 
 El estado de cada paso, las reglas y lo que sigue están en [AvatarYMejoras.md](AvatarYMejoras.md).
 

@@ -56,8 +56,8 @@ export default function Activity({ activity: given, course, term }) {
   const pending = activity.exercises.flatMap((e) => countedItems(e, values, 'filled'))
     .filter((i) => !fieldsOf(i).every((f) => isFilled(values[f.key]))).length
 
-  // Avatar (prueba): solo el docente y solo en la práctica.
-  const showAvatar = teacher && !exam
+  // Avatar: lo ven los alumnos (y el docente) en las prácticas, no en los exámenes.
+  const showAvatar = !exam
   const rewardIds = activity.exercises.flatMap((e) => e.items.map((i) => i.id))
   const rewardTotal = requiredCount(activity.exercises)
   const updateReward = (next) => { setReward(next); saveReward(given.id, next) }

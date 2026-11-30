@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { clamp, MARGIN, FLOOR } from '../src/avatar/position'
 import { describe, it, expect } from 'vitest'
-import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf } from '../src/avatar/rewards'
+import { STAGES, GIRL_STAGES, stageFor, neededFor, emptyReward, addWin, earns, progressOf, requiredCount, HEADS, headOf, CHARACTERS, characterOf, lookOf, folderOf, gazeOf, eyesOf } from '../src/avatar/rewards'
 
 const ids = (n) => Array.from({ length: n }, (_, i) => `i${i}`)
 
@@ -97,5 +97,21 @@ describe('Personajes', () => {
   it('cambiar de personaje o de versión no toca lo ganado', () => {
     const r = addWin(emptyReward(), 'i0', ids(8), 8)
     expect(progressOf({ ...r, character: 'ondulado', look: 'gorra' }, ids(8), 8).done).toBe(1)
+  })
+})
+
+describe('ojos que siguen lo que hace el alumno', () => {
+  it('mira hacia donde está el objetivo, con tope en 1', () => {
+    expect(gazeOf({ x: 0, y: 0 }, { x: 1000, y: 0 })).toEqual({ x: 1, y: 0 })
+    const g = gazeOf({ x: 0, y: 0 }, { x: 0, y: -500 })
+    expect(g.x).toBeCloseTo(0); expect(g.y).toBeCloseTo(-1)
+  })
+  it('cerca del avatar mira menos y sin objetivo mira al frente', () => {
+    expect(Math.hypot(...Object.values(gazeOf({ x: 0, y: 0 }, { x: 40, y: 0 })))).toBeLessThan(0.3)
+    expect(gazeOf({ x: 5, y: 5 }, { x: 5, y: 5 })).toEqual({ x: 0, y: 0 })
+  })
+  it('el chico de buzo tiene los ojos marcados y el resto todavía no', () => {
+    expect(eyesOf('buzo').eyes).toHaveLength(2)
+    expect(eyesOf('rulos')).toBeNull()
   })
 })

@@ -1,5 +1,5 @@
-// Avatar que recupera el color. PRUEBA: por ahora lo ve solo el docente y se guarda en este navegador
-// (no usa Firebase ni cambia lo que se registra de los alumnos).
+// Avatar que recupera el color. Lo ven los alumnos en las prácticas y se guarda en este navegador
+// (todavía no usa Firebase ni cambia lo que se registra de los alumnos).
 import { userKey } from '../shared/storage'
 
 export const STAGES = ['Pelo', 'Rostro', 'Capucha', 'Mangas', 'Campera', 'Cierre e insignia', 'Medio fondo', 'Fondo completo']
@@ -39,6 +39,23 @@ export const CHARACTERS = [
     { id: 'gorra-anteojos', name: 'Gorra y anteojos', folder: 'rulos-gorra-anteojos' },
   ] },
 ]
+// Ojos que siguen lo que hace el alumno. Coordenadas de la imagen (1200 × 896): centro de cada ojo,
+// semiejes del ojo abierto (rx, ry) y radio del iris. Los personajes que no figuran acá miran fijo.
+export const EYES = {
+  buzo: { eyes: [{ cx: 530, cy: 281 }, { cx: 654, cy: 281 }], rx: 22, ry: 8, r: 8.5 },
+}
+export const eyesOf = (characterId) => EYES[characterId] || null
+
+// Hacia dónde mira: de -1 a 1 en cada eje, según dónde está el objetivo respecto del avatar.
+// Cerca del avatar mira menos (no «se bizquea»); lejos, llega al tope.
+export function gazeOf(from, to, reach = 160) {
+  const dx = to.x - from.x, dy = to.y - from.y
+  const dist = Math.hypot(dx, dy)
+  if (!dist) return { x: 0, y: 0 }
+  const k = Math.min(1, dist / reach) / dist
+  return { x: dx * k, y: dy * k }
+}
+
 export const characterOf = (id) => CHARACTERS.find((c) => c.id === id) || CHARACTERS[0]
 export const lookOf = (character, id) => character.looks?.find((l) => l.id === id) || character.looks?.[0] || null
 // Carpeta con las nueve imágenes del personaje elegido (con su versión, si la tiene).
@@ -72,7 +89,7 @@ export function progressOf(reward, ids, total) {
 }
 
 // Va aparte de las respuestas: «Empezar de nuevo» en una actividad no borra lo ganado.
-// Solo lo borra «Reiniciar todo el progreso (prueba)», que ve únicamente el docente.
+// Solo lo borra «Reiniciar todo el progreso (prueba)», que ve únicamente el docente, o el propio navegador.
 const key = (activityId) => userKey(`avatar:${activityId}`)
 
 export function loadReward(activityId) {

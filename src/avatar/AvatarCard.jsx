@@ -1,7 +1,7 @@
 // Avatar flotante: una ventanita chica que se puede arrastrar. Al tocarla se abre con el avance.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { STAGES, HEADS, CHARACTERS, characterOf, lookOf, headOf, folderOf } from './rewards'
+import { STAGES, HEADS, CHARACTERS, characterOf, lookOf, headOf, folderOf, eyesOf, gazeOf } from './rewards'
 import { clamp, loadPosition, savePosition } from './position'
 
 const src = (reward, stage) => `${import.meta.env.BASE_URL}avatar/${folderOf(reward)}/e${stage}.jpg`
@@ -19,14 +19,71 @@ const Glasses = ({ short }) => (
   </svg>
 )
 
+// Los ojos miran el puntero, el botón que se toca o el casillero donde se escribe.
+// Con «reducir movimiento» quedan quietos (se deja el dibujo original).
+function useGaze(boxRef, enabled) {
+  const [gaze, setGaze] = useState(null) // null: se deja el dibujo original
+  useEffect(() => {
+    if (!enabled || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) { setGaze(null); return undefined }
+    setGaze({ x: 0, y: 0 })
+    let frame = 0
+    const look = (x, y) => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const r = boxRef.current?.getBoundingClientRect()
+        if (r) setGaze(gazeOf({ x: r.left + r.width / 2, y: r.top + r.height / 3 }, { x, y }))
+      })
+    }
+    const onPointer = (e) => look(e.clientX, e.clientY)
+    const onFocus = (e) => {
+      const r = e.target?.getBoundingClientRect?.()
+      if (r && e.target !== document.body) look(r.left + r.width / 2, r.top + r.height / 2)
+    }
+    window.addEventListener('pointermove', onPointer, { passive: true })
+    window.addEventListener('pointerdown', onPointer, { passive: true })
+    document.addEventListener('focusin', onFocus)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', onPointer)
+      window.removeEventListener('pointerdown', onPointer)
+      document.removeEventListener('focusin', onFocus)
+    }
+  }, [enabled, boxRef])
+  return gaze
+}
+
+const IRIS = '#2b2830'
+const Eyes = ({ config, gaze }) => {
+  const mx = config.rx - config.r * 0.6, my = config.ry - config.r * 0.45 // hasta dónde puede correrse el iris
+  return (
+    <svg viewBox="0 0 1200 896" aria-hidden="true">
+      {config.eyes.map((e, i) => (
+        <g key={i}>
+          <clipPath id={`eye-clip-${i}`}><ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} /></clipPath>
+          <ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} fill="#fdfcfa" />
+          <g clipPath={`url(#eye-clip-${i})`} style={{ transition: 'transform .12s ease-out', transform: `translate(${gaze.x * mx}px, ${gaze.y * my}px)` }}>
+            <circle cx={e.cx} cy={e.cy} r={config.r} fill={IRIS} />
+            <circle cx={e.cx + config.r * 0.35} cy={e.cy - config.r * 0.35} r={config.r * 0.28} fill="#fff" />
+          </g>
+          <ellipse cx={e.cx} cy={e.cy} rx={config.rx} ry={config.ry} fill="none" stroke="#17161a" strokeWidth="2.5" />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
 // Los anteojos dibujados encima son solo del chico de buzo: las chicas ya traen sus accesorios en la imagen.
-const Art = ({ stage, reward }) => (
+const Art = ({ stage, reward, gaze }) => {
+  const eyes = eyesOf(characterOf(reward.character).id)
+  return (
   <span className="avatar-art">
     <img src={src(reward, stage)} width="840" height="627" draggable="false"
       alt={stage ? `Personaje con ${stage} de ${STAGES.length} partes a color` : 'Personaje en blanco y negro'} />
+    {eyes && gaze && <Eyes config={eyes} gaze={gaze} />}
     {!characterOf(reward.character).looks && reward.glasses && <Glasses short={headOf(reward.head).id === 'capucha'} />}
   </span>
-)
+  )
+}
 
 const ARROWS = { ArrowLeft: [16, 0], ArrowRight: [-16, 0], ArrowUp: [0, 16], ArrowDown: [0, -16] }
 
@@ -40,6 +97,7 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
   const drag = useRef(null)
   const dragged = useRef(false)
   const first = useRef(done) // salta solo cuando suma un acierto
+  const gaze = useGaze(box, !!eyesOf(character.id))
 
   const fit = (p) => (box.current ? clamp(p, { width: box.current.offsetWidth, height: box.current.offsetHeight },
     { width: document.documentElement.clientWidth, height: window.innerHeight }) : p)
@@ -86,7 +144,7 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
     <section ref={box} className={`avatar ${open ? 'open' : ''} ${typing ? 'typing' : ''}`} style={{ right: shown.right, bottom: shown.bottom }} aria-label="Avatar">
       <button type="button" className="avatar-handle" aria-expanded={open} {...handle}
         aria-label={`Avatar: ${done} de ${total} ítems. ${open ? 'Tocá para achicarlo' : 'Tocá para ver el avance'}. Se puede arrastrar o mover con las flechas.`}>
-        <span key={done} className={done > first.current ? 'avatar-pop' : undefined}><Art stage={stage} reward={reward} /></span>
+        <span key={done} className={done > first.current ? 'avatar-pop' : undefined}><Art stage={stage} reward={reward} gaze={gaze} /></span>
         <span className="avatar-count" aria-hidden="true">{done}/{total}</span>
       </button>
       <p className="sr-only" role="status">{done} de {total} ítems.</p>
@@ -117,7 +175,7 @@ export default function AvatarCard({ progress, reward, onChange, typing }) {
               <label className="avatar-opt"><input type="checkbox" checked={!!reward.glasses} onChange={(e) => onChange({ glasses: e.target.checked })} /> Anteojos</label>
             </>
           )}
-          <p className="qpts">Prueba: lo ves solo vos. Arrastralo para cambiarlo de lugar.</p>
+          <p className="qpts">Es tuyo: se guarda en este dispositivo. Arrastralo para cambiarlo de lugar.</p>
         </div>
       )}
     </section>
