@@ -50,7 +50,10 @@ export async function createProfile(uid, { name, email, course, section }) {
   batch.set(newEvent(uid), event('ingreso'))
   await batch.commit()
 }
-export const updateProfile = (uid, { name, course, section }) => updateDoc(userRef(uid), { name, course, section })
+// El alumno solo cambia su nombre: el curso y las materias que intensifica los cambia el docente.
+export const updateProfile = (uid, { name }) => updateDoc(userRef(uid), { name })
+// Docente: curso actual y materias que el alumno intensifica (por ejemplo ['2-A']).
+export const setStudentGroups = (uid, { course, section, intensifica }) => updateDoc(userRef(uid), { course, section, intensifica })
 
 export async function recordVisit(uid) {
   const batch = writeBatch(db)

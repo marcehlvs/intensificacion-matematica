@@ -8,6 +8,11 @@ service cloud.firestore {
     function isStudent(uid) { return isOwner(uid) && request.auth.token.email_verified == true; }
     // Datos del alumno que consulta (su curso y sección).
     function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    // Cursos cuyo material puede habilitar el docente a un alumno que intensifica (lista «intensifica»).
+    function validIntensifica(d) {
+      return d.intensifica is list && d.intensifica.size() <= 8
+        && d.intensifica.hasOnly(['1-A', '2-A', '3-A', '5-A', '5-B', '6-B']);
+    }
     function validProfile(d) {
       return d.name is string && d.name.size() > 0 && d.name.size() <= 80
         && d.course in ['1', '2', '3', '5', '6'] && d.section in ['A', 'B'];
@@ -26,7 +31,8 @@ service cloud.firestore {
       allow get: if isTeacher()
         || (request.auth != null && request.auth.token.email_verified == true
           && resource.data.get('released', false) == true
-          && (profile().course + '-' + profile().section) in resource.data.get('audience', []));
+          && ((profile().course + '-' + profile().section) in resource.data.get('audience', [])
+            || profile().get('intensifica', []).hasAny(resource.data.get('audience', []))));
     }
 
     match /users/{uid} {
@@ -37,13 +43,18 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.visits == 1 && request.resource.data.pdfClicks == 0
         && request.resource.data.createdAt == request.time && request.resource.data.lastVisitAt == request.time;
-      // El alumno no puede borrar ni reiniciar contadores: solo sumar de a uno.
+      // El alumno no puede borrar ni reiniciar contadores: solo sumar de a uno. Tampoco cambia su curso ni las
+      // materias que intensifica: eso lo hace el docente (segunda regla).
       allow update: if isStudent(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'course', 'section', 'visits', 'pdfClicks', 'lastVisitAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'visits', 'pdfClicks', 'lastVisitAt'])
         && validProfile(request.resource.data)
         && ((request.resource.data.visits == resource.data.visits && request.resource.data.lastVisitAt == resource.data.lastVisitAt)
           || (request.resource.data.visits == resource.data.visits + 1 && request.resource.data.lastVisitAt == request.time))
         && (request.resource.data.pdfClicks == resource.data.pdfClicks || request.resource.data.pdfClicks == resource.data.pdfClicks + 1);
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'course', 'section', 'intensifica'])
+        && validProfile(request.resource.data)
+        && (!('intensifica' in request.resource.data) || validIntensifica(request.resource.data));
       allow delete: if isTeacher();
 
       match /events/{eventId} {

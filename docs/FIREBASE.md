@@ -46,10 +46,13 @@ Cada cambio posterior se publica con `npm run deploy`.
 - La lista vive en Firestore (`config/ocultos`) y la lee cualquier cuenta con email verificado; solo el docente la cambia. **Hay que publicar las reglas** (`npm run deploy`) para que funcione; sin ellas la app usa la lista inicial de `src/intensificacion/data/hidden.js`.
 
 ## 5. Alumnos: no hace falta una lista
-- Puede entrar cualquier alumno: crea su cuenta, verifica el email y completa su **perfil** (nombre, curso y sección). Con eso ve **solo el material de su curso**.
+- Puede entrar cualquier alumno: crea su cuenta, verifica el email y completa su **perfil** (nombre, curso y sección). Con eso ve **su curso y nada más**, salvo las materias de otros años que vos le habilites (ver abajo).
 - Vos los ves en el panel agrupados por el curso que eligieron. Quien no se registró no aparece, porque no se sabe quién falta.
 - Opcional: en **Panel docente → Ingresos → Lista de alumnos esperados** podés pegar nombre y email por curso si algún día querés ver quién nunca ingresó.
-- Si un alumno se equivocó de curso, puede corregirlo en «Mi cuenta».
+- **El alumno no puede cambiar su curso** (solo su nombre): si se equivocó, lo corregís vos en **Panel docente → Ingresos → Ver detalle → Curso y materias que intensifica**.
+- **Materias que intensifica**: en ese mismo lugar marcás los cursos de otros años que puede abrir (por ejemplo, un alumno de 3.º A con 2.º A). Se guardan aparte del curso actual (`users/{uid}.intensifica`, por ejemplo `['2-A']`), y solo el docente las escribe. El alumno las ve al abrir o recargar la página, en «Intensificación», y también en «Mi progreso». Si habilitaste el Examen 2 de ese curso, también lo puede abrir.
+- En el panel, el alumno figura en **su curso real**; en el curso que intensifica aparece como «De 3.º «A»», y sus notas llevan en la etiqueta qué examen rindió.
+- **Alumnos que antes cambiaron su curso para rendir una materia**: figuran con el curso nuevo. Cambiales el curso actual al real y marcá la materia como intensificación; lo que ya hicieron no se pierde, porque cada actividad se guarda por su identificador.
 
 ## 6. Antes de compartir: comprobá las reglas
 Con una cuenta de prueba de alumno (de un curso, por ejemplo 1.º A):
@@ -81,5 +84,5 @@ Después borrá el registro de prueba desde el panel.
 ## Límites
 - Los resultados los envía el navegador del alumno: sirven para seguimiento, no como prueba ni calificación.
 - La práctica y el Examen 1 viajan con la página. El Examen 2 solo se entrega a tu cuenta, o a los alumnos del curso donde lo habilitaste. Una vez habilitado, un alumno con conocimientos técnicos podría ver su contenido (incluidas las respuestas) desde las herramientas del navegador, igual que en el Examen 1.
-- El curso lo elige el propio alumno y lo puede cambiar en «Mi cuenta» (así corrige errores o recupera otro año). Si cambia a un curso con el Examen 2 habilitado, lo podría abrir.
+- El curso lo elige el alumno **al crear su cuenta**; después solo lo cambia el docente (las reglas no se lo permiten). Aun así, la práctica y el Examen 1 de **todos** los cursos viajan con la página: la separación por curso ordena lo que ve cada alumno, pero no esconde el contenido a quien sepa mirar el código. Solo el Examen 2 se entrega únicamente a quien corresponde.
 - Se puede registrar cualquier persona con un email verificado y elegir cualquier curso. No hay control de que sea alumno de la escuela.

@@ -3,6 +3,7 @@ import Notice from '../shared/Notice'
 import { COURSE_NAMES } from '../intensificacion/data/groups'
 import { accountsEnabled, useAccount, backend, loadAccount, saveProfile } from './store'
 import { isInAppBrowser } from './logic'
+import { GROUP_IDS } from './access'
 
 const ERRORS = {
   'auth/invalid-credential': 'El email o la contraseña no coinciden.',
@@ -96,19 +97,22 @@ function ProfileForm({ user, profile }) {
   const [group, setGroup] = useState(profile ? `${profile.course}-${profile.section}` : '')
   const { busy, note, run } = useAction()
   const groups = COURSE_NAMES.flatMap((c) => c.sections.map((s) => [`${c.id}-${s}`, `${c.title} «${s}»`]))
+  const extra = (profile?.intensifica || []).filter((id) => GROUP_IDS.includes(id))
   return (
     <form className="card fields" onSubmit={(e) => {
       e.preventDefault()
-      const [course, section] = group.split('-')
+      const [course, section] = (profile ? `${profile.course}-${profile.section}` : group).split('-')
       run(() => saveProfile({ name: name.trim(), course, section }), 'Datos guardados.')
     }}>
       <label className="field"><span>Nombre y apellido</span><input type="text" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
       <label className="field"><span>Curso y sección</span>
-        <select required value={group} onChange={(e) => setGroup(e.target.value)}>
+        <select required value={group} disabled={!!profile} onChange={(e) => setGroup(e.target.value)}>
           <option value="">Elegí una opción…</option>
           {groups.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
         </select>
       </label>
+      {profile && <p className="qpts">Tu curso lo cambia tu docente: si te equivocaste, avisale.</p>}
+      {extra.length > 0 && <p className="qpts">Materias que intensificás (las habilitó tu docente): {extra.map((id) => groups.find(([v]) => v === id)?.[1] || id).join(', ')}.</p>}
       <button type="submit" className="btn" disabled={busy || !name.trim() || !group}>{profile ? 'Guardar cambios' : 'Guardar y empezar'}</button>
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
     </form>

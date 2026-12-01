@@ -10,6 +10,8 @@ import { unpack } from '../firebase/privateMaterial'
 import { useAccount, backend } from './store'
 import { fmtDate, readPrivateFile, matchesSearch } from './logic'
 import { ClassProgress, Roster } from './ClassProgress'
+import { GROUPS } from './groups'
+import { cleanIntensifica, groupId } from './access'
 import Exercises from './Exercises'
 import Scores, { unreadOf } from './Scores'
 import { useLoad, Status, downloadCsv, groupName } from './common'
@@ -22,6 +24,43 @@ function History({ uid }) {
       {data.map((e) => <li key={e.id}><span>{e.type === 'pdf' ? `PDF · ${e.label}` : 'Ingreso'}</span><strong>{fmtDate(e.at)}</strong></li>)}
       {data.length === 100 && <li><span>Se muestran los últimos 100 movimientos.</span></li>}
     </ul>
+  )
+}
+
+// Curso actual del alumno y materias que intensifica. Solo lo cambia el docente: el alumno ve su curso y,
+// además, el material de los cursos que se marquen acá.
+function GroupsEditor({ s, onSaved }) {
+  const own = groupId(s)
+  const [current, setCurrent] = useState(own)
+  const [extra, setExtra] = useState(cleanIntensifica(s.intensifica || [], own))
+  const [note, setNote] = useState(null)
+  const toggle = (id) => setExtra((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
+  const save = async () => {
+    const [course, section] = current.split('-')
+    setNote({ tone: 'info', text: 'Guardando…' })
+    try {
+      await (await backend()).setStudentGroups(s.uid, { course, section, intensifica: cleanIntensifica(extra, current) })
+      setNote({ tone: 'success', text: 'Guardado. El alumno lo ve al abrir o recargar la página.' })
+      onSaved()
+    } catch {
+      setNote({ tone: 'error', text: 'No se pudo guardar. Volvé a intentar.' })
+    }
+  }
+  return (
+    <fieldset className="fields">
+      <legend>Curso y materias que intensifica</legend>
+      <label className="field"><span>Curso actual</span>
+        <select value={current} onChange={(e) => { setCurrent(e.target.value); setExtra((l) => l.filter((x) => x !== e.target.value)) }}>
+          {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+        </select>
+      </label>
+      <p className="qpts">Materias de otros años que puede abrir (incluido su Examen 2, si lo habilitaste para ese curso):</p>
+      {GROUPS.filter((g) => g.id !== current).map((g) => (
+        <label key={g.id} className="check"><input type="checkbox" checked={extra.includes(g.id)} onChange={() => toggle(g.id)} /> {g.label}</label>
+      ))}
+      <button type="button" className="btn small" onClick={save}>Guardar curso y materias</button>
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </fieldset>
   )
 }
 
@@ -60,13 +99,14 @@ function Students() {
         <article key={s.uid} className="card">
           <h3 className="h3">{s.name}</h3>
           <p className="qpts">{s.email} · {groupName(s)}</p>
+          {s.intensifica?.length > 0 && <p className="qpts">Intensifica: {s.intensifica.map((id) => GROUPS.find((g) => g.id === id)?.label || id).join(', ')}</p>}
           <dl className="counts">
             <div><dt>Ingresos</dt><dd>{s.visits}</dd></div>
             <div><dt>Clics en PDF</dt><dd>{s.pdfClicks}</dd></div>
             <div><dt>Último ingreso</dt><dd>{fmtDate(s.lastVisitAt)}</dd></div>
           </dl>
           <button type="button" className="link" aria-expanded={open === s.uid} onClick={() => setOpen(open === s.uid ? null : s.uid)}>{open === s.uid ? 'Ocultar detalle' : 'Ver detalle'}</button>
-          {open === s.uid && <><History uid={s.uid} /><button type="button" className="link" onClick={() => setRemove(s)}>Borrar su registro</button></>}
+          {open === s.uid && <><GroupsEditor key={`${s.uid}-${groupId(s)}`} s={s} onSaved={reload} /><History uid={s.uid} /><button type="button" className="link" onClick={() => setRemove(s)}>Borrar su registro</button></>}
         </article>
       ))}
       <div className="footer">

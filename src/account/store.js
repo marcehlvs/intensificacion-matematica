@@ -12,6 +12,7 @@ export const accountsEnabled = !!firebaseConfig
 let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, teacher: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys() }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
+export const getAccount = () => state // lectura puntual (pruebas y código fuera de React)
 export const useAccount = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => state)
 
 let backendPromise = null
@@ -42,13 +43,54 @@ export function trackPdf(activity, label) {
   backend().then((b) => b.recordPdf(uid, activity, label)).catch(() => { /* igual se puede imprimir */ })
 }
 
+// ---------- Envíos pendientes: resultados y puntajes que todavía no llegaron a la cuenta ----------
+// Se anotan en el navegador antes de enviarlos y se borran recién cuando la cuenta los recibió. Si no hay conexión
+// o se cierra la página, quedan guardados y se reenvían al volver a ingresar, a la pestaña o a la conexión.
+// En la cuenta solo cuenta la primera corrección (las reglas y el backend lo cuidan), así que reenviar no repite nada.
+const pendingKey = (uid) => `cuenta:pendiente:${uid}`
+const readPending = (uid) => { try { return JSON.parse(localStorage.getItem(pendingKey(uid))) || {} } catch { return {} } }
+const writePending = (uid, q) => {
+  try { Object.keys(q).length ? localStorage.setItem(pendingKey(uid), JSON.stringify(q)) : localStorage.removeItem(pendingKey(uid)) } catch { /* sin almacenamiento: se envía igual, sin copia */ }
+}
+
+function enqueue(uid, entry) {
+  const q = readPending(uid)
+  const key = entry.kind === 'score' ? `score:${entry.id}` : `results:${entry.id}:${entry.options?.firstOnly ? 'first' : 'item'}`
+  const old = q[key]
+  q[key] = entry.kind === 'score'
+    ? { ...entry, seen: !!(entry.seen || old?.seen) }
+    : { ...entry, items: { ...old?.items, ...entry.items } }
+  writePending(uid, q)
+  return { key, entry: q[key] }
+}
+
+async function deliver(uid, key, entry) {
+  const b = await backend()
+  if (entry.kind === 'score') await b.saveScore(uid, entry.id, entry)
+  else await b.recordResults(uid, entry.id, entry.items, entry.options)
+  const q = readPending(uid)
+  if (JSON.stringify(q[key]) === JSON.stringify(entry)) { delete q[key]; writePending(uid, q) } // si cambió mientras se enviaba, sigue pendiente
+}
+
+const sent = () => state.saveError && set({ saveError: false })
+const failed = () => set({ saveError: true })
+
+// Reenvía todo lo pendiente de este alumno.
+async function sendPending(uid, teacher) {
+  if (teacher) return // al docente no se le registra nada
+  const q = readPending(uid)
+  const keys = Object.keys(q)
+  if (!keys.length) return
+  const results = await Promise.allSettled(keys.map((k) => deliver(uid, k, q[k])))
+  results.some((r) => r.status === 'rejected') ? failed() : sent()
+}
+
 export function trackResults(activity, items, options) {
   const uid = tracked()
   if (!uid || !Object.keys(items).length) return
   touch()
-  backend().then((b) => b.recordResults(uid, activity, items, options))
-    .then(() => state.saveError && set({ saveError: false }))
-    .catch(() => set({ saveError: true }))
+  const { key, entry } = enqueue(uid, { kind: 'results', id: activity, items, options })
+  deliver(uid, key, entry).then(sent).catch(failed)
 }
 
 // Cuenta con la que se puede usar la app (alumno o docente): la que guarda su avance y su personaje.
@@ -59,9 +101,10 @@ const bump = () => set({ version: state.version + 1 }) // vuelve a dibujar las a
 export function trackScore(activity, label, exercises, items, seen) {
   const uid = tracked()
   if (!uid || !Object.keys(items).length) return
-  backend().then((b) => b.saveScore(uid, activity, { label, exercises, items, seen }))
-    .then(() => state.saveError && set({ saveError: false }))
-    .catch(() => set({ saveError: true }))
+  // Solo lo que hace falta para calcular el puntaje (así la copia pendiente pesa poco).
+  const slim = exercises.map(({ n, title, choose, items: list }) => ({ n, title, choose, items: list.map(({ id }) => ({ id })) }))
+  const { key, entry } = enqueue(uid, { kind: 'score', id: activity, label, exercises: slim, items, seen })
+  deliver(uid, key, entry).then(sent).catch(failed)
 }
 
 // El docente recibe los puntajes al momento, mientras tiene la app abierta.
@@ -135,7 +178,7 @@ let syncing = null, syncingUid = null
 function syncAccount(uid, teacher) {
   if (syncing && syncingUid === uid) return syncing
   syncingUid = uid
-  const run = Promise.all([syncAvatar(uid, teacher), syncBackups(uid)])
+  const run = Promise.all([syncAvatar(uid, teacher), syncBackups(uid), sendPending(uid, teacher).catch(() => failed())])
     .then((changed) => { if (changed.some(Boolean) && state.user?.uid === uid) bump() })
     .finally(() => { if (syncing === run) syncing = null })
   syncing = run
@@ -214,36 +257,45 @@ export async function saveHidden(list) {
   set({ hidden: hiddenKeys() })
 }
 
+// Cada ingreso o cierre de sesión tiene su número: si mientras carga una cuenta se cierra sesión o entra otra,
+// la carga vieja se descarta y no pisa el estado nuevo.
+let loadId = 0
 export async function loadAccount(user) {
+  const mine = ++loadId
+  const stale = () => mine !== loadId
   setStorageScope(user?.uid)
   if (!user) watchScores(false)
-  if (!user) return set({ status: 'ready', user: null, profile: null, teacher: false, avatarAsk: false, backupError: false })
+  if (!user) return set({ status: 'ready', user: null, profile: null, teacher: false, avatarAsk: false, backupError: false, saveError: false })
   set({ status: 'loading', user })
   try {
     const b = await backend()
     const teacher = await b.isTeacher(user.uid)
+    if (stale()) return
     const profile = teacher || !user.verified ? null : await b.getProfile(user.uid)
+    if (stale()) return
     await refreshHidden()
+    if (stale()) return
     // Antes de mostrar las actividades llega lo resuelto en otros dispositivos.
     set({ user })
     if (teacher || (user.verified && profile)) await syncAndWait(user.uid, teacher)
+    if (stale()) return
     set({ status: 'ready', user, profile, teacher })
     watchScores(teacher)
     touch()
   } catch {
-    set({ status: 'error', user })
+    if (!stale()) set({ status: 'error', user })
   }
 }
 
 export async function saveProfile(data) {
   const b = await backend()
   const { user, profile } = state
-  if (profile) await b.updateProfile(user.uid, data)
+  if (profile) await b.updateProfile(user.uid, { name: data.name }) // el curso lo cambia el docente
   else {
     await b.createProfile(user.uid, { ...data, email: user.email })
     writeLast(user.uid)
   }
-  set({ profile: { ...profile, ...data, email: user.email } })
+  set({ profile: profile ? { ...profile, name: data.name } : { ...data, email: user.email } })
   if (!profile) await syncAndWait(user.uid, false)
 }
 

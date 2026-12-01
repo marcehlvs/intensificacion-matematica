@@ -12,6 +12,7 @@ import { useLoad, Status as LoadStatus } from '../account/common'
 import { useAccount, wipeBackups } from '../account/store'
 import { examen2Id } from '../account/progressData'
 import { unpack } from '../firebase/privateMaterial'
+import { allowedGroups, groupId } from '../account/access'
 
 const BASE = '#/intensificacion'
 
@@ -151,14 +152,16 @@ export default function Intensificacion({ rest = [] }) {
   const [, refresh] = useState(0) // fuerza recalcular el avance después de reiniciar
   // Los enlaces viejos a «6.º A» llevan a «6.º B».
   const sectionId = courseId === '6' && requested === 'A' ? 'B' : requested
-  // Un alumno con su perfil completo ve solo su curso y sección; el docente ve todo.
+  // Un alumno con su perfil completo ve su curso y sección, más los cursos que el docente le habilitó para
+  // intensificar (se cambian desde el panel docente, no desde la cuenta del alumno). El docente ve todo.
   const { teacher, profile } = useAccount()
   const mine = !teacher && profile ? profile : null
-  const visible = mine ? COURSES.filter((c) => c.id === mine.course) : COURSES
+  const allowed = mine ? allowedGroups(mine) : null
   const sectionsOf = (c) => {
     const names = Object.keys(c.sections)
-    return mine && names.includes(mine.section) ? [mine.section] : names
+    return allowed ? names.filter((n) => allowed.has(`${c.id}-${n}`)) : names
   }
+  const visible = mine ? COURSES.filter((c) => sectionsOf(c).length) : COURSES
   const course = visible.find((c) => c.id === courseId)
   const section = course && sectionsOf(course).includes(sectionId) ? course.sections[sectionId] : undefined
   const term = section?.terms.find((t) => t.id === termId)
@@ -169,8 +172,8 @@ export default function Intensificacion({ rest = [] }) {
     const other = mine && COURSES.some((c) => c.id === courseId)
     return (
       <Empty icon={<Compass />} title={other ? 'Ese material es de otro curso' : 'No encontramos esa página'}
-        action={<a className="btn" href={other ? '#/cuenta' : BASE}>{other ? 'Ir a Mi cuenta' : 'Ver mi curso'}</a>}>
-        {other ? 'Ves solo el material del curso de tu cuenta. Si necesitás otro curso, cambialo en «Mi cuenta».' : 'El enlace puede estar incompleto o el material todavía no está cargado.'}
+        action={<a className="btn" href={BASE}>Ver mi material</a>}>
+        {other ? 'Ves el material de tu curso y el de las materias que tu docente te habilitó. Si necesitás recuperar otra materia, pedile a tu docente que te la habilite.' : 'El enlace puede estar incompleto o el material todavía no está cargado.'}
       </Empty>
     )
   }
@@ -219,6 +222,7 @@ export default function Intensificacion({ rest = [] }) {
           return (
             <article key={c.id} className={`course ${names.length ? '' : 'soon'}`} aria-label={c.title}>
               <h2>{c.title}</h2>
+              {mine && names.some((n) => `${c.id}-${n}` !== groupId(mine)) && <span className="pill">Materia que intensificás</span>}
               {cp && (
                 <div className="course-progress">
                   <Ring pct={cp.pct} size={56} stroke={6} label={`Avance del curso: ${cp.pct}%`}>{cp.pct}%</Ring>

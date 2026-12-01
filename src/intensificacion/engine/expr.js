@@ -3,11 +3,11 @@
 const FUNCS = { sin: Math.sin, sen: Math.sin, cos: Math.cos, tan: Math.tan, ln: Math.log, log: Math.log10, sqrt: Math.sqrt, exp: Math.exp, abs: Math.abs }
 const CONSTS = { pi: Math.PI, e: Math.E }
 const NAMES = [...Object.keys(FUNCS), ...Object.keys(CONSTS), 'x'].sort((a, b) => b.length - a.length)
-const SUP = { '²': '^2', '³': '^3', '⁴': '^4', '⁵': '^5', '⁶': '^6' }
+const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', 'ˣ': 'x' }
 
 function tokenize(src) {
   const s = String(src ?? '').toLowerCase().replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/÷/g, '/')
-    .replace(/√/g, 'sqrt').replace(/π/g, 'pi').replace(/[²³⁴⁵⁶]/g, (c) => SUP[c])
+    .replace(/√/g, 'sqrt').replace(/π/g, 'pi').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻ˣ]+/g, (run) => `^(${[...run].map((c) => SUP[c]).join('')})`)
   const out = []
   for (let i = 0; i < s.length;) {
     const rest = s.slice(i)
@@ -54,9 +54,22 @@ function parse(src, make) {
     if (isOp('+')) { p++; return unary() }
     return power()
   }
+  // Lo que se escribe pegado, sin paréntesis, después de «e^» o de una función: «2x», «3x^2», «-x».
+  // «e^2x» se lee e^(2x) y «sen2x» se lee sen(2x), como lo piensa un alumno (no (e²)·x ni sen(2)·x).
+  function glued() {
+    if (isOp('-')) { p++; return make.neg(glued()) }
+    let l = power()
+    while (peek() && (peek().t === 'num' || peek().t === 'x') && toks[p - 1].t !== 'x') l = make.mul(l, power())
+    return l
+  }
   function power() {
+    const first = peek()
     const base = primary()
-    if (isOp('^')) { p++; return make.pow(base, power2()) }
+    if (isOp('^')) {
+      p++
+      const eBase = first?.t === 'const' && first.name === 'e'
+      return make.pow(base, eBase && !isOp('(') ? glued() : power2())
+    }
     return base
   }
   function power2() {
@@ -70,7 +83,7 @@ function parse(src, make) {
     if (k.t === 'num') return make.num(k.v)
     if (k.t === 'const') return make.constant(k)
     if (k.t === 'x') return make.x()
-    if (k.t === 'fn') return make.fn(k, isOp('(') ? primary() : power())
+    if (k.t === 'fn') return make.fn(k, isOp('(') ? primary() : k.name === 'sqrt' ? power() : glued())
     if (k.t === 'op' && k.v === '(') {
       const a = expr()
       if (isOp(')')) p++
@@ -127,7 +140,8 @@ const TEX = {
 // Devuelve una función de x, o null si la expresión no se entiende.
 export const compile = (src) => parse(src, EVAL)
 
-const POINTS = [0.4, 0.9, 1.3, 1.7, 2.2, 2.9, 3.6, 4.4]
+// Con valores negativos también: así «x» y «|x|» (o «√(x²)») no pasan por iguales. Donde la función no existe se saltea.
+const POINTS = [-3.3, -1.6, -0.7, 0.4, 0.9, 1.3, 1.7, 2.2, 2.9, 3.6, 4.4]
 const clean = (raw) => String(raw ?? '').toLowerCase().replace(/\s+/g, '').replace(/[−–]/g, '-')
   .replace(/^(y|f\(x\)|f'\(x\)|f´\(x\)|f''\(x\)|g\(x\)|g'\(x\)|h'\(x\)|a\(x\)|a'\(x\)|s\(x\)|s'\(x\)|f)=/, '')
 const closeTo = (a, b) => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b))

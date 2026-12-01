@@ -4,7 +4,7 @@ App React + Vite (KaTeX para las fórmulas) con una sección:
 
 - **Intensificación** (`#/intensificacion`): recuperación de contenidos adeudados y acreditación de cuatrimestres pendientes. Organizada por curso (1.º a 6.º), sección y cuatrimestre: una práctica (modelo), el Examen 1 y el Examen 2, cada uno con botón «Descargar PDF» (hoja para resolver, sin respuestas; `engine/Printable.jsx`). Cursos: 1.º A, 2.º A, 3.º A, 5.º A y B (mismo contenido) y 6.º B. El **Examen 2 no está en el código**: vive en Firestore, lo ve solo el docente y este decide cuándo habilitarlo para cada curso (ver docs/FIREBASE.md).
 
-- **Ingreso obligatorio con email**: el alumno completa su perfil (nombre, curso y sección), ve solo el material de su curso y ve su progreso por tema (`#/progreso`) y el docente (`#/docente`) ve el de cada curso, los ingresos, los PDF y el Examen 2 (que habilita o esconde por curso).
+- **Ingreso obligatorio con email**: el alumno completa su perfil (nombre, curso y sección; el curso después solo lo cambia el docente), ve el material de su curso (más las materias de otros años que el docente le habilite) y ve su progreso por tema (`#/progreso`) y el docente (`#/docente`) ve el de cada curso, los ingresos, los PDF y el Examen 2 (que habilita o esconde por curso).
 
 ## Uso
 ```

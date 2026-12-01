@@ -5,6 +5,7 @@ import { GROUPS } from './groups'
 import { termReport, hasActivity, examen2Id, extraText, WEAK_BELOW } from './progressData'
 import { unpack } from '../firebase/privateMaterial'
 import { useAccount } from './store'
+import { allowedGroups } from './access'
 
 function Term({ group, term, progress }) {
   // El Examen 2 suma solo si el docente lo habilitó para este curso.
@@ -40,10 +41,11 @@ export default function MyProgress() {
 
 function Mine({ uid, profile }) {
   const { data, error, reload } = useLoad('getProgress', uid)
-  // El curso propio siempre, y cualquier otro en el que haya practicado. 5.º A y B comparten material.
+  // El curso propio y las materias que el docente habilitó; además, cualquier otro material en el que haya
+  // practicado antes. 5.º A y B comparten material.
+  const allowed = allowedGroups(profile)
   const shown = !data ? [] : GROUPS.flatMap((group) => group.terms
-    .filter(() => !(group.course === profile.course && group.section !== profile.section))
-    .filter((term) => group.course === profile.course || (hasActivity(term, data) && !(group.course === '5' && group.section === 'B')))
+    .filter((term) => allowed.has(group.id) || (group.course !== profile.course && hasActivity(term, data) && !(group.course === '5' && group.section === 'B')))
     .map((term) => ({ group, term })))
   return (
     <>

@@ -32,7 +32,7 @@ function AccountLink({ current }) {
   )
 }
 
-// Navegación por «#/ruta»: funciona en GitHub Pages sin configuración extra.
+// Navegación por «#/ruta»: funciona en cualquier hosting estático (Firebase Hosting) sin configuración extra.
 const readPath = () => window.location.hash.replace(/^#\/?/, '')
 
 export default function App() {

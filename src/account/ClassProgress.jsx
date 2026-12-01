@@ -9,6 +9,7 @@ import { fmtDate } from './logic'
 import GroupCharts from './GroupCharts'
 import { printPanel } from './printPanel'
 import { backend } from './store'
+import { intensifies } from './access'
 
 const LABEL = { bien: 'Bien', reforzar: 'Reforzar', pocos: 'Pocos datos' }
 
@@ -36,9 +37,9 @@ export function ClassProgress() {
   // El Examen 2 cuenta en la tabla solo mientras está habilitado para los alumnos.
   const extras = releasedExtras(material.data, term, unpack)
   const inGroup = (s) => s.course === group.course && s.section === group.section
-  // Los del curso, más quienes practicaron este material desde otro curso (materias adeudadas).
-  // 5.º A y B comparten material: no se mezclan entre sí.
-  const visitors = (s) => s.course !== group.course && hasActivity(term, progress.data[s.uid], extras)
+  // Los del curso, más quienes lo intensifican (los habilitaste vos) y quienes ya practicaron este material
+  // desde otro curso. 5.º A y B comparten material: no se mezclan entre sí.
+  const visitors = (s) => !inGroup(s) && (intensifies(s, group.id) || (s.course !== group.course && hasActivity(term, progress.data[s.uid], extras)))
   const rows = students.data.filter((s) => inGroup(s) || visitors(s))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
     .map((s) => ({ s, report: termReport(term, progress.data[s.uid], extras) }))
