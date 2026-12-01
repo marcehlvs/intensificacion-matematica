@@ -32,7 +32,7 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 ## Puntaje de los exámenes
 Al corregir el Examen 1 o 2, el alumno ve «Examen corregido» y el puntaje queda oculto, junto con la corrección, hasta que toca **Ver mi puntaje**.
 - Sobre 100: todos los ejercicios visibles valen lo mismo y, dentro de cada uno, sus ítems (`scoreOf` en `engine/check.js`). Un ítem suma entero o no suma. En los de «elegí» cuentan solo los pedidos.
-- En el panel docente, solapa **Notas**: puntaje de cada alumno, si ya lo vio, filtro por curso y planilla CSV. Los nuevos se marcan, con un contador en la solapa y en el ícono de la cuenta, hasta marcarlos como leídos. Es un aviso dentro de la app (no manda notificación al celular). Para recibirlo también **por correo**, hay un script opcional y gratuito: ver [docs/NOTAS-POR-CORREO.md](docs/NOTAS-POR-CORREO.md).
+- En el panel docente, solapa **Notas**: puntaje de cada alumno, si ya lo vio, filtro por curso y planilla CSV. Los nuevos se marcan, con un contador en la solapa y en el ícono de la cuenta, hasta marcarlos como leídos. Es un aviso dentro de la app: no se mandan correos ni notificaciones al celular.
 - Queda registrada la **primera corrección** (`users/{uid}/notas/{actividad}`); las reglas no dejan que el alumno la cambie. Si repite el examen ve el puntaje de ese intento, pero el del panel no cambia.
 - Un examen corregido antes de este cambio llega al panel cuando el alumno lo vuelve a abrir.
 - El puntaje se calcula en el dispositivo del alumno y el Examen 1 viaja con la página: alguien con conocimientos técnicos podría alterarlo. «Mi progreso» muestra porcentajes por tema aunque no se haya abierto el puntaje.

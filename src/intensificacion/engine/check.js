@@ -2,19 +2,32 @@ import { compile, exprEqual, parseLimit } from './expr'
 // Corrección de respuestas escritas.
 
 // Número en formato argentino: «3.902,35», «0,5», «23/12», «$ 40», «15%», «90°». Devuelve null si no se entiende.
-export function parseNumber(raw) {
+// «want» es el valor que se espera: sirve para desempatar «5.196», que puede ser 5196 (miles) o 5,196 (decimal,
+// como lo copiaría quien usa la calculadora). Se toma el que más se acerca a lo esperado.
+export function parseNumber(raw, want) {
   let s = String(raw ?? '').replace(/[\s$%°]/g, '').replace(/−/g, '-')
   if (!s) return null
-  const one = (t) => {
+  const one = (t, hint) => {
     if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.')
-    else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '') // separador de miles
+    else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) {
+      const miles = Number(t.replace(/\./g, ''))
+      const decimal = t.split('.').length === 2 ? Number(t) : miles
+      return typeof hint === 'number' && Math.abs(decimal - hint) < Math.abs(miles - hint) ? decimal : miles
+    }
     return /^-?(\d+(\.\d+)?|\.\d+)$/.test(t) ? Number(t) : null
   }
   const parts = s.split('/')
-  if (parts.length === 1) return one(s)
+  if (parts.length === 1) return one(s, want)
   if (parts.length !== 2) return null
   const a = one(parts[0]), b = one(parts[1])
   return a === null || b === null || b === 0 ? null : a / b
+}
+
+// Valor esperado de una respuesta cargada en los datos. Ahí el punto es siempre decimal (5.196 = 5,196).
+export const wantNum = (a) => {
+  if (typeof a === 'number') return a
+  const t = String(a ?? '').trim().replace(/−/g, '-')
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : parseNumber(t)
 }
 
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'
@@ -44,7 +57,7 @@ export function isFactorization(raw, n) {
 
 // Polinomio reducido en x, en cualquier orden: «4x^4+7x^3-2x^2-5x», «x³ − 5x² + 6x», «6 - 3x».
 // Devuelve {grado: coeficiente}, o null si no se entiende o quedan términos semejantes sin reducir.
-export function parsePoly(raw, variable = 'x') {
+export function parsePoly(raw, variable = 'x', hint) {
   let s = String(raw ?? '')
     .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => '^' + [...m].map((c) => SUP.indexOf(c)).join(''))
     .replace(/[\s·*]/g, '').replace(/−/g, '-').toLowerCase().replace(/^y=/, '').replace(/\((-?\d+\/\d+)\)/g, '$1')
@@ -57,7 +70,7 @@ export function parsePoly(raw, variable = 'x') {
   for (const term of s.match(/[+-]?[^+-]+/g)) {
     const m = term.match(/^([+-])?(\d+(?:[.,]\d+)?(?:\/\d+)?)?(x(?:\^(\d+))?(?:\/(\d+))?)?$/)
     if (!m || (m[2] === undefined && !m[3])) return null
-    const coef = ((m[1] === '-' ? -1 : 1) * (m[2] === undefined ? 1 : parseNumber(m[2]))) / (m[5] ? Number(m[5]) : 1)
+    const coef = ((m[1] === '-' ? -1 : 1) * (m[2] === undefined ? 1 : parseNumber(m[2], hint))) / (m[5] ? Number(m[5]) : 1)
     const deg = m[3] ? (m[4] === undefined ? 1 : Number(m[4])) : 0
     if (deg in out) return null
     out[deg] = coef
@@ -109,8 +122,9 @@ const same = (a, b, tol = 1e-9) => a !== null && Math.abs(a - b) <= tol
 // Conjunto con uno o varios números separados por «;», en cualquier orden, o vacío.
 function isNumberSet(raw, field) {
   if (field.answer === '∅') return isEmptySet(raw)
-  const got = String(raw ?? '').replace(/[{}]/g, '').split(';').map(parseNumber)
-  const want = field.answer.map(parseNumber)
+  const want = field.answer.map(wantNum)
+  const hint = want.find((v) => !Number.isInteger(v))
+  const got = String(raw ?? '').replace(/[{}]/g, '').split(';').map((t) => parseNumber(t, hint))
   if (got.length !== want.length || got.some((v) => v === null)) return false
   const sort = (l) => [...l].sort((a, b) => a - b)
   return sort(got).every((v, i) => same(v, sort(want)[i], field.tol ? field.tol + 1e-9 : 1e-9))
@@ -118,19 +132,20 @@ function isNumberSet(raw, field) {
 
 // ---------- Respuestas completas de los exámenes ----------
 const tidy = (raw) => String(raw ?? '').replace(/\s/g, '').replace(/[−–]/g, '-')
-const near = (got, want, tol) => same(got, parseNumber(String(want)), tol ? tol + 1e-9 : 1e-9)
+const near = (got, want, tol) => same(got, wantNum(want), tol ? tol + 1e-9 : 1e-9)
 
 // Par ordenado «(1 ; 5)»
 function isPair(raw, field) {
   const m = tidy(raw).match(/^\(([^;()]+);([^;()]+)\)$/) || tidy(raw).match(/^([^;()]+);([^;()]+)$/)
-  return !!m && near(parseNumber(m[1]), field.answer[0], field.tol) && near(parseNumber(m[2]), field.answer[1], field.tol)
+  return !!m && near(parseNumber(m[1], wantNum(field.answer[0])), field.answer[0], field.tol) && near(parseNumber(m[2], wantNum(field.answer[1])), field.answer[1], field.tol)
 }
 // Complejo en forma binómica: «5 + i», «-3i», «2,5 - 4,33i»
 function isComplex(raw, field) {
-  const got = parsePoly(tidy(raw), 'i')
+  const want = field.answer.map(wantNum)
+  const got = parsePoly(tidy(raw), 'i', want.find((v) => !Number.isInteger(v)))
   if (!got || Object.keys(got).some((d) => d !== '0' && d !== '1')) return false
   const tol = field.tol ? field.tol + 1e-9 : 1e-9
-  return [0, 1].every((d) => Math.abs((got[d] || 0) - parseNumber(String(field.answer[d]))) <= tol)
+  return [0, 1].every((d) => Math.abs((got[d] || 0) - want[d]) <= tol)
 }
 // a·√b ya simplificado: «9√6», «-√2»
 const rootsOnly = (raw) => tidy(raw).toLowerCase().replace(/sqrt/g, '√').replace(/[·*]/g, '').replace(/√\((\d+)\)/g, '√$1')
@@ -152,17 +167,17 @@ function isExactValue(raw, exact) {
   return !!got && !/x/i.test(String(raw)) && same(got(0), want(0))
 }
 // Intervalo «(−∞ ; 3]»
-function parseInterval(raw) {
+function parseInterval(raw, wants) {
   const m = tidy(raw).toLowerCase().replace(/infinito|inf/g, '∞').match(/^([([])([^;]+);([^;]+)([)\]])$/)
   if (!m) return null
-  const end = (t) => (t === '-∞' ? -Infinity : t === '∞' || t === '+∞' ? Infinity : parseNumber(t))
-  return [m[1], end(m[2]), end(m[3]), m[4]]
+  const end = (t, w) => (t === '-∞' ? -Infinity : t === '∞' || t === '+∞' ? Infinity : parseNumber(t, w))
+  return [m[1], end(m[2], wants?.[1]), end(m[3], wants?.[2]), m[4]]
 }
 const isInterval = (raw, answer) => {
-  const got = parseInterval(raw), want = parseInterval(answer)
+  const want = parseInterval(answer), got = parseInterval(raw, want)
   return !!got && want.every((v, i) => (typeof v === 'number' ? got[i] !== null && (got[i] === v || Math.abs(got[i] - v) < 1e-9) : got[i] === v))
 }
-const bothNumbers = (value, field) => [0, 1].every((i) => near(parseNumber((value || [])[i]), field.answer[i], field.tol))
+const bothNumbers = (value, field) => [0, 1].every((i) => near(parseNumber((value || [])[i], wantNum(field.answer[i])), field.answer[i], field.tol))
 
 // Un «campo» es cada casillero que el alumno completa.
 export function isFieldOk(field, value) {
@@ -175,22 +190,23 @@ export function isFieldOk(field, value) {
   if (field.kind === 'exprset') return field.answer === '∅' ? isEmptySet(value) : exprEqual(String(value ?? ''), field.answer)
   if (field.kind === 'expr') return exprEqual(value, field.answer, { antiderivative: field.antiderivative, points: field.points })
   if (field.kind === 'limit') {
-    const got = parseLimit(value, parseNumber), want = typeof field.answer === 'number' || /\d/.test(String(field.answer)) ? parseNumber(String(field.answer)) : field.answer
+    const want = typeof field.answer === 'number' || /\d/.test(String(field.answer)) ? wantNum(field.answer) : field.answer
+    const got = parseLimit(value, (t) => parseNumber(t, want))
     return typeof want === 'number' ? same(got, want, field.tol ? field.tol + 1e-9 : 1e-9) && typeof got === 'number' : got === want
   }
   if (field.kind === 'select' || field.kind === 'sketch') return value === field.answer
   if (field.kind === 'numset') return isNumberSet(value, field)
   if (field.kind === 'poly') return samePoly(parsePoly(value, field.v), parsePoly(field.answer, field.v))
-  if (field.kind === 'set') return field.answer === '∅' ? isEmptySet(value) : same(parseNumber(value), parseNumber(field.answer))
+  if (field.kind === 'set') return field.answer === '∅' ? isEmptySet(value) : same(parseNumber(value, wantNum(field.answer)), wantNum(field.answer))
   if (field.kind === 'line') return isLine(value, field)
   if (field.kind === 'lines') return linesOk(value, field).every(Boolean)
   if (field.kind === 'conj') return isConjugates(value, field)
   if (field.kind === 'point') {
-    const v = parseNumber(value)
+    const v = parseNumber(value, field.value)
     return v !== null && Math.abs(v - field.value) <= 0.15
   }
   if (field.kind === 'ray') {
-    const r = parseRay(value), end = parseNumber(r.end)
+    const r = parseRay(value), end = parseNumber(r.end, field.end)
     return end !== null && Math.abs(end - field.end) < 0.01 && r.closed === (field.closed ? 'c' : 'a') && r.dir === field.dir
   }
   if (field.kind === 'factor') return isFactorization(value, field.answer)
@@ -200,7 +216,7 @@ export function isFieldOk(field, value) {
     const nums = [0, 1, 2].map((i) => (/^\d+$/.test((v[i] || '').trim()) ? Number(v[i]) : null))
     return nums.every((x, i) => x === field.answer[i])
   }
-  return same(parseNumber(value), parseNumber(field.answer), field.tol ? field.tol + 1e-9 : 1e-9)
+  return same(parseNumber(value, wantNum(field.answer)), wantNum(field.answer), field.tol ? field.tol + 1e-9 : 1e-9)
 }
 
 export const isFilled = (value) =>

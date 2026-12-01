@@ -20,6 +20,8 @@ import { addWin, earns, loadReward, saveReward, switchCharacter, progressOf, req
 import { fieldsOf, isFieldOk, isFilled, isItemOk, isOpen, linesOk, countedItems, isSkipped, show, itemResult, scoreOf } from './check'
 
 const row0 = (item) => item.table.rows[0].length
+// En 6.º el examen corregido no muestra la respuesta correcta de cada ítem (el docente sí la ve).
+const showsAnswer = (activity, teacher) => teacher || !String(activity.id).startsWith('6A-')
 const points = (x) => x.toLocaleString('es-AR', { maximumFractionDigits: 1 })
 
 const load = (key) => {
@@ -205,7 +207,9 @@ export default function Activity({ activity: given, course, term }) {
         {wrong.length > 0 && (
           <p className="hint" role="status">
             {exam
-              ? <>Respuesta correcta: {wrong.map((f) => `${f.aria || f.label || ''} ${show(f)}`.replace(/\$/g, '').trim()).join(' · ')}</>
+              ? (showsAnswer(activity, teacher)
+                ? <>Respuesta correcta: {wrong.map((f) => `${f.aria || f.label || ''} ${show(f)}`.replace(/\$/g, '').trim()).join(' · ')}</>
+                : 'Este ítem no está bien resuelto. Revisalo con tu profesor.')
               : 'Revisá los casilleros marcados en rojo y volvé a comprobar.'}
           </p>
         )}
