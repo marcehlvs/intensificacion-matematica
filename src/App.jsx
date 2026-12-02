@@ -6,7 +6,6 @@ import { accountsEnabled, startAccounts, useAccount, canEnter, chooseAvatar } fr
 import Notice from './shared/Notice'
 import LoadBoundary from './shared/LoadBoundary'
 import Account from './account/Account'
-import { courseHash } from './account/logic'
 import { introSeen, markIntroSeen } from './intro/seen'
 
 const MyProgress = lazy(() => import('./account/MyProgress'))
@@ -53,9 +52,15 @@ export default function App() {
   const allowed = accountsEnabled ? canEnter(account) : true
   // En la versión publicada nunca se abre sin Firebase configurado.
   const unconfigured = !accountsEnabled && import.meta.env.PROD
-  // Intro en video: una vez por sesión, antes del ingreso (sin cuenta abierta). «#/intro» la abre a pedido.
+  // Intro en video: una vez por dispositivo, antes del ingreso (sin cuenta abierta). «#/intro» la abre a pedido.
   const [introDone, setIntroDone] = useState(introSeen)
   const showIntro = !unconfigured && (root === 'intro' || (accountsEnabled && !introDone && account.status === 'ready' && !account.user))
+  // Al terminar de ingresar (email verificado y perfil listo) se va a la portada, no directo a un curso.
+  const wasOut = useRef(false)
+  if (accountsEnabled && account.status === 'ready' && !account.user) wasOut.current = true
+  useEffect(() => {
+    if (allowed && wasOut.current && root === 'cuenta') { wasOut.current = false; window.location.hash = '#/' }
+  }, [allowed, root])
   const enterFromIntro = () => { markIntroSeen(); setIntroDone(true); window.location.hash = '#/cuenta' }
   useEffect(() => {
     document.title = `${section ? section.label : 'Inicio'} – Matemática`
@@ -101,7 +106,7 @@ export default function App() {
       {allowed && !unconfigured && account.avatarAsk && (
         <Suspense fallback={null}>
           <AvatarChooser onLater={() => chooseAvatar()}
-            onPick={(id) => { chooseAvatar(id); window.location.hash = courseHash(account.profile) }} />
+            onPick={(id) => { chooseAvatar(id); window.location.hash = '#/' }} />
         </Suspense>
       )}
 

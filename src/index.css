@@ -238,9 +238,9 @@ main:focus, main:focus-visible { outline: none; }
 }
 .hero h1 { margin: var(--s-1) 0; font-size: var(--fs-2xl); font-weight: 700; letter-spacing: -0.03em; color: var(--text); text-wrap: balance; }
 .sub { margin: 0 0 var(--s-4); color: var(--text-muted); font-size: var(--fs-lg); max-width: 56ch; text-wrap: balance; }
-.hero.big { padding-top: var(--s-12); padding-bottom: var(--s-6); }
-.hero.big::before { top: var(--s-12); bottom: var(--s-6); }
-.hero.big h1 { font-size: clamp(2.75rem, 1.5rem + 6.5vw, 5.25rem); line-height: 1; letter-spacing: -0.045em; }
+.hero.big { padding-top: var(--s-6); padding-bottom: var(--s-3); }
+.hero.big::before { top: var(--s-6); bottom: var(--s-3); }
+.hero.big h1 { font-size: clamp(2.5rem, 1.5rem + 5vw, 4rem); line-height: 1; letter-spacing: -0.045em; }
 .hero.big .sub { margin-bottom: 0; font-size: var(--fs-xl); }
 .eyebrow { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--primary); }
 .crumbs { margin: var(--s-4) 0 0; font-size: var(--fs-sm); color: var(--text-muted); display: flex; flex-wrap: wrap; gap: var(--s-1); }
@@ -946,12 +946,18 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .intro-bar .btn { flex: 1 1 160px; }
 .intro-cta { min-height: 52px; font-size: var(--fs-lg); }
 
-/* ---------- Video «¿Cómo funciona?» (portada, después de ingresar) ---------- */
-.como { margin-top: var(--s-8); }
-.como h2 { margin: 0 0 var(--s-1); font-size: var(--fs-xl); }
-.como-sub { margin: 0 0 var(--s-4); max-width: 60ch; color: var(--text-muted); }
-.como-video {
-  display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
-  border-radius: var(--r-xl); border: var(--bw) solid var(--border);
-  box-shadow: var(--sh-2); background: var(--surface-2);
+/* ---------- Video «¿Cómo funciona?» (botón flotante en la portada y ventana) ---------- */
+.fab {
+  position: fixed; z-index: 40; right: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: 48px; padding: 0 var(--s-5);
+  font: inherit; font-weight: 700; font-size: var(--fs-md); color: var(--on-primary); background: var(--primary);
+  border: var(--bw) solid var(--primary); border-radius: var(--r-pill); box-shadow: var(--sh-2); cursor: pointer;
+  transition: background var(--ease), transform var(--ease);
 }
+.fab:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.fab:active { transform: translateY(1px); }
+.vdialog { width: min(100%, 960px); max-height: 100%; overflow-y: auto; background: var(--surface); color: var(--text); border: var(--bw) solid var(--border); border-radius: var(--r-xl); padding: var(--s-4); box-shadow: var(--sh-3); }
+.vdialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
+.vdialog-head h2 { margin: 0; font-size: var(--fs-lg); }
+.vdialog-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-lg); background: var(--surface-2); }
+.vdialog-note { margin: var(--s-3) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
