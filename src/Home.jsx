@@ -1,5 +1,6 @@
 import { SECTIONS } from './sections'
 import { accountsEnabled, useAccount } from './account/store'
+import ComoFunciona from './video/ComoFunciona'
 
 const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
 
@@ -38,6 +39,7 @@ export default function Home() {
           </a>
         ))}
       </div>
+      <ComoFunciona />
     </>
   )
 }
