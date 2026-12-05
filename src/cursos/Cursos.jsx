@@ -3,10 +3,11 @@ import { accountsEnabled, useAccount, backend } from '../account/store'
 import Consultas from './Consultas'
 import Trabajos from './Trabajos'
 import Alumnos from './Alumnos'
+import Asistencia from './Asistencia'
 import { pendingByGroup } from './consultasLogic'
 import { HERRAMIENTAS, misCursos } from './data'
 
-const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos }
+const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos, asistencia: Asistencia }
 import Empty from '../shared/Empty'
 import { Compass, Arrow } from '../shared/Icons'
 

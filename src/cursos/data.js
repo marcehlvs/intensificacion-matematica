@@ -14,7 +14,7 @@ export const HERRAMIENTAS = [
   { id: 'material', title: 'Material', description: 'Programa, apuntes y trabajos prácticos.', ready: false },
   { id: 'trabajos', title: 'Entrega de trabajos', description: 'Consignas, entregas y devoluciones.', ready: true },
   { id: 'actividades', title: 'Actividades', description: 'Ejercicios y juegos para practicar y participar.', ready: false },
-  { id: 'asistencia', title: 'Asistencia', description: 'Tu registro de asistencia.', ready: false },
+  { id: 'asistencia', title: 'Asistencia', description: 'Presentes, ausentes, tardes y justificadas.', ready: true },
   { id: 'notas', title: 'Notas', description: 'Tus calificaciones de la materia.', ready: false },
 ]
 

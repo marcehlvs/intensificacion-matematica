@@ -969,3 +969,29 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .vdialog-head h2 { margin: 0; font-size: var(--fs-lg); }
 .vdialog-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-lg); background: var(--surface-2); }
 .vdialog-note { margin: var(--s-3) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
+
+/* ---------- Asistencia ---------- */
+.att-tabs { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-4); }
+.att-row { margin: 0 0 var(--s-3); padding: var(--s-3); background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-md); min-width: 0; }
+.att-row legend { padding: 0 var(--s-1); font-size: var(--fs-sm); font-weight: 700; }
+.seg { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.seg label { position: relative; display: inline-flex; }
+.seg input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.seg span { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: 0 var(--s-4); font-size: var(--fs-sm); font-weight: 700; color: var(--text); background: var(--surface); border: var(--bw-2) solid var(--border-strong); border-radius: var(--r-pill); transition: background var(--ease), border-color var(--ease); }
+.seg label:hover span { border-color: var(--primary); }
+.seg input:checked + span { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
+.seg input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.att-why { margin-top: var(--s-3); }
+.att-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-4) 0; }
+.att-total { margin: 0 0 var(--s-1); font-size: var(--fs-lg); }
+.att-chip { flex: none; padding: 2px var(--s-3); border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; }
+.att-P { color: var(--ok); background: var(--ok-bg); }
+.att-A { color: var(--no); background: var(--no-bg); }
+.att-T { color: var(--warn); background: var(--warn-bg); }
+.att-J { color: var(--primary); background: var(--primary-soft); }
+.att-reason { display: block; }
+.att-list { margin-top: var(--s-4); }
+.att-sum summary { display: flex; justify-content: space-between; gap: var(--s-2); min-height: var(--tap); align-items: center; cursor: pointer; }
+.att-sum summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.att-sum li { padding-bottom: var(--s-1); }
+.att-sum details { flex: 1; min-width: 0; }
