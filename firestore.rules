@@ -251,6 +251,39 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
+    // Notas del curso: un documento por alumno, ciclo lectivo y materia («año_curso_materia_alumno»). Las carga y
+    // publica solo el docente. El alumno lee únicamente la suya y solo con «published» en true (la consulta tiene que
+    // pedir uid y published). Cada cuatrimestre guarda sus notas sueltas («g»), la calificación cargada a mano
+    // («manual»), la valoración preliminar y la de la intensificación. Los promedios no se guardan: se calculan en la app.
+    match /calificaciones/{id} {
+      function validTerm(t) {
+        return t is map && t.keys().hasOnly(['g', 'manual', 'prelim', 'inten']) && t.keys().hasAll(['g', 'manual', 'prelim', 'inten'])
+          && t.g is list && t.g.size() <= 20
+          && (t.manual == null || (t.manual is number && t.manual >= 0 && t.manual <= 10))
+          && (t.prelim == null || t.prelim in ['TEA', 'TEP', 'TED'])
+          && (t.inten == null || t.inten in ['TEA', 'TEP', 'TED']);
+      }
+      function validMark(n) { return n == null || (n is number && n >= 0 && n <= 10); }
+      function validGrades(d) {
+        return d.keys().hasOnly(['year', 'group', 'subject', 'uid', 'name', 't1', 't2', 'dic', 'feb', 'finalManual', 'published', 'at'])
+          && d.keys().hasAll(['year', 'group', 'subject', 'uid', 'name', 't1', 't2', 'dic', 'feb', 'finalManual', 'published', 'at'])
+          && d.year is string && d.year.matches('^20[0-9]{2}$')
+          && d.group in ['1-A', '2-A', '3-A', '5-A', '5-B', '6-B']
+          && d.subject == 'matematica'
+          && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
+          && id == d.year + '_' + d.group + '_' + d.subject + '_' + d.uid
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+          && validTerm(d.t1) && validTerm(d.t2)
+          && validMark(d.dic) && validMark(d.feb) && validMark(d.finalManual)
+          && d.published is bool
+          && d.at == request.time;
+      }
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) && resource.data.published == true);
+      allow create: if isTeacher() && validGrades(request.resource.data);
+      allow update: if isTeacher() && validGrades(request.resource.data);
+      allow delete: if isTeacher();
+    }
+
     // Lista de alumnos esperados.
     match /padron/{email} {
       allow read, write: if isTeacher();

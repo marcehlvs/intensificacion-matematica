@@ -7,15 +7,17 @@ export const CURSOS = COURSE_NAMES.flatMap((c) => c.sections.map((section) => ({
   id: `${c.id}-${section}`, course: c.id, section, title: `Matemática ${c.title} «${section}»`,
 })))
 
+// «open»: si el alumno la ve. Una herramienta lista pero con «open: false» la ve solo el docente, para probarla con
+// cuentas de prueba antes de abrirla a los alumnos (cambiar a «open: true» cuando esté lista y publicar).
 export const HERRAMIENTAS = [
   { id: 'alumnos', title: 'Alumnos', description: 'La lista del curso.', ready: true, teacherOnly: true },
-  { id: 'consultas', title: 'Consultas', description: 'Preguntale tus dudas al profe y recibí la respuesta acá.', ready: true },
+  { id: 'consultas', title: 'Consultas', description: 'Preguntale tus dudas al profe y recibí la respuesta acá.', ready: true, open: false },
   { id: 'avisos', title: 'Avisos', description: 'Fechas de evaluaciones y novedades del curso.', ready: false },
   { id: 'material', title: 'Material', description: 'Programa, apuntes y trabajos prácticos.', ready: false },
-  { id: 'trabajos', title: 'Entrega de trabajos', description: 'Consignas, entregas y devoluciones.', ready: true },
+  { id: 'trabajos', title: 'Entrega de trabajos', description: 'Consignas, entregas y devoluciones.', ready: true, open: false },
   { id: 'actividades', title: 'Actividades', description: 'Ejercicios y juegos para practicar y participar.', ready: false },
-  { id: 'asistencia', title: 'Asistencia', description: 'Presentes, ausentes, tardes y justificadas.', ready: true },
-  { id: 'notas', title: 'Notas', description: 'Tus calificaciones de la materia.', ready: false },
+  { id: 'asistencia', title: 'Asistencia', description: 'Presentes, ausentes, tardes y justificadas.', ready: true, open: false },
+  { id: 'notas', title: 'Notas', description: 'Tus calificaciones de la materia.', ready: true, open: false },
 ]
 
 // El docente ve todos. El alumno, solo su curso actual (no los que intensifica).
@@ -25,3 +27,7 @@ export function misCursos({ teacher, profile }, accounts = true) {
   const own = groupId(profile)
   return CURSOS.filter((c) => (GROUP_IDS.includes(own) ? c.id === own : c.course === String(profile.course)))
 }
+
+// Qué herramientas ve cada persona. El docente ve todas. El alumno, las abiertas y las que todavía no están
+// («Próximamente»), nunca las de «teacherOnly».
+export const toolsFor = (teacher) => HERRAMIENTAS.filter((h) => teacher || (!h.teacherOnly && (h.open || !h.ready)))

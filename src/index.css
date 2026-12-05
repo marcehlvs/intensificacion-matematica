@@ -995,3 +995,18 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .att-sum summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .att-sum li { padding-bottom: var(--s-1); }
 .att-sum details { flex: 1; min-width: 0; }
+
+/* ---------- Notas ---------- */
+.nt-term { margin: 0 0 var(--s-3); padding: var(--s-3); border: var(--bw) solid var(--border); border-radius: var(--r-md); min-width: 0; }
+.nt-term legend { padding: 0 var(--s-1); font-size: var(--fs-sm); font-weight: 700; }
+.nt-student { margin-bottom: var(--s-3); }
+.nt-student > summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-height: var(--tap); cursor: pointer; font-weight: 700; }
+.nt-student > summary > span:first-child { flex: 1 1 12rem; }
+.nt-student > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.nt-student[open] > summary { margin-bottom: var(--s-3); }
+.nt-chip { flex: none; padding: 2px var(--s-3); border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; }
+.nt-aprobada { color: var(--ok); background: var(--ok-bg); }
+.nt-intensifica { color: var(--warn); background: var(--warn-bg); }
+.nt-curso { color: var(--text-muted); background: var(--surface-2); }
+.nt-view { margin: var(--s-3) 0; padding-left: var(--s-3); border-left: 3px solid var(--primary); }
+.nt-view p { margin: var(--s-1) 0; }

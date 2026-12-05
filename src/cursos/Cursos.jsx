@@ -4,10 +4,11 @@ import Consultas from './Consultas'
 import Trabajos from './Trabajos'
 import Alumnos from './Alumnos'
 import Asistencia from './Asistencia'
+import Notas from './Notas'
 import { pendingByGroup } from './consultasLogic'
-import { HERRAMIENTAS, misCursos } from './data'
+import { toolsFor, misCursos } from './data'
 
-const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos, asistencia: Asistencia }
+const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos, asistencia: Asistencia, notas: Notas }
 import Empty from '../shared/Empty'
 import { Compass, Arrow } from '../shared/Icons'
 
@@ -36,7 +37,7 @@ function usePending(teacher) {
 const crumb = (label, href) => <span key={label}>{href ? <a href={href}>{label}</a> : <b aria-current="page">{label}</b>}</span>
 
 function Curso({ curso, teacher }) {
-  const tools = HERRAMIENTAS.filter((h) => teacher || !h.teacherOnly)
+  const tools = toolsFor(teacher)
   // Las herramientas con datos necesitan las cuentas configuradas.
   const ready = (h) => h.ready && accountsEnabled
   return (
@@ -86,7 +87,7 @@ export default function Cursos({ rest = [] }) {
       </Empty>
     )
   }
-  const found = HERRAMIENTAS.find((h) => h.id === tool && h.ready && (account.teacher || !h.teacherOnly))
+  const found = toolsFor(account.teacher).find((h) => h.id === tool && h.ready)
   if (curso && found && accountsEnabled) {
     const Screen = SCREENS[found.id]
     return (

@@ -196,6 +196,31 @@ export async function deleteAttendanceDay(group, date) {
   }
 }
 
+// ---------- Notas del curso ----------
+// Un documento por alumno, ciclo lectivo y materia: el identificador es «año_curso_materia_alumno». Lo escribe el
+// docente; el alumno lee solo el suyo y solo cuando está publicado.
+const grades = () => collection(db, 'calificaciones')
+const readGrades = async (...filters) => (await getDocs(query(grades(), ...filters))).docs
+  .map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
+export const listGrades = (group) => readGrades(where('group', '==', group))
+export const listMyGrades = (uid) => readGrades(where('uid', '==', uid), where('published', '==', true))
+export async function saveGrades({ year, group, subject, entries }) {
+  for (let i = 0; i < entries.length; i += 400) {
+    const batch = writeBatch(db)
+    entries.slice(i, i + 400).forEach(({ uid, name, t1, t2, dic, feb, finalManual, published }) => batch.set(doc(grades(), `${year}_${group}_${subject}_${uid}`),
+      { year, group, subject, uid, name, t1, t2, dic, feb, finalManual, published, at: serverTimestamp() }))
+    await batch.commit()
+  }
+}
+export async function setGradesPublished(group, year, published) {
+  const list = (await getDocs(query(grades(), where('group', '==', group), where('year', '==', year)))).docs
+  for (let i = 0; i < list.length; i += 400) {
+    const batch = writeBatch(db)
+    list.slice(i, i + 400).forEach((d) => batch.update(d.ref, { published, at: serverTimestamp() }))
+    await batch.commit()
+  }
+}
+
 // ---------- Panel docente (las reglas solo se lo permiten al docente) ----------
 export async function listStudents() {
   const snap = await getDocs(collection(db, 'users'))
@@ -209,7 +234,8 @@ export async function deleteStudent(uid) {
   const parts = await Promise.all(['events', 'progreso', 'ajustes', 'respaldo', 'notas'].map((name) => getDocs(collection(db, 'users', uid, name))))
   const events = [...parts.flatMap((p) => p.docs), ...(await getDocs(query(questions(), where('uid', '==', uid)))).docs,
     ...(await getDocs(query(works(), where('uid', '==', uid)))).docs,
-    ...(await getDocs(query(attendance(), where('uid', '==', uid)))).docs]
+    ...(await getDocs(query(attendance(), where('uid', '==', uid)))).docs,
+    ...(await getDocs(query(grades(), where('uid', '==', uid)))).docs]
   for (let i = 0; i < events.length; i += 400) {
     const batch = writeBatch(db)
     events.slice(i, i + 400).forEach((d) => batch.delete(d.ref))

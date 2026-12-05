@@ -1,20 +1,26 @@
 # Matemática – Intensificación
 
+Última actualización: 5 de diciembre de 2026.
+
 App React + Vite (KaTeX para las fórmulas) con una sección:
 
 - **Intensificación** (`#/intensificacion`): recuperación de contenidos adeudados y acreditación de cuatrimestres pendientes. Organizada por curso (1.º a 6.º), sección y cuatrimestre: una práctica (modelo), el Examen 1 y el Examen 2, cada uno con botón «Descargar PDF» (hoja para resolver, sin respuestas; `engine/Printable.jsx`). Cursos: 1.º A, 2.º A, 3.º A, 5.º A y B (mismo contenido) y 6.º B. El **Examen 2 no está en el código**: vive en Firestore, lo ve solo el docente y este decide cuándo habilitarlo para cada curso (ver docs/FIREBASE.md).
 
 - **Ingreso obligatorio con email**: el alumno completa su perfil (nombre, curso y sección; el curso después solo lo cambia el docente), ve el material de su curso (más las materias de otros años que el docente le habilite) y ve su progreso por tema (`#/progreso`) y el docente (`#/docente`) ve el de cada curso, los ingresos, los PDF y el Examen 2 (que habilita o esconde por curso).
 
-- **Mis cursos** (`#/cursos`): el espacio de cada curso (1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B). El alumno ve el suyo; el docente, todos.
-  - **Consultas** (listo): el alumno pregunta y solo él y el docente ven la consulta y la respuesta. El docente responde entrando al curso; en la lista de cursos se ve cuántas faltan. Colección `consultas` en Firestore; hay que publicar las reglas (`npm run deploy`).
-  - El detalle de qué está hecho y qué falta está en [ESTADO.md](ESTADO.md).
+- **Mis cursos** (`#/cursos`): el espacio de cada curso (1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B). El alumno ve el suyo; el docente, todos. Todo lo que guarda datos necesita las cuentas de Firebase y las reglas publicadas (`npm run deploy`). El detalle de qué está hecho y qué falta está en [ESTADO.md](ESTADO.md). **Los alumnos no ven ninguna herramienta nueva hasta que se abra**: en `src/cursos/data.js` cada una tiene `open: false` (solo el docente la ve) y se pasa a `open: true` cuando está probada con cuentas de prueba y lista para los alumnos.
+  - **Consultas**: el alumno pregunta y solo él y el docente ven la consulta y la respuesta. El docente responde entrando al curso; en la lista de cursos se ve cuántas faltan. Colección `consultas`.
+  - **Entrega de trabajos**: el docente publica la consigna con fecha límite; el alumno entrega con texto o con un enlace `https://` y puede cambiarla hasta que haya devolución. «Fuera de término» se marca comparando con las 23:59 de la fecha límite (la entrega igual se recibe). El docente devuelve y ve quién falta. Colecciones `trabajos` y `entregas`.
+  - **Alumnos** (solo docente): lista del curso, alumnos de prueba (no se guardan en ningún lado) y descarga en CSV.
+  - **Asistencia**: el docente la toma por curso y fecha con cuatro estados: presente, ausente, tarde y justificado. Ausente y justificado valen 1 falta y tarde vale 1/4. El motivo es obligatorio en justificado y opcional en ausente. Todos arrancan como presentes y se cambia solo a quien falta. El resumen del curso muestra las inasistencias por cuatrimestre (1.º: marzo a junio; 2.º: julio a diciembre), con el detalle y el motivo de cada falta, y se descarga en CSV (resumen y detalle). El alumno ve solo la suya. Colección `asistencia`, un documento por alumno y día.
+  - **Notas**: el docente carga por alumno y ciclo lectivo las notas sueltas de cada cuatrimestre (sin un número fijo de parciales: se escriben separadas por espacio, por ejemplo `7 8,5 6`). La calificación del cuatrimestre es el promedio, salvo que el docente la cargue a mano (esa gana). También se cargan la valoración preliminar (TEA, TEP o TED), la valoración tras la intensificación, la intensificación de diciembre y febrero y, si hace falta, la calificación final. La final se promedia sola solo si los dos cuatrimestres están entre 7 y 10; si no, queda en blanco y la situación pasa a «A intensificar». Las notas **no se ven hasta que el docente las publica** para el curso; entonces cada alumno ve solo las suyas. Se descarga la planilla en CSV con la forma de la hoja de calificaciones. Colección `calificaciones`, un documento por alumno, ciclo lectivo y materia (hoy solo Matemática). Son aparte de los puntajes de práctica de la intensificación.
+  - Próximamente: Avisos, Material y Actividades.
 
 ## Uso
 ```
 npm install
 npm run dev      # desarrollo
-npm test         # pruebas del corrector, los cursos y las cuentas
+npm test         # pruebas del corrector, los cursos (consultas, trabajos, asistencia y notas) y las cuentas
 npm run build    # genera /dist
 npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 ```
@@ -23,7 +29,15 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 - `src/sections.js`: lista de secciones (portada y menú).
 - `src/intensificacion/`: sección de intensificación `data/courses.js` define cursos y secciones, `data/1A.js` el contenido y `engine/` la corrección y los gráficos.
 - `src/avatar/`: el avatar que recupera el color (prueba); las imágenes están en `public/avatar/`.
+- `src/cursos/`: Mis cursos. Cada herramienta tiene su pantalla (`Consultas.jsx`, `Trabajos.jsx`, `Alumnos.jsx`, `Asistencia.jsx`, `Notas.jsx`) y su lógica sin Firebase en un archivo aparte (`consultasLogic.js`, `entregas.js`, `asistenciaLogic.js`, `notasLogic.js`), que es lo que prueban los tests. `data.js` lista las herramientas y cuáles están habilitadas (`ready`).
+- `src/firebase/backend.js`: el único archivo que habla con Firebase. `firestore.rules`: las reglas de acceso de cada colección.
 - `src/shared/Rich.jsx`: fórmulas entre `$...$` (LaTeX). Un signo de pesos va escapado: `\$450`.
+
+## Nombres de archivos
+Windows y macOS no distinguen mayúsculas. Si dos archivos de una carpeta se llaman igual salvo por las mayúsculas o la extensión (por ejemplo `Asistencia.jsx` y `asistencia.js`), `import Asistencia from './Asistencia'` puede leer el equivocado y el build falla con «"default" is not exported». Por eso la pantalla es `Asistencia.jsx` y su lógica `asistenciaLogic.js`. `tests/nombres.test.js` falla si se repite el problema.
+
+## Cuentas del docente y crecimiento
+Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{su UID}`, que se crea a mano desde la consola) y los **alumnos** (con el email verificado). Las reglas usan `isTeacher()` en un solo lugar para todo lo que escribe el docente. Si más adelante lo usan otros docentes, preceptores o directivos, ese es el punto donde se agregan los roles: por ejemplo, ausencias a Educación Física solo para preceptores y boletines para preceptores y directivos. Las notas ya guardan la materia (`subject`) para poder sumar otras.
 
 ## Sistema de diseño
 - `src/index.css` arranca con los **tokens** (color, tipografía, espaciado, bordes, sombras, tamaño mínimo de toque). Todo el CSS usa `var(--...)`: para cambiar la identidad visual se tocan solo los tokens.
