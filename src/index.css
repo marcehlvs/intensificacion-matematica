@@ -502,6 +502,14 @@ main:focus, main:focus-visible { outline: none; }
 .fields input:focus-visible, .fields select:focus-visible, .dtable input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .fields input:disabled, .fields select:disabled, .dtable input:disabled { opacity: .85; cursor: not-allowed; background: var(--surface-2); }
 .fields input { flex: 1; width: 100%; }
+.fields textarea { width: 100%; box-sizing: border-box; padding: var(--s-3); font: inherit; font-weight: 400; color: var(--text); background: var(--surface); border: 2px solid var(--border-strong); border-radius: var(--r-sm); resize: vertical; }
+.fields textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+/* Consultas */
+.question { margin-top: var(--s-4); }
+.usertext { white-space: pre-wrap; overflow-wrap: anywhere; }
+.question .link + .link { margin-left: var(--s-4); }
+.question > .answer { margin-top: var(--s-4); }
+.question .answer { padding-left: var(--s-3); border-left: 3px solid var(--primary); margin-bottom: var(--s-3); }
 .fields select { width: 100%; }
 .fields input.short { width: 100%; text-align: center; padding: var(--s-2) var(--s-1); }
 .fields .inrow > .inrow { flex: 1; min-width: 0; }

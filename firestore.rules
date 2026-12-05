@@ -159,6 +159,73 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
+    // Consultas al docente. El alumno crea las suyas (con su nombre y su curso reales), las lee solo él y las
+    // puede borrar mientras no estén respondidas. El docente las lee todas, las responde y las borra.
+    match /consultas/{id} {
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
+      allow create: if isStudent(request.resource.data.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'group', 'subject', 'text', 'answer', 'answeredAt', 'at'])
+        && request.resource.data.keys().hasAll(['uid', 'name', 'group', 'subject', 'text', 'answer', 'answeredAt', 'at'])
+        && request.resource.data.name == profile().name
+        && request.resource.data.group == profile().course + '-' + profile().section
+        && request.resource.data.subject is string && request.resource.data.subject.size() > 0 && request.resource.data.subject.size() <= 100
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+        && request.resource.data.answer == null && request.resource.data.answeredAt == null
+        && request.resource.data.at == request.time;
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answeredAt'])
+        && request.resource.data.answer is string && request.resource.data.answer.size() > 0 && request.resource.data.answer.size() <= 2000
+        && request.resource.data.answeredAt == request.time;
+      allow delete: if isTeacher() || (resource != null && isStudent(resource.data.uid) && resource.data.answer == null);
+    }
+
+    // Curso en el que el alumno ve los trabajos (un perfil viejo «6-A» cuenta como «6-B»).
+    function taskGroup() {
+      return profile().course == '6' ? '6-B' : profile().course + '-' + profile().section;
+    }
+
+    // Consignas: las publica y borra el docente; cada alumno lee las de su curso.
+    match /trabajos/{id} {
+      allow read: if isTeacher()
+        || (request.auth != null && request.auth.token.email_verified == true
+          && resource != null && resource.data.group == taskGroup());
+      allow create: if isTeacher()
+        && request.resource.data.keys().hasOnly(['group', 'title', 'text', 'due', 'at'])
+        && request.resource.data.title is string && request.resource.data.title.size() <= 120
+        && request.resource.data.text is string && request.resource.data.text.size() <= 2000
+        && request.resource.data.due is timestamp;
+      allow delete: if isTeacher();
+    }
+
+    // Entregas: una por alumno y trabajo. La leen solo ese alumno y el docente. El alumno la puede cambiar
+    // mientras no tenga devolución; la devolución la escribe solo el docente. La hora la pone el servidor.
+    match /entregas/{id} {
+      function validWork(d) {
+        return d.text is string && d.text.size() <= 3000
+          && d.link is string && d.link.size() <= 500 && (d.link == '' || d.link.matches('https://.*'))
+          && (d.text.size() > 0 || d.link.size() > 0)
+          && d.at == request.time;
+      }
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
+      allow create: if isStudent(request.resource.data.uid)
+        && id == request.resource.data.task + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['task', 'group', 'uid', 'name', 'text', 'link', 'at', 'feedback', 'feedbackAt'])
+        && request.resource.data.keys().hasAll(['task', 'group', 'uid', 'name', 'text', 'link', 'at', 'feedback', 'feedbackAt'])
+        && request.resource.data.name == profile().name
+        && request.resource.data.group == taskGroup()
+        && get(/databases/$(database)/documents/trabajos/$(request.resource.data.task)).data.group == taskGroup()
+        && validWork(request.resource.data)
+        && request.resource.data.feedback == null && request.resource.data.feedbackAt == null;
+      allow update: if isStudent(resource.data.uid) && resource.data.feedback == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'link', 'at'])
+        && validWork(request.resource.data);
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['feedback', 'feedbackAt'])
+        && request.resource.data.feedback is string && request.resource.data.feedback.size() > 0 && request.resource.data.feedback.size() <= 2000
+        && request.resource.data.feedbackAt == request.time;
+      allow delete: if isTeacher();
+    }
+
     // Lista de alumnos esperados.
     match /padron/{email} {
       allow read, write: if isTeacher();

@@ -1,5 +1,12 @@
-import { accountsEnabled, useAccount } from '../account/store'
+import { useEffect, useState } from 'react'
+import { accountsEnabled, useAccount, backend } from '../account/store'
+import Consultas from './Consultas'
+import Trabajos from './Trabajos'
+import Alumnos from './Alumnos'
+import { pendingByGroup } from './consultas'
 import { HERRAMIENTAS, misCursos } from './data'
+
+const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos }
 import Empty from '../shared/Empty'
 import { Compass, Arrow } from '../shared/Icons'
 
@@ -14,12 +21,28 @@ function Header({ title, sub }) {
   )
 }
 
-function Curso({ curso }) {
+// Docente: cuántas consultas faltan responder en cada curso.
+function usePending(teacher) {
+  const [pending, setPending] = useState({})
+  useEffect(() => {
+    let alive = true
+    if (teacher) backend().then((b) => b.listQuestions('')).then((l) => alive && setPending(pendingByGroup(l))).catch(() => { /* se ve al entrar al curso */ })
+    return () => { alive = false }
+  }, [teacher])
+  return pending
+}
+
+const crumb = (label, href) => <span key={label}>{href ? <a href={href}>{label}</a> : <b aria-current="page">{label}</b>}</span>
+
+function Curso({ curso, teacher }) {
+  const tools = HERRAMIENTAS.filter((h) => teacher || !h.teacherOnly)
+  // Las herramientas con datos necesitan las cuentas configuradas.
+  const ready = (h) => h.ready && accountsEnabled
   return (
     <>
       <nav className="crumbs" aria-label="Ruta de navegación">
-        <span><a href={BASE}>Mis cursos</a></span>
-        <span><b aria-current="page">{curso.title}</b></span>
+        {crumb('Mis cursos', BASE)}
+        {crumb(curso.title)}
       </nav>
       <Header title={curso.title} sub="Estamos armando el espacio del curso." />
       <div className="tiles">
@@ -28,7 +51,14 @@ function Curso({ curso }) {
           <p>Práctica y exámenes para recuperar contenidos.</p>
           <span className="cta">Entrar<Arrow /></span>
         </a>
-        {HERRAMIENTAS.filter((h) => !h.ready).map((h) => (
+        {tools.filter(ready).map((h) => (
+          <a key={h.id} className="tile" href={`${BASE}/${curso.id}/${h.id}`}>
+            <h2>{h.title}</h2>
+            <p>{h.description}</p>
+            <span className="cta">Entrar<Arrow /></span>
+          </a>
+        ))}
+        {tools.filter((h) => !ready(h)).map((h) => (
           <div key={h.id} className="tile locked">
             <h2>{h.title}</h2>
             <p>{h.description}</p>
@@ -40,10 +70,12 @@ function Curso({ curso }) {
   )
 }
 
-// Rutas: cursos / «curso-sección»
+// Rutas: cursos / «curso-sección» / herramienta
 export default function Cursos({ rest = [] }) {
-  const cursos = misCursos(useAccount(), accountsEnabled)
-  const [id] = rest
+  const account = useAccount()
+  const cursos = misCursos(account, accountsEnabled)
+  const [id, tool] = rest
+  const pending = usePending(account.teacher && !id)
   const curso = cursos.find((c) => c.id === id)
 
   if (id && !curso) {
@@ -53,7 +85,22 @@ export default function Cursos({ rest = [] }) {
       </Empty>
     )
   }
-  if (curso) return <Curso curso={curso} />
+  const found = HERRAMIENTAS.find((h) => h.id === tool && h.ready && (account.teacher || !h.teacherOnly))
+  if (curso && found && accountsEnabled) {
+    const Screen = SCREENS[found.id]
+    return (
+      <>
+        <nav className="crumbs" aria-label="Ruta de navegación">
+          {crumb('Mis cursos', BASE)}
+          {crumb(curso.title, `${BASE}/${curso.id}`)}
+          {crumb(found.title)}
+        </nav>
+        <Header title={found.title} sub={curso.title} />
+        <Screen key={`${curso.id}-${found.id}`} curso={curso} />
+      </>
+    )
+  }
+  if (curso) return <Curso curso={curso} teacher={account.teacher} />
 
   return (
     <>
@@ -62,6 +109,7 @@ export default function Cursos({ rest = [] }) {
         {cursos.map((c) => (
           <a key={c.id} className="tile" href={`${BASE}/${c.id}`}>
             <h2>{c.title}</h2>
+            {pending[c.id] > 0 && <p className="status"><span className="status-chip">{pending[c.id]} {pending[c.id] === 1 ? 'consulta sin responder' : 'consultas sin responder'}</span></p>}
             <span className="cta">Entrar<Arrow /></span>
           </a>
         ))}

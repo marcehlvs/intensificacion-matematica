@@ -6,6 +6,10 @@ App React + Vite (KaTeX para las fórmulas) con una sección:
 
 - **Ingreso obligatorio con email**: el alumno completa su perfil (nombre, curso y sección; el curso después solo lo cambia el docente), ve el material de su curso (más las materias de otros años que el docente le habilite) y ve su progreso por tema (`#/progreso`) y el docente (`#/docente`) ve el de cada curso, los ingresos, los PDF y el Examen 2 (que habilita o esconde por curso).
 
+- **Mis cursos** (`#/cursos`): el espacio de cada curso (1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B). El alumno ve el suyo; el docente, todos.
+  - **Consultas** (listo): el alumno pregunta y solo él y el docente ven la consulta y la respuesta. El docente responde entrando al curso; en la lista de cursos se ve cuántas faltan. Colección `consultas` en Firestore; hay que publicar las reglas (`npm run deploy`).
+  - El detalle de qué está hecho y qué falta está en [ESTADO.md](ESTADO.md).
+
 ## Uso
 ```
 npm install

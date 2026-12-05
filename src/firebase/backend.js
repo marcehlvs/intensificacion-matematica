@@ -6,7 +6,7 @@ import {
 } from 'firebase/auth'
 import {
   getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch,
-  query, orderBy, limit, increment, serverTimestamp, collectionGroup, runTransaction, onSnapshot,
+  query, where, orderBy, limit, increment, serverTimestamp, collectionGroup, runTransaction, onSnapshot,
 } from 'firebase/firestore'
 import { firebaseConfig } from './config'
 import { toDoc, fromDoc, legacyOf } from '../account/backup'
@@ -130,6 +130,48 @@ export async function getHidden() {
 }
 export const saveHidden = (ids) => setDoc(hiddenRef, { ids, updatedAt: serverTimestamp() })
 
+// ---------- Consultas al docente ----------
+const questions = () => collection(db, 'consultas')
+export const createQuestion = ({ uid, name, group, subject, text }) => setDoc(doc(questions()),
+  { uid, name, group, subject, text, answer: null, answeredAt: null, at: serverTimestamp() })
+// Sin uid: todas (solo el docente). Con uid: las de ese alumno.
+export async function listQuestions(uid) {
+  const snap = await getDocs(uid ? query(questions(), where('uid', '==', uid)) : questions())
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
+}
+export const answerQuestion = (id, answer) => updateDoc(doc(questions(), id), { answer, answeredAt: serverTimestamp() })
+export const deleteQuestion = (id) => deleteDoc(doc(questions(), id))
+
+// ---------- Trabajos y entregas ----------
+const tasks = () => collection(db, 'trabajos')
+const works = () => collection(db, 'entregas')
+const listWorks = async (field, value) => (await getDocs(query(works(), where(field, '==', value)))).docs
+  .map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
+export const listMyWorks = (uid) => listWorks('uid', uid)
+export const listTaskWorks = (task) => listWorks('task', task)
+// Los de un curso, con la fecha límite más lejana arriba.
+export async function listTasks(group) {
+  const snap = await getDocs(query(tasks(), where('group', '==', group)))
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), due: toDate(d.data().due), at: toDate(d.data().at) })).sort((a, b) => b.due - a.due)
+}
+export const createTask = ({ group, title, text, due }) => setDoc(doc(tasks()), { group, title, text, due, at: serverTimestamp() })
+export async function deleteTask(id) {
+  const list = (await getDocs(query(works(), where('task', '==', id)))).docs
+  for (let i = 0; i < list.length; i += 400) {
+    const batch = writeBatch(db)
+    list.slice(i, i + 400).forEach((d) => batch.delete(d.ref))
+    await batch.commit()
+  }
+  await deleteDoc(doc(tasks(), id))
+}
+// Una entrega por alumno y trabajo: el identificador es «trabajo_alumno».
+export function submitWork({ task, group, uid, name, text, link }, exists) {
+  const ref = doc(works(), `${task}_${uid}`)
+  return exists ? updateDoc(ref, { text, link, at: serverTimestamp() })
+    : setDoc(ref, { task, group, uid, name, text, link, at: serverTimestamp(), feedback: null, feedbackAt: null })
+}
+export const giveFeedback = (id, feedback) => updateDoc(doc(works(), id), { feedback, feedbackAt: serverTimestamp() })
+
 // ---------- Panel docente (las reglas solo se lo permiten al docente) ----------
 export async function listStudents() {
   const snap = await getDocs(collection(db, 'users'))
@@ -141,7 +183,8 @@ export async function listEvents(uid) {
 }
 export async function deleteStudent(uid) {
   const parts = await Promise.all(['events', 'progreso', 'ajustes', 'respaldo', 'notas'].map((name) => getDocs(collection(db, 'users', uid, name))))
-  const events = parts.flatMap((p) => p.docs)
+  const events = [...parts.flatMap((p) => p.docs), ...(await getDocs(query(questions(), where('uid', '==', uid)))).docs,
+    ...(await getDocs(query(works(), where('uid', '==', uid)))).docs]
   for (let i = 0; i < events.length; i += 400) {
     const batch = writeBatch(db)
     events.slice(i, i + 400).forEach((d) => batch.delete(d.ref))

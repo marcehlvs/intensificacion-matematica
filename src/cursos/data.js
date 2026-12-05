@@ -8,9 +8,11 @@ export const CURSOS = COURSE_NAMES.flatMap((c) => c.sections.map((section) => ({
 })))
 
 export const HERRAMIENTAS = [
-  { id: 'consultas', title: 'Consultas', description: 'Preguntale tus dudas al profe y recibí la respuesta acá.', ready: false },
+  { id: 'alumnos', title: 'Alumnos', description: 'La lista del curso.', ready: true, teacherOnly: true },
+  { id: 'consultas', title: 'Consultas', description: 'Preguntale tus dudas al profe y recibí la respuesta acá.', ready: true },
   { id: 'avisos', title: 'Avisos', description: 'Fechas de evaluaciones y novedades del curso.', ready: false },
   { id: 'material', title: 'Material', description: 'Programa, apuntes y trabajos prácticos.', ready: false },
+  { id: 'trabajos', title: 'Entrega de trabajos', description: 'Consignas, entregas y devoluciones.', ready: true },
   { id: 'actividades', title: 'Actividades', description: 'Ejercicios y juegos para practicar y participar.', ready: false },
   { id: 'asistencia', title: 'Asistencia', description: 'Tu registro de asistencia.', ready: false },
   { id: 'notas', title: 'Notas', description: 'Tus calificaciones de la materia.', ready: false },
