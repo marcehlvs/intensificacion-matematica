@@ -1,6 +1,6 @@
 // Trabajos y entregas (lógica sin Firebase). Los límites coinciden con firestore.rules.
 import { GROUP_IDS, groupId } from '../account/access'
-import { clean } from './consultas'
+import { clean } from './consultasLogic'
 
 export const MAX = { title: 120, task: 2000, text: 3000, link: 500, feedback: 2000 }
 

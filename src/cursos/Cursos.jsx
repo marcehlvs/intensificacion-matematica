@@ -3,7 +3,7 @@ import { accountsEnabled, useAccount, backend } from '../account/store'
 import Consultas from './Consultas'
 import Trabajos from './Trabajos'
 import Alumnos from './Alumnos'
-import { pendingByGroup } from './consultas'
+import { pendingByGroup } from './consultasLogic'
 import { HERRAMIENTAS, misCursos } from './data'
 
 const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos }

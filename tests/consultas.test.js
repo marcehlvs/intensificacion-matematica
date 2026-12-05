@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validQuestion, validAnswer, ofGroup, pendingByGroup, MAX } from '../src/cursos/consultas'
+import { validQuestion, validAnswer, ofGroup, pendingByGroup, MAX } from '../src/cursos/consultasLogic'
 
 const c = (id, group, answer, day) => ({ id, group, answer, at: new Date(2026, 11, day) })
 const list = [c('a', '5-A', 'ok', 3), c('b', '5-A', null, 1), c('c', '5-B', null, 2), c('d', '5-A', null, 2)]

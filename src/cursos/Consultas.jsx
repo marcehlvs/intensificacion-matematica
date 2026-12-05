@@ -7,7 +7,7 @@ import { useAccount, backend } from '../account/store'
 import { useLoad, Status } from '../account/common'
 import { fmtDate } from '../account/logic'
 import { groupId } from '../account/access'
-import { MAX, clean, validQuestion, validAnswer, ofGroup } from './consultas'
+import { MAX, clean, validQuestion, validAnswer, ofGroup } from './consultasLogic'
 
 function NewQuestion({ uid, profile, onSent }) {
   const [subject, setSubject] = useState('')

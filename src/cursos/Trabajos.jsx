@@ -6,7 +6,7 @@ import Dialog from '../shared/Dialog'
 import { useAccount, backend } from '../account/store'
 import { useLoad, Status } from '../account/common'
 import { fmtDate } from '../account/logic'
-import { clean } from './consultas'
+import { clean } from './consultasLogic'
 import { MAX, taskGroup, dueDate, isLate, validLink, validWork, validTask, byName } from './entregas'
 
 const WorkBody = ({ work }) => (
