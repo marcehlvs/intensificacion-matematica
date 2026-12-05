@@ -11,6 +11,7 @@ import {
 import { firebaseConfig } from './config'
 import { toDoc, fromDoc, legacyOf } from '../account/backup'
 import { scoreOf } from '../intensificacion/engine/check'
+import { emptyCalendar } from '../cursos/calendarioLogic'
 
 const app = initializeApp(firebaseConfig)
 const auth = getAuth(app)
@@ -128,6 +129,13 @@ export async function getHidden() {
   const ids = (await getDoc(hiddenRef)).data()?.ids
   return Array.isArray(ids) ? ids : null
 }
+// Datos de la escuela para el encabezado del boletín (los lee cualquier cuenta con email verificado).
+const schoolRef = doc(db, 'config', 'escuela')
+export async function getSchool() {
+  const d = (await getDoc(schoolRef)).data()
+  return { school: d?.school || '', district: d?.district || '', shift: d?.shift || '' }
+}
+export const saveSchool = ({ school, district, shift }) => setDoc(schoolRef, { school, district, shift, updatedAt: serverTimestamp() })
 export const saveHidden = (ids) => setDoc(hiddenRef, { ids, updatedAt: serverTimestamp() })
 
 // ---------- Consultas al docente ----------
@@ -207,8 +215,8 @@ export const listMyGrades = (uid) => readGrades(where('uid', '==', uid), where('
 export async function saveGrades({ year, group, subject, entries }) {
   for (let i = 0; i < entries.length; i += 400) {
     const batch = writeBatch(db)
-    entries.slice(i, i + 400).forEach(({ uid, name, t1, t2, dic, feb, finalManual, published }) => batch.set(doc(grades(), `${year}_${group}_${subject}_${uid}`),
-      { year, group, subject, uid, name, t1, t2, dic, feb, finalManual, published, at: serverTimestamp() }))
+    entries.slice(i, i + 400).forEach(({ uid, name, tipo, t1, t2, dic, feb, finalManual, published }) => batch.set(doc(grades(), `${year}_${group}_${subject}_${uid}`),
+      { year, group, subject, uid, name, tipo, t1, t2, dic, feb, finalManual, published, at: serverTimestamp() }))
     await batch.commit()
   }
 }
@@ -220,6 +228,39 @@ export async function setGradesPublished(group, year, published) {
     await batch.commit()
   }
 }
+
+// ---------- Calendario escolar ----------
+// Un documento por ciclo lectivo con las fechas de los cuatrimestres y los feriados. Lo carga el docente; lo lee cualquier
+// cuenta con email verificado (el boletín del alumno cuenta los días hábiles con esto).
+const calendarRef = (year) => doc(db, 'calendario', year)
+export async function getCalendar(year) {
+  const d = (await getDoc(calendarRef(year))).data()
+  return d ? { year, t1: d.t1, t2: d.t2, holidays: d.holidays || [] } : emptyCalendar(year)
+}
+export const saveCalendar = ({ year, t1, t2, holidays }) => setDoc(calendarRef(year), { year, t1, t2, holidays, updatedAt: serverTimestamp() })
+
+// ---------- Avisos ----------
+// Generales (scope «all») o de un curso (scope = curso). Los escribe el docente; el alumno lee los activos de su curso.
+const notices = () => collection(db, 'avisos')
+const readNotices = async (...filters) => (await getDocs(query(notices(), ...filters))).docs
+  .map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
+// Docente: los generales y los del curso, también los ocultos.
+export async function listCourseNotices(group) {
+  const [general, course] = await Promise.all([readNotices(where('scope', '==', 'all')), readNotices(where('scope', '==', group))])
+  return [...general, ...course]
+}
+// Alumno: dos consultas (generales y de su curso), porque las reglas tienen que poder probar cada una.
+export async function listMyNotices(group) {
+  const [general, course] = await Promise.all([
+    readNotices(where('scope', '==', 'all'), where('active', '==', true)),
+    readNotices(where('scope', '==', group), where('active', '==', true)),
+  ])
+  return [...general, ...course]
+}
+export async function saveNotice({ id, scope, type, title, text, date, active }) {
+  await setDoc(id ? doc(notices(), id) : doc(notices()), { scope, type, title, text, date, active, at: serverTimestamp() })
+}
+export const deleteNotice = (id) => deleteDoc(doc(notices(), id))
 
 // ---------- Panel docente (las reglas solo se lo permiten al docente) ----------
 export async function listStudents() {

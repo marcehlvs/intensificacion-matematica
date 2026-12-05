@@ -1,6 +1,6 @@
 # Matemática – Intensificación
 
-Última actualización: 5 de diciembre de 2026.
+Última actualización: 5 de diciembre de 2026, 14:46 (hora de Argentina).
 
 App React + Vite (KaTeX para las fórmulas) con una sección:
 
@@ -14,7 +14,10 @@ App React + Vite (KaTeX para las fórmulas) con una sección:
   - **Alumnos** (solo docente): lista del curso, alumnos de prueba (no se guardan en ningún lado) y descarga en CSV.
   - **Asistencia**: el docente la toma por curso y fecha con cuatro estados: presente, ausente, tarde y justificado. Ausente y justificado valen 1 falta y tarde vale 1/4. El motivo es obligatorio en justificado y opcional en ausente. Todos arrancan como presentes y se cambia solo a quien falta. El resumen del curso muestra las inasistencias por cuatrimestre (1.º: marzo a junio; 2.º: julio a diciembre), con el detalle y el motivo de cada falta, y se descarga en CSV (resumen y detalle). El alumno ve solo la suya. Colección `asistencia`, un documento por alumno y día.
   - **Notas**: el docente carga por alumno y ciclo lectivo las notas sueltas de cada cuatrimestre (sin un número fijo de parciales: se escriben separadas por espacio, por ejemplo `7 8,5 6`). La calificación del cuatrimestre es el promedio, salvo que el docente la cargue a mano (esa gana). También se cargan la valoración preliminar (TEA, TEP o TED), la valoración tras la intensificación, la intensificación de diciembre y febrero y, si hace falta, la calificación final. La final se promedia sola solo si los dos cuatrimestres están entre 7 y 10; si no, queda en blanco y la situación pasa a «A intensificar». Las notas **no se ven hasta que el docente las publica** para el curso; entonces cada alumno ve solo las suyas. Se descarga la planilla en CSV con la forma de la hoja de calificaciones. Colección `calificaciones`, un documento por alumno, ciclo lectivo y materia (hoy solo Matemática). Son aparte de los puntajes de práctica de la intensificación.
-  - Próximamente: Avisos, Material y Actividades.
+  - **Boletín**: la hoja de cada alumno en el formato del RITE (registro oficial de trayectorias educativas, nivel secundario): tipo (C o R), materia, valoración preliminar y calificación de cada cuatrimestre, intensificación de diciembre y febrero, calificación final, días hábiles e inasistencias por cuatrimestre (las faltas salen como fracción, por ejemplo «3 ¼») y las líneas de firma. Sale de lo cargado en Notas y Asistencia. El docente completa una vez escuela, distrito y turno (colección `config`, documento `escuela`), ve la hoja de cada alumno e imprime una o todas con «Guardar como PDF» (una por página). El DNI no se guarda: queda una línea para completar a mano. Los alumnos ven el suyo cuando el docente publica las notas del curso. «Días hábiles» son los del calendario escolar (de lunes a viernes entre el inicio y el fin de cada cuatrimestre, sin feriados), no los días en que se tomó asistencia; si un cuatrimestre no tiene fechas cargadas, queda en blanco. Las inasistencias se cuentan dentro de esas fechas; sin fechas, de marzo a junio y de julio a diciembre.
+  - **Calendario escolar** (solo docente): el inicio y el fin de cada cuatrimestre y los feriados y puentes del ciclo lectivo, que se cargan a mano una vez por año (los puentes se deciden a fin del año anterior, así que nada se calcula solo). Es el mismo para todos los cursos. Con eso se cuentan los días hábiles del boletín; Asistencia avisa si elegís un fin de semana o un feriado y el resumen del curso muestra cuántos días hábiles ya tienen asistencia y cuáles faltan. Colección `calendario`, un documento por año.
+  - **Avisos**: tres tipos, como en el proyecto de pagos y boletines: Importante, Calendario (lleva una fecha y aparece en «Próximas fechas» mientras no pase) y Aviso. Cada uno es **general** (lo ven todos los cursos) o **de un curso**. El docente los publica, edita, oculta y borra; el alumno ve los activos generales y los de su curso. Colección `avisos`.
+  - Próximamente: Material y Actividades.
 
 ## Uso
 ```
@@ -37,7 +40,7 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 Windows y macOS no distinguen mayúsculas. Si dos archivos de una carpeta se llaman igual salvo por las mayúsculas o la extensión (por ejemplo `Asistencia.jsx` y `asistencia.js`), `import Asistencia from './Asistencia'` puede leer el equivocado y el build falla con «"default" is not exported». Por eso la pantalla es `Asistencia.jsx` y su lógica `asistenciaLogic.js`. `tests/nombres.test.js` falla si se repite el problema.
 
 ## Cuentas del docente y crecimiento
-Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{su UID}`, que se crea a mano desde la consola) y los **alumnos** (con el email verificado). Las reglas usan `isTeacher()` en un solo lugar para todo lo que escribe el docente. Si más adelante lo usan otros docentes, preceptores o directivos, ese es el punto donde se agregan los roles: por ejemplo, ausencias a Educación Física solo para preceptores y boletines para preceptores y directivos. Las notas ya guardan la materia (`subject`) para poder sumar otras.
+Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{su UID}`, que se crea a mano desde la consola) y los **alumnos** (con el email verificado). Las reglas usan `isTeacher()` en un solo lugar para todo lo que escribe el docente. Si más adelante lo usan otros docentes, preceptores o directivos, ese es el punto donde se agregan los roles: por ejemplo, ausencias a Educación Física solo para preceptores y boletines para preceptores y directivos. Las notas ya guardan la materia (`subject`) para poder sumar otras, y el boletín tiene una fila por materia.
 
 ## Sistema de diseño
 - `src/index.css` arranca con los **tokens** (color, tipografía, espaciado, bordes, sombras, tamaño mínimo de toque). Todo el CSS usa `var(--...)`: para cambiar la identidad visual se tocan solo los tokens.
@@ -85,3 +88,14 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 ## Publicar
 La app se publica en Firebase Hosting: ver [docs/FIREBASE.md](docs/FIREBASE.md).
 Después de cada cambio: `npm run deploy` (verifica la configuración, prueba, compila y publica).
+
+## Registro de cambios
+Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
+
+### 5 de diciembre de 2026 (última actualización a las 14:46)
+- **Calendario escolar y días hábiles:** el boletín cuenta los días hábiles con el calendario (lunes a viernes entre las fechas de cada cuatrimestre, sin feriados), como el proyecto de pagos y boletines. Antes contaba los días con asistencia cargada.
+- **Avisos** generales y por curso (Importante, Calendario y Aviso).
+- **Boletín** en el formato del RITE, con tipo C/R en Notas y datos de la escuela.
+- **Herramientas cerradas a los alumnos** (`open: false`) hasta que el docente las abra.
+- **Notas** por cuatrimestre con publicación por curso; **Asistencia** con presente, ausente, tarde y justificado.
+- **Arreglos del build en Windows:** `consultas.js` pasó a `consultasLogic.js` y `asistencia.js` a `asistenciaLogic.js`; `tests/nombres.test.js` evita que se repita.

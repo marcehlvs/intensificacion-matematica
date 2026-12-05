@@ -58,7 +58,7 @@ describe('notas: calificaciones', () => {
 
 describe('notas: formulario y planilla', () => {
   it('va y vuelve entre el formulario y el documento', () => {
-    const d = { t1: { g: [7, 8.5], manual: null, prelim: 'TEA', inten: null }, t2: term([9]), dic: 7, feb: null, finalManual: null }
+    const d = { tipo: 'R', t1: { g: [7, 8.5], manual: null, prelim: 'TEA', inten: null }, t2: term([9]), dic: 7, feb: null, finalManual: null }
     const f = toForm(d)
     expect(f.t1.g).toBe('7 8,5')
     expect(fromForm(f).doc).toEqual(d)
@@ -76,7 +76,7 @@ describe('notas: formulario y planilla', () => {
   it('la planilla tiene una fila por alumno con la forma de la hoja de calificaciones', () => {
     const row = csvRow('Díaz Ana', doc([8, 9], [7], { dic: 7 }))
     expect(row).toHaveLength(CSV_HEADER.length)
-    expect(row.slice(0, 3)).toEqual(['Díaz Ana', '8 9', '8,5'])
+    expect(row.slice(0, 4)).toEqual(['Díaz Ana', '', '8 9', '8,5'])
     expect(row.at(-1)).toBe('Aprobada')
     expect(csvRow('Sin notas', undefined).slice(1).every((c) => c === '')).toBe(true)
   })

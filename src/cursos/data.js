@@ -12,12 +12,14 @@ export const CURSOS = COURSE_NAMES.flatMap((c) => c.sections.map((section) => ({
 export const HERRAMIENTAS = [
   { id: 'alumnos', title: 'Alumnos', description: 'La lista del curso.', ready: true, teacherOnly: true },
   { id: 'consultas', title: 'Consultas', description: 'Preguntale tus dudas al profe y recibí la respuesta acá.', ready: true, open: false },
-  { id: 'avisos', title: 'Avisos', description: 'Fechas de evaluaciones y novedades del curso.', ready: false },
+  { id: 'avisos', title: 'Avisos', description: 'Fechas de evaluaciones y novedades del curso.', ready: true, open: false },
   { id: 'material', title: 'Material', description: 'Programa, apuntes y trabajos prácticos.', ready: false },
   { id: 'trabajos', title: 'Entrega de trabajos', description: 'Consignas, entregas y devoluciones.', ready: true, open: false },
   { id: 'actividades', title: 'Actividades', description: 'Ejercicios y juegos para practicar y participar.', ready: false },
   { id: 'asistencia', title: 'Asistencia', description: 'Presentes, ausentes, tardes y justificadas.', ready: true, open: false },
   { id: 'notas', title: 'Notas', description: 'Tus calificaciones de la materia.', ready: true, open: false },
+  { id: 'calendario', title: 'Calendario escolar', description: 'Feriados y fechas de cada cuatrimestre: es el mismo para todos los cursos.', ready: true, teacherOnly: true },
+  { id: 'boletin', title: 'Boletín', description: 'Tu informe de la materia en el formato del RITE, para guardar en PDF.', ready: true, open: false },
 ]
 
 // El docente ve todos. El alumno, solo su curso actual (no los que intensifica).

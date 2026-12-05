@@ -18,11 +18,11 @@ describe('mis cursos', () => {
 describe('herramientas de cada curso', () => {
   const ids = (teacher) => toolsFor(teacher).map((h) => h.id)
   it('el docente ve todas', () => {
-    expect(ids(true)).toEqual(expect.arrayContaining(['alumnos', 'consultas', 'trabajos', 'asistencia', 'notas']))
+    expect(ids(true)).toEqual(expect.arrayContaining(['alumnos', 'consultas', 'trabajos', 'asistencia', 'notas', 'boletin', 'avisos', 'calendario']))
   })
   it('el alumno no ve las listas que todavía no se abrieron ni las del docente', () => {
     const alumno = ids(false)
-    for (const id of ['alumnos', 'consultas', 'trabajos', 'asistencia', 'notas']) expect(alumno).not.toContain(id)
-    expect(alumno).toContain('avisos')
+    for (const id of ['alumnos', 'consultas', 'trabajos', 'asistencia', 'notas', 'boletin', 'avisos', 'calendario']) expect(alumno).not.toContain(id)
+    expect(alumno).toContain('material')
   })
 })

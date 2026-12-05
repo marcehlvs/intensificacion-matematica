@@ -7,6 +7,7 @@ import { useAccount, backend } from '../account/store'
 import { useLoad, Status, downloadCsv } from '../account/common'
 import { clean } from './consultasLogic'
 import { taskGroup, byName } from './entregas'
+import { dayKind, termRange, schoolDayList } from './calendarioLogic'
 import { STATES, MAX_REASON, stateOf, isDay, todayStr, fmtDay, takesReason, validEntry, summarize, fmtAbs, byDateDesc } from './asistenciaLogic'
 
 const Chip = ({ status }) => <span className={`att-chip att-${status}`}>{stateOf(status)?.label}</span>
@@ -54,6 +55,7 @@ function Take({ curso }) {
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
   const [remove, setRemove] = useState(false)
+  const calendar = useLoad('getCalendar', isDay(date) ? date.slice(0, 4) : String(new Date().getFullYear()))
   useEffect(() => { setEdits({}); setNote(null) }, [date])
 
   const list = useMemo(() => (students.data || []).filter((s) => taskGroup(s) === curso.id).sort(byName), [students.data, curso.id])
@@ -96,6 +98,7 @@ function Take({ curso }) {
     <form onSubmit={save}>
       <div className="card fields">
         <label className="field"><span>Fecha de la clase</span><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        {calendar.data && isDay(date) && calendar.data.year === date.slice(0, 4) && dayKind(date, calendar.data).kind !== 'ok' && <Notice tone="warn">{dayKind(date, calendar.data).text} Podés cargarla igual si hubo clase.</Notice>}
         <p className="qpts">{hasSaved ? 'Ya hay asistencia cargada para este día: podés corregirla.' : 'Todavía no se cargó este día. Están todos como presentes: cambiá solo a quien falta o llegó tarde.'}</p>
         <div>
           <button type="button" className="btn small ghost" onClick={() => setEdits(Object.fromEntries(list.map((s) => [s.uid, { status: 'P', reason: '' }])))}>Todos presentes</button>
@@ -143,10 +146,19 @@ function Take({ curso }) {
 function Summary({ curso }) {
   const students = useLoad('listStudents')
   const records = useLoad('listAttendance', curso.id)
+  const calendar = useLoad('getCalendar', String(new Date().getFullYear()))
   if (!students.data || !records.data) return <Status error={students.error || records.error} reload={() => { students.reload(); records.reload() }} />
   const list = students.data.filter((s) => taskGroup(s) === curso.id).sort(byName)
   const of = (uid) => records.data.filter((r) => r.uid === uid)
   const days = new Set(records.data.map((r) => r.date)).size
+  const loaded = new Set(records.data.map((r) => r.date))
+  // Por cuatrimestre: días hábiles del calendario (hasta hoy) que ya tienen asistencia y cuáles faltan cargar.
+  const coverage = calendar.data ? [1, 2].map((n) => {
+    const r = termRange(calendar.data, n)
+    if (!r) return null
+    const due = schoolDayList(r.from, r.to < todayStr() ? r.to : todayStr(), calendar.data.holidays)
+    return { n, due: due.length, missing: due.filter((d) => !loaded.has(d)) }
+  }).filter(Boolean) : []
   if (!records.data.length) return <p className="qpts">Todavía no cargaste asistencia en este curso.</p>
   const rows = list.map((s) => ({ s, sum: summarize(of(s.uid)), mine: of(s.uid) }))
   const resumen = () => downloadCsv(`asistencia-${curso.id}.csv`, [
@@ -160,6 +172,14 @@ function Summary({ curso }) {
   return (
     <>
       <p className="qpts">{days} {days === 1 ? 'día cargado' : 'días cargados'}. Ausente y justificado valen 1 falta; tarde vale 1/4. 1.º cuatrimestre: marzo a junio; 2.º: julio a diciembre.</p>
+      {coverage.map(({ n, due, missing }) => (
+        <details key={n} className="card att-cov">
+          <summary>{n}.º cuatrimestre: {due - missing.length} de {due} días hábiles con asistencia{missing.length ? ` · faltan ${missing.length}` : ''}</summary>
+          {missing.length
+            ? <p className="qpts">Sin asistencia: {missing.map(fmtDay).join(' · ')}. Si ese día no hubo clase de Matemática, no hace falta cargarlo.</p>
+            : <p className="qpts">Todos los días hábiles hasta hoy tienen asistencia.</p>}
+        </details>
+      ))}
       <ul className="slist">
         {rows.map(({ s, sum, mine }) => (
           <li key={s.uid} className="att-sum">

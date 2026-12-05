@@ -5,10 +5,13 @@ import Trabajos from './Trabajos'
 import Alumnos from './Alumnos'
 import Asistencia from './Asistencia'
 import Notas from './Notas'
+import Boletin from './Boletin'
+import Avisos from './Avisos'
+import Calendario from './Calendario'
 import { pendingByGroup } from './consultasLogic'
 import { toolsFor, misCursos } from './data'
 
-const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos, asistencia: Asistencia, notas: Notas }
+const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos, asistencia: Asistencia, notas: Notas, boletin: Boletin, avisos: Avisos, calendario: Calendario }
 import Empty from '../shared/Empty'
 import { Compass, Arrow } from '../shared/Icons'
 

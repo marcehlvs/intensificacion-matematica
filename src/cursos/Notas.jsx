@@ -7,7 +7,7 @@ import { useAccount, backend } from '../account/store'
 import { useLoad, Status, downloadCsv } from '../account/common'
 import { taskGroup, byName } from './entregas'
 import {
-  SUBJECT, VALORACIONES, VALORACION_NAMES, STATUS_LABEL, average, termGrade, finalGrade, status, fmtGrade,
+  SUBJECT, TIPOS, VALORACIONES, VALORACION_NAMES, STATUS_LABEL, average, termGrade, finalGrade, status, fmtGrade,
   toForm, fromForm, CSV_HEADER, csvRow,
 } from './notasLogic'
 
@@ -86,6 +86,12 @@ function StudentForm({ s, form, onChange, isSaved, dirty }) {
         {r.doc ? <><b>{fmtGrade(finalGrade(r.doc))}</b><Chip doc={r.doc} /></> : <span className="qpts">Revisá las notas</span>}
         {!isSaved && !dirty && <span className="qpts">Sin notas</span>}
       </summary>
+      <label className="field nt-tipo"><span>Tipo</span>
+        <select value={form.tipo} onChange={(e) => set({ tipo: e.target.value })}>
+          <option value="">Sin cargar</option>
+          {TIPOS.map((t) => <option key={t} value={t}>{t === 'C' ? 'C · cursa por primera vez' : 'R · recursa'}</option>)}
+        </select>
+      </label>
       <TermFields title="1.º cuatrimestre" t={form.t1} onChange={(t1) => set({ t1 })} avg={r.doc ? average(r.doc.t1.g) : null} />
       <TermFields title="2.º cuatrimestre" t={form.t2} onChange={(t2) => set({ t2 })} avg={r.doc ? average(r.doc.t2.g) : null} />
       <fieldset className="nt-term">
