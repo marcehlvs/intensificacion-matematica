@@ -97,7 +97,7 @@ function Students() {
       {list.length === 0 && <Notice tone="info">No hay alumnos que coincidan. Probá con otro nombre o elegí «Todos» los cursos.</Notice>}
       {list.map((s) => (
         <article key={s.uid} className="card">
-          <h3 className="h3">{s.name}</h3>
+          <h3 className="h3">{s.name}{s.prueba && <> <span className="status-chip">Cuenta de prueba</span></>}</h3>
           <p className="qpts">{s.email} · {groupName(s)}</p>
           {s.intensifica?.length > 0 && <p className="qpts">Intensifica: {s.intensifica.map((id) => GROUPS.find((g) => g.id === id)?.label || id).join(', ')}</p>}
           <dl className="counts">

@@ -1082,3 +1082,6 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .gr-new { border: var(--bw-2) dashed currentColor; }
 .gr-day:focus-visible, .gr-cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .gr-save { position: sticky; bottom: 0; z-index: 4; padding: var(--s-2) 0; background: var(--bg); }
+
+/* Selector dentro de un texto (barra de la cuenta de prueba). */
+.inline-field select { min-height: var(--tap); max-width: 100%; }

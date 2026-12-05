@@ -10,6 +10,7 @@ import Avisos from './Avisos'
 import Calendario from './Calendario'
 import Material from './Material'
 import Pendientes from './Pendientes'
+import VerComo from './VerComo'
 import Actividades from './Actividades'
 import { pendingByGroup } from './consultasLogic'
 import { toolsFor, misCursos } from './data'
@@ -42,8 +43,8 @@ function usePending(teacher) {
 
 const crumb = (label, href) => <span key={label}>{href ? <a href={href}>{label}</a> : <b aria-current="page">{label}</b>}</span>
 
-function Curso({ curso, teacher }) {
-  const tools = toolsFor(teacher)
+function Curso({ curso, teacher, tester }) {
+  const tools = toolsFor(teacher, tester)
   // Las herramientas con datos necesitan las cuentas configuradas.
   const ready = (h) => h.ready && accountsEnabled
   return (
@@ -82,7 +83,7 @@ function Curso({ curso, teacher }) {
 export default function Cursos({ rest = [] }) {
   const account = useAccount()
   const cursos = misCursos(account, accountsEnabled)
-  const [id, tool] = rest
+  const [id, tool, extra] = rest
   const pending = usePending(account.teacher && !id)
   const curso = cursos.find((c) => c.id === id)
 
@@ -93,22 +94,25 @@ export default function Cursos({ rest = [] }) {
       </Empty>
     )
   }
-  const found = toolsFor(account.teacher).find((h) => h.id === tool && h.ready)
+  const found = toolsFor(account.teacher, account.tester).find((h) => h.id === tool && h.ready)
   if (curso && found && accountsEnabled) {
     const Screen = SCREENS[found.id]
+    // «Ver como»: la ficha de un alumno (solo el docente), dentro de Alumnos.
+    const sheet = account.teacher && found.id === 'alumnos' && extra
     return (
       <>
         <nav className="crumbs" aria-label="Ruta de navegación">
           {crumb('Mis cursos', BASE)}
           {crumb(curso.title, `${BASE}/${curso.id}`)}
-          {crumb(found.title)}
+          {sheet ? crumb(found.title, `${BASE}/${curso.id}/${found.id}`) : crumb(found.title)}
+          {sheet && crumb('Ficha')}
         </nav>
-        <Header title={found.title} sub={curso.title} />
-        <Screen key={`${curso.id}-${found.id}`} curso={curso} />
+        <Header title={sheet ? 'Ficha del alumno' : found.title} sub={curso.title} />
+        {sheet ? <VerComo key={extra} uid={extra} /> : <Screen key={`${curso.id}-${found.id}`} curso={curso} />}
       </>
     )
   }
-  if (curso) return <Curso curso={curso} teacher={account.teacher} />
+  if (curso) return <Curso curso={curso} teacher={account.teacher} tester={account.tester} />
 
   return (
     <>

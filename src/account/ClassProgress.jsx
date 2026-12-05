@@ -40,7 +40,8 @@ export function ClassProgress() {
   // Los del curso, más quienes lo intensifican (los habilitaste vos) y quienes ya practicaron este material
   // desde otro curso. 5.º A y B comparten material: no se mezclan entre sí.
   const visitors = (s) => !inGroup(s) && (intensifies(s, group.id) || (s.course !== group.course && hasActivity(term, progress.data[s.uid], extras)))
-  const rows = students.data.filter((s) => inGroup(s) || visitors(s))
+  // La cuenta de prueba no entra en las estadísticas del curso.
+  const rows = students.data.filter((s) => !s.prueba && (inGroup(s) || visitors(s)))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
     .map((s) => ({ s, report: termReport(term, progress.data[s.uid], extras) }))
   const missing = missingFrom(roster.data.filter(inGroup), students.data)

@@ -19,7 +19,7 @@ export default function Scores() {
   if (!scores.length) return <Empty icon={<Chart />} title="Todavía no hay exámenes corregidos">Cuando un alumno corrija un examen, va a aparecer acá.</Empty>
 
   const byUid = Object.fromEntries(students.data.map((s) => [s.uid, s]))
-  const rows = scores.map((s) => ({ ...s, name: byUid[s.uid]?.name || 'Alumno sin perfil', group: byUid[s.uid] ? groupName(byUid[s.uid]) : '—' }))
+  const rows = scores.map((s) => ({ ...s, name: (byUid[s.uid]?.name || 'Alumno sin perfil') + (byUid[s.uid]?.prueba ? ' (prueba)' : ''), group: byUid[s.uid] ? groupName(byUid[s.uid]) : '—' }))
     .sort((a, b) => (b.at || 0) - (a.at || 0))
   const groups = [...new Set(rows.map((r) => r.group))].sort()
   const list = rows.filter((r) => !group || r.group === group)

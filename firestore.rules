@@ -6,6 +6,10 @@ service cloud.firestore {
     function isTeacher() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     // Alumno: su propia cuenta y con el email verificado.
     function isStudent(uid) { return isOwner(uid) && request.auth.token.email_verified == true; }
+    // Cuenta de prueba: un alumno común (email verificado) cuyo UID figura en pruebas/{UID}. Se crea a mano desde la
+    // consola, igual que admins. Se comporta como un alumno en todas las reglas; lo único que suma es poder cambiar
+    // su propio curso y sección para probar cada curso sin registrarse de nuevo.
+    function isTester(uid) { return isStudent(uid) && exists(/databases/$(database)/documents/pruebas/$(uid)); }
     // Datos del alumno que consulta (su curso y sección).
     function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     // Cursos cuyo material puede habilitar el docente a un alumno que intensifica (lista «intensifica»).
@@ -21,6 +25,12 @@ service cloud.firestore {
     match /admins/{uid} {
       allow get: if isOwner(uid);
       allow list, write: if false;
+    }
+
+    match /pruebas/{uid} {
+      allow get: if isOwner(uid) || isTeacher();
+      allow list: if isTeacher();
+      allow write: if false;
     }
 
     // Material privado (Examen 2). Solo el docente lo lista y lo modifica.
@@ -56,6 +66,10 @@ service cloud.firestore {
         && validProfile(request.resource.data)
         && (!('intensifica' in request.resource.data) || validIntensifica(request.resource.data));
       allow delete: if isTeacher();
+      // Cuenta de prueba: puede cambiar solo su curso y sección (el resto de los campos, como cualquier alumno).
+      allow update: if isTester(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['course', 'section'])
+        && validProfile(request.resource.data);
 
       match /events/{eventId} {
         allow read: if isOwner(uid) || isTeacher();

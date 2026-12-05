@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "deploy": "node scripts/check-config.mjs && npm test && npm run build && npx firebase-tools@15 deploy"
+    "deploy": "node scripts/check-config.mjs && npm test && npm run build && npx firebase-tools@15 deploy",
+    "test:reglas": "npx firebase-tools@15 emulators:exec --only firestore \"vitest run -c vitest.reglas.config.js\""
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
@@ -19,6 +20,7 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@vitejs/plugin-react": "^6.3.0",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"

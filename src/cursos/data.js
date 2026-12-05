@@ -23,7 +23,7 @@ export const HERRAMIENTAS = [
   { id: 'boletin', title: 'Boletín', description: 'Tu informe de la materia en el formato del RITE, para guardar en PDF.', ready: true, open: false },
 ]
 
-// El docente ve todos. El alumno, solo su curso actual (no los que intensifica).
+// El docente ve todos. El alumno, solo su curso actual (no los que intensifica). La cuenta de prueba es un alumno.
 export function misCursos({ teacher, profile }, accounts = true) {
   if (teacher || !accounts) return CURSOS
   if (!profile) return []
@@ -32,5 +32,6 @@ export function misCursos({ teacher, profile }, accounts = true) {
 }
 
 // Qué herramientas ve cada persona. El docente ve todas. El alumno, las abiertas y las que todavía no están
-// («Próximamente»), nunca las de «teacherOnly».
-export const toolsFor = (teacher) => HERRAMIENTAS.filter((h) => teacher || (!h.teacherOnly && (h.open || !h.ready)))
+// («Próximamente»), nunca las de «teacherOnly». La cuenta de prueba ve además las cerradas (open: false), para
+// probarlas con las reglas de un alumno antes de abrirlas.
+export const toolsFor = (teacher, tester = false) => HERRAMIENTAS.filter((h) => teacher || (!h.teacherOnly && (tester || h.open || !h.ready)))

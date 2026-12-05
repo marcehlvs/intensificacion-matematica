@@ -12,6 +12,7 @@ const MyProgress = lazy(() => import('./account/MyProgress'))
 const Teacher = lazy(() => import('./account/Teacher'))
 const AvatarChooser = lazy(() => import('./avatar/AvatarChooser'))
 const IntroVideo = lazy(() => import('./intro/IntroVideo'))
+const PruebaBanner = lazy(() => import('./account/PruebaBanner'))
 // Pantallas que no figuran en la portada.
 const EXTRA = [
   { path: 'cuenta', label: 'Mi cuenta', Component: Account },
@@ -91,6 +92,7 @@ export default function App() {
       </div>
 
       <main id="contenido" ref={main} tabIndex={-1}>
+        {allowed && !unconfigured && account.tester && <Suspense fallback={null}><PruebaBanner /></Suspense>}
         {account.saveError && <Notice tone="warn">No se pudo guardar tu último resultado. Revisá la conexión.</Notice>}
         {account.backupError && <Notice tone="warn">Tu avance está guardado en este dispositivo, pero no se pudo sincronizar con tu cuenta. Revisá la conexión.</Notice>}
         {/* «version» cambia cuando llega avance de otro dispositivo: la sección se vuelve a dibujar. */}

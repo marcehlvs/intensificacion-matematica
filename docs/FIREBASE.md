@@ -30,6 +30,15 @@ Cada cambio posterior se publica con `npm run deploy`.
 2. **Firestore → Data:** creá la colección `admins` con un documento cuyo ID sea ese identificador
    (campo `rol`, texto, `docente`). Recargá la página: ahora ves el **Panel docente**.
 
+## 3 bis. Cuenta de prueba (opcional)
+Sirve para ver la app como la ve un alumno, incluidas las herramientas todavía cerradas, y cambiar de curso sin registrarse de nuevo.
+1. Creá otra cuenta (otro email) y registrala como alumno común: email verificado y perfil con un curso cualquiera.
+2. Copiá el **Identificador de la cuenta** (UID) de esa cuenta.
+3. **Firestore → Data:** creá la colección `pruebas` con un documento cuyo ID sea ese UID (campo `rol`, texto, `prueba`). Solo se crea a mano: las reglas no dejan escribirla desde la app.
+4. Publicá las reglas (`npm run deploy`) y recargá con esa cuenta: arriba aparece «Cuenta de prueba» con el selector de curso.
+5. Sus datos figuran como «Cuenta de prueba» en el panel y no cuentan en las estadísticas. Para limpiarlos: **Panel docente → Ingresos → Ver detalle → Borrar su registro** (no borra `pruebas/{UID}`).
+Más en [ROLES.md](ROLES.md).
+
 ## 4. Examen 2: cargarlo y decidir quién lo ve
 1. **Panel docente → Material → Cargar archivo:** elegí `material-privado-examen2.json`. Se carga una sola vez y aparecen 10 tarjetas (una por curso y cuatrimestre).
 2. Al principio **solo lo ves vos**. Con «Abrir Examen 2» lo revisás como lo vería el alumno.

@@ -43,6 +43,8 @@ export const resetPassword = (email) => sendPasswordResetEmail(auth, email)
 export const logout = () => signOut(auth)
 
 export const isTeacher = async (uid) => (await getDoc(doc(db, 'admins', uid))).exists()
+// Cuenta de prueba: existe pruebas/{su UID} (se crea a mano desde la consola). Se comporta como un alumno.
+export const isTester = async (uid) => (await getDoc(doc(db, 'pruebas', uid))).exists()
 export const getProfile = async (uid) => (await getDoc(userRef(uid))).data() ?? null
 
 // El alta cuenta como el primer ingreso.
@@ -55,6 +57,8 @@ export async function createProfile(uid, { name, email, course, section }) {
 // El alumno solo cambia su nombre: el curso y las materias que intensifica los cambia el docente.
 export const updateProfile = (uid, { name }) => updateDoc(userRef(uid), { name })
 // Docente: curso actual y materias que el alumno intensifica (por ejemplo ['2-A']).
+// La cuenta de prueba cambia su propio curso y sección (las reglas no se lo permiten a un alumno común).
+export const setTestGroup = (uid, { course, section }) => updateDoc(userRef(uid), { course, section })
 export const setStudentGroups = (uid, { course, section, intensifica }) => updateDoc(userRef(uid), { course, section, intensifica })
 
 export async function recordVisit(uid) {
@@ -221,6 +225,8 @@ const grades = () => collection(db, 'calificaciones')
 const readGrades = async (...filters) => (await getDocs(query(grades(), ...filters))).docs
   .map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
 export const listGrades = (group) => readGrades(where('group', '==', group))
+// Todas las notas de un alumno, publicadas o no (solo el docente: «Ver como»).
+export const listGradesOf = (uid) => readGrades(where('uid', '==', uid))
 export const listMyGrades = (uid) => readGrades(where('uid', '==', uid), where('published', '==', true))
 export async function saveGrades({ year, group, subject, entries }) {
   for (let i = 0; i < entries.length; i += 400) {
@@ -301,9 +307,14 @@ export const savePending = ({ uid, name, year, approvedOn, note }) => setDoc(doc
 export const deletePending = (id) => deleteDoc(doc(pendings(), id))
 
 // ---------- Panel docente (las reglas solo se lo permiten al docente) ----------
+// Las cuentas de prueba vuelven marcadas con «prueba: true» para no confundirlas con alumnos reales.
 export async function listStudents() {
-  const snap = await getDocs(collection(db, 'users'))
-  return snap.docs.map((d) => ({ uid: d.id, ...d.data(), lastVisitAt: toDate(d.data().lastVisitAt) }))
+  const [snap, testers] = await Promise.all([getDocs(collection(db, 'users')), listTesters()])
+  return snap.docs.map((d) => ({ uid: d.id, ...d.data(), lastVisitAt: toDate(d.data().lastVisitAt), ...(testers.has(d.id) ? { prueba: true } : {}) }))
+}
+// Sin las reglas nuevas publicadas no hay permiso: se sigue sin marcar nada en vez de frenar el panel.
+async function listTesters() {
+  try { return new Set((await getDocs(collection(db, 'pruebas'))).docs.map((d) => d.id)) } catch { return new Set() }
 }
 export async function listEvents(uid) {
   const snap = await getDocs(query(collection(db, 'users', uid, 'events'), orderBy('at', 'desc'), limit(100)))

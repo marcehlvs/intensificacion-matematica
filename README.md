@@ -1,6 +1,6 @@
 # Matemática – Intensificación
 
-Última actualización: 5 de diciembre de 2026, 17:30 (hora de Argentina).
+Última actualización: 5 de diciembre de 2026, 18:00 (hora de Argentina).
 
 App React + Vite (KaTeX para las fórmulas) con una sección:
 
@@ -11,7 +11,7 @@ App React + Vite (KaTeX para las fórmulas) con una sección:
 - **Mis cursos** (`#/cursos`): el espacio de cada curso (1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B). El alumno ve el suyo; el docente, todos. Todo lo que guarda datos necesita las cuentas de Firebase y las reglas publicadas (`npm run deploy`). El detalle de qué está hecho y qué falta está en [ESTADO.md](ESTADO.md). **Los alumnos no ven ninguna herramienta nueva hasta que se abra**: en `src/cursos/data.js` cada una tiene `open: false` (solo el docente la ve) y se pasa a `open: true` cuando está probada con cuentas de prueba y lista para los alumnos.
   - **Consultas**: el alumno pregunta y solo él y el docente ven la consulta y la respuesta. El docente responde entrando al curso; en la lista de cursos se ve cuántas faltan. Colección `consultas`.
   - **Entrega de trabajos**: el docente publica la consigna con fecha límite; el alumno entrega con texto o con un enlace `https://` y puede cambiarla hasta que haya devolución. «Fuera de término» se marca comparando con las 23:59 de la fecha límite (la entrega igual se recibe). El docente devuelve y ve quién falta. Colecciones `trabajos` y `entregas`.
-  - **Alumnos** (solo docente): lista del curso, alumnos de prueba (no se guardan en ningún lado) y descarga en CSV.
+  - **Alumnos** (solo docente): lista del curso, alumnos ficticios (no se guardan en ningún lado) y descarga en CSV. Cada nombre abre su **ficha «Ver como»**, de solo lectura: perfil, qué herramientas ve hoy y cuáles tiene cerradas, asistencia, notas (publicadas o no), materias pendientes, entregas, consultas y práctica. No prueba los permisos de un alumno: para eso está la cuenta de prueba.
   - **Asistencia**: el docente la carga en la **grilla del mes** (un alumno por fila, un día hábil por columna: tocar el número del día pone a todos presentes, tocar un casillero lo cambia y todo se guarda junto; los días vacíos no se guardan) o **de a un día**, con cuatro estados: presente, ausente, tarde y justificado. Ausente y justificado valen 1 falta y tarde vale 1/4. El motivo es obligatorio en justificado y opcional en ausente. Todos arrancan como presentes y se cambia solo a quien falta. El resumen del curso muestra las inasistencias por cuatrimestre (1.º: marzo a junio; 2.º: julio a diciembre), con el detalle y el motivo de cada falta, y se descarga en CSV (resumen y detalle). El alumno ve solo la suya. Colección `asistencia`, un documento por alumno y día.
   - **Notas**: el docente carga por alumno y ciclo lectivo las notas sueltas de cada cuatrimestre (sin un número fijo de parciales: se escriben separadas por espacio, por ejemplo `7 8,5 6`). La calificación del cuatrimestre es el promedio, salvo que el docente la cargue a mano (esa gana). También se cargan la valoración preliminar (TEA, TEP o TED), la valoración tras la intensificación, la intensificación de diciembre y febrero y, si hace falta, la calificación final. La final se promedia sola solo si los dos cuatrimestres están entre 7 y 10; si no, queda en blanco y la situación pasa a «A intensificar». Las notas **no se ven hasta que el docente las publica** para el curso; entonces cada alumno ve solo las suyas. Se descarga la planilla en CSV con la forma de la hoja de calificaciones. Colección `calificaciones`, un documento por alumno, ciclo lectivo y materia (hoy solo Matemática). Son aparte de los puntajes de práctica de la intensificación.
   - **Materias pendientes**: Matemática de años anteriores que el alumno todavía debe. El docente la carga con una observación opcional y la marca aprobada con su fecha (o la vuelve a pendiente), y descarga el CSV. No depende del ciclo lectivo. El alumno ve las suyas. Colección `pendientes`, un documento por alumno y año adeudado.
@@ -26,6 +26,7 @@ App React + Vite (KaTeX para las fórmulas) con una sección:
 npm install
 npm run dev      # desarrollo
 npm test         # pruebas del corrector, los cursos (consultas, trabajos, asistencia y notas) y las cuentas
+npm run test:reglas   # reglas de Firestore con el emulador (necesita Java; ver docs/ROLES.md)
 npm run build    # genera /dist
 npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 ```
@@ -42,7 +43,7 @@ npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 Windows y macOS no distinguen mayúsculas. Si dos archivos de una carpeta se llaman igual salvo por las mayúsculas o la extensión (por ejemplo `Asistencia.jsx` y `asistencia.js`), `import Asistencia from './Asistencia'` puede leer el equivocado y el build falla con «"default" is not exported». Por eso la pantalla es `Asistencia.jsx` y su lógica `asistenciaLogic.js`. `tests/nombres.test.js` falla si se repite el problema.
 
 ## Cuentas del docente y crecimiento
-Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{su UID}`, que se crea a mano desde la consola) y los **alumnos** (con el email verificado). Las reglas usan `isTeacher()` en un solo lugar para todo lo que escribe el docente. Si más adelante lo usan otros docentes, preceptores o directivos, ese es el punto donde se agregan los roles: por ejemplo, ausencias a Educación Física solo para preceptores y boletines para preceptores y directivos. Las notas ya guardan la materia (`subject`) para poder sumar otras, y el boletín tiene una fila por materia.
+Hay tres tipos de cuenta: el **docente** (existe `admins/{su UID}`, que se crea a mano desde la consola), los **alumnos** (con el email verificado) y la **cuenta de prueba**, un alumno con `pruebas/{su UID}` (también a mano) que ve las herramientas cerradas y cambia de curso desde un selector para probar cada una con las reglas de un alumno; sus datos figuran como «prueba» y no entran en las estadísticas. El plan de roles (familia, directivo, preceptor y otros docentes) está en [docs/ROLES.md](docs/ROLES.md). Las reglas usan `isTeacher()` en un solo lugar para todo lo que escribe el docente. Si más adelante lo usan otros docentes, preceptores o directivos, ese es el punto donde se agregan los roles: por ejemplo, ausencias a Educación Física solo para preceptores y boletines para preceptores y directivos. Las notas ya guardan la materia (`subject`) para poder sumar otras, y el boletín tiene una fila por materia.
 
 ## Sistema de diseño
 - `src/index.css` arranca con los **tokens** (color, tipografía, espaciado, bordes, sombras, tamaño mínimo de toque). Todo el CSS usa `var(--...)`: para cambiar la identidad visual se tocan solo los tokens.
@@ -94,7 +95,8 @@ Después de cada cambio: `npm run deploy` (verifica la configuración, prueba, c
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
 
-### 5 de diciembre de 2026 (última actualización a las 17:30)
+### 5 de diciembre de 2026 (última actualización a las 18:00)
+- **Roles, paso 1:** **cuenta de prueba** (alumno con `pruebas/{UID}`: ve las herramientas cerradas y cambia de curso desde un selector, sin registrarse de nuevo) y **«Ver como»**, la ficha de solo lectura de cada alumno en Mis cursos → Alumnos. Hay reglas nuevas (`npm run deploy`) y pruebas con el emulador (`npm run test:reglas`, en tu computadora). Plan completo, decisiones y el modelo del proyecto en C# en [docs/ROLES.md](docs/ROLES.md).
 - **Materias pendientes** de años anteriores, con su tabla en el boletín. Cerrada a los alumnos hasta probarla.
 - **Observaciones** por cuatrimestre: se cargan en Notas y salen en el boletín y en el CSV. Hay reglas nuevas (`npm run deploy`).
 - **Actividades** por curso con las otras apps. Cerrada a los alumnos hasta probarla; regla nueva en `config/actividades`.

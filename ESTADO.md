@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 5 de diciembre de 2026, 17:30 (hora de Argentina).
+Última actualización: 5 de diciembre de 2026, 18:00 (hora de Argentina).
 
 ## Qué es
 El sitio para gestionar los cursos de Matemática: 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B.
@@ -29,12 +29,18 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 | Actividades | Abre las apps de su curso | Elige cuáles se muestran en cada curso |
 | Materias pendientes | Ve las suyas | Carga el año adeudado, marca aprobada con fecha y descarga CSV |
 | Observaciones | Las ve con sus notas publicadas | Las escribe en Notas; salen en el boletín |
+| Cuenta de prueba | Es un alumno que cambia de curso con un selector y ve también las herramientas cerradas | Crea `pruebas/{UID}` a mano; sus datos figuran como «prueba» |
+| Ver como | No lo ve | Ficha de solo lectura de cada alumno (Alumnos → nombre) |
 
 ## Qué falta
+0. **Roles** (familia, directivo, preceptor, otros docentes): plan en [docs/ROLES.md](docs/ROLES.md). El paso 1 (cuenta de prueba y «Ver como») está hecho y falta publicarlo y probarlo.
 1. **Subida de archivos y fotos** en las entregas: pendiente hasta pasar al plan Blaze (de pago por uso).
 2. Ciclo lectivo (2026, 2027…) para archivar cada año y empezar el siguiente.
 
 ## Para tener en cuenta
+- **Cuenta de prueba:** hay que crear `pruebas/{UID}` a mano en Firestore (ver docs/FIREBASE.md, 3 bis), publicar las reglas (`npm run deploy`) y correr `npm run test:reglas` en tu computadora (necesita Java; no se pudo ejecutar donde se armó). Sus datos no entran en las estadísticas del curso; se borran desde Panel docente → Ingresos → Ver detalle.
+- **Ver como** es de solo lectura y no prueba los permisos: para eso, la cuenta de prueba.
+- Los roles nuevos cambian quién lee datos de menores: consultar con la escuela antes de dar de alta a familias y directivos.
 - **Los alumnos todavía no ven Consultas, Entrega de trabajos, Asistencia, Notas, Boletín, Avisos, Material, Actividades ni Materias pendientes**: están cerradas (`open: false` en `src/cursos/data.js`) y las ve solo el docente. Para abrir una a los alumnos se cambia a `open: true` y se publica. Notas, además, no muestra nada hasta que el docente publica las notas del curso.
 - Las reglas de Firestore de Consultas, Entregas, Asistencia, Notas, Boletín, Avisos, Calendario y Material **no se probaron con el emulador**: probarlas con cuentas de prueba antes de avisar a los alumnos.
 - Material: son enlaces; la app no controla quién abre el archivo. En Drive hay que compartirlo como «Cualquiera con el enlace».

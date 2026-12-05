@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react'
 import { firebaseConfig } from '../firebase/config'
 import { isNewVisit } from './logic'
+import { GROUP_IDS } from './access'
 import { setStorageScope, userKey } from '../shared/storage'
 import { loadPrefs, savePrefs, replacePrefs, cleanPref, defaultPref, setPrefListener } from '../avatar/rewards'
 import { syncOne, localActivities, versionOf, readLocal, wiped, cleanKey } from './backup'
@@ -9,7 +10,7 @@ import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/da
 
 export const accountsEnabled = !!firebaseConfig
 
-let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, teacher: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys() }
+let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys() }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
 export const getAccount = () => state // lectura puntual (pruebas y código fuera de React)
@@ -265,7 +266,7 @@ export async function loadAccount(user) {
   const stale = () => mine !== loadId
   setStorageScope(user?.uid)
   if (!user) watchScores(false)
-  if (!user) return set({ status: 'ready', user: null, profile: null, teacher: false, avatarAsk: false, backupError: false, saveError: false })
+  if (!user) return set({ status: 'ready', user: null, profile: null, teacher: false, tester: false, avatarAsk: false, backupError: false, saveError: false })
   set({ status: 'loading', user })
   try {
     const b = await backend()
@@ -273,13 +274,16 @@ export async function loadAccount(user) {
     if (stale()) return
     const profile = teacher || !user.verified ? null : await b.getProfile(user.uid)
     if (stale()) return
+    // Cuenta de prueba: un alumno que además puede cambiar de curso. Si falla la consulta, es un alumno común.
+    const tester = !teacher && user.verified ? await Promise.resolve().then(() => b.isTester(user.uid)).catch(() => false) : false
+    if (stale()) return
     await refreshHidden()
     if (stale()) return
     // Antes de mostrar las actividades llega lo resuelto en otros dispositivos.
     set({ user })
     if (teacher || (user.verified && profile)) await syncAndWait(user.uid, teacher)
     if (stale()) return
-    set({ status: 'ready', user, profile, teacher })
+    set({ status: 'ready', user, profile, teacher, tester })
     watchScores(teacher)
     touch()
   } catch {
@@ -297,6 +301,18 @@ export async function saveProfile(data) {
   }
   set({ profile: profile ? { ...profile, name: data.name } : { ...data, email: user.email } })
   if (!profile) await syncAndWait(user.uid, false)
+}
+
+// Cuenta de prueba: pasa a ser alumno de otro curso. El curso queda en su perfil, así que las reglas y todas las
+// pantallas la tratan como a un alumno de ese curso. Devuelve la dirección del curso para ir a verlo.
+export async function switchTestGroup(id) {
+  const { user, profile, tester } = state
+  const [course, section] = String(id).split('-')
+  if (!tester || !profile || !GROUP_IDS.includes(id)) throw new Error('curso')
+  await (await backend()).setTestGroup(user.uid, { course, section })
+  set({ profile: { ...profile, course, section } })
+  bump()
+  return `#/cursos/${id}`
 }
 
 let started = false
