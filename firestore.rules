@@ -157,6 +157,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['ids', 'updatedAt'])
         && request.resource.data.ids is list && request.resource.data.ids.size() <= 300
         && request.resource.data.updatedAt == request.time;
+      // Actividades que se muestran en cada curso.
+      allow write: if isTeacher() && id == 'actividades'
+        && request.resource.data.keys().hasOnly(['cursos', 'updatedAt'])
+        && request.resource.data.cursos is map
+        && request.resource.data.cursos.keys().hasOnly(['1-A', '2-A', '3-A', '5-A', '5-B', '6-B'])
+        && request.resource.data.updatedAt == request.time;
       // Datos de la escuela para el encabezado del boletín.
       allow write: if isTeacher() && id == 'escuela'
         && request.resource.data.keys().hasOnly(['school', 'district', 'shift', 'updatedAt'])
@@ -332,6 +338,29 @@ service cloud.firestore {
           && (resource.data.scope == 'all' || resource.data.scope == taskGroup()));
       allow create: if isTeacher() && validNotice(request.resource.data);
       allow update: if isTeacher() && validNotice(request.resource.data);
+      allow delete: if isTeacher();
+    }
+
+    // Material del curso: enlaces que publica el docente para uno o varios cursos. «visible» repite los cursos
+    // («groups») si está activo y queda vacío si está oculto; el alumno lee solo lo que incluye su curso ahí.
+    match /material/{id} {
+      function validMaterial(d) {
+        return d.keys().hasOnly(['groups', 'visible', 'type', 'title', 'text', 'link', 'active', 'at'])
+          && d.keys().hasAll(['groups', 'visible', 'type', 'title', 'text', 'link', 'active', 'at'])
+          && d.groups is list && d.groups.size() > 0 && d.groups.size() <= 6
+          && d.groups.hasOnly(['1-A', '2-A', '3-A', '5-A', '5-B', '6-B'])
+          && d.active is bool
+          && d.visible == (d.active ? d.groups : [])
+          && d.type in ['programa', 'apunte', 'tp']
+          && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+          && d.text is string && d.text.size() <= 300
+          && d.link is string && d.link.size() <= 500 && d.link.matches('^https://.+')
+          && d.at == request.time;
+      }
+      allow read: if isTeacher()
+        || (request.auth != null && request.auth.token.email_verified == true
+          && resource != null && taskGroup() in resource.data.visible);
+      allow create, update: if isTeacher() && validMaterial(request.resource.data);
       allow delete: if isTeacher();
     }
 

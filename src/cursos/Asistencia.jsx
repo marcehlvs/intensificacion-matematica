@@ -8,6 +8,7 @@ import { useLoad, Status, downloadCsv } from '../account/common'
 import { clean } from './consultasLogic'
 import { taskGroup, byName } from './entregas'
 import { dayKind, termRange, schoolDayList } from './calendarioLogic'
+import AsistenciaGrilla from './AsistenciaGrilla'
 import { STATES, MAX_REASON, stateOf, isDay, todayStr, fmtDay, takesReason, validEntry, summarize, fmtAbs, byDateDesc } from './asistenciaLogic'
 
 const Chip = ({ status }) => <span className={`att-chip att-${status}`}>{stateOf(status)?.label}</span>
@@ -205,19 +206,29 @@ function Summary({ curso }) {
 }
 
 function TeacherAttendance({ curso }) {
-  const [tab, setTab] = useState('take')
+  const [tab, setTab] = useState('grid')
+  const [dirty, setDirty] = useState(false)
+  const [leave, setLeave] = useState(null)
+  const tabs = [['grid', 'Grilla del mes'], ['take', 'Un día'], ['sum', 'Resumen del curso']]
+  const go = (id) => (id !== tab && dirty ? setLeave(id) : setTab(id))
   return (
-    <>
+    <div className={tab === 'grid' ? 'gr-page' : 'narrow'}>
       <div className="att-tabs" role="group" aria-label="Vista">
-        <button type="button" className={`btn small${tab === 'take' ? '' : ' ghost'}`} aria-pressed={tab === 'take'} onClick={() => setTab('take')}>Tomar asistencia</button>
-        <button type="button" className={`btn small${tab === 'sum' ? '' : ' ghost'}`} aria-pressed={tab === 'sum'} onClick={() => setTab('sum')}>Resumen del curso</button>
+        {tabs.map(([id, label]) => <button key={id} type="button" className={`btn small${tab === id ? '' : ' ghost'}`} aria-pressed={tab === id} onClick={() => go(id)}>{label}</button>)}
       </div>
-      {tab === 'take' ? <Take curso={curso} /> : <Summary curso={curso} />}
-    </>
+      {tab === 'grid' && <AsistenciaGrilla curso={curso} onDirty={setDirty} />}
+      {tab === 'take' && <Take curso={curso} />}
+      {tab === 'sum' && <Summary curso={curso} />}
+      {leave && (
+        <Dialog title="¿Salir sin guardar?" confirmLabel="Sí, salir" onCancel={() => setLeave(null)} onConfirm={() => { setTab(leave); setLeave(null); setDirty(false) }}>
+          Hay cambios en la grilla sin guardar. Si salís, se pierden.
+        </Dialog>
+      )}
+    </div>
   )
 }
 
 export default function Asistencia({ curso }) {
   const { teacher } = useAccount()
-  return <div className="narrow">{teacher ? <TeacherAttendance curso={curso} /> : <StudentAttendance />}</div>
+  return teacher ? <TeacherAttendance curso={curso} /> : <div className="narrow"><StudentAttendance /></div>
 }

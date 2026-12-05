@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 5 de diciembre de 2026, 14:46 (hora de Argentina).
+Última actualización: 5 de diciembre de 2026, 15:42 (hora de Argentina).
 
 ## Qué es
 El sitio para gestionar los cursos de Matemática: 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B.
@@ -20,21 +20,23 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 | Consultas | Pregunta y ve la respuesta | Responde, edita y borra |
 | Entrega de trabajos | Entrega con texto o enlace https | Publica consigna y fecha, devuelve y ve quién falta |
 | Alumnos | No la ve | Lista del curso, alumnos de prueba y CSV |
-| Asistencia | Ve la suya: inasistencias por cuatrimestre, días y motivos | Toma por curso y fecha (presente, ausente, tarde, justificado con motivo), resumen del curso y CSV |
+| Asistencia | Ve la suya: inasistencias por cuatrimestre, días y motivos | Carga en la grilla del mes o de a un día (presente, ausente, tarde, justificado con motivo), resumen del curso y CSV |
 | Notas | Ve las suyas cuando el docente las publica: notas, calificación de cada cuatrimestre, valoraciones, intensificación y final | Carga por alumno y ciclo lectivo (notas sueltas, valoración, diciembre y febrero), publica u oculta por curso y descarga la planilla CSV |
 | Boletín | Ve el suyo (formato RITE) cuando se publican las notas y lo guarda en PDF | Completa escuela, distrito y turno, ve la hoja de cada alumno e imprime una o todas |
 | Avisos | Ve los activos, generales y de su curso, con «Próximas fechas» | Publica, edita, oculta y borra avisos generales o de un curso (Importante, Calendario, Aviso) |
 | Calendario escolar | No lo ve | Fechas de cada cuatrimestre y feriados por año, para los días hábiles del boletín |
+| Material | Ve y abre el de su curso | Publica enlaces para uno o varios cursos, edita, oculta y borra |
+| Actividades | Abre las apps de su curso | Elige cuáles se muestran en cada curso |
 
 ## Qué falta
 1. **Subida de archivos y fotos** en las entregas: pendiente hasta pasar al plan Blaze (de pago por uso).
-2. Material del curso.
-3. Actividades (y enlaces a las otras apps: derivadas, integrales, estadística, geometría, función lineal).
-4. Ciclo lectivo (2026, 2027…) para archivar cada año y empezar el siguiente.
+2. Ciclo lectivo (2026, 2027…) para archivar cada año y empezar el siguiente.
 
 ## Para tener en cuenta
-- **Los alumnos todavía no ven Consultas, Entrega de trabajos, Asistencia, Notas, Boletín ni Avisos**: están cerradas (`open: false` en `src/cursos/data.js`) y las ve solo el docente. Para abrir una a los alumnos se cambia a `open: true` y se publica. Notas, además, no muestra nada hasta que el docente publica las notas del curso.
-- Las reglas de Firestore de Consultas, Entregas, Asistencia, Notas, Boletín, Avisos y Calendario **no se probaron con el emulador**: probarlas con cuentas de prueba antes de avisar a los alumnos.
+- **Los alumnos todavía no ven Consultas, Entrega de trabajos, Asistencia, Notas, Boletín, Avisos, Material ni Actividades**: están cerradas (`open: false` en `src/cursos/data.js`) y las ve solo el docente. Para abrir una a los alumnos se cambia a `open: true` y se publica. Notas, además, no muestra nada hasta que el docente publica las notas del curso.
+- Las reglas de Firestore de Consultas, Entregas, Asistencia, Notas, Boletín, Avisos, Calendario y Material **no se probaron con el emulador**: probarlas con cuentas de prueba antes de avisar a los alumnos.
+- Material: son enlaces; la app no controla quién abre el archivo. En Drive hay que compartirlo como «Cualquiera con el enlace».
+- Actividades: **probar cada enlace antes de abrirla** (no se verificó que estén publicados). `MundialDeRacionales` y `MundialDeInecuaciones` tienen un `alumnos.json` en repositorios públicos: revisar que no tenga nombres reales.
 - No hay avisos al celular ni por correo.
 - Con ingreso abierto, cada alumno elige su curso al registrarse: revisar la lista de cada curso.
 - Datos de menores: guardar lo mínimo y consultar con la escuela antes de cargar asistencia y notas.
@@ -61,3 +63,6 @@ npm run deploy      # publica la app y las reglas
 8. Como docente, completar escuela, distrito y turno en Boletín, abrir el boletín de un alumno con notas y asistencia cargadas, e imprimirlo («Guardar como PDF»): comprobar que entra en una hoja A4. Con el alumno, comprobar que ve su boletín solo después de publicar las notas.
 9. Como docente, cargar en Calendario escolar las fechas de los cuatrimestres y un feriado. En Asistencia, elegir ese feriado y comprobar que avisa. En Boletín, comprobar que los días hábiles coinciden con el calendario.
 10. Como docente, publicar un aviso general y otro de un curso (uno de tipo Calendario con fecha futura). Con la cuenta de un alumno de ese curso (después de abrir Avisos), comprobar que ve los dos; con un alumno de otro curso, que ve solo el general. Ocultar uno y comprobar que desaparece.
+11. En Asistencia > Grilla del mes, tocar el número de un día, cambiar un casillero a J con motivo, guardar y comprobar que «Un día» muestra lo mismo.
+12. Como docente, publicar un material para dos cursos. Con un alumno de uno de ellos (después de abrir Material), comprobar que lo ve y abre; con uno de otro curso, que no. Ocultarlo y comprobar que desaparece.
+13. En Actividades de cada curso, abrir cada enlace. Quitar una, recargar y comprobar que sigue quitada.

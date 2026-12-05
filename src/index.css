@@ -1059,3 +1059,23 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .att-cov { margin-bottom: var(--s-3); }
 .att-cov > summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 .att-cov > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- Grilla de asistencia ---------- */
+.gr-month { display: flex; align-items: center; justify-content: center; gap: var(--s-3); }
+.gr-month h2 { min-width: 12em; margin: 0; text-align: center; }
+.gr-month h2::first-letter { text-transform: uppercase; }
+.gr-page { max-width: 1100px; margin: 0 auto; }
+.att-row .seg { padding: 0; border: 0; background: none; }
+.gr-wrap { overflow: auto; max-height: 70vh; margin-bottom: var(--s-4); background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-md); }
+.gr { border-collapse: separate; border-spacing: 0; margin: 0 auto; }
+.gr th, .gr td { padding: 2px; text-align: center; }
+.gr thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.gr .gr-name { position: sticky; left: 0; z-index: 1; max-width: 11em; padding: 0 var(--s-2); overflow: hidden; font-size: var(--fs-sm); text-align: left; text-overflow: ellipsis; white-space: nowrap; background: var(--surface); }
+.gr thead .gr-name { z-index: 3; }
+.gr-day, .gr-cell { display: inline-flex; align-items: center; justify-content: center; width: 38px; min-height: 38px; padding: 0; font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; border: var(--bw) solid var(--border); border-radius: var(--r-md); }
+.gr-day { flex-direction: column; line-height: 1.1; color: var(--text); background: var(--surface); }
+.gr-day small { font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); }
+.gr-cell:not([class*='att-']) { color: var(--text-muted); background: var(--surface); }
+.gr-new { border: var(--bw-2) dashed currentColor; }
+.gr-day:focus-visible, .gr-cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.gr-save { position: sticky; bottom: 0; z-index: 4; padding: var(--s-2) 0; background: var(--bg); }

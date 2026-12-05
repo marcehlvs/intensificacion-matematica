@@ -47,3 +47,36 @@ export function summarize(records) {
 // 1,25 (como se escribe en Argentina).
 export const fmtAbs = (n) => n.toLocaleString('es-AR', { maximumFractionDigits: 2 })
 export const byDateDesc = (a, b) => b.date.localeCompare(a.date)
+
+// ---------- Grilla del mes ----------
+// Un casillero es «fecha|alumno». Lo cambiado y todavía sin guardar vive en «edits»; lo guardado, en «saved».
+export const cellKey = (date, uid) => `${date}|${uid}`
+export const shiftMonth = (month, step) => todayStr(new Date(+month.slice(0, 4), +month.slice(5, 7) - 1 + step, 1)).slice(0, 7)
+export const monthEnd = (month) => todayStr(new Date(+month.slice(0, 4), +month.slice(5, 7), 0))
+// Las columnas: los días hábiles del mes más los días fuera de calendario que ya tienen algo cargado (una clase un sábado).
+export const gridDays = (month, schoolDays, otherDays) => [...new Set([...schoolDays, ...otherDays.filter((d) => d.startsWith(`${month}-`))])].sort()
+export const nextStatus = (status) => STATES[(STATES.findIndex((s) => s.id === status) + 1) % STATES.length].id
+
+// Tocar un casillero. Si el día está vacío, se abre con todos presentes (como en «Tomar asistencia»).
+// Si ya tiene datos, el casillero pasa al estado siguiente (y uno vacío pasa a presente).
+export function tapCell(edits, saved, date, uid, uids) {
+  const get = (u) => edits[cellKey(date, u)] ?? saved[cellKey(date, u)]
+  if (!uids.some(get)) return openDay(edits, saved, date, uids)
+  const now = get(uid)
+  const status = now ? nextStatus(now.status) : 'P'
+  const reason = takesReason(status) ? now?.reason || '' : ''
+  return put(edits, saved, cellKey(date, uid), { status, reason })
+}
+// Completa con «presente» los casilleros vacíos de un día.
+export function openDay(edits, saved, date, uids) {
+  const next = { ...edits }
+  uids.forEach((u) => { const k = cellKey(date, u); if (!next[k] && !saved[k]) next[k] = { status: 'P', reason: '' } })
+  return next
+}
+// Guarda el cambio solo si difiere de lo que ya está guardado.
+export function put(edits, saved, key, value) {
+  const next = { ...edits, [key]: value }
+  const old = saved[key]
+  if (old && old.status === value.status && (old.reason || '') === value.reason) delete next[key]
+  return next
+}

@@ -12,6 +12,7 @@ import { firebaseConfig } from './config'
 import { toDoc, fromDoc, legacyOf } from '../account/backup'
 import { scoreOf } from '../intensificacion/engine/check'
 import { emptyCalendar } from '../cursos/calendarioLogic'
+import { toDocData } from '../cursos/materialLogic'
 
 const app = initializeApp(firebaseConfig)
 const auth = getAuth(app)
@@ -195,6 +196,15 @@ export async function saveAttendance({ group, date, entries }) {
     await batch.commit()
   }
 }
+// Grilla del mes: guarda solo los casilleros cambiados, que pueden ser de varios días.
+export async function saveAttendanceCells(group, entries) {
+  for (let i = 0; i < entries.length; i += 400) {
+    const batch = writeBatch(db)
+    entries.slice(i, i + 400).forEach(({ date, uid, name, status, reason }) => batch.set(doc(attendance(), `${group}_${date}_${uid}`),
+      { group, date, uid, name, status, reason, at: serverTimestamp() }))
+    await batch.commit()
+  }
+}
 export async function deleteAttendanceDay(group, date) {
   const list = (await getDocs(query(attendance(), where('group', '==', group), where('date', '==', date)))).docs
   for (let i = 0; i < list.length; i += 400) {
@@ -261,6 +271,24 @@ export async function saveNotice({ id, scope, type, title, text, date, active })
   await setDoc(id ? doc(notices(), id) : doc(notices()), { scope, type, title, text, date, active, at: serverTimestamp() })
 }
 export const deleteNotice = (id) => deleteDoc(doc(notices(), id))
+
+// ---------- Material del curso ----------
+// Enlaces que publica el docente, para uno o varios cursos. El alumno consulta «visible» (vacío si está oculto).
+const materials = () => collection(db, 'material')
+const readMaterial = async (filter) => (await getDocs(query(materials(), filter))).docs
+  .map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
+export const listCourseMaterial = (group) => readMaterial(where('groups', 'array-contains', group))
+export const listMyMaterial = (group) => readMaterial(where('visible', 'array-contains', group))
+export async function saveMaterial({ id, ...data }) {
+  await setDoc(id ? doc(materials(), id) : doc(materials()), { ...toDocData(data), at: serverTimestamp() })
+}
+export const deleteMaterial = (id) => deleteDoc(doc(materials(), id))
+
+// ---------- Actividades ----------
+// Qué apps se muestran en cada curso: config/actividades = { cursos: { '1-A': [ids] } }.
+const activitiesRef = () => doc(db, 'config', 'actividades')
+export const getActivities = async () => (await getDoc(activitiesRef())).data()?.cursos || {}
+export const saveActivities = (cursos) => setDoc(activitiesRef(), { cursos, updatedAt: serverTimestamp() })
 
 // ---------- Panel docente (las reglas solo se lo permiten al docente) ----------
 export async function listStudents() {
