@@ -4,7 +4,16 @@ import { lazy } from 'react'
 // Cada sección se descarga recién cuando se abre.
 const Intensificacion = lazy(() => import('./intensificacion/Intensificacion'))
 
+const Cursos = lazy(() => import('./cursos/Cursos'))
+
 export const SECTIONS = [
+  {
+    path: 'cursos',
+    label: 'Mis cursos',
+    short: 'Cursos',
+    description: 'El espacio de tu curso de Matemática: material, actividades y consultas.',
+    Component: Cursos,
+  },
   {
     path: 'intensificacion',
     label: 'Intensificación',

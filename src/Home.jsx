@@ -5,6 +5,10 @@ import ComoFunciona from './video/ComoFunciona'
 const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
 
 const ICONS = {
+  // Libro abierto: los cursos
+  cursos: (
+    <svg {...svg}><path d="M12 6c-2-1.5-5-2-8-1v13c3-1 6-.5 8 1 2-1.5 5-2 8-1V5c-3-1-6-.5-8 1z" /><path d="M12 6v13" /></svg>
+  ),
   // Ejes con una curva que sube: recuperar y avanzar
   intensificacion: (
     <svg {...svg}><path d="M4 4v16h16" /><path d="M8 15l4-4 3 3 5-6" /></svg>
@@ -19,7 +23,7 @@ export default function Home() {
       <header className="hero big">
         <p className="eyebrow">Prof. Juan Marcelo Bejarano</p>
         <h1>Matemática</h1>
-        <p className="sub">Elegí qué querés practicar hoy.</p>
+        <p className="sub">Elegí a dónde querés entrar.</p>
       </header>
       {accountsEnabled && (
         <p className="home-link">

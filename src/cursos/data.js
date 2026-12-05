@@ -1,0 +1,25 @@
+// Mis cursos: qué cursos ve cada persona y qué herramientas tiene cada curso.
+// Para habilitar una herramienta cuando esté lista, cambiar su «ready» a true y sumar su pantalla.
+import { GROUP_IDS, groupId } from '../account/access'
+import { COURSE_NAMES } from '../intensificacion/data/groups'
+
+export const CURSOS = COURSE_NAMES.flatMap((c) => c.sections.map((section) => ({
+  id: `${c.id}-${section}`, course: c.id, section, title: `Matemática ${c.title} «${section}»`,
+})))
+
+export const HERRAMIENTAS = [
+  { id: 'consultas', title: 'Consultas', description: 'Preguntale tus dudas al profe y recibí la respuesta acá.', ready: false },
+  { id: 'avisos', title: 'Avisos', description: 'Fechas de evaluaciones y novedades del curso.', ready: false },
+  { id: 'material', title: 'Material', description: 'Programa, apuntes y trabajos prácticos.', ready: false },
+  { id: 'actividades', title: 'Actividades', description: 'Ejercicios y juegos para practicar y participar.', ready: false },
+  { id: 'asistencia', title: 'Asistencia', description: 'Tu registro de asistencia.', ready: false },
+  { id: 'notas', title: 'Notas', description: 'Tus calificaciones de la materia.', ready: false },
+]
+
+// El docente ve todos. El alumno, solo su curso actual (no los que intensifica).
+export function misCursos({ teacher, profile }, accounts = true) {
+  if (teacher || !accounts) return CURSOS
+  if (!profile) return []
+  const own = groupId(profile)
+  return CURSOS.filter((c) => (GROUP_IDS.includes(own) ? c.id === own : c.course === String(profile.course)))
+}
