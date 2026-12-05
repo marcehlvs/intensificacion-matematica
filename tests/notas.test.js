@@ -58,7 +58,7 @@ describe('notas: calificaciones', () => {
 
 describe('notas: formulario y planilla', () => {
   it('va y vuelve entre el formulario y el documento', () => {
-    const d = { tipo: 'R', t1: { g: [7, 8.5], manual: null, prelim: 'TEA', inten: null }, t2: term([9]), dic: 7, feb: null, finalManual: null }
+    const d = { tipo: 'R', t1: { g: [7, 8.5], manual: null, prelim: 'TEA', inten: null }, t2: term([9]), dic: 7, feb: null, finalManual: null, obs1: 'Participa', obs2: '' }
     const f = toForm(d)
     expect(f.t1.g).toBe('7 8,5')
     expect(fromForm(f).doc).toEqual(d)

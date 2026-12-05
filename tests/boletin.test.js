@@ -19,7 +19,7 @@ describe('boletín (RITE)', () => {
   it('arma la fila de la materia con tipo, valoraciones, calificaciones, intensificación y final', () => {
     const b = boletinOf({ year: '2026', student, curso, doc, records: [], school: { school: 'Escuela 1', district: 'Quilmes', shift: 'Mañana' } })
     expect(b).toMatchObject({ name: 'Díaz Ana', school: 'Escuela 1', district: 'Quilmes', shift: 'Mañana', level: '3°', section: 'A', year: '2026' })
-    expect(b.row).toEqual({ tipo: 'C', subject: 'Matemática', val1: 'TEA', cal1: '8,5', val2: 'TEP', cal2: '7', dic: '', feb: '7', final: '7,75' })
+    expect(b.row).toEqual({ tipo: 'C', subject: 'Matemática', val1: 'TEA', cal1: '8,5', val2: 'TEP', cal2: '7', dic: '', feb: '7', final: '7,75', obs1: '', obs2: '' })
   })
   const calendar = {
     year: '2026',

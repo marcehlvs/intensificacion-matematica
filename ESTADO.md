@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 5 de diciembre de 2026, 15:42 (hora de Argentina).
+Última actualización: 5 de diciembre de 2026, 17:30 (hora de Argentina).
 
 ## Qué es
 El sitio para gestionar los cursos de Matemática: 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B.
@@ -27,22 +27,25 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 | Calendario escolar | No lo ve | Fechas de cada cuatrimestre y feriados por año, para los días hábiles del boletín |
 | Material | Ve y abre el de su curso | Publica enlaces para uno o varios cursos, edita, oculta y borra |
 | Actividades | Abre las apps de su curso | Elige cuáles se muestran en cada curso |
+| Materias pendientes | Ve las suyas | Carga el año adeudado, marca aprobada con fecha y descarga CSV |
+| Observaciones | Las ve con sus notas publicadas | Las escribe en Notas; salen en el boletín |
 
 ## Qué falta
 1. **Subida de archivos y fotos** en las entregas: pendiente hasta pasar al plan Blaze (de pago por uso).
 2. Ciclo lectivo (2026, 2027…) para archivar cada año y empezar el siguiente.
 
 ## Para tener en cuenta
-- **Los alumnos todavía no ven Consultas, Entrega de trabajos, Asistencia, Notas, Boletín, Avisos, Material ni Actividades**: están cerradas (`open: false` en `src/cursos/data.js`) y las ve solo el docente. Para abrir una a los alumnos se cambia a `open: true` y se publica. Notas, además, no muestra nada hasta que el docente publica las notas del curso.
+- **Los alumnos todavía no ven Consultas, Entrega de trabajos, Asistencia, Notas, Boletín, Avisos, Material, Actividades ni Materias pendientes**: están cerradas (`open: false` en `src/cursos/data.js`) y las ve solo el docente. Para abrir una a los alumnos se cambia a `open: true` y se publica. Notas, además, no muestra nada hasta que el docente publica las notas del curso.
 - Las reglas de Firestore de Consultas, Entregas, Asistencia, Notas, Boletín, Avisos, Calendario y Material **no se probaron con el emulador**: probarlas con cuentas de prueba antes de avisar a los alumnos.
 - Material: son enlaces; la app no controla quién abre el archivo. En Drive hay que compartirlo como «Cualquiera con el enlace».
 - Actividades: **probar cada enlace antes de abrirla** (no se verificó que estén publicados). `MundialDeRacionales` y `MundialDeInecuaciones` tienen un `alumnos.json` en repositorios públicos: revisar que no tenga nombres reales.
+- Materias pendientes: se ven en el boletín del alumno solo si tiene notas cargadas en ese ciclo. La pantalla muestra las de los alumnos que hoy están en el curso.
 - No hay avisos al celular ni por correo.
 - Con ingreso abierto, cada alumno elige su curso al registrarse: revisar la lista de cada curso.
 - Datos de menores: guardar lo mínimo y consultar con la escuela antes de cargar asistencia y notas.
 - Asistencia: ausente y justificado valen 1 falta y tarde 1/4. El motivo es obligatorio en justificado y opcional en ausente. 1.º cuatrimestre = marzo a junio; 2.º = julio a diciembre (igual que la planilla de calificaciones). Los alumnos de prueba no se usan para tomar asistencia porque no se guardan.
 - Notas: la calificación de cada cuatrimestre es el promedio de las notas sueltas, salvo que se cargue a mano. La final se promedia sola solo si los dos cuatrimestres están entre 7 y 10 (regla del RITE del proyecto de boletines); la planilla de Excel promedia siempre, así que pueden dar distinto. Las reglas no revisan cada nota suelta (solo la cantidad y el tipo): lo revisa la app, y solo el docente escribe. Los alumnos no ven nada hasta que se publica.
-- Boletín: es una hoja por alumno con la materia Matemática (una fila). «Días hábiles» son los del calendario escolar (lunes a viernes entre el inicio y el fin de cada cuatrimestre, sin feriados): **hay que cargar las fechas y los feriados en Calendario escolar**; sin eso quedan en blanco. Si la asistencia se toma solo los días de clase de Matemática, el resumen del curso va a marcar como «faltan» los demás días hábiles. No incluye la tabla de materias pendientes de aprobación ni las observaciones (quedan las líneas para escribir). Se publica junto con las notas. El DNI no se guarda. Escuela, distrito y turno se guardan en `config/escuela`; las reglas nuevas hay que publicarlas con `npm run deploy`.
+- Boletín: es una hoja por alumno con la materia Matemática (una fila). «Días hábiles» son los del calendario escolar (lunes a viernes entre el inicio y el fin de cada cuatrimestre, sin feriados): **hay que cargar las fechas y los feriados en Calendario escolar**; sin eso quedan en blanco. Si la asistencia se toma solo los días de clase de Matemática, el resumen del curso va a marcar como «faltan» los demás días hábiles. Incluye las observaciones y, si hay, las materias pendientes. Se publica junto con las notas. El DNI no se guarda. Escuela, distrito y turno se guardan en `config/escuela`; las reglas nuevas hay que publicarlas con `npm run deploy`.
 - «Fuera de término» se marca comparando con las 23:59 de la fecha límite; la entrega igual se recibe.
 
 ## Cómo publicar
@@ -66,3 +69,4 @@ npm run deploy      # publica la app y las reglas
 11. En Asistencia > Grilla del mes, tocar el número de un día, cambiar un casillero a J con motivo, guardar y comprobar que «Un día» muestra lo mismo.
 12. Como docente, publicar un material para dos cursos. Con un alumno de uno de ellos (después de abrir Material), comprobar que lo ve y abre; con uno de otro curso, que no. Ocultarlo y comprobar que desaparece.
 13. En Actividades de cada curso, abrir cada enlace. Quitar una, recargar y comprobar que sigue quitada.
+14. En Materias pendientes, cargar una a un alumno de prueba, marcarla aprobada y volverla a pendiente. Escribir una observación en Notas, abrir el boletín e imprimirlo: comprobar que entra en una hoja A4. Con otro alumno, comprobar que no ve nada ajeno.

@@ -1034,6 +1034,9 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .bol-blank { display: inline-block; min-width: 40mm; border-bottom: .5pt solid #000; }
 .bol-note { margin-top: 10px; font-size: 6pt; font-style: italic; color: #444; }
 .bol-att { margin-top: 14px; }
+.bol h3 { margin: 14px 0 4px; font-size: 8pt; }
+.bol .obs { overflow-wrap: anywhere; }
+.pend-item { padding-top: var(--s-3); border-top: var(--bw) solid var(--border); }
 .bol-sign { display: flex; gap: 20px; margin-top: 36px; }
 .bol-sign > div { flex: 1; padding-top: 2px; border-top: .5pt solid #000; font-size: 7pt; text-align: center; }
 .bol-foot { margin-top: 12px; font-size: 7pt; color: #444; }

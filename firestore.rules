@@ -278,7 +278,7 @@ service cloud.firestore {
       }
       function validMark(n) { return n == null || (n is number && n >= 0 && n <= 10); }
       function validGrades(d) {
-        return d.keys().hasOnly(['year', 'group', 'subject', 'uid', 'name', 'tipo', 't1', 't2', 'dic', 'feb', 'finalManual', 'published', 'at'])
+        return d.keys().hasOnly(['year', 'group', 'subject', 'uid', 'name', 'tipo', 't1', 't2', 'dic', 'feb', 'finalManual', 'obs1', 'obs2', 'published', 'at'])
           && d.keys().hasAll(['year', 'group', 'subject', 'uid', 'name', 't1', 't2', 'dic', 'feb', 'finalManual', 'published', 'at'])
           && d.year is string && d.year.matches('^20[0-9]{2}$')
           && d.group in ['1-A', '2-A', '3-A', '5-A', '5-B', '6-B']
@@ -288,6 +288,8 @@ service cloud.firestore {
           && d.name is string && d.name.size() > 0 && d.name.size() <= 80
           && validTerm(d.t1) && validTerm(d.t2)
           && (!('tipo' in d) || d.tipo == null || d.tipo in ['C', 'R'])
+          && d.get('obs1', '') is string && d.get('obs1', '').size() <= 150
+          && d.get('obs2', '') is string && d.get('obs2', '').size() <= 150
           && validMark(d.dic) && validMark(d.feb) && validMark(d.finalManual)
           && d.published is bool
           && d.at == request.time;
@@ -295,6 +297,25 @@ service cloud.firestore {
       allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) && resource.data.published == true);
       allow create: if isTeacher() && validGrades(request.resource.data);
       allow update: if isTeacher() && validGrades(request.resource.data);
+      allow delete: if isTeacher();
+    }
+
+    // Materias pendientes de años anteriores: una por alumno y año adeudado («alumno_año»). Las escribe solo el docente;
+    // el alumno lee las suyas. «approvedOn» vacío significa que todavía la debe.
+    match /pendientes/{id} {
+      function validPending(d) {
+        return d.keys().hasOnly(['uid', 'name', 'year', 'approvedOn', 'note', 'at'])
+          && d.keys().hasAll(['uid', 'name', 'year', 'approvedOn', 'note', 'at'])
+          && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
+          && d.year in ['1', '2', '3', '4', '5', '6']
+          && id == d.uid + '_' + d.year
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+          && d.approvedOn is string && (d.approvedOn == '' || d.approvedOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+          && d.note is string && d.note.size() <= 200
+          && d.at == request.time;
+      }
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
+      allow create, update: if isTeacher() && validPending(request.resource.data);
       allow delete: if isTeacher();
     }
 

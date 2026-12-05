@@ -22,6 +22,6 @@ describe('herramientas de cada curso', () => {
   })
   it('el alumno no ve las listas que todavía no se abrieron ni las del docente', () => {
     const alumno = ids(false)
-    for (const id of ['alumnos', 'consultas', 'trabajos', 'asistencia', 'notas', 'boletin', 'avisos', 'calendario', 'material', 'actividades']) expect(alumno).not.toContain(id)
+    for (const id of ['alumnos', 'consultas', 'trabajos', 'asistencia', 'notas', 'boletin', 'avisos', 'calendario', 'material', 'actividades', 'pendientes']) expect(alumno).not.toContain(id)
   })
 })

@@ -41,11 +41,21 @@ export function BoletinSheet({ b }) {
           <tr>
             {cell(r.tipo)}<td className="l">{r.subject}</td>{cell(b.level.replace('°', ''))}
             {cell(r.val1)}{cell(r.cal1)}{cell(r.val2)}{cell(r.cal2)}{cell(r.dic)}{cell(r.feb)}{cell(r.final)}
-            <td className="l">1°C:<br />2°C:</td>
+            <td className="l obs">1°C: {r.obs1}<br />2°C: {r.obs2}</td>
           </tr>
         </tbody>
       </table>
       <p className="bol-note">NOTAS: 1) TIPO indica «C» (primera vez) o «R» (recursada). 2) VALORACIÓN PRELIMINAR: TEA/TEP/TED. 3) CALIFICACIÓN FINAL: promedio de ambos cuatrimestres cuando los dos son de 7 a 10.</p>
+      {b.pending.length > 0 && (
+        <>
+          <h3>MATERIAS PENDIENTES DE APROBACIÓN</h3>
+          <table className="bol-pend">
+            <colgroup>{[28, 15, 17, 40].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
+            <thead><tr><th scope="col" className="l">MATERIA</th><th scope="col">ESTADO</th><th scope="col">FECHA DE APROBACIÓN</th><th scope="col" className="l">OBSERVACIÓN</th></tr></thead>
+            <tbody>{b.pending.map((p) => <tr key={p.subject}><td className="l">{p.subject}</td><td>{p.state}</td><td>{p.date}</td><td className="l obs">{p.note}</td></tr>)}</tbody>
+          </table>
+        </>
+      )}
       <table className="bol-att">
         <colgroup><col style={{ width: '40%' }} /><col style={{ width: '20%' }} /><col style={{ width: '20%' }} /><col style={{ width: '20%' }} /></colgroup>
         <thead><tr><td /><th scope="col">1º CUATRIMESTRE</th><th scope="col">2º CUATRIMESTRE</th><th scope="col">TOTAL</th></tr></thead>
@@ -79,13 +89,14 @@ function StudentBoletin({ curso }) {
   const grades = useLoad('listMyGrades', user.uid)
   const records = useLoad('listMyAttendance', user.uid)
   const school = useLoad('getSchool')
+  const pending = useLoad('listMyPending', user.uid)
   const doc = grades.data ? [...grades.data].sort((a, b) => b.year.localeCompare(a.year))[0] : null
   const calendar = useLoad('getCalendar', doc?.year || String(new Date().getFullYear()))
   const [print, portal] = usePrint()
-  const loading = !grades.data || !records.data || !school.data || !calendar.data || (doc && calendar.data.year !== doc.year)
-  if (loading) return <Status error={grades.error || records.error || school.error || calendar.error} reload={() => { grades.reload(); records.reload(); school.reload(); calendar.reload() }} />
+  const loading = !grades.data || !records.data || !school.data || !pending.data || !calendar.data || (doc && calendar.data.year !== doc.year)
+  if (loading) return <Status error={grades.error || records.error || school.error || pending.error || calendar.error} reload={() => { grades.reload(); records.reload(); school.reload(); pending.reload(); calendar.reload() }} />
   if (!doc) return <p className="qpts">Todavía no hay boletín publicado.</p>
-  const b = boletinOf({ year: doc.year, student: { name: profile.name }, curso, doc, records: records.data, school: school.data, calendar: calendar.data })
+  const b = boletinOf({ year: doc.year, student: { name: profile.name }, curso, doc, records: records.data, school: school.data, calendar: calendar.data, pending: pending.data })
   return (
     <>
       <div className="bol-scroll" role="region" aria-label="Mi boletín" tabIndex={0}><BoletinSheet b={b} /></div>
@@ -125,18 +136,19 @@ function TeacherBoletin({ curso }) {
   const grades = useLoad('listGrades', curso.id)
   const records = useLoad('listAttendance', curso.id)
   const school = useLoad('getSchool')
+  const pending = useLoad('listPending')
   const [year, setYear] = useState(String(new Date().getFullYear()))
   const calendar = useLoad('getCalendar', year)
   const [open, setOpen] = useState(null)
   const [print, portal] = usePrint()
   const list = useMemo(() => (students.data || []).filter((s) => taskGroup(s) === curso.id).sort(byName), [students.data, curso.id])
   const saved = useMemo(() => Object.fromEntries((grades.data || []).filter((g) => g.year === year).map((g) => [g.uid, g])), [grades.data, year])
-  if (!students.data || !grades.data || !records.data || !school.data || !calendar.data || calendar.data.year !== year) {
-    return <Status error={students.error || grades.error || records.error || school.error || calendar.error} reload={() => { students.reload(); grades.reload(); records.reload(); school.reload(); calendar.reload() }} />
+  if (!students.data || !grades.data || !records.data || !school.data || !pending.data || !calendar.data || calendar.data.year !== year) {
+    return <Status error={students.error || grades.error || records.error || school.error || pending.error || calendar.error} reload={() => { students.reload(); grades.reload(); records.reload(); school.reload(); pending.reload(); calendar.reload() }} />
   }
   if (!list.length) return <p className="qpts">Todavía no hay alumnos registrados en este curso. Los alumnos de prueba no se pueden usar para el boletín porque no se guardan.</p>
 
-  const sheetOf = (s) => boletinOf({ year, student: s, curso, doc: saved[s.uid], records: records.data.filter((r) => r.uid === s.uid), school: school.data, calendar: calendar.data })
+  const sheetOf = (s) => boletinOf({ year, student: s, curso, doc: saved[s.uid], records: records.data.filter((r) => r.uid === s.uid), school: school.data, calendar: calendar.data, pending: pending.data.filter((p) => p.uid === s.uid) })
   const withNotes = list.filter((s) => saved[s.uid])
   const published = Object.values(saved).some((g) => g.published)
   const years = [-1, 0, 1].map((d) => String(new Date().getFullYear() + d))

@@ -7,6 +7,7 @@ import { clean } from './consultasLogic'
 
 export const SUBJECT = 'matematica'
 export const MAX_GRADES = 20
+export const MAX_OBS = 150
 export const PASS = 7
 export const VALORACIONES = ['TEA', 'TEP', 'TED']
 export const TIPOS = ['C', 'R'] // C: cursa por primera vez. R: recursa.
@@ -57,12 +58,12 @@ export function status(doc) {
 export const fmtGrade = (n) => (n == null ? '—' : n.toLocaleString('es-AR', { maximumFractionDigits: 2 }))
 
 export const emptyTerm = () => ({ g: [], manual: null, prelim: null, inten: null })
-export const emptyDoc = () => ({ tipo: null, t1: emptyTerm(), t2: emptyTerm(), dic: null, feb: null, finalManual: null })
+export const emptyDoc = () => ({ tipo: null, t1: emptyTerm(), t2: emptyTerm(), dic: null, feb: null, finalManual: null, obs1: '', obs2: '' })
 
 // Formulario (todo texto) ↔ documento.
 const txt = (n) => (n == null ? '' : String(n).replace('.', ','))
 const termForm = (t) => ({ g: t.g.map(txt).join(' '), manual: txt(t.manual), prelim: t.prelim || '', inten: t.inten || '' })
-export const toForm = (d = emptyDoc()) => ({ tipo: d.tipo || '', t1: termForm(d.t1), t2: termForm(d.t2), dic: txt(d.dic), feb: txt(d.feb), fm: txt(d.finalManual) })
+export const toForm = (d = emptyDoc()) => ({ tipo: d.tipo || '', t1: termForm(d.t1), t2: termForm(d.t2), dic: txt(d.dic), feb: txt(d.feb), fm: txt(d.finalManual), obs1: d.obs1 || '', obs2: d.obs2 || '' })
 
 export function fromForm(f) {
   const term = (t, label) => {
@@ -83,16 +84,19 @@ export function fromForm(f) {
     if (Number.isNaN(n)) return { error: `${label}: tiene que ser una nota de 0 a 10.` }
     marks[key] = n
   }
-  return { doc: { tipo: TIPOS.includes(f.tipo) ? f.tipo : null, t1: t1.term, t2: t2.term, dic: marks.dic, feb: marks.feb, finalManual: marks.fm } }
+  const obs1 = clean(f.obs1)
+  const obs2 = clean(f.obs2)
+  if (obs1.length > MAX_OBS || obs2.length > MAX_OBS) return { error: `Observaciones: hasta ${MAX_OBS} letras.` }
+  return { doc: { obs1, obs2, tipo: TIPOS.includes(f.tipo) ? f.tipo : null, t1: t1.term, t2: t2.term, dic: marks.dic, feb: marks.feb, finalManual: marks.fm } }
 }
 
 // Planilla CSV con la forma de la hoja de calificaciones.
 export const CSV_HEADER = ['Alumno', 'Tipo (C/R)', 'Notas 1° cuatrimestre', 'Calificación 1° cuatrimestre', 'Valoración preliminar 1°', 'Intensificación 1° cuatrimestre',
   'Notas 2° cuatrimestre', 'Calificación 2° cuatrimestre', 'Valoración preliminar 2°', 'Intensificación 2° cuatrimestre',
-  'Diciembre', 'Febrero', 'Calificación final', 'Situación']
+  'Diciembre', 'Febrero', 'Calificación final', 'Observaciones 1° cuatrimestre', 'Observaciones 2° cuatrimestre', 'Situación']
 export function csvRow(name, doc) {
   if (!doc) return [name, ...Array(CSV_HEADER.length - 1).fill('')]
   const blank = (n) => (n == null ? '' : fmtGrade(n))
   const t = (x) => [x.g.map(fmtGrade).join(' '), blank(termGrade(x)), x.prelim || '', x.inten || '']
-  return [name, doc.tipo || '', ...t(doc.t1), ...t(doc.t2), blank(doc.dic), blank(doc.feb), blank(finalGrade(doc)), STATUS_LABEL[status(doc)]]
+  return [name, doc.tipo || '', ...t(doc.t1), ...t(doc.t2), blank(doc.dic), blank(doc.feb), blank(finalGrade(doc)), doc.obs1 || '', doc.obs2 || '', STATUS_LABEL[status(doc)]]
 }

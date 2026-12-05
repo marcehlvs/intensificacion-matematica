@@ -8,7 +8,7 @@ import { useLoad, Status, downloadCsv } from '../account/common'
 import { taskGroup, byName } from './entregas'
 import {
   SUBJECT, TIPOS, VALORACIONES, VALORACION_NAMES, STATUS_LABEL, average, termGrade, finalGrade, status, fmtGrade,
-  toForm, fromForm, CSV_HEADER, csvRow,
+  toForm, fromForm, CSV_HEADER, csvRow, MAX_OBS,
 } from './notasLogic'
 
 const Chip = ({ doc }) => { const s = status(doc); return <span className={`nt-chip nt-${s}`}>{STATUS_LABEL[s]}</span> }
@@ -34,6 +34,8 @@ function StudentNotas() {
       <h2 className="h3">Matemática {d.year} <Chip doc={d} /></h2>
       <TermView title="1.º cuatrimestre" t={d.t1} />
       <TermView title="2.º cuatrimestre" t={d.t2} />
+      {d.obs1 && <p className="qpts">Observaciones del 1.º cuatrimestre: {d.obs1}</p>}
+      {d.obs2 && <p className="qpts">Observaciones del 2.º cuatrimestre: {d.obs2}</p>}
       {(d.dic != null || d.feb != null) && <p className="qpts">Intensificación · diciembre: {fmtGrade(d.dic)} · febrero: {fmtGrade(d.feb)}</p>}
       <p>Calificación final: <b>{fmtGrade(finalGrade(d))}</b></p>
       <p className="qpts">La calificación de cada cuatrimestre es el promedio de las notas, salvo que el profe la haya cargado a mano.</p>
@@ -51,7 +53,7 @@ const Select = ({ label, value, onChange }) => (
   </label>
 )
 
-function TermFields({ title, t, onChange, avg }) {
+function TermFields({ title, t, onChange, avg, obs, onObs }) {
   const set = (patch) => onChange({ ...t, ...patch })
   return (
     <fieldset className="nt-term">
@@ -65,6 +67,9 @@ function TermFields({ title, t, onChange, avg }) {
         </label>
         <Select label="Valoración preliminar" value={t.prelim} onChange={(prelim) => set({ prelim })} />
         <Select label="Valoración tras la intensificación" value={t.inten} onChange={(inten) => set({ inten })} />
+        <label className="field"><span>Observaciones (salen en el boletín)</span>
+          <textarea rows={2} maxLength={MAX_OBS} value={obs} onChange={(e) => onObs(e.target.value)} />
+        </label>
       </div>
       <p className="qpts">Promedio de las notas: {fmtGrade(avg)}. Si cargás la calificación, esa gana.</p>
     </fieldset>
@@ -92,8 +97,8 @@ function StudentForm({ s, form, onChange, isSaved, dirty }) {
           {TIPOS.map((t) => <option key={t} value={t}>{t === 'C' ? 'C · cursa por primera vez' : 'R · recursa'}</option>)}
         </select>
       </label>
-      <TermFields title="1.º cuatrimestre" t={form.t1} onChange={(t1) => set({ t1 })} avg={r.doc ? average(r.doc.t1.g) : null} />
-      <TermFields title="2.º cuatrimestre" t={form.t2} onChange={(t2) => set({ t2 })} avg={r.doc ? average(r.doc.t2.g) : null} />
+      <TermFields title="1.º cuatrimestre" t={form.t1} onChange={(t1) => set({ t1 })} obs={form.obs1} onObs={(obs1) => set({ obs1 })} avg={r.doc ? average(r.doc.t1.g) : null} />
+      <TermFields title="2.º cuatrimestre" t={form.t2} onChange={(t2) => set({ t2 })} obs={form.obs2} onObs={(obs2) => set({ obs2 })} avg={r.doc ? average(r.doc.t2.g) : null} />
       <fieldset className="nt-term">
         <legend>Cierre del año</legend>
         <div className="fields">

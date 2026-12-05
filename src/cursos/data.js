@@ -19,6 +19,7 @@ export const HERRAMIENTAS = [
   { id: 'asistencia', title: 'Asistencia', description: 'Presentes, ausentes, tardes y justificadas.', ready: true, open: false },
   { id: 'notas', title: 'Notas', description: 'Tus calificaciones de la materia.', ready: true, open: false },
   { id: 'calendario', title: 'Calendario escolar', description: 'Feriados y fechas de cada cuatrimestre: es el mismo para todos los cursos.', ready: true, teacherOnly: true },
+  { id: 'pendientes', title: 'Materias pendientes', description: 'Matemática de años anteriores que falta aprobar.', ready: true, open: false },
   { id: 'boletin', title: 'Boletín', description: 'Tu informe de la materia en el formato del RITE, para guardar en PDF.', ready: true, open: false },
 ]
 

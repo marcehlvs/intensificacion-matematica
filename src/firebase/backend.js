@@ -225,8 +225,8 @@ export const listMyGrades = (uid) => readGrades(where('uid', '==', uid), where('
 export async function saveGrades({ year, group, subject, entries }) {
   for (let i = 0; i < entries.length; i += 400) {
     const batch = writeBatch(db)
-    entries.slice(i, i + 400).forEach(({ uid, name, tipo, t1, t2, dic, feb, finalManual, published }) => batch.set(doc(grades(), `${year}_${group}_${subject}_${uid}`),
-      { year, group, subject, uid, name, tipo, t1, t2, dic, feb, finalManual, published, at: serverTimestamp() }))
+    entries.slice(i, i + 400).forEach(({ uid, name, tipo, t1, t2, dic, feb, finalManual, obs1 = '', obs2 = '', published }) => batch.set(doc(grades(), `${year}_${group}_${subject}_${uid}`),
+      { year, group, subject, uid, name, tipo, t1, t2, dic, feb, finalManual, obs1, obs2, published, at: serverTimestamp() }))
     await batch.commit()
   }
 }
@@ -290,6 +290,16 @@ const activitiesRef = () => doc(db, 'config', 'actividades')
 export const getActivities = async () => (await getDoc(activitiesRef())).data()?.cursos || {}
 export const saveActivities = (cursos) => setDoc(activitiesRef(), { cursos, updatedAt: serverTimestamp() })
 
+// ---------- Materias pendientes ----------
+// Una por alumno y año adeudado («alumno_año»). Las escribe el docente; el alumno lee las suyas.
+const pendings = () => collection(db, 'pendientes')
+const readPending = async (...filters) => (await getDocs(query(pendings(), ...filters))).docs
+  .map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
+export const listPending = () => readPending()
+export const listMyPending = (uid) => readPending(where('uid', '==', uid))
+export const savePending = ({ uid, name, year, approvedOn, note }) => setDoc(doc(pendings(), `${uid}_${year}`), { uid, name, year, approvedOn, note, at: serverTimestamp() })
+export const deletePending = (id) => deleteDoc(doc(pendings(), id))
+
 // ---------- Panel docente (las reglas solo se lo permiten al docente) ----------
 export async function listStudents() {
   const snap = await getDocs(collection(db, 'users'))
@@ -304,7 +314,8 @@ export async function deleteStudent(uid) {
   const events = [...parts.flatMap((p) => p.docs), ...(await getDocs(query(questions(), where('uid', '==', uid)))).docs,
     ...(await getDocs(query(works(), where('uid', '==', uid)))).docs,
     ...(await getDocs(query(attendance(), where('uid', '==', uid)))).docs,
-    ...(await getDocs(query(grades(), where('uid', '==', uid)))).docs]
+    ...(await getDocs(query(grades(), where('uid', '==', uid)))).docs,
+    ...(await getDocs(query(pendings(), where('uid', '==', uid)))).docs]
   for (let i = 0; i < events.length; i += 400) {
     const batch = writeBatch(db)
     events.slice(i, i + 400).forEach((d) => batch.delete(d.ref))

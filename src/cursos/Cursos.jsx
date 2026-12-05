@@ -9,11 +9,12 @@ import Boletin from './Boletin'
 import Avisos from './Avisos'
 import Calendario from './Calendario'
 import Material from './Material'
+import Pendientes from './Pendientes'
 import Actividades from './Actividades'
 import { pendingByGroup } from './consultasLogic'
 import { toolsFor, misCursos } from './data'
 
-const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos, asistencia: Asistencia, notas: Notas, boletin: Boletin, avisos: Avisos, calendario: Calendario, material: Material, actividades: Actividades }
+const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos, asistencia: Asistencia, notas: Notas, boletin: Boletin, avisos: Avisos, calendario: Calendario, material: Material, pendientes: Pendientes, actividades: Actividades }
 import Empty from '../shared/Empty'
 import { Compass, Arrow } from '../shared/Icons'
 

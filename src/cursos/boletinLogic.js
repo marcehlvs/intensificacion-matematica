@@ -3,6 +3,7 @@
 import { absences, term, fmtAbs } from './asistenciaLogic'
 import { termRange, termDays } from './calendarioLogic'
 import { termGrade, finalGrade, fmtGrade } from './notasLogic'
+import { pendingRows } from './pendientesLogic'
 
 const GLYPHS = { 0.25: '¼', 0.5: '½', 0.75: '¾' }
 // Las faltas se imprimen como fracción: 3.25 → «3 ¼». Si no cae en un cuarto, el decimal con coma.
@@ -21,7 +22,7 @@ const blank = (n) => (n == null ? '' : fmtGrade(n))
 // en que se tomó asistencia. Si el cuatrimestre no tiene fechas cargadas, quedan en blanco en vez de poner un número que
 // no diría nada. Las inasistencias salen de la asistencia del alumno dentro de ese rango; sin fechas cargadas, marzo a junio y
 // julio a diciembre.
-export function boletinOf({ year, student, curso, doc, records, school = {}, calendar = null }) {
+export function boletinOf({ year, student, curso, doc, records, school = {}, calendar = null, pending = [] }) {
   const inYear = records.filter((r) => r.date.startsWith(`${year}-`))
   const per = (n) => {
     const r = termRange(calendar, n)
@@ -49,7 +50,10 @@ export function boletinOf({ year, student, curso, doc, records, school = {}, cal
       dic: blank(doc.dic),
       feb: blank(doc.feb),
       final: blank(finalGrade(doc)),
+      obs1: doc.obs1 || '',
+      obs2: doc.obs2 || '',
     },
+    pending: pendingRows(pending),
     days: { t1: d1 == null ? '' : String(d1), t2: d2 == null ? '' : String(d2), total: d1 == null && d2 == null ? '' : String((d1 || 0) + (d2 || 0)) },
     absences: {
       t1: shows(1) ? fmtFraction(absences(per(1))) : '',
