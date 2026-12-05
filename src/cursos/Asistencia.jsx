@@ -7,7 +7,7 @@ import { useAccount, backend } from '../account/store'
 import { useLoad, Status, downloadCsv } from '../account/common'
 import { clean } from './consultasLogic'
 import { taskGroup, byName } from './entregas'
-import { STATES, MAX_REASON, stateOf, isDay, todayStr, fmtDay, takesReason, validEntry, summarize, fmtAbs, byDateDesc } from './asistencia'
+import { STATES, MAX_REASON, stateOf, isDay, todayStr, fmtDay, takesReason, validEntry, summarize, fmtAbs, byDateDesc } from './asistenciaLogic'
 
 const Chip = ({ status }) => <span className={`att-chip att-${status}`}>{stateOf(status)?.label}</span>
 

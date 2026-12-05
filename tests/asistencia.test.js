@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { STATES, isDay, todayStr, fmtDay, validEntry, takesReason, term, absences, summarize, fmtAbs, byDateDesc } from '../src/cursos/asistencia'
+import { STATES, isDay, todayStr, fmtDay, validEntry, takesReason, term, absences, summarize, fmtAbs, byDateDesc } from '../src/cursos/asistenciaLogic'
 import { HERRAMIENTAS } from '../src/cursos/data'
 
 describe('asistencia', () => {
