@@ -26,7 +26,7 @@ const EXERCISES = {
     return {
       ...e, statement: '',
       items: [
-        only(forms, { paper: forms.prompt.replace('Elegí sus otras formas.', 'Escribí sus ecuaciones paramétricas, simétrica y general.') }),
+        only(forms, { paper: forms.prompt.replace('Elegí sus otras formas.', 'Escribí sus ecuaciones paramétricas, simétrica e implícita.') }),
         withFields(explicit, [{ kind: 'expr', answer: `(${slope})*x+(${origin})`, display: lineText(slope, origin), label: 'y =', aria: 'Ecuación: y =' }]),
         withFields(two, [two.fields[1]], {
           prompt: two.prompt.replace(/ Hallá su vector director .*$/, ' Elegí su ecuación vectorial.'),

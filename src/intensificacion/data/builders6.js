@@ -103,12 +103,12 @@ export function lineForms(id, P, d, [p1, p2, p3]) {
   return item(id, `Una recta tiene ecuación vectorial $${texEq}$. Elegí sus otras formas.`, [
     sel('Ecuaciones paramétricas', paramOpts, paramEq(P, d)),
     sel('Forma simétrica (o continua)', symOpts, symEq(P, d)),
-    sel('Forma general', genOpts, genEq(L.A, L.B, L.C)),
+    sel('Forma implícita', genOpts, genEq(L.A, L.B, L.C)),
   ], [
     r`El punto es $P = ${vt(P)}$ y el vector director, $\vec{d} = ${vt(d)}$.`,
     `Paramétricas: ${paramEq(P, d)}. Se escribe una ecuación por cada coordenada.`,
     `Simétrica: se despeja λ de cada paramétrica y se igualan: ${symEq(P, d)}.`,
-    `General: se multiplica en cruz, ${d[1]}·(x ${subText(P[0]) || '− 0'}) = ${d[0]}·(y ${subText(P[1]) || '− 0'}), y se pasa todo a un miembro: ${genEq(L.A, L.B, L.C)}.`,
+    `Implícita: se multiplica en cruz, ${d[1]}·(x ${subText(P[0]) || '− 0'}) = ${d[0]}·(y ${subText(P[1]) || '− 0'}), y se pasa todo a un miembro: ${genEq(L.A, L.B, L.C)}.`,
   ])
 }
 

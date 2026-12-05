@@ -144,9 +144,9 @@ export default function Activity({ activity: given, course, term }) {
     const markOf = (f) => (reveal ? isFieldOk(f, values[f.key]) : undefined)
     const wrong = reveal ? fieldsOf(item).filter((f) => !isFieldOk(f, values[f.key])) : []
     return (
-      <article key={item.id} id={`it-${item.id}`} className="card" aria-label={`Ítem ${item.id}`}>
+      <article key={item.id} id={`it-${item.id}`} className="card" aria-label={`Ítem ${item.label || item.id}`}>
         <header className="card-head">
-          <span className="qnum">{item.id}</span>
+          <span className="qnum">{item.label || item.id}</span>
           {skipped && <span className="pill">No elegido</span>}
           {reveal && <span className={`badge ${ok ? 'good' : 'bad'}`}><span aria-hidden="true">{ok ? '✓' : '!'}</span>{ok ? 'Correcto' : 'A revisar'}</span>}
         </header>

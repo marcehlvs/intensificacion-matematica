@@ -48,7 +48,7 @@ function PrintItem({ item }) {
   const isFactor = fields.some((f) => f.kind === 'factor')
   return (
     <div className="p-item">
-      {prompt && <p><b>{item.id})</b> <Rich text={prompt} /></p>}
+      {prompt && <p><b>{item.label || item.id})</b> <Rich text={prompt} /></p>}
 
       {item.table && (
         <table className="p-table">
