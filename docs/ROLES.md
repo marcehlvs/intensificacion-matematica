@@ -1,6 +1,6 @@
 # Roles: plan y estado
 
-Última actualización: 5 de diciembre de 2026, 18:30 (hora de Argentina).
+Última actualización: 5 de diciembre de 2026, 19:00 (hora de Argentina).
 
 ## Idea
 Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{UID}`) y los **alumnos** (email verificado y perfil con curso).
@@ -10,6 +10,18 @@ Se suman más roles sin rediseñar el ingreso. **Nadie se asigna un rol: lo da e
 - **Roles apagados:** Familia, Directivo, Preceptor y Docente están desmarcados (`enabled: false` en `src/account/roles.js`). Nadie puede ingresar con uno de esos roles: quien se registra entra como alumno. Se encienden de a uno cuando estén probados.
 - **Aunque se enciendan, nadie se los asigna:** la colección `roles/{UID}` solo la escribe el docente desde la consola (las reglas no dejan escribirla desde la app, ni siquiera al docente), igual que `admins` y `pruebas`. El perfil del alumno tampoco admite un campo de rol.
 - **Todo oculto menos la intensificación:** mientras todas las herramientas de Mis cursos estén cerradas (`open: false`), el alumno no ve «Mis cursos» ni en el menú ni en la portada; ve solo Intensificación. El docente y la cuenta de prueba siguen viendo todo. Al abrir una herramienta, «Mis cursos» aparece para los alumnos.
+
+## Cómo asignar un rol desde la consola de Firebase
+Los roles no se asignan desde la app: se crea un documento a mano. **Hoy no da ningún acceso** (los roles están apagados); sirve para dejar todo preparado y verlo en **Panel docente → Roles**.
+1. La persona se registra en la app con su email y lo verifica (hoy el registro pide un curso: con eso queda como alumno, y el rol se suma aparte).
+2. **Firebase → Authentication → Users:** buscá su email y copiá el **User UID**.
+3. **Firebase → Firestore Database → Data.** Si no existe la colección `roles`, tocá **Start collection** y escribí `roles` como ID. Si existe, entrá y tocá **Add document**.
+4. **Document ID:** pegá el UID (no uses «Auto-ID»).
+5. Campo `rol`, tipo **string**, con uno de estos valores exactos y en minúscula: `familia`, `directivo`, `preceptor` o `docente`. **Save**.
+6. Para una familia, más adelante se suma el campo `hijos` (tipo **array**, con el UID de cada alumno vinculado, en string).
+7. Para quitar el rol, borrá ese documento.
+
+Notas: tu cuenta docente sigue siendo `admins/{UID}`; no hace falta ponerte en `roles`. Los alumnos tampoco necesitan documento. La cuenta de prueba es `pruebas/{UID}`. Un valor mal escrito aparece en el panel como «Rol desconocido».
 
 ## Cómo se ingresa (propuesta para cuando se enciendan)
 1. Todos entran por la misma pantalla, con el email verificado.

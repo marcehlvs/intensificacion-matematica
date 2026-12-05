@@ -1,7 +1,7 @@
 // Mientras no se habiliten, nadie puede ingresar con un rol que no sea el de alumno, y el alumno ve solo la intensificación.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { ROLES, enabledRoles, isEnabled, selfServiceRoles } from '../src/account/roles'
+import { ROLES, enabledRoles, isEnabled, selfServiceRoles, roleRows } from '../src/account/roles'
 import { SECTIONS, sectionsFor } from '../src/sections'
 import { toolsFor } from '../src/cursos/data'
 
@@ -40,5 +40,22 @@ describe('qué secciones ve cada uno', () => {
   })
   it('cuando se abre una herramienta, Mis cursos aparece para los alumnos', () => {
     expect(sectionsFor({}, true).map((s) => s.path)).toContain('cursos')
+  })
+})
+
+describe('panel de roles (solo lectura)', () => {
+  const accounts = [{ uid: 'u1', name: 'Ana Pérez', email: 'ana@x.com' }]
+  it('muestra a quién se asignó cada rol y si está apagado', () => {
+    const rows = roleRows([{ uid: 'u1', rol: 'familia' }, { uid: 'u2', rol: 'docente' }, { uid: 'u3', rol: 'alumno' }], accounts)
+    expect(rows.find((r) => r.uid === 'u1')).toMatchObject({ name: 'Ana Pérez', label: 'Familia', known: true, active: false })
+    expect(rows.find((r) => r.uid === 'u2')).toMatchObject({ name: '', label: 'Docente', active: false })
+    expect(rows.find((r) => r.uid === 'u3')).toMatchObject({ label: 'Alumno', active: true })
+  })
+  it('marca un rol mal escrito como desconocido', () => {
+    expect(roleRows([{ uid: 'u9', rol: 'Familiar' }])[0]).toMatchObject({ known: false, active: false, label: '' })
+    expect(roleRows([{ uid: 'u9' }])[0]).toMatchObject({ known: false, rol: '' })
+  })
+  it('sin documentos no hay filas', () => {
+    expect(roleRows([], accounts)).toEqual([])
   })
 })

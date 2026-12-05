@@ -1,6 +1,6 @@
 # Matemática – Intensificación
 
-Última actualización: 5 de diciembre de 2026, 18:30 (hora de Argentina).
+Última actualización: 5 de diciembre de 2026, 19:00 (hora de Argentina).
 
 App React + Vite (KaTeX para las fórmulas) con una sección:
 
@@ -95,7 +95,8 @@ Después de cada cambio: `npm run deploy` (verifica la configuración, prueba, c
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
 
-### 5 de diciembre de 2026 (última actualización a las 18:30)
+### 5 de diciembre de 2026 (última actualización a las 19:00)
+- **Panel docente → Roles** (solo lectura): qué roles están encendidos y a quién se le asignó cada uno desde la consola (`roles/{UID}`). Los pasos para asignarlos están en [docs/ROLES.md](docs/ROLES.md). Asignar un rol todavía no da acceso.
 - **Roles apagados:** Familia, Directivo, Preceptor y Docente están desmarcados (`src/account/roles.js`): solo se puede ingresar como alumno, y el rol de una cuenta lo asigna únicamente el docente en `roles/{UID}` (las reglas no dejan escribirlo desde la app). Mientras todas las herramientas estén cerradas, el alumno ve solo la intensificación (sin «Mis cursos»). Hay una regla nueva (`npm run deploy`).
 - **Roles, paso 1:** **cuenta de prueba** (alumno con `pruebas/{UID}`: ve las herramientas cerradas y cambia de curso desde un selector, sin registrarse de nuevo) y **«Ver como»**, la ficha de solo lectura de cada alumno en Mis cursos → Alumnos. Hay reglas nuevas (`npm run deploy`) y pruebas con el emulador (`npm run test:reglas`, en tu computadora). Plan completo, decisiones y el modelo del proyecto en C# en [docs/ROLES.md](docs/ROLES.md).
 - **Materias pendientes** de años anteriores, con su tabla en el boletín. Cerrada a los alumnos hasta probarla.

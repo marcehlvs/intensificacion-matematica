@@ -13,3 +13,13 @@ export const enabledRoles = () => ROLES.filter((r) => r.enabled)
 export const isEnabled = (id) => !!ROLES.find((r) => r.id === id)?.enabled
 // Quien se registra solo puede hacerlo como alumno; los demás roles los da el docente.
 export const selfServiceRoles = () => enabledRoles().filter((r) => r.id === 'alumno')
+
+// Filas del panel «Roles»: cada documento de «roles/{UID}» con el nombre de esa cuenta (si se registró como alumno).
+// «active» es que el rol esté habilitado en la app; mientras no lo esté, el documento no da ningún acceso.
+export function roleRows(docs, accounts = []) {
+  const byUid = Object.fromEntries(accounts.map((a) => [a.uid, a]))
+  return docs.map((d) => {
+    const role = ROLES.find((r) => r.id === d.rol)
+    return { uid: d.uid, name: byUid[d.uid]?.name || '', email: byUid[d.uid]?.email || '', rol: d.rol || '', label: role?.label || '', known: !!role, active: !!role?.enabled }
+  }).sort((a, b) => a.label.localeCompare(b.label, 'es') || a.name.localeCompare(b.name, 'es') || a.uid.localeCompare(b.uid))
+}

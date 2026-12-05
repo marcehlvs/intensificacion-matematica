@@ -45,6 +45,8 @@ export const logout = () => signOut(auth)
 export const isTeacher = async (uid) => (await getDoc(doc(db, 'admins', uid))).exists()
 // Cuenta de prueba: existe pruebas/{su UID} (se crea a mano desde la consola). Se comporta como un alumno.
 export const isTester = async (uid) => (await getDoc(doc(db, 'pruebas', uid))).exists()
+// Roles asignados a mano desde la consola («roles/{UID}»). Solo el docente los lista.
+export const listRoles = async () => (await getDocs(collection(db, 'roles'))).docs.map((d) => ({ uid: d.id, ...d.data() }))
 export const getProfile = async (uid) => (await getDoc(userRef(uid))).data() ?? null
 
 // El alta cuenta como el primer ingreso.

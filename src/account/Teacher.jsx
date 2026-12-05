@@ -14,6 +14,7 @@ import { GROUPS } from './groups'
 import { cleanIntensifica, groupId } from './access'
 import Exercises from './Exercises'
 import Scores, { unreadOf } from './Scores'
+import RolesPanel from './RolesPanel'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 
 function History({ uid }) {
@@ -222,11 +223,11 @@ export default function Teacher() {
       )}
       <div className={tab === 'progreso' ? 'wide-panel' : 'narrow'}>
         <div className="modes" role="group" aria-label="Sección del panel">
-          {[['progreso', 'Progreso'], ['notas', unread ? `Notas (${unread})` : 'Notas'], ['alumnos', 'Ingresos'], ['ejercicios', 'Ejercicios'], ['material', 'Material']].map(([id, label]) => (
+          {[['progreso', 'Progreso'], ['notas', unread ? `Notas (${unread})` : 'Notas'], ['alumnos', 'Ingresos'], ['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles']].map(([id, label]) => (
             <button key={id} type="button" aria-pressed={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
-        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'alumnos' ? <><Roster /><Students /></> : tab === 'ejercicios' ? <Exercises /> : <PrivateExams />}
+        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'alumnos' ? <><Roster /><Students /></> : tab === 'ejercicios' ? <Exercises /> : tab === 'roles' ? <RolesPanel /> : <PrivateExams />}
       </div>
     </>
   )

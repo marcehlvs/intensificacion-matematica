@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 5 de diciembre de 2026, 18:30 (hora de Argentina).
+Última actualización: 5 de diciembre de 2026, 19:00 (hora de Argentina).
 
 ## Qué es
 El sitio para gestionar los cursos de Matemática: 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B.
