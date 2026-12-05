@@ -1,6 +1,6 @@
 // Roles de la escuela. Hoy solo el alumno puede ingresar: los demás están apagados («enabled: false») hasta que estén
 // probados. Se enciende uno cambiando su «enabled» y publicando, pero eso no alcanza para que alguien lo tenga:
-// el rol de una cuenta lo asigna solo el docente (colección «roles» de Firestore, que la app no puede escribir).
+// el rol de una cuenta lo asigna solo el docente (colección «roles» de Firestore: las reglas no dejan que nadie más la escriba).
 export const ROLES = [
   { id: 'alumno', label: 'Alumno', enabled: true },
   { id: 'familia', label: 'Familia', enabled: false },
@@ -8,6 +8,10 @@ export const ROLES = [
   { id: 'preceptor', label: 'Preceptor', enabled: false },
   { id: 'docente', label: 'Docente', enabled: false },
 ]
+
+// Roles que el docente puede asignar a una cuenta (el alumno no necesita documento: lo es por defecto).
+export const ASSIGNABLE = ROLES.filter((r) => r.id !== 'alumno')
+export const validUid = (s) => { const v = String(s || '').trim(); return !!v && v.length <= 128 && !/[\/\s]/.test(v) }
 
 export const enabledRoles = () => ROLES.filter((r) => r.enabled)
 export const isEnabled = (id) => !!ROLES.find((r) => r.id === id)?.enabled

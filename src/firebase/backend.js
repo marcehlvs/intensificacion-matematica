@@ -47,6 +47,9 @@ export const isTeacher = async (uid) => (await getDoc(doc(db, 'admins', uid))).e
 export const isTester = async (uid) => (await getDoc(doc(db, 'pruebas', uid))).exists()
 // Roles asignados a mano desde la consola («roles/{UID}»). Solo el docente los lista.
 export const listRoles = async () => (await getDocs(collection(db, 'roles'))).docs.map((d) => ({ uid: d.id, ...d.data() }))
+// Asignar o quitar un rol (las reglas solo se lo permiten al docente). «merge» conserva «hijos» si ya los tenía.
+export const assignRole = (uid, rol) => setDoc(doc(db, 'roles', uid), { rol, at: serverTimestamp() }, { merge: true })
+export const removeRole = (uid) => deleteDoc(doc(db, 'roles', uid))
 export const getProfile = async (uid) => (await getDoc(userRef(uid))).data() ?? null
 
 // El alta cuenta como el primer ingreso.

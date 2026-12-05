@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
-import { doc, getDoc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore'
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, serverTimestamp } from 'firebase/firestore'
 
 let env
 const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@x.com`, email_verified: true }).firestore()
@@ -87,10 +87,28 @@ describe('docente', () => {
 })
 
 describe('roles (apagados)', () => {
+  const role = (rol, extra = {}) => ({ rol, at: serverTimestamp(), ...extra })
   it('nadie se asigna un rol ni lee los de otros', async () => {
-    await assertFails(setDoc(doc(as('alumno'), 'roles/alumno'), { rol: 'familia' }))
-    await assertFails(setDoc(doc(as('docente'), 'roles/alumno'), { rol: 'familia' }))
+    await assertFails(setDoc(doc(as('alumno'), 'roles/alumno'), role('familia')))
+    await assertFails(setDoc(doc(as('prueba'), 'roles/prueba'), role('docente')))
     await assertFails(getDocs(collection(as('alumno'), 'roles')))
+  })
+  it('el docente asigna, cambia y quita roles válidos', async () => {
+    await assertSucceeds(setDoc(doc(as('docente'), 'roles/alumno'), role('familia', { hijos: ['otro'] })))
+    await assertSucceeds(setDoc(doc(as('docente'), 'roles/alumno'), role('preceptor'), { merge: true }))
+    await assertSucceeds(getDoc(doc(as('alumno'), 'roles/alumno'))) // cada uno lee el suyo
+    await assertFails(getDoc(doc(as('otro'), 'roles/alumno')))
+    await assertSucceeds(deleteDoc(doc(as('docente'), 'roles/alumno')))
+  })
+  it('el docente no puede asignar un rol que no existe ni campos de más', async () => {
+    await assertFails(setDoc(doc(as('docente'), 'roles/alumno'), role('admin')))
+    await assertFails(setDoc(doc(as('docente'), 'roles/alumno'), role('alumno')))
+    await assertFails(setDoc(doc(as('docente'), 'roles/alumno'), role('familia', { permisos: ['todo'] })))
+    await assertFails(setDoc(doc(as('docente'), 'roles/alumno'), { rol: 'familia' })) // sin hora del servidor
+  })
+  it('un alumno no borra un rol', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'roles/alumno'), { rol: 'familia' }))
+    await assertFails(deleteDoc(doc(as('alumno'), 'roles/alumno')))
   })
   it('un alumno no puede crear su perfil con un campo de rol', async () => {
     const mine = { ...profile('1', 'A'), email: 'nuevo@x.com', createdAt: serverTimestamp(), lastVisitAt: serverTimestamp() }

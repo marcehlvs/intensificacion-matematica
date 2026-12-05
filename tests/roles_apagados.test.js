@@ -1,7 +1,7 @@
 // Mientras no se habiliten, nadie puede ingresar con un rol que no sea el de alumno, y el alumno ve solo la intensificación.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { ROLES, enabledRoles, isEnabled, selfServiceRoles, roleRows } from '../src/account/roles'
+import { ROLES, ASSIGNABLE, validUid, enabledRoles, isEnabled, selfServiceRoles, roleRows } from '../src/account/roles'
 import { SECTIONS, sectionsFor } from '../src/sections'
 import { toolsFor } from '../src/cursos/data'
 
@@ -14,11 +14,20 @@ describe('roles apagados', () => {
   it('quien se registra solo puede hacerlo como alumno', () => {
     expect(selfServiceRoles().map((r) => r.id)).toEqual(['alumno'])
   })
-  it('las reglas no dejan escribir roles desde la app', () => {
+  it('solo el docente escribe roles, y solo los de la lista', () => {
     const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
     const block = rules.slice(rules.indexOf('match /roles/{uid}'), rules.indexOf('match /pruebas/{uid}'))
-    expect(block).toContain('allow write: if false')
+    expect(block).toContain('allow create, update: if isTeacher()')
+    expect(block).toContain('allow delete: if isTeacher()')
     expect(block).toContain('allow list: if isTeacher()')
+    expect(block).not.toMatch(/allow write/)
+    expect(block).toContain("d.rol in ['familia', 'directivo', 'preceptor', 'docente']")
+    expect(block).not.toMatch(/isOwner\(uid\)[^;]*\n\s*allow (create|update|delete)/)
+  })
+  it('el docente puede asignar los cuatro roles apagados, pero no «alumno»', () => {
+    expect(ASSIGNABLE.map((r) => r.id)).toEqual(['familia', 'directivo', 'preceptor', 'docente'])
+    expect(validUid('abc123XYZ')).toBe(true)
+    for (const bad of ['', '  ', 'a/b', 'a b', 'x'.repeat(129), null]) expect(validUid(bad)).toBe(false)
   })
   it('el perfil del alumno no admite un campo de rol', () => {
     const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')

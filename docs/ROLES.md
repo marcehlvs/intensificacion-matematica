@@ -8,11 +8,13 @@ Se suman más roles sin rediseñar el ingreso. **Nadie se asigna un rol: lo da e
 
 ## Hoy: solo ingresan alumnos y solo se ve la intensificación
 - **Roles apagados:** Familia, Directivo, Preceptor y Docente están desmarcados (`enabled: false` en `src/account/roles.js`). Nadie puede ingresar con uno de esos roles: quien se registra entra como alumno. Se encienden de a uno cuando estén probados.
-- **Aunque se enciendan, nadie se los asigna:** la colección `roles/{UID}` solo la escribe el docente desde la consola (las reglas no dejan escribirla desde la app, ni siquiera al docente), igual que `admins` y `pruebas`. El perfil del alumno tampoco admite un campo de rol.
+- **Aunque se enciendan, nadie se los asigna:** la colección `roles/{UID}` la escribe solo el docente (desde **Panel docente → Roles** o desde la consola). Las reglas rechazan a cualquier otra cuenta y aceptan únicamente `familia`, `directivo`, `preceptor` o `docente`. El perfil del alumno tampoco admite un campo de rol.
 - **Todo oculto menos la intensificación:** mientras todas las herramientas de Mis cursos estén cerradas (`open: false`), el alumno no ve «Mis cursos» ni en el menú ni en la portada; ve solo Intensificación. El docente y la cuenta de prueba siguen viendo todo. Al abrir una herramienta, «Mis cursos» aparece para los alumnos.
 
-## Cómo asignar un rol desde la consola de Firebase
-Los roles no se asignan desde la app: se crea un documento a mano. **Hoy no da ningún acceso** (los roles están apagados); sirve para dejar todo preparado y verlo en **Panel docente → Roles**.
+## Cómo asignar un rol
+**Desde el panel (lo más simple):** **Panel docente → Roles → Asignar un rol.** Elegí la cuenta registrada (o pegá su UID), el rol y tocá «Asignar rol». «Quitar» lo borra. **Hoy no da ningún acceso** (los roles están apagados); deja todo preparado.
+
+**Desde la consola de Firebase** (alternativa, por ejemplo para alguien que todavía no se registró):
 1. La persona se registra en la app con su email y lo verifica (hoy el registro pide un curso: con eso queda como alumno, y el rol se suma aparte).
 2. **Firebase → Authentication → Users:** buscá su email y copiá el **User UID**.
 3. **Firebase → Firestore Database → Data.** Si no existe la colección `roles`, tocá **Start collection** y escribí `roles` como ID. Si existe, entrá y tocá **Add document**.

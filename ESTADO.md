@@ -39,7 +39,7 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 
 ## Para tener en cuenta
 - **Cuenta de prueba:** hay que crear `pruebas/{UID}` a mano en Firestore (ver docs/FIREBASE.md, 3 bis), publicar las reglas (`npm run deploy`) y correr `npm run test:reglas` en tu computadora (necesita Java; no se pudo ejecutar donde se armó). Sus datos no entran en las estadísticas del curso; se borran desde Panel docente → Ingresos → Ver detalle.
-- **Roles apagados:** solo ingresan alumnos. Familia, Directivo, Preceptor y Docente están desmarcados en `src/account/roles.js` y `roles/{UID}` no se puede escribir desde la app. Con todas las herramientas cerradas, el alumno ve solo la intensificación («Mis cursos» queda para el docente y la cuenta de prueba).
+- **Roles apagados:** solo ingresan alumnos. Familia, Directivo, Preceptor y Docente están desmarcados en `src/account/roles.js` y los roles se asignan solo desde Panel docente → Roles o la consola (`roles/{UID}`); asignar uno todavía no da acceso. Con todas las herramientas cerradas, el alumno ve solo la intensificación («Mis cursos» queda para el docente y la cuenta de prueba).
 - **Ver como** es de solo lectura y no prueba los permisos: para eso, la cuenta de prueba.
 - Los roles nuevos cambian quién lee datos de menores: consultar con la escuela antes de dar de alta a familias y directivos.
 - **Los alumnos todavía no ven Consultas, Entrega de trabajos, Asistencia, Notas, Boletín, Avisos, Material, Actividades ni Materias pendientes**: están cerradas (`open: false` en `src/cursos/data.js`) y las ve solo el docente. Para abrir una a los alumnos se cambia a `open: true` y se publica. Notas, además, no muestra nada hasta que el docente publica las notas del curso.

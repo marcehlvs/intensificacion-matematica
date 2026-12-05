@@ -27,12 +27,20 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
-    // Rol de cada cuenta (familia, directivo, preceptor, docente): lo asigna solo el docente desde la consola, igual
-    // que admins y pruebas. Nadie se asigna un rol desde la app, y mientras no haya documentos nadie tiene ninguno.
+    // Rol de cada cuenta (familia, directivo, preceptor, docente): lo asigna solo el docente, desde el panel o desde
+    // la consola. Nadie se asigna un rol a sí mismo, y mientras no haya documentos nadie tiene ninguno. «hijos» son
+    // los alumnos vinculados a una familia (UID de cada uno).
     match /roles/{uid} {
+      function validRole(d) {
+        return d.keys().hasOnly(['rol', 'hijos', 'at']) && d.keys().hasAll(['rol', 'at'])
+          && d.rol in ['familia', 'directivo', 'preceptor', 'docente']
+          && (!('hijos' in d) || (d.hijos is list && d.hijos.size() <= 20))
+          && d.at == request.time;
+      }
       allow get: if isOwner(uid) || isTeacher();
       allow list: if isTeacher();
-      allow write: if false;
+      allow create, update: if isTeacher() && uid.size() <= 128 && validRole(request.resource.data);
+      allow delete: if isTeacher();
     }
 
     match /pruebas/{uid} {
