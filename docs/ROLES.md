@@ -1,12 +1,17 @@
 # Roles: plan y estado
 
-Última actualización: 5 de diciembre de 2026, 18:00 (hora de Argentina).
+Última actualización: 5 de diciembre de 2026, 18:30 (hora de Argentina).
 
 ## Idea
 Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{UID}`) y los **alumnos** (email verificado y perfil con curso).
 Se suman más roles sin rediseñar el ingreso. **Nadie se asigna un rol: lo da el docente.**
 
-## Cómo se ingresa (propuesta)
+## Hoy: solo ingresan alumnos y solo se ve la intensificación
+- **Roles apagados:** Familia, Directivo, Preceptor y Docente están desmarcados (`enabled: false` en `src/account/roles.js`). Nadie puede ingresar con uno de esos roles: quien se registra entra como alumno. Se encienden de a uno cuando estén probados.
+- **Aunque se enciendan, nadie se los asigna:** la colección `roles/{UID}` solo la escribe el docente desde la consola (las reglas no dejan escribirla desde la app, ni siquiera al docente), igual que `admins` y `pruebas`. El perfil del alumno tampoco admite un campo de rol.
+- **Todo oculto menos la intensificación:** mientras todas las herramientas de Mis cursos estén cerradas (`open: false`), el alumno no ve «Mis cursos» ni en el menú ni en la portada; ve solo Intensificación. El docente y la cuenta de prueba siguen viendo todo. Al abrir una herramienta, «Mis cursos» aparece para los alumnos.
+
+## Cómo se ingresa (propuesta para cuando se enciendan)
 1. Todos entran por la misma pantalla, con el email verificado.
 2. La primera vez se pregunta: «Soy alumno», «Soy familia» o «Trabajo en la escuela».
 3. El alumno sigue como hoy (elige su curso).
@@ -46,7 +51,7 @@ Modelo a emular: https://github.com/marcehlvs/proyecto-pagos-administracion (ram
 
 ## Orden de trabajo
 1. **Cuenta de prueba y «Ver como»** — hecho (ver abajo), falta publicar y probar.
-2. Familia, con aprobación y vínculo con uno o más alumnos.
+2. Roles apagados y solo la intensificación visible — hecho (ver arriba). Falta, cuando se enciendan: familia, con aprobación y vínculo con uno o más alumnos.
 3. Directivo (ve todo; modifica observaciones y materias pendientes) y Preceptor.
 4. Otros docentes, al final: es el cambio más grande, porque hoy la app asume que la única materia es Matemática y que el docente es uno solo.
 

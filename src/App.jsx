@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { SECTIONS } from './sections'
+import { sectionsFor } from './sections'
+import { toolsFor } from './cursos/data'
 import Home from './Home'
 import ThemeToggle from './shared/ThemeToggle'
 import { accountsEnabled, startAccounts, useAccount, canEnter, chooseAvatar } from './account/store'
@@ -47,9 +48,11 @@ export default function App() {
   }, [])
 
   const [root, ...rest] = path.split('/')
-  const section = [...SECTIONS, ...EXTRA].find((s) => s.path === root)
   useEffect(startAccounts, [])
   const account = useAccount()
+  // Con todas las herramientas cerradas, el alumno ve solo la intensificación.
+  const sections = sectionsFor(account, toolsFor(false).some((h) => h.ready))
+  const section = [...sections, ...EXTRA].find((s) => s.path === root)
   const allowed = accountsEnabled ? canEnter(account) : true
   // En la versión publicada nunca se abre sin Firebase configurado.
   const unconfigured = !accountsEnabled && import.meta.env.PROD
@@ -80,7 +83,7 @@ export default function App() {
             <span className="brand-mark" aria-hidden="true">x²</span>
             <span className="brand-name">Matemática</span>
           </a>
-          {allowed && !unconfigured && SECTIONS.map((s) => (
+          {allowed && !unconfigured && sections.map((s) => (
             <a key={s.path} href={`#/${s.path}`} aria-current={section === s ? 'page' : undefined} aria-label={s.label}>
               <span className="nav-full">{s.label}</span><span className="nav-short" aria-hidden="true">{s.short || s.label}</span>
             </a>

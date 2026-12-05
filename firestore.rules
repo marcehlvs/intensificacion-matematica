@@ -27,6 +27,14 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
+    // Rol de cada cuenta (familia, directivo, preceptor, docente): lo asigna solo el docente desde la consola, igual
+    // que admins y pruebas. Nadie se asigna un rol desde la app, y mientras no haya documentos nadie tiene ninguno.
+    match /roles/{uid} {
+      allow get: if isOwner(uid) || isTeacher();
+      allow list: if isTeacher();
+      allow write: if false;
+    }
+
     match /pruebas/{uid} {
       allow get: if isOwner(uid) || isTeacher();
       allow list: if isTeacher();

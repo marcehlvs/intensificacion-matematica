@@ -1,4 +1,5 @@
-import { SECTIONS } from './sections'
+import { sectionsFor } from './sections'
+import { toolsFor } from './cursos/data'
 import { accountsEnabled, useAccount } from './account/store'
 import ComoFunciona from './video/ComoFunciona'
 
@@ -17,7 +18,9 @@ const ICONS = {
 const FALLBACK = <svg {...svg}><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg>
 
 export default function Home() {
-  const { teacher } = useAccount()
+  const account = useAccount()
+  const { teacher } = account
+  const sections = sectionsFor(account, toolsFor(false).some((h) => h.ready))
   return (
     <>
       <header className="hero big">
@@ -31,7 +34,7 @@ export default function Home() {
         </p>
       )}
       <div className="tiles">
-        {SECTIONS.map((s) => (
+        {sections.map((s) => (
           <a key={s.path} className="tile" href={`#/${s.path}`}>
             <span className="ico" aria-hidden="true">{ICONS[s.path] || FALLBACK}</span>
             <h2>{s.label}</h2>

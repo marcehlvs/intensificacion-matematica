@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
-import { doc, getDoc, getDocs, setDoc, updateDoc, collection } from 'firebase/firestore'
+import { doc, getDoc, getDocs, setDoc, updateDoc, collection, serverTimestamp } from 'firebase/firestore'
 
 let env
 const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@x.com`, email_verified: true }).firestore()
@@ -83,5 +83,21 @@ describe('docente', () => {
   })
   it('ve las notas de cualquier alumno aunque no estén publicadas («Ver como»)', async () => {
     await assertSucceeds(getDoc(doc(as('docente'), 'calificaciones/2026_1-A_matematica_alumno')))
+  })
+})
+
+describe('roles (apagados)', () => {
+  it('nadie se asigna un rol ni lee los de otros', async () => {
+    await assertFails(setDoc(doc(as('alumno'), 'roles/alumno'), { rol: 'familia' }))
+    await assertFails(setDoc(doc(as('docente'), 'roles/alumno'), { rol: 'familia' }))
+    await assertFails(getDocs(collection(as('alumno'), 'roles')))
+  })
+  it('un alumno no puede crear su perfil con un campo de rol', async () => {
+    const mine = { ...profile('1', 'A'), email: 'nuevo@x.com', createdAt: serverTimestamp(), lastVisitAt: serverTimestamp() }
+    await assertFails(setDoc(doc(as('nuevo'), 'users/nuevo'), { ...mine, rol: 'directivo' }))
+    await assertSucceeds(setDoc(doc(as('nuevo'), 'users/nuevo'), mine)) // sin el campo de rol sí puede registrarse
+  })
+  it('el docente lista los roles asignados', async () => {
+    await assertSucceeds(getDocs(collection(as('docente'), 'roles')))
   })
 })
