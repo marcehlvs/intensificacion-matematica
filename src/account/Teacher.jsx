@@ -1,4 +1,4 @@
-// Panel docente: progreso por curso, ingresos y material privado.
+// Panel docente. Cuatro solapas: Progreso, Notas, Alumnos (registro de ingresos) y Ajustes (Ejercicios, Material y Roles).
 // Esta pantalla no protege nada por sí sola: el acceso a los datos lo controlan las reglas de Firestore.
 import { useState } from 'react'
 import Notice from '../shared/Notice'
@@ -8,7 +8,7 @@ import { Chart } from '../shared/Icons'
 import Activity from '../intensificacion/engine/Activity'
 import { unpack } from '../firebase/privateMaterial'
 import { useAccount, backend } from './store'
-import { fmtDate, readPrivateFile, matchesSearch } from './logic'
+import { fmtDate, readPrivateFile, matchesSearch, sortStudents, inactiveSince, STUDENT_SORTS, INACTIVITY_FILTERS } from './logic'
 import { ClassProgress, Roster } from './ClassProgress'
 import { GROUPS } from './groups'
 import { cleanIntensifica, groupId } from './access'
@@ -65,10 +65,15 @@ function GroupsEditor({ s, onSaved }) {
   )
 }
 
+const PAGE = 25 // tarjetas que se muestran de a tandas: con cientos de alumnos, una lista infinita no se puede usar
+
 function Students() {
   const { data, error, reload } = useLoad('listStudents')
   const [group, setGroup] = useState('')
   const [search, setSearch] = useState('')
+  const [sort, setSort] = useState('nombre')
+  const [since, setSince] = useState('')
+  const [shown, setShown] = useState(PAGE)
   const [open, setOpen] = useState(null)
   const [remove, setRemove] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -76,7 +81,9 @@ function Students() {
   if (!data.length) return <Empty icon={<Chart />} title="Todavía no hay alumnos registrados">Cuando alguien cree su cuenta, va a aparecer acá.</Empty>
 
   const groups = [...new Set(data.map(groupName))].sort()
-  const list = data.filter((s) => (!group || groupName(s) === group) && matchesSearch(s, search)).sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  const list = sortStudents(data.filter((s) => (!group || groupName(s) === group) && matchesSearch(s, search) && inactiveSince(s, since)), sort)
+  const visible = list.slice(0, shown)
+  const change = (set) => (e) => { set(e.target.value); setShown(PAGE) }
   const download = () => downloadCsv('registro-alumnos.csv', [['Alumno', 'Email', 'Curso', 'Ingresos', 'Último ingreso', 'Clics en PDF'],
     ...list.map((s) => [s.name, s.email, groupName(s), s.visits, fmtDate(s.lastVisitAt), s.pdfClicks])])
 
@@ -84,19 +91,25 @@ function Students() {
     <>
       <div className="fields">
         <label className="field"><span>Buscar alumno</span>
-          <input type="search" placeholder="Nombre o email" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" placeholder="Nombre o email" value={search} onChange={change(setSearch)} />
         </label>
         <label className="field"><span>Curso</span>
-          <select value={group} onChange={(e) => setGroup(e.target.value)}>
+          <select value={group} onChange={change(setGroup)}>
             <option value="">Todos</option>
             {groups.map((g) => <option key={g}>{g}</option>)}
           </select>
         </label>
+        <label className="field"><span>Ordenar por</span>
+          <select value={sort} onChange={change(setSort)}>{STUDENT_SORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+        </label>
+        <label className="field"><span>Actividad</span>
+          <select value={since} onChange={change(setSince)}>{INACTIVITY_FILTERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+        </label>
       </div>
-      <p className="qpts">{list.length} {list.length === 1 ? 'alumno' : 'alumnos'}</p>
+      <p className="qpts" role="status">{list.length > visible.length ? `Mostrando ${visible.length} de ${list.length} alumnos` : `${list.length} ${list.length === 1 ? 'alumno' : 'alumnos'}`}</p>
       {failed && <Notice tone="error">No se pudo borrar el registro. Volvé a intentar.</Notice>}
       {list.length === 0 && <Notice tone="info">No hay alumnos que coincidan. Probá con otro nombre o elegí «Todos» los cursos.</Notice>}
-      {list.map((s) => (
+      {visible.map((s) => (
         <article key={s.uid} className="card">
           <h3 className="h3">{s.name}{s.prueba && <> <span className="status-chip">Cuenta de prueba</span></>}</h3>
           <p className="qpts">{s.email} · {groupName(s)}</p>
@@ -110,6 +123,7 @@ function Students() {
           {open === s.uid && <><GroupsEditor key={`${s.uid}-${groupId(s)}`} s={s} onSaved={reload} /><History uid={s.uid} /><button type="button" className="link" onClick={() => setRemove(s)}>Borrar su registro</button></>}
         </article>
       ))}
+      {list.length > visible.length && <button type="button" className="btn ghost" onClick={() => setShown((n) => n + PAGE)}>Mostrar {Math.min(PAGE, list.length - visible.length)} más</button>}
       <div className="footer">
         <button type="button" className="btn" disabled={!list.length} onClick={download}>Descargar planilla (CSV)</button>
         <button type="button" className="btn ghost" onClick={reload}>Actualizar</button>
@@ -197,6 +211,21 @@ function PrivateExams() {
   )
 }
 
+// Ajustes: lo que se toca de vez en cuando (ejercicios, material de examen y roles), junto en una sola solapa.
+const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles']]
+
+function Settings() {
+  const [section, setSection] = useState('ejercicios')
+  return (
+    <>
+      <div className="tabs" role="group" aria-label="Ajustes">
+        {SETTINGS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
+      </div>
+      {section === 'ejercicios' ? <Exercises /> : section === 'roles' ? <RolesPanel /> : <PrivateExams />}
+    </>
+  )
+}
+
 export default function Teacher() {
   const { status, user, teacher, scores } = useAccount()
   const logout = async () => {
@@ -223,11 +252,11 @@ export default function Teacher() {
       )}
       <div className={tab === 'progreso' ? 'wide-panel' : 'narrow'}>
         <div className="modes" role="group" aria-label="Sección del panel">
-          {[['progreso', 'Progreso'], ['notas', unread ? `Notas (${unread})` : 'Notas'], ['alumnos', 'Ingresos'], ['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles']].map(([id, label]) => (
+          {[['progreso', 'Progreso'], ['notas', unread ? `Notas (${unread})` : 'Notas'], ['alumnos', 'Alumnos'], ['ajustes', 'Ajustes']].map(([id, label]) => (
             <button key={id} type="button" aria-pressed={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
-        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'alumnos' ? <><Roster /><Students /></> : tab === 'ejercicios' ? <Exercises /> : tab === 'roles' ? <RolesPanel /> : <PrivateExams />}
+        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'alumnos' ? <><Roster /><Students /></> : <Settings />}
       </div>
     </>
   )

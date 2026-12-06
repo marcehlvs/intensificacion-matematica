@@ -22,6 +22,25 @@ export const toCsv = (rows) => rows.map((r) => r.map(cell).join(';')).join('\r\n
 
 export const fmtDate = (d) => (d ? d.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—')
 
+// Lista de alumnos del panel docente: orden y filtro por actividad (con cientos de alumnos hace falta).
+export const STUDENT_SORTS = [['nombre', 'Nombre'], ['reciente', 'Último ingreso: más reciente'], ['antiguo', 'Último ingreso: más antiguo'], ['ingresos', 'Menos ingresos']]
+export const INACTIVITY_FILTERS = [['', 'Todos'], ['7', 'Sin ingresar hace 7 días o más'], ['30', 'Sin ingresar hace 30 días o más']]
+
+export const sortStudents = (list, how = 'nombre') => {
+  const time = (s) => s.lastVisitAt?.getTime?.() ?? 0
+  const byName = (a, b) => (a.name || '').localeCompare(b.name || '', 'es')
+  const sorts = {
+    nombre: byName,
+    reciente: (a, b) => time(b) - time(a) || byName(a, b),
+    antiguo: (a, b) => time(a) - time(b) || byName(a, b),
+    ingresos: (a, b) => (a.visits || 0) - (b.visits || 0) || byName(a, b),
+  }
+  return [...list].sort(sorts[how] || byName)
+}
+
+// ¿Pasaron al menos «days» días desde su último ingreso? Sin filtro (days vacío) entran todos; sin fecha cuenta como sin ingresar.
+export const inactiveSince = (s, days, now = Date.now()) => !days || !s.lastVisitAt || now - s.lastVisitAt.getTime() >= Number(days) * 86400000
+
 // Valida el archivo de material privado antes de subirlo.
 export function readPrivateFile(text) {
   const data = JSON.parse(text)
