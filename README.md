@@ -1,6 +1,6 @@
 # Matemática – Intensificación
 
-Última actualización: 6 de diciembre de 2026, 07:50 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 09:55 (hora de Argentina).
 
 App React + Vite (KaTeX para las fórmulas) con una sección:
 
@@ -8,7 +8,7 @@ App React + Vite (KaTeX para las fórmulas) con una sección:
 
 - **Ingreso obligatorio con email**: el alumno completa su perfil (nombre, curso y sección; el curso después solo lo cambia el docente), ve el material de su curso (más las materias de otros años que el docente le habilite) y ve su progreso por tema (`#/progreso`) y el docente (`#/docente`) ve el de cada curso, los ingresos, los PDF y el Examen 2 (que habilita o esconde por curso).
 
-- **Mis cursos** (`#/cursos`): el espacio de cada curso (1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B). El alumno ve el suyo; el docente, todos. Todo lo que guarda datos necesita las cuentas de Firebase y las reglas publicadas (`npm run deploy`). El detalle de qué está hecho y qué falta está en [ESTADO.md](ESTADO.md). **Los alumnos no ven ninguna herramienta nueva hasta que se abra**: en `src/cursos/data.js` cada una tiene `open: false` (solo el docente la ve) y se pasa a `open: true` cuando está probada con cuentas de prueba y lista para los alumnos. Además rige la política `SOLO_INTENSIFICACION` (`src/sections.js`, hoy en `true`): mientras esté así, el alumno ve solo la intensificación, su cuenta y su progreso, aunque una herramienta esté en `open: true`; para abrirlas a los alumnos hay que cambiar las dos cosas.
+- **Mis cursos** (`#/cursos`): el espacio de cada curso (1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B). El alumno ve el suyo; el docente, todos. Todo lo que guarda datos necesita las cuentas de Firebase y las reglas publicadas (`npm run deploy`). El detalle de qué está hecho y qué falta está en [ESTADO.md](ESTADO.md). **Los alumnos no ven ninguna herramienta nueva hasta que se abra**: en `src/cursos/data.js` cada una tiene `open: false` (solo el docente la ve) y se pasa a `open: true` cuando está probada con cuentas de prueba y lista para los alumnos. Además rige la política `SOLO_INTENSIFICACION` (`src/sections.js`, hoy en `true`): mientras esté así, el alumno ve solo la intensificación, su cuenta y su progreso, aunque una herramienta esté en `open: true`; para abrirlas a los alumnos hay que cambiar las dos cosas. **Consultas y Entrega de trabajos** (las dos herramientas donde el alumno escribe) tienen además un candado en las reglas: el alumno solo puede escribir ahí si el documento `config/herramientas` tiene `consultas` o `entregas` en `true` (se crea a mano en la consola; ver [docs/FIREBASE.md](docs/FIREBASE.md), 3 ter). El docente y la cuenta de prueba no lo necesitan.
   - **Consultas**: el alumno pregunta y solo él y el docente ven la consulta y la respuesta. El docente responde entrando al curso; en la lista de cursos se ve cuántas faltan. Colección `consultas`.
   - **Entrega de trabajos**: el docente publica la consigna con fecha límite; el alumno entrega con texto o con un enlace `https://` y puede cambiarla hasta que haya devolución. «Fuera de término» se marca comparando con las 23:59 de la fecha límite (la entrega igual se recibe). El docente devuelve y ve quién falta. Colecciones `trabajos` y `entregas`.
   - **Alumnos** (solo docente): lista del curso, alumnos ficticios (no se guardan en ningún lado) y descarga en CSV. Cada nombre abre su **ficha «Ver como»**, de solo lectura: perfil, qué herramientas ve hoy y cuáles tiene cerradas, asistencia, notas (publicadas o no), materias pendientes, entregas, consultas y práctica. No prueba los permisos de un alumno: para eso está la cuenta de prueba.
@@ -26,7 +26,7 @@ App React + Vite (KaTeX para las fórmulas) con una sección:
 npm install
 npm run dev      # desarrollo
 npm test         # pruebas del corrector, los cursos (consultas, trabajos, asistencia y notas) y las cuentas
-npm run test:reglas   # reglas de Firestore con el emulador (necesita Java; ver docs/ROLES.md)
+npm run test:reglas   # reglas de Firestore con el emulador, de todas las colecciones (necesita Java; ver docs/ROLES.md)
 npm run build    # genera /dist
 npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
 ```
@@ -104,7 +104,8 @@ Después de cada cambio: `npm run deploy` (verifica la configuración, prueba, c
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
 
-### 6 de diciembre de 2026 (última actualización a las 07:50)
+### 6 de diciembre de 2026 (última actualización a las 09:55)
+- **Fase 1 de las reglas:** pruebas con el emulador para todas las colecciones (`tests-reglas/cursos.reglas.js`: consultas, trabajos, entregas, asistencia, calificaciones, pendientes, avisos, material, calendario, configuración, Examen 2, padrón, perfil y lo que guarda cada alumno) y **candado en consultas y entregas**: el alumno no escribe ahí hasta que `config/herramientas` las abra. Regla nueva: `npm run deploy`. Las pruebas nuevas hay que correrlas en tu computadora (`npm run test:reglas`).
 - **Hoja de ruta de la escuela completa:** decisiones sobre cuentas, familias, materias por curso y periodos jerárquicos, y fases de trabajo (README y [docs/ROLES.md](docs/ROLES.md)). Sin cambios de código.
 - **Reglas probadas con el emulador:** `npm run test:reglas` pasó las 17 pruebas de roles y cuenta de prueba. Las demás colecciones (consultas, entregas, asistencia, notas, boletín, pendientes, avisos, calendario, material) siguen sin pruebas.
 - **Panel docente en cuatro solapas:** Progreso, Notas, Alumnos (antes «Ingresos») y Ajustes (Ejercicios, Material y Roles). En Alumnos se ordena por nombre, último ingreso o cantidad de ingresos, se filtra por actividad (sin ingresar hace 7 o 30 días) y se muestran de a 25.

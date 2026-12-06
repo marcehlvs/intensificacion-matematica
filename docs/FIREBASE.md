@@ -39,8 +39,15 @@ Sirve para ver la app como la ve un alumno, incluidas las herramientas todavía 
 5. Sus datos figuran como «Cuenta de prueba» en el panel y no cuentan en las estadísticas. Para limpiarlos: **Panel docente → Alumnos → Ver detalle → Borrar su registro** (no borra `pruebas/{UID}`).
 Más en [ROLES.md](ROLES.md).
 
+## 3 ter. Abrir Consultas y Entrega de trabajos a los alumnos
+Son las dos herramientas donde el alumno escribe, así que tienen un candado en las reglas además de estar ocultas en la pantalla. Solo hace falta cuando quieras abrirlas; mientras tanto el alumno no puede escribir ahí aunque arme la petición a mano.
+1. Probala primero con la cuenta de prueba (ver 3 bis): esa cuenta las usa sin este paso.
+2. En `src/cursos/data.js` pasá la herramienta a `open: true` y en `src/sections.js` poné `SOLO_INTENSIFICACION = false` (eso muestra «Mis cursos» a los alumnos: se ve cada herramienta con `open: true`).
+3. **Firestore → Data → colección `config`:** creá el documento `herramientas` (ese ID exacto) con los campos `consultas` y/o `entregas`, tipo **boolean**, en `true`. Un campo en `false` o ausente la deja cerrada.
+4. `npm run deploy`. Para cerrarla de nuevo, poné el campo en `false` (alcanza con eso: el alumno deja de poder escribir al instante).
+
 ## 4. Examen 2: cargarlo y decidir quién lo ve
-1. **Panel docente → Material → Cargar archivo:** elegí `material-privado-examen2.json`. Se carga una sola vez y aparecen 10 tarjetas (una por curso y cuatrimestre).
+1. **Panel docente → Ajustes → Material → Cargar archivo:** elegí `material-privado-examen2.json`. Se carga una sola vez y aparecen 10 tarjetas (una por curso y cuatrimestre).
 2. Al principio **solo lo ves vos**. Con «Abrir Examen 2» lo revisás como lo vería el alumno.
 3. Cuando quieras que lo resuelvan: **Habilitar para los alumnos** en esa tarjeta (pide confirmación). El alumno de ese curso lo ve en su cuatrimestre, junto a la Práctica y el Examen 1.
 4. **Ocultar a los alumnos** lo vuelve a dejar solo para vos, cuando quieras. Los resultados ya guardados no se pierden: vuelven a contar si lo habilitás de nuevo.
@@ -49,7 +56,7 @@ Más en [ROLES.md](ROLES.md).
 7. Mientras está habilitado, el Examen 2 se suma a la tabla del docente (temas, avance y PDF) y a «Mi progreso» del alumno.
 
 ## 4 bis. Ocultar o mostrar ejercicios
-- **Panel docente → Ejercicios:** elegí el curso y el cuatrimestre y usá «Ocultar» / «Mostrar» en cada ejercicio. Vale para la Práctica, el Examen 1 y el Examen 2 a la vez, y también para los PDF.
+- **Panel docente → Ajustes → Ejercicios:** elegí el curso y el cuatrimestre y usá «Ocultar» / «Mostrar» en cada ejercicio. Vale para la Práctica, el Examen 1 y el Examen 2 a la vez, y también para los PDF.
 - Un ejercicio oculto no cuenta en el avance ni en las métricas (panel y «Mi progreso»). Los resultados ya guardados no se borran: vuelven a contar si lo mostrás de nuevo.
 - El alumno ve el cambio cuando abre o recarga la página. Siempre queda al menos un ejercicio visible por cuatrimestre.
 - La lista vive en Firestore (`config/ocultos`) y la lee cualquier cuenta con email verificado; solo el docente la cambia. **Hay que publicar las reglas** (`npm run deploy`) para que funcione; sin ellas la app usa la lista inicial de `src/intensificacion/data/hidden.js`.

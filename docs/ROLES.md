@@ -1,6 +1,6 @@
 # Roles: plan y estado
 
-Última actualización: 6 de diciembre de 2026, 07:50 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 09:55 (hora de Argentina).
 
 ## Idea
 Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{UID}`) y los **alumnos** (email verificado y perfil con curso).
@@ -100,7 +100,7 @@ Las reglas usarían funciones nuevas: `hasRole('docente')`, `isPreceptor()`, `is
 Regla de cada fase: **primero las reglas y sus pruebas con el emulador, después la pantalla**, y recién entonces se enciende el rol.
 
 0. **Hecho:** cuenta de prueba y «Ver como»; roles apagados y alumno solo con la intensificación; panel docente en cuatro solapas; buscador de cuentas en Roles; las reglas de roles y cuenta de prueba pasaron con el emulador (17 pruebas, 6 de diciembre de 2026).
-1. **Pruebas de reglas de lo que ya existe** (consultas, entregas, asistencia, calificaciones, pendientes, avisos, calendario, material): hoy no tienen ninguna. Ahí se cierra lo que el alumno todavía podría escribir aunque la herramienta esté oculta.
+1. **Pruebas de reglas de lo que ya existe** — escritas (`tests-reglas/cursos.reglas.js`), **falta correrlas** en tu computadora y corregir lo que muestren. Además se cerró lo que el alumno podía escribir aunque la herramienta estuviera oculta: **consultas y entregas** ahora piden `config/herramientas` (ver `docs/FIREBASE.md`, 3 ter).
 2. **Estructura de la escuela:** cursos, materias, docente de cada materia e inscripciones, con el rol de directivo. Convive con `users.course/section`.
 3. **Invitaciones y familias:** alta por email, vínculo familia–hijos, `isFamilyOf`, y la pantalla con carga por CSV.
 4. **Periodos jerárquicos y notas por materia:** migrar `calificaciones` a periodos, portar `NotaCalculadora`, cada docente carga las suyas, y publicación del boletín por curso y año.
@@ -119,7 +119,7 @@ Quedan fuera por ahora: cuotas, pagos y Mercado Pago del proyecto en C#, y la au
 
 ## Pruebas
 - `npm test`: la lógica y el texto de las reglas (`tests/cuenta_prueba.test.js`).
-- `npm run test:reglas`: las reglas con el emulador de Firestore (`tests-reglas/roles.reglas.js`). **Necesita Java y correrse en tu computadora.** Corrida el 6 de diciembre de 2026: **17 pruebas pasan** (cuenta de prueba, alumno común, docente y roles apagados). Los `PERMISSION_DENIED` que se ven en pantalla son esperados: son las pruebas que comprueban que algo queda prohibido.
+- `npm run test:reglas`: las reglas con el emulador de Firestore: `tests-reglas/roles.reglas.js` (roles y cuenta de prueba) y `tests-reglas/cursos.reglas.js` (todas las demás colecciones y el candado de consultas y entregas). **Necesita Java y correrse en tu computadora.** Corrida el 6 de diciembre de 2026: las **17 pruebas de `roles.reglas.js` pasan** (cuenta de prueba, alumno común, docente y roles apagados). Las de `cursos.reglas.js` todavía no se corrieron. Los `PERMISSION_DENIED` que se ven en pantalla son esperados: son las pruebas que comprueban que algo queda prohibido.
 
 ## Cuidados
 - Los roles cambian quién puede leer datos de menores. Para familias y directivos, consultar con la escuela antes de cargar datos reales.

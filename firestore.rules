@@ -10,6 +10,13 @@ service cloud.firestore {
     // consola, igual que admins. Se comporta como un alumno en todas las reglas; lo único que suma es poder cambiar
     // su propio curso y sección para probar cada curso sin registrarse de nuevo.
     function isTester(uid) { return isStudent(uid) && exists(/databases/$(database)/documents/pruebas/$(uid)); }
+    // Herramientas de «Mis cursos» donde el alumno escribe (consultas y entregas): el documento config/herramientas
+    // las abre una por una. Mientras no exista o diga false, solo las usan el docente y la cuenta de prueba, aunque
+    // alguien arme la petición a mano. Se abre desde la consola (campos booleanos «consultas» y «entregas»).
+    function toolOpen(name) {
+      return exists(/databases/$(database)/documents/config/herramientas)
+        && get(/databases/$(database)/documents/config/herramientas).data.get(name, false) == true;
+    }
     // Datos del alumno que consulta (su curso y sección).
     function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     // Cursos cuyo material puede habilitar el docente a un alumno que intensifica (lista «intensifica»).
@@ -193,6 +200,12 @@ service cloud.firestore {
         && request.resource.data.cursos is map
         && request.resource.data.cursos.keys().hasOnly(['1-A', '2-A', '3-A', '5-A', '5-B', '6-B'])
         && request.resource.data.updatedAt == request.time;
+      // Herramientas abiertas a los alumnos (ver toolOpen).
+      allow write: if isTeacher() && id == 'herramientas'
+        && request.resource.data.keys().hasOnly(['consultas', 'entregas', 'updatedAt'])
+        && request.resource.data.get('consultas', false) is bool
+        && request.resource.data.get('entregas', false) is bool
+        && request.resource.data.updatedAt == request.time;
       // Datos de la escuela para el encabezado del boletín.
       allow write: if isTeacher() && id == 'escuela'
         && request.resource.data.keys().hasOnly(['school', 'district', 'shift', 'updatedAt'])
@@ -202,11 +215,12 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
-    // Consultas al docente. El alumno crea las suyas (con su nombre y su curso reales), las lee solo él y las
-    // puede borrar mientras no estén respondidas. El docente las lee todas, las responde y las borra.
+    // Consultas al docente. El alumno crea las suyas (con su nombre y su curso reales) solo si la herramienta está
+    // abierta (toolOpen), las lee solo él y las puede borrar mientras no estén respondidas. El docente las lee todas, las responde y las borra.
     match /consultas/{id} {
       allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
       allow create: if isStudent(request.resource.data.uid)
+        && (isTester(request.resource.data.uid) || toolOpen('consultas'))
         && request.resource.data.keys().hasOnly(['uid', 'name', 'group', 'subject', 'text', 'answer', 'answeredAt', 'at'])
         && request.resource.data.keys().hasAll(['uid', 'name', 'group', 'subject', 'text', 'answer', 'answeredAt', 'at'])
         && request.resource.data.name == profile().name
@@ -251,6 +265,7 @@ service cloud.firestore {
       }
       allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
       allow create: if isStudent(request.resource.data.uid)
+        && (isTester(request.resource.data.uid) || toolOpen('entregas'))
         && id == request.resource.data.task + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['task', 'group', 'uid', 'name', 'text', 'link', 'at', 'feedback', 'feedbackAt'])
         && request.resource.data.keys().hasAll(['task', 'group', 'uid', 'name', 'text', 'link', 'at', 'feedback', 'feedbackAt'])
@@ -259,7 +274,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/trabajos/$(request.resource.data.task)).data.group == taskGroup()
         && validWork(request.resource.data)
         && request.resource.data.feedback == null && request.resource.data.feedbackAt == null;
-      allow update: if isStudent(resource.data.uid) && resource.data.feedback == null
+      allow update: if isStudent(resource.data.uid) && (isTester(resource.data.uid) || toolOpen('entregas')) && resource.data.feedback == null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'link', 'at'])
         && validWork(request.resource.data);
       allow update: if isTeacher()
