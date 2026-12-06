@@ -77,7 +77,7 @@ export default function AsistenciaGrilla({ curso, onDirty }) {
       <p className="qpts">Tocá el número de un día para ponerlos a todos presentes. Después tocá un casillero para cambiarlo: P → A → T → J. Los días que dejes vacíos no se guardan.</p>
       {!days.length ? <p className="qpts">Este mes no tiene días hábiles.</p> : (
         <div className="gr-wrap">
-          <table className="gr">
+          <table className="gr" style={{ '--dias': days.length }}>
             <thead>
               <tr>
                 <th scope="col" className="gr-name">Alumno</th>

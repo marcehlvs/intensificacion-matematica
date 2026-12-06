@@ -1113,3 +1113,9 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
   .intro { padding: var(--s-2); gap: var(--s-2); }
   .intro-stage { width: min(100%, 1280px, calc((100dvh - 80px) * 16 / 9)); }
 }
+
+/* Asistencia: la grilla se ajusta a la cantidad de alumnos y de días (pisa los valores de arriba) */
+.gr-wrap { max-height: calc(100dvh - 240px); }
+@media (max-height: 760px) { .gr-wrap { max-height: none; } } /* ventana baja: que scrollee la página, no la grilla */
+.gr-day, .gr-cell { width: var(--gr-w, 38px); }
+@media (pointer: fine) { .gr { --gr-w: clamp(30px, calc((min(100vw, 1100px) - 240px) / var(--dias, 22) - 4px), 38px); } } /* con mouse caben todos los días sin scroll lateral */
