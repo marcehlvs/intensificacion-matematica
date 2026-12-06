@@ -1,4 +1,4 @@
-// Panel docente. Cuatro solapas: Progreso, Notas, Alumnos (registro de ingresos) y Ajustes (Ejercicios, Material y Roles).
+// Panel docente. Cuatro solapas: Progreso, Notas, Alumnos (registro de ingresos) y Ajustes (Ejercicios, Material, Roles, Estructura y Familias).
 // Esta pantalla no protege nada por sí sola: el acceso a los datos lo controlan las reglas de Firestore.
 import { useState } from 'react'
 import Notice from '../shared/Notice'
@@ -15,6 +15,8 @@ import { cleanIntensifica, groupId } from './access'
 import Exercises from './Exercises'
 import Scores, { unreadOf } from './Scores'
 import RolesPanel from './RolesPanel'
+import EstructuraPanel from './EstructuraPanel'
+import FamiliasPanel from './FamiliasPanel'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 
 function History({ uid }) {
@@ -212,7 +214,7 @@ function PrivateExams() {
 }
 
 // Ajustes: lo que se toca de vez en cuando (ejercicios, material de examen y roles), junto en una sola solapa.
-const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles']]
+const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias']]
 
 function Settings() {
   const [section, setSection] = useState('ejercicios')
@@ -221,7 +223,7 @@ function Settings() {
       <div className="tabs" role="group" aria-label="Ajustes">
         {SETTINGS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>
-      {section === 'ejercicios' ? <Exercises /> : section === 'roles' ? <RolesPanel /> : <PrivateExams />}
+      {section === 'ejercicios' ? <Exercises /> : section === 'roles' ? <RolesPanel /> : section === 'estructura' ? <EstructuraPanel /> : section === 'familias' ? <FamiliasPanel /> : <PrivateExams />}
     </>
   )
 }

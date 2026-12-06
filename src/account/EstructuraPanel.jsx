@@ -1,0 +1,274 @@
+// Solapa «Estructura» del panel docente (paso 2 de docs/ROLES.md): cursos, materias, docente de cada materia en cada
+// curso e inscripciones. Hoy la usa el docente; las reglas ya dejan escribir también al directivo. Convive con el curso
+// y la sección del perfil del alumno (users.course/section): no reemplaza nada todavía.
+import { useState } from 'react'
+import Notice from '../shared/Notice'
+import Dialog from '../shared/Dialog'
+import { useLoad, Status, groupName } from './common'
+import { backend } from './store'
+import { matchesSearch } from './logic'
+import {
+  NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
+  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear,
+} from './estructuraLogic'
+
+const FAIL = 'No se pudo guardar. Revisá la conexión y que las reglas estén publicadas (npm run deploy).'
+
+function Courses({ courses, reload }) {
+  const [f, setF] = useState({ nivel: 'secundaria', anio: '1', seccion: 'A', turno: 'manana', nombre: '', grupo: '' })
+  const [note, setNote] = useState(null)
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const add = async () => {
+    const problem = checkCourse(f, courses)
+    if (problem) return setNote({ tone: 'error', text: problem })
+    const anio = Number(f.anio)
+    try {
+      await (await backend()).saveCurso(courseId({ ...f, anio }), { ...f, anio, seccion: f.seccion.trim(), nombre: f.nombre.trim() })
+      setNote({ tone: 'success', text: 'Curso creado.' })
+      reload()
+    } catch { setNote({ tone: 'error', text: FAIL }) }
+  }
+  const toggle = async (c) => {
+    try { await (await backend()).setCursoActivo(c.id, c.activo === false); reload() } catch { setNote({ tone: 'error', text: FAIL }) }
+  }
+  const sorted = [...courses].sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion) || a.turno.localeCompare(b.turno))
+  return (
+    <>
+      <fieldset className="card">
+        <legend>Nuevo curso</legend>
+        <label className="field"><span>Nivel</span>
+          <select value={f.nivel} onChange={set('nivel')}>{NIVELES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}</select>
+        </label>
+        <label className="field"><span>Año o grado (1 a 6)</span><input type="number" min="1" max="6" value={f.anio} onChange={set('anio')} /></label>
+        <label className="field"><span>Sección</span><input type="text" maxLength={6} value={f.seccion} onChange={set('seccion')} autoComplete="off" /></label>
+        <label className="field"><span>Turno</span>
+          <select value={f.turno} onChange={set('turno')}>{TURNOS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
+        </label>
+        <label className="field"><span>Nombre (opcional)</span><input type="text" maxLength={80} value={f.nombre} onChange={set('nombre')} autoComplete="off" /></label>
+        <label className="field"><span>Curso de la intensificación que le corresponde (opcional)</span>
+          <select value={f.grupo} onChange={set('grupo')}><option value="">Ninguno</option>{GRUPOS.map((g) => <option key={g} value={g}>{g}</option>)}</select>
+        </label>
+        <button type="button" className="btn small" onClick={add}>Crear curso</button>
+        {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      </fieldset>
+      <h2 className="h3">Cursos</h2>
+      {sorted.length === 0 ? <p className="qpts">Todavía no hay cursos.</p> : (
+        <ul className="slist">
+          {sorted.map((c) => (
+            <li key={c.id}>
+              <span>{courseLabel(c)}{c.grupo ? <><br /><span className="qpts">Intensificación {c.grupo}</span></> : null}</span>
+              <span className="qpts">{c.activo === false ? 'De baja' : 'Activo'}<br /><button type="button" className="link" onClick={() => toggle(c)}>{c.activo === false ? 'Dar de alta' : 'Dar de baja'}</button></span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="qpts">Un curso no se borra: se da de baja, así no se pierden las notas ni la asistencia.</p>
+    </>
+  )
+}
+
+function Subjects({ subjects, reload }) {
+  const [nombre, setNombre] = useState('')
+  const [nivel, setNivel] = useState('secundaria')
+  const [note, setNote] = useState(null)
+  const add = async () => {
+    const problem = checkSubject(nombre, nivel, subjects)
+    if (problem) return setNote({ tone: 'error', text: problem })
+    try {
+      await (await backend()).saveAsignatura(subjectId(nombre, nivel), { nombre: nombre.trim(), nivel })
+      setNote({ tone: 'success', text: 'Materia creada.' })
+      setNombre('')
+      reload()
+    } catch { setNote({ tone: 'error', text: FAIL }) }
+  }
+  const toggle = async (s) => {
+    try { await (await backend()).setAsignaturaActiva(s.id, s.activo === false); reload() } catch { setNote({ tone: 'error', text: FAIL }) }
+  }
+  const sorted = [...subjects].sort((a, b) => a.nivel.localeCompare(b.nivel) || a.nombre.localeCompare(b.nombre, 'es'))
+  return (
+    <>
+      <fieldset className="card">
+        <legend>Nueva materia</legend>
+        <label className="field"><span>Nombre</span><input type="text" maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="off" /></label>
+        <label className="field"><span>Nivel</span>
+          <select value={nivel} onChange={(e) => setNivel(e.target.value)}>{NIVELES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}</select>
+        </label>
+        <button type="button" className="btn small" onClick={add}>Crear materia</button>
+        {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      </fieldset>
+      <h2 className="h3">Materias</h2>
+      {sorted.length === 0 ? <p className="qpts">Todavía no hay materias.</p> : (
+        <ul className="slist">
+          {sorted.map((s) => (
+            <li key={s.id}>
+              <span>{s.nombre}<br /><span className="qpts">{NIVELES.find((n) => n.id === s.nivel)?.label}</span></span>
+              <span className="qpts">{s.activo === false ? 'De baja' : 'Activa'}<br /><button type="button" className="link" onClick={() => toggle(s)}>{s.activo === false ? 'Dar de alta' : 'Dar de baja'}</button></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}
+
+function Enroll({ course, anio, enrollments, accounts, reload }) {
+  const [query, setQuery] = useState('')
+  const [note, setNote] = useState(null)
+  const [confirm, setConfirm] = useState(null)
+  const list = enrolled(course.id, anio, enrollments, accounts)
+  const { items, total } = candidates(accounts, anio, enrollments, query, (a, t) => matchesSearch({ name: a.name || '', email: `${a.email || ''} ${groupName(a)}` }, t))
+  const enroll = async (a) => {
+    try {
+      await (await backend()).saveInscripcion(enrollmentId(anio, course.id, a.uid), { anio: String(anio), cursoId: course.id, uid: a.uid })
+      setNote({ tone: 'success', text: `${a.name || a.uid} quedó inscripto/a.` })
+      setQuery('')
+      reload()
+    } catch { setNote({ tone: 'error', text: FAIL }) }
+  }
+  const remove = async (e) => {
+    setConfirm(null)
+    try { await (await backend()).removeInscripcion(e.id); reload() } catch { setNote({ tone: 'error', text: 'No se pudo quitar. Volvé a intentar.' }) }
+  }
+  return (
+    <>
+      <h2 className="h3">Alumnos de {courseLabel(course)} en {anio} ({list.length})</h2>
+      <label className="field"><span>Inscribir un alumno (nombre, email o curso)</span>
+        <input type="search" value={query} autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
+      </label>
+      <p className="qpts" role="status">
+        {!query.trim() ? 'Se listan solo alumnos que todavía no tienen curso en ese año.'
+          : total === 0 ? 'No hay alumnos sin inscribir que coincidan.'
+          : total > items.length ? `Mostrando ${items.length} de ${total}. Escribí más para acotar.` : `${total} ${total === 1 ? 'coincidencia' : 'coincidencias'}.`}
+      </p>
+      {items.length > 0 && (
+        <ul className="pick">
+          {items.map((a) => (
+            <li key={a.uid}><button type="button" onClick={() => enroll(a)}><strong>{a.name}</strong><br /><span className="qpts">{a.email} · {groupName(a)}</span></button></li>
+          ))}
+        </ul>
+      )}
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      {list.length === 0 ? <p className="qpts">Todavía no hay alumnos inscriptos.</p> : (
+        <ul className="slist">
+          {list.map((e) => (
+            <li key={e.id}>
+              <span>{e.name || 'Sin perfil de alumno'}{e.email ? ` · ${e.email}` : ''}{otherEnrollment(e.uid, anio, course.id, enrollments) ? <><br /><span className="qpts">⚠ Figura también en otro curso este año.</span></> : null}</span>
+              <button type="button" className="link" onClick={() => setConfirm(e)}>Quitar</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {confirm && (
+        <Dialog title="¿Quitar la inscripción?" confirmLabel="Sí, quitar" onCancel={() => setConfirm(null)} onConfirm={() => remove(confirm)}>
+          {confirm.name || confirm.uid} deja de figurar en {courseLabel(course)} en {anio}. Sus notas y su asistencia no se borran.
+        </Dialog>
+      )}
+    </>
+  )
+}
+
+function PerCourse({ data, reload }) {
+  const { courses, subjects, links, enrollments, accounts, roles } = data
+  const active = courses.filter((c) => c.activo !== false).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion))
+  const [cid, setCid] = useState('')
+  const [anio, setAnio] = useState(currentYear())
+  const [pick, setPick] = useState('')
+  const [note, setNote] = useState(null)
+  const course = active.find((c) => c.id === cid)
+  const nameOf = (uid) => accounts.find((a) => a.uid === uid)?.name || ''
+  const teachers = roles.filter((r) => r.rol === 'docente').map((r) => ({ uid: r.uid, name: nameOf(r.uid) || r.uid }))
+  const validYear = /^20[0-9]{2}$/.test(anio)
+  const run = async (fn, ok) => {
+    setNote(null)
+    try { await fn(await backend()); if (ok) setNote({ tone: 'success', text: ok }); reload() } catch { setNote({ tone: 'error', text: FAIL }) }
+  }
+  return (
+    <>
+      <label className="field"><span>Curso</span>
+        <select value={cid} onChange={(e) => { setCid(e.target.value); setNote(null) }}>
+          <option value="">Elegí un curso</option>
+          {active.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}
+        </select>
+      </label>
+      <label className="field"><span>Ciclo lectivo</span><input type="text" inputMode="numeric" maxLength={4} value={anio} onChange={(e) => setAnio(e.target.value)} /></label>
+      {!validYear && <Notice tone="error">Escribí un año de cuatro cifras, por ejemplo {currentYear()}.</Notice>}
+      {course && validYear && (
+        <>
+          <h2 className="h3">Materias y docentes de {courseLabel(course)}</h2>
+          {(() => {
+            const rows = courseSubjects(course, subjects, links, nameOf)
+            const free = availableSubjects(course, subjects, links)
+            return (
+              <>
+                {rows.length === 0 ? <p className="qpts">Este curso todavía no tiene materias.</p> : (
+                  <ul className="slist">
+                    {rows.map((r) => (
+                      <li key={r.id}>
+                        <span>{r.nombre}</span>
+                        <span>
+                          <select aria-label={`Docente de ${r.nombre}`} value={r.docenteUid || ''}
+                            onChange={(e) => run((b) => b.saveCursoAsignatura(r.id, { cursoId: course.id, asignaturaId: r.asignaturaId, anio, docenteUid: e.target.value || null }), 'Docente guardado.')}>
+                            <option value="">Sin docente</option>
+                            {r.docenteUid && !teachers.some((t) => t.uid === r.docenteUid) && <option value={r.docenteUid}>{r.docente}</option>}
+                            {teachers.map((t) => <option key={t.uid} value={t.uid}>{t.name}</option>)}
+                          </select>
+                          <br /><button type="button" className="link" onClick={() => run((b) => b.removeCursoAsignatura(r.id), 'Materia quitada del curso.')}>Quitar del curso</button>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {teachers.length === 0 && <p className="qpts">Para elegir docentes, asignales primero el rol Docente en Ajustes → Roles.</p>}
+                {free.length > 0 && (
+                  <div className="field">
+                    <label><span>Sumar una materia al curso</span>
+                      <select value={pick} onChange={(e) => setPick(e.target.value)}>
+                        <option value="">Elegí una materia</option>
+                        {free.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+                      </select>
+                    </label>
+                    <button type="button" className="btn small" disabled={!pick}
+                      onClick={() => run(async (b) => { await b.saveCursoAsignatura(courseSubjectId(course.id, pick), { cursoId: course.id, asignaturaId: pick, anio, docenteUid: null }); setPick('') }, 'Materia sumada.')}>
+                      Sumar materia
+                    </button>
+                  </div>
+                )}
+                {free.length === 0 && subjects.filter((s) => s.nivel === course.nivel).length === 0 && <p className="qpts">No hay materias de este nivel: creálas en la solapa Materias.</p>}
+              </>
+            )
+          })()}
+          {note && <Notice tone={note.tone}>{note.text}</Notice>}
+          <Enroll course={course} anio={anio} enrollments={enrollments} accounts={accounts} reload={reload} />
+        </>
+      )}
+    </>
+  )
+}
+
+const SECTIONS = [['cursos', 'Cursos'], ['materias', 'Materias'], ['curso', 'Por curso']]
+
+export default function EstructuraPanel() {
+  const courses = useLoad('listCursos')
+  const subjects = useLoad('listAsignaturas')
+  const links = useLoad('listCursoAsignaturas')
+  const enrollments = useLoad('listInscripciones')
+  const roles = useLoad('listRoles')
+  const students = useLoad('listStudents')
+  const [section, setSection] = useState('cursos')
+  const all = [courses, subjects, links, enrollments, roles, students]
+  const reload = () => all.forEach((r) => r.reload())
+  const bad = all.find((r) => !r.data)
+  if (bad) return <Status error={bad.error} reload={reload} />
+  const data = { courses: courses.data, subjects: subjects.data, links: links.data, enrollments: enrollments.data, roles: roles.data, accounts: students.data }
+  return (
+    <>
+      <p className="qpts">Arma la escuela: cursos, materias, qué docente dicta cada materia en cada curso y qué alumnos cursan. Todavía no cambia lo que ven los alumnos: convive con el curso que eligieron al registrarse.</p>
+      <div className="tabs" role="group" aria-label="Estructura">
+        {SECTIONS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
+      </div>
+      {section === 'cursos' ? <Courses courses={data.courses} reload={reload} />
+        : section === 'materias' ? <Subjects subjects={data.subjects} reload={reload} />
+        : <PerCourse data={data} reload={reload} />}
+    </>
+  )
+}

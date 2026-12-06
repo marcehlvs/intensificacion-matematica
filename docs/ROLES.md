@@ -1,6 +1,6 @@
 # Roles: plan y estado
 
-Última actualización: 6 de diciembre de 2026, 10:30 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 11:30 (hora de Argentina).
 
 ## Idea
 Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{UID}`) y los **alumnos** (email verificado y perfil con curso).
@@ -101,8 +101,8 @@ Regla de cada fase: **primero las reglas y sus pruebas con el emulador, después
 
 0. **Hecho:** cuenta de prueba y «Ver como»; roles apagados y alumno solo con la intensificación; panel docente en cuatro solapas; buscador de cuentas en Roles; las reglas de roles y cuenta de prueba pasaron con el emulador (17 pruebas, 6 de diciembre de 2026).
 1. **Pruebas de reglas de lo que ya existe** — escritas (`tests-reglas/cursos.reglas.js`), **falta correrlas** en tu computadora y corregir lo que muestren. Además se cerró lo que el alumno podía escribir aunque la herramienta estuviera oculta: **consultas y entregas** ahora piden `config/herramientas` (ver `docs/FIREBASE.md`, 3 ter).
-2. **Estructura de la escuela:** cursos, materias, docente de cada materia e inscripciones, con el rol de directivo. Convive con `users.course/section`. **Reglas y pruebas escritas** (`cursos`, `asignaturas`, `cursoAsignaturas`, `inscripciones`, `isDirective()`; ver «Paso 2»); **falta correrlas** en tu computadora y hacer la pantalla del directivo.
-3. **Invitaciones y familias:** alta por email, vínculo familia–hijos, `isFamilyOf`, y la pantalla con carga por CSV.
+2. **Estructura de la escuela:** cursos, materias, docente de cada materia e inscripciones, con el rol de directivo. Convive con `users.course/section`. **Reglas, pruebas y pantalla escritas** (`cursos`, `asignaturas`, `cursoAsignaturas`, `inscripciones`, `isDirective()`; ver «Paso 2»); **falta correr las pruebas de reglas** en tu computadora y probar la pantalla con las reglas publicadas.
+3. **Invitaciones y familias:** alta por email, vínculo familia–hijos, `isFamilyOf`, y la pantalla con carga por CSV. **Reglas, pruebas y pantalla escritas** (ver «Paso 3»); **falta correr las pruebas de reglas** y conectar el reclamo al ingreso cuando se encienda el rol Familia.
 4. **Periodos jerárquicos y notas por materia:** migrar `calificaciones` a periodos, portar `NotaCalculadora`, cada docente carga las suyas, y publicación del boletín por curso y año.
 5. **Preceptor y docentes por curso en las reglas y pantallas**, y el boletín con una fila por materia. Es el cambio más grande: hoy la app asume que la única materia es Matemática.
 
@@ -117,18 +117,30 @@ Quedan fuera por ahora: cuotas, pagos y Mercado Pago del proyecto en C#, y la au
 
 **Ver como.** En **Mis cursos → curso → Alumnos**, tocá el nombre de un alumno: abre su ficha, de **solo lectura** (perfil, qué herramientas ve hoy y cuáles tiene cerradas, asistencia, notas con o sin publicar, materias pendientes, entregas, consultas y práctica). Sirve para revisar qué tiene cargado cada uno. **No prueba los permisos**: para eso está la cuenta de prueba.
 
-## Paso 2: estructura de la escuela (reglas y pruebas; falta la pantalla)
+## Paso 2: estructura de la escuela
 - **Quién escribe:** el docente (`admins`) y el **directivo** (`roles/{UID}` con `rol: directivo`, verificado). El directivo escribe **solo** esta estructura: no toca notas, asistencia, avisos, material, pendientes ni roles, y todavía no lee perfiles de alumnos. Como el rol lo asigna solo el docente, mientras nadie lo asigne nada cambia.
 - **`cursos/{nivel-año-sección-turno}`** (ej. `secundaria-1-A-manana`): el id evita repetidos. Campos: nivel (primaria o secundaria), año 1 a 6, sección, turno (mañana o tarde), `nombre` y `grupo` opcionales (une con los cursos de la intensificación, ej. `1-A`), `preceptorUid` (para el paso 5) y `activo`. **No se borran**: se dan de baja con `activo: false`, como en el C#.
 - **`asignaturas/{id}`:** catálogo de materias, una por nivel.
 - **`cursoAsignaturas/{cursoId_asignaturaId}`:** qué materia se dicta en qué curso y `docenteUid` (puede quedar vacío). El curso y la materia deben existir y ser del **mismo nivel**. Lo lee el staff, el docente de esa materia y los alumnos inscriptos en ese curso.
 - **`inscripciones/{año_cursoId_uidAlumno}`:** alumno en un curso en un año. El alumno lee solo la suya. Los docentes la leerán en el paso 5 y las familias en el paso 3.
 - **Decisiones que quedan para la pantalla:** (a) para inscribir, el directivo necesita ver las cuentas de alumnos (nombre, email, curso): hay que decidir si lee `users` o se arma la lista desde `padron`; (b) las reglas no impiden inscribir a un alumno en dos cursos del mismo año: lo controla la pantalla; (c) Primaria todavía no tiene alumnos en la app: la estructura la admite, pero los cursos de la intensificación son todos de secundaria.
+- **Pantalla:** Panel docente → Ajustes → **Estructura** (`src/account/EstructuraPanel.jsx`, lógica en `estructuraLogic.js`). Tres partes: **Cursos** (crear, dar de baja y de alta), **Materias** (catálogo por nivel) y **Por curso** (elegir curso y ciclo lectivo; sumar o quitar materias, elegir el docente de cada una entre las cuentas con rol Docente, e inscribir o quitar alumnos con buscador). Avisa si un alumno figura en dos cursos el mismo año. Hoy la ve solo el docente: cuando se encienda el directivo hay que mostrársela a él también.
+- **Para elegir un docente** la cuenta tiene que tener antes el rol Docente (Ajustes → Roles); eso incluye al docente principal si dicta una materia. Los roles siguen apagados: asignarlos no da acceso.
+- **Lista de alumnos a inscribir:** por ahora sale de las cuentas registradas (`users`, que lee el docente). Para el directivo falta decidir si lee `users` o si se arma desde `padron`.
+- Cuando se publiquen las reglas: `npm run deploy`.
+
+## Paso 3: invitaciones y familias
+- **`invitaciones/{email en minúscula}`:** rol (familia, directivo, preceptor o docente), `hijos` (UID de cada alumno; obligatorio y de 1 a 20 para una familia, no va en los otros roles), `nombre` opcional y `usada`. **La crea solo el docente** (todavía no el directivo, para que nadie se dé a sí mismo permisos de más). Una invitación usada ya no se modifica; el docente puede revocar una pendiente.
+- **Reclamo:** la persona ingresa con ese email **verificado** y, en un solo lote, crea su `roles/{UID}`, su `familias/{UID}` (los mismos hijos de la invitación) y marca la invitación como usada. Las reglas comparan todo con la invitación: no se puede reclamar otro rol, otros hijos, ni reclamar a nombre de otra cuenta; y una invitación se reclama una sola vez. `claimInvitation` está en `src/firebase/backend.js`.
+- **`familias/{UID}`:** `hijos`. Lo escribe el docente o se copia, idéntico, de la invitación; la familia lo lee pero no lo cambia. **Roles → Quitar** borra el rol **y** el vínculo.
+- **`isFamilyOf(uidAlumno)`:** la cuenta tiene el rol `familia` **y** el alumno figura en sus hijos (sin el rol no ve nada aunque quede el vínculo). Ya habilita **leer** de cada hijo: notas **publicadas**, asistencia, materias pendientes e inscripciones. No lee consultas, entregas ni el perfil. La app tiene que consultar de a un hijo (`where uid == hijo`).
+- **Pantalla:** Panel docente → Ajustes → **Familias**. Se pega la lista o se carga un CSV (hay modelo para descargar): una línea por persona con su email, nombre, rol y, para una familia, el email con que se registró cada hijo. Muestra qué se guarda (nueva, reemplaza una pendiente, ya reclamada) y las líneas que no se pueden cargar (hijo no registrado, hijo repetido, etc.) antes de guardar. Lista las invitaciones pendientes y reclamadas.
+- **Todavía no está conectado:** el reclamo al ingresar (pantalla de ingreso para familias y llamada a `claimInvitation`) y la pantalla de la familia. Van cuando se encienda el rol Familia (paso 5 en adelante). Los docentes y preceptores invitados reciben el rol, pero los cursos o materias que les tocan se asignan en el paso 5.
 - Cuando se publiquen las reglas: `npm run deploy`.
 
 ## Pruebas
 - `npm test`: la lógica y el texto de las reglas (`tests/cuenta_prueba.test.js`).
-- `npm run test:reglas`: las reglas con el emulador de Firestore: `tests-reglas/roles.reglas.js` (roles y cuenta de prueba), `tests-reglas/cursos.reglas.js` (todas las demás colecciones y el candado de consultas y entregas) y `tests-reglas/estructura.reglas.js` (cursos, materias, docente por materia e inscripciones; paso 2, todavía sin correr). **Necesita Java y correrse en tu computadora.** Corrida el 6 de diciembre de 2026: las **17 pruebas de `roles.reglas.js` pasan** (cuenta de prueba, alumno común, docente y roles apagados). Las de `cursos.reglas.js` todavía no se corrieron. Los `PERMISSION_DENIED` que se ven en pantalla son esperados: son las pruebas que comprueban que algo queda prohibido.
+- `npm run test:reglas`: las reglas con el emulador de Firestore: `tests-reglas/roles.reglas.js` (roles y cuenta de prueba), `tests-reglas/cursos.reglas.js` (todas las demás colecciones y el candado de consultas y entregas) `tests-reglas/estructura.reglas.js` (cursos, materias, docente por materia e inscripciones; paso 2) y `tests-reglas/familias.reglas.js` (invitaciones, reclamo y lo que ve una familia; paso 3). Las de pasos 2 y 3 todavía sin correr. **Necesita Java y correrse en tu computadora.** Corrida el 6 de diciembre de 2026: las **17 pruebas de `roles.reglas.js` pasan** (cuenta de prueba, alumno común, docente y roles apagados). Las de `cursos.reglas.js` todavía no se corrieron. Los `PERMISSION_DENIED` que se ven en pantalla son esperados: son las pruebas que comprueban que algo queda prohibido.
 
 ## Cuidados
 - Los roles cambian quién puede leer datos de menores. Para familias y directivos, consultar con la escuela antes de cargar datos reales.

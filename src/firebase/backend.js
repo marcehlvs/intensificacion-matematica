@@ -49,7 +49,52 @@ export const isTester = async (uid) => (await getDoc(doc(db, 'pruebas', uid))).e
 export const listRoles = async () => (await getDocs(collection(db, 'roles'))).docs.map((d) => ({ uid: d.id, ...d.data() }))
 // Asignar o quitar un rol (las reglas solo se lo permiten al docente). «merge» conserva «hijos» si ya los tenía.
 export const assignRole = (uid, rol) => setDoc(doc(db, 'roles', uid), { rol, at: serverTimestamp() }, { merge: true })
-export const removeRole = (uid) => deleteDoc(doc(db, 'roles', uid))
+// Quitar el rol también quita el vínculo con los hijos: sin rol la familia no ve nada, y así no queda un vínculo suelto.
+export async function removeRole(uid) {
+  const batch = writeBatch(db)
+  batch.delete(doc(db, 'roles', uid))
+  batch.delete(doc(db, 'familias', uid))
+  await batch.commit()
+}
+// Invitaciones por email (paso 3): las carga el docente; la persona las reclama al ingresar con ese email verificado.
+export const listInvitaciones = () => listAll('invitaciones')
+export const listFamilias = async () => (await getDocs(collection(db, 'familias'))).docs.map((d) => ({ uid: d.id, ...d.data() }))
+export const saveInvitacion = (email, { rol, hijos, nombre }) => setDoc(doc(db, 'invitaciones', email),
+  { rol, ...(rol === 'familia' ? { hijos } : {}), ...(nombre ? { nombre } : {}), usada: false, at: serverTimestamp() })
+export const deleteInvitacion = (email) => deleteDoc(doc(db, 'invitaciones', email))
+// El docente vincula o cambia los hijos de una familia que ya tiene rol.
+export const saveFamilia = (uid, hijos) => setDoc(doc(db, 'familias', uid), { hijos, at: serverTimestamp() })
+// Al ingresar con un email verificado: si hay una invitación sin usar, crea el rol (y los hijos) y la marca como usada,
+// todo en un solo lote. Devuelve el rol reclamado, o null si no había invitación. Las reglas no dejan reclamar otra cosa.
+export async function claimInvitation(uid, email) {
+  const ref = doc(db, 'invitaciones', String(email || '').toLowerCase())
+  const snap = await getDoc(ref)
+  if (!snap.exists() || snap.data().usada) return null
+  const { rol, hijos = [] } = snap.data()
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'roles', uid), { rol, at: serverTimestamp() })
+  if (rol === 'familia') batch.set(doc(db, 'familias', uid), { hijos, at: serverTimestamp() })
+  batch.update(ref, { usada: true, usadaPor: uid, usadaAt: serverTimestamp() })
+  await batch.commit()
+  return rol
+}
+// Estructura de la escuela (paso 2): cursos, materias, qué docente dicta cada una en cada curso e inscripciones.
+// Las escriben el docente y el directivo; los ids tienen que coincidir con las reglas (ver estructuraLogic.js).
+const listAll = async (name) => (await getDocs(collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data() }))
+export const listCursos = () => listAll('cursos')
+export const listAsignaturas = () => listAll('asignaturas')
+export const listCursoAsignaturas = () => listAll('cursoAsignaturas')
+export const listInscripciones = () => listAll('inscripciones')
+export const saveCurso = (id, { nivel, anio, seccion, turno, nombre, grupo, activo = true }) => setDoc(doc(db, 'cursos', id),
+  { nivel, anio, seccion, turno, ...(nombre ? { nombre } : {}), ...(grupo ? { grupo } : {}), activo, at: serverTimestamp() })
+export const setCursoActivo = (id, activo) => updateDoc(doc(db, 'cursos', id), { activo, at: serverTimestamp() })
+export const saveAsignatura = (id, { nombre, nivel, activo = true }) => setDoc(doc(db, 'asignaturas', id), { nombre, nivel, activo, at: serverTimestamp() })
+export const setAsignaturaActiva = (id, activo) => updateDoc(doc(db, 'asignaturas', id), { activo, at: serverTimestamp() })
+export const saveCursoAsignatura = (id, { cursoId, asignaturaId, anio, docenteUid = null, activo = true }) => setDoc(doc(db, 'cursoAsignaturas', id),
+  { cursoId, asignaturaId, anio, docenteUid, activo, at: serverTimestamp() })
+export const removeCursoAsignatura = (id) => deleteDoc(doc(db, 'cursoAsignaturas', id))
+export const saveInscripcion = (id, { anio, cursoId, uid }) => setDoc(doc(db, 'inscripciones', id), { anio, cursoId, uid, activo: true, at: serverTimestamp() })
+export const removeInscripcion = (id) => deleteDoc(doc(db, 'inscripciones', id))
 export const getProfile = async (uid) => (await getDoc(userRef(uid))).data() ?? null
 
 // El alta cuenta como el primer ingreso.

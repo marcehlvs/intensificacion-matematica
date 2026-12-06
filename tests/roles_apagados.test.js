@@ -16,13 +16,16 @@ describe('roles apagados', () => {
   })
   it('solo el docente escribe roles, y solo los de la lista', () => {
     const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
-    const block = rules.slice(rules.indexOf('match /roles/{uid}'), rules.indexOf('match /pruebas/{uid}'))
-    expect(block).toContain('allow create, update: if isTeacher()')
+    const block = rules.slice(rules.indexOf('match /roles/{uid}'), rules.indexOf('// ---- Invitaciones y familias'))
+    // Crear: el docente, o la propia persona reclamando una invitación suya (paso 3). Cambiar y borrar: solo el docente.
+    expect(block).toContain('allow create: if (isTeacher()')
+    expect(block).toContain("invitedAs(request.resource.data.get('rol', ''))")
+    expect(block).toContain('allow update: if isTeacher()')
     expect(block).toContain('allow delete: if isTeacher()')
     expect(block).toContain('allow list: if isTeacher()')
     expect(block).not.toMatch(/allow write/)
     expect(block).toContain("d.rol in ['familia', 'directivo', 'preceptor', 'docente']")
-    expect(block).not.toMatch(/isOwner\(uid\)[^;]*\n\s*allow (create|update|delete)/)
+    expect(block).not.toMatch(/allow (update|delete):[^;]*isOwner/)
   })
   it('el docente puede asignar los cuatro roles apagados, pero no «alumno»', () => {
     expect(ASSIGNABLE.map((r) => r.id)).toEqual(['familia', 'directivo', 'preceptor', 'docente'])

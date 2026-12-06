@@ -46,7 +46,75 @@ service cloud.firestore {
       }
       allow get: if isOwner(uid) || isTeacher();
       allow list: if isTeacher();
-      allow create, update: if isTeacher() && uid.size() <= 128 && validRole(request.resource.data);
+      // Reclamo de invitación: la persona crea su propio rol, solo si el administrador la invitó con su email
+      // (verificado) y con ese mismo rol. No puede reclamar otro rol ni cambiarlo después.
+      allow create: if (isTeacher() && uid.size() <= 128 && validRole(request.resource.data))
+        || (isOwner(uid) && invitedAs(request.resource.data.get('rol', ''))
+          && request.resource.data.keys().hasOnly(['rol', 'at']) && request.resource.data.keys().hasAll(['rol', 'at'])
+          && request.resource.data.at == request.time);
+      allow update: if isTeacher() && uid.size() <= 128 && validRole(request.resource.data);
+      allow delete: if isTeacher();
+    }
+
+    // ---- Invitaciones y familias (paso 3 de docs/ROLES.md) ----
+    // Email de la cuenta en minúscula: es el id de la invitación.
+    function myEmail() { return request.auth.token.email.lower(); }
+    function inviteRef() { return /databases/$(database)/documents/invitaciones/$(myEmail()); }
+    // Hay una invitación sin usar para mi email (verificado) y es de este rol.
+    function invitedAs(rol) {
+      return isVerified() && request.auth.token.email != null && exists(inviteRef())
+        && get(inviteRef()).data.usada == false && get(inviteRef()).data.rol == rol
+        && rol in ['familia', 'directivo', 'preceptor', 'docente'];
+    }
+    // Familia de este alumno: tiene el rol «familia» y el alumno figura entre sus hijos vinculados.
+    function isFamilyOf(alumnoUid) {
+      return isVerified()
+        && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('rol', '') == 'familia'
+        && exists(/databases/$(database)/documents/familias/$(request.auth.uid))
+        && alumnoUid in get(/databases/$(database)/documents/familias/$(request.auth.uid)).data.get('hijos', []);
+    }
+
+    // Invitación: la crea solo el docente, con el email (en minúscula) como id. «hijos» (UID de cada alumno) es
+    // obligatorio para una familia y no va en los demás roles. Una invitación usada ya no se modifica.
+    match /invitaciones/{email} {
+      function validInvite(d) {
+        return d.keys().hasOnly(['rol', 'hijos', 'nombre', 'usada', 'at']) && d.keys().hasAll(['rol', 'usada', 'at'])
+          && email.size() <= 254 && email.matches('^[^/ @]+@[^/ @]+$') && email == email.lower()
+          && d.rol in ['familia', 'directivo', 'preceptor', 'docente']
+          && (d.rol == 'familia' ? (d.get('hijos', []) is list && d.get('hijos', []).size() >= 1 && d.get('hijos', []).size() <= 20) : !('hijos' in d))
+          && (!('nombre' in d) || (d.nombre is string && d.nombre.size() <= 80))
+          && d.usada == false
+          && d.at == request.time;
+      }
+      allow get: if isTeacher() || (isVerified() && request.auth.token.email != null && myEmail() == email);
+      allow list: if isTeacher();
+      allow create: if isTeacher() && validInvite(request.resource.data);
+      allow update: if (isTeacher() && resource.data.usada == false && validInvite(request.resource.data))
+        // la persona invitada la marca como usada, al crear su rol (y sus hijos) en la misma operación
+        || (isVerified() && request.auth.token.email != null && myEmail() == email && resource.data.usada == false
+          && request.resource.data.usada == true && request.resource.data.usadaPor == request.auth.uid
+          && request.resource.data.usadaAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usada', 'usadaPor', 'usadaAt'])
+          && existsAfter(/databases/$(database)/documents/roles/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/roles/$(request.auth.uid)).data.rol == resource.data.rol
+          && (resource.data.rol != 'familia' || existsAfter(/databases/$(database)/documents/familias/$(request.auth.uid))));
+      allow delete: if isTeacher();
+    }
+
+    // Vínculo familia–hijos: lo carga el docente o se copia, idéntico, de la invitación al reclamarla. La familia
+    // nunca elige a qué alumno pertenece.
+    match /familias/{uid} {
+      function validFamily(d) {
+        return d.keys().hasOnly(['hijos', 'at']) && d.keys().hasAll(['hijos', 'at'])
+          && d.hijos is list && d.hijos.size() >= 1 && d.hijos.size() <= 20 && d.at == request.time;
+      }
+      allow get: if isOwner(uid) || isTeacher();
+      allow list: if isTeacher();
+      allow create: if (isTeacher() && uid.size() <= 128 && validFamily(request.resource.data))
+        || (isOwner(uid) && invitedAs('familia') && validFamily(request.resource.data)
+          && request.resource.data.hijos == get(inviteRef()).data.hijos);
+      allow update: if isTeacher() && validFamily(request.resource.data);
       allow delete: if isTeacher();
     }
 
@@ -303,7 +371,7 @@ service cloud.firestore {
           && (d.status in ['A', 'J'] || d.reason == '')
           && d.at == request.time;
       }
-      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) || isFamilyOf(resource.data.uid));
       allow create: if isTeacher() && validAttendance(request.resource.data);
       allow update: if isTeacher() && validAttendance(request.resource.data);
       allow delete: if isTeacher();
@@ -339,7 +407,7 @@ service cloud.firestore {
           && d.published is bool
           && d.at == request.time;
       }
-      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) && resource.data.published == true);
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) && resource.data.published == true) || (resource != null && resource.data.published == true && isFamilyOf(resource.data.uid));
       allow create: if isTeacher() && validGrades(request.resource.data);
       allow update: if isTeacher() && validGrades(request.resource.data);
       allow delete: if isTeacher();
@@ -359,7 +427,7 @@ service cloud.firestore {
           && d.note is string && d.note.size() <= 200
           && d.at == request.time;
       }
-      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) || isFamilyOf(resource.data.uid));
       allow create, update: if isTeacher() && validPending(request.resource.data);
       allow delete: if isTeacher();
     }
@@ -516,7 +584,7 @@ service cloud.firestore {
           && d.activo is bool
           && d.at == request.time;
       }
-      allow read: if isStaff() || (resource != null && isStudent(resource.data.uid));
+      allow read: if isStaff() || (resource != null && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
       allow create, update: if isStaff() && validEnrollment(request.resource.data);
       allow delete: if isStaff();
     }
