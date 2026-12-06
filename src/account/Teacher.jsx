@@ -17,6 +17,7 @@ import Scores, { unreadOf } from './Scores'
 import RolesPanel from './RolesPanel'
 import EstructuraPanel from './EstructuraPanel'
 import FamiliasPanel from './FamiliasPanel'
+import { isPending, pendingStudents } from './aprobacion'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 
 function History({ uid }) {
@@ -69,6 +70,33 @@ function GroupsEditor({ s, onSaved }) {
 
 const PAGE = 25 // tarjetas que se muestran de a tandas: con cientos de alumnos, una lista infinita no se puede usar
 
+// Alumnos registrados que esperan el visto bueno: hasta que el docente los aprueba no ven nada.
+function Approvals({ students, onDone }) {
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const waiting = pendingStudents(students)
+  if (!waiting.length) return null
+  const approve = async (list) => {
+    setBusy(true); setFailed(false)
+    try { const b = await backend(); await Promise.all(list.map((s) => b.setStudentEstado(s.uid, 'aprobado'))); onDone() } catch { setFailed(true) }
+    setBusy(false)
+  }
+  return (
+    <section aria-labelledby="aprobar-titulo">
+      <h2 className="h3" id="aprobar-titulo">Esperan tu aprobación ({waiting.length})</h2>
+      {failed && <Notice tone="error">No se pudo aprobar. Volvé a intentar.</Notice>}
+      {waiting.map((s) => (
+        <article key={s.uid} className="card">
+          <h3 className="h3">{s.name}</h3>
+          <p className="qpts">{s.email} · {groupName(s)}</p>
+          <button type="button" className="btn" disabled={busy} onClick={() => approve([s])}>Aprobar como alumno</button>
+        </article>
+      ))}
+      {waiting.length > 1 && <button type="button" className="btn ghost" disabled={busy} onClick={() => approve(waiting)}>Aprobar a los {waiting.length}</button>}
+    </section>
+  )
+}
+
 function Students() {
   const { data, error, reload } = useLoad('listStudents')
   const [group, setGroup] = useState('')
@@ -91,6 +119,7 @@ function Students() {
 
   return (
     <>
+      <Approvals students={data} onDone={reload} />
       <div className="fields">
         <label className="field"><span>Buscar alumno</span>
           <input type="search" placeholder="Nombre o email" value={search} onChange={change(setSearch)} />
@@ -113,7 +142,7 @@ function Students() {
       {list.length === 0 && <Notice tone="info">No hay alumnos que coincidan. Probá con otro nombre o elegí «Todos» los cursos.</Notice>}
       {visible.map((s) => (
         <article key={s.uid} className="card">
-          <h3 className="h3">{s.name}{s.prueba && <> <span className="status-chip">Cuenta de prueba</span></>}</h3>
+          <h3 className="h3">{s.name}{s.prueba && <> <span className="status-chip">Cuenta de prueba</span></>}{isPending(s) && <> <span className="status-chip">Pendiente</span></>}</h3>
           <p className="qpts">{s.email} · {groupName(s)}</p>
           {s.intensifica?.length > 0 && <p className="qpts">Intensifica: {s.intensifica.map((id) => GROUPS.find((g) => g.id === id)?.label || id).join(', ')}</p>}
           <dl className="counts">

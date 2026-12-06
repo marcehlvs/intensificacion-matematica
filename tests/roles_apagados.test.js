@@ -34,7 +34,7 @@ describe('roles apagados', () => {
   })
   it('el perfil del alumno no admite un campo de rol', () => {
     const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
-    expect(rules).toContain("hasOnly(['name', 'email', 'course', 'section', 'visits', 'pdfClicks', 'createdAt', 'lastVisitAt'])")
+    expect(rules).toContain("hasOnly(['name', 'email', 'course', 'section', 'estado', 'visits', 'pdfClicks', 'createdAt', 'lastVisitAt'])")
   })
 })
 

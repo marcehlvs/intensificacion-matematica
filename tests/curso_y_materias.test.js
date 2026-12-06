@@ -42,11 +42,11 @@ describe('reglas de Firestore (lectura del texto de las reglas)', () => {
   })
   it('el alumno no puede crear su perfil con materias ya habilitadas', () => {
     const create = code(users.slice(users.indexOf('allow create'), users.indexOf('allow update')))
-    expect(create).toContain("hasOnly(['name', 'email', 'course', 'section', 'visits', 'pdfClicks', 'createdAt', 'lastVisitAt'])")
+    expect(create).toContain("hasOnly(['name', 'email', 'course', 'section', 'estado', 'visits', 'pdfClicks', 'createdAt', 'lastVisitAt'])")
     expect(create).not.toContain('intensifica')
   })
   it('solo el docente cambia nombre, curso, sección y materias, con cursos válidos', () => {
-    expect(teacherUpdate).toContain("hasOnly(['name', 'course', 'section', 'intensifica'])")
+    expect(teacherUpdate).toContain("hasOnly(['name', 'course', 'section', 'intensifica', 'estado'])")
     expect(teacherUpdate).toContain('validIntensifica')
     for (const id of GROUP_IDS) expect(rules).toContain(`'${id}'`)
     expect(rules.match(/d\.intensifica\.hasOnly\(\[([^\]]*)\]/)[1].replace(/['\s]/g, '').split(',').sort()).toEqual([...GROUP_IDS].sort())

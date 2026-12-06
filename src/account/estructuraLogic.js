@@ -73,3 +73,7 @@ export function candidates(accounts, anio, enrollments, text, match, limit = 8) 
 }
 
 export const currentYear = (now = new Date()) => String(now.getFullYear())
+
+// Plantel que lee el preceptor: UID y nombre de cada alumno del curso, ordenado por nombre.
+export const plantelAlumnos = (list) => list.map((e) => ({ uid: e.uid, nombre: String(e.name || e.nombre || 'Sin nombre').slice(0, 80) }))
+  .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.uid.localeCompare(b.uid))

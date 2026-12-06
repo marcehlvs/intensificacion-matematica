@@ -1,6 +1,6 @@
 # Matemática – Intensificación y Mis cursos
 
-Última actualización: 6 de diciembre de 2026, 12:45 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 16:00 (hora de Argentina).
 
 App React + Vite + Firebase (KaTeX para las fórmulas) para un docente de Matemática de secundaria: la **intensificación** que usan los alumnos, y **Mis cursos**, que se está extendiendo a la escuela completa (roles, familias, materias por curso, periodos y boletín). **Este es el único README**: el estado, el plan y la referencia al proyecto en C# están resumidos acá y detallados en los documentos enlazados.
 
@@ -39,11 +39,12 @@ Cómo se traduce el modelo del C# a Firestore:
 |---|---|
 | Intensificación (práctica, Examen 1 y 2, PDF, puntaje, avatar, respaldo) | **En uso por los alumnos.** Publicada. |
 | Mis cursos: consultas, entregas, alumnos, asistencia, notas, boletín RITE, avisos, calendario, material, actividades, pendientes | Hecha, **cerrada a los alumnos** (`open: false` y `SOLO_INTENSIFICACION`). Solo la ve el docente. |
+| Aprobación de alumnos | **Hecha en código; falta publicar (`npm run deploy`) y correr `npm run test:reglas`.** Quien se registra queda *pendiente* y no ve nada hasta que el docente lo aprueba (Panel docente → Alumnos). Las cuentas anteriores cuentan como aprobadas. |
 | Roles, paso 1: cuenta de prueba y «Ver como» | Hecho. Reglas probadas con el emulador (17 pruebas). |
 | Roles, paso 2: estructura de la escuela | Reglas, pruebas y pantalla escritas. **Falta correr las pruebas de reglas.** |
 | Roles, paso 3: invitaciones y familias | Reglas, pruebas y pantalla escritas. **Falta correr las pruebas** y conectar el reclamo al ingreso (roles apagados). |
 | Roles, paso 4: periodos, notas por materia y boletín publicado | **Reglas, pruebas y lógica escritas; sin pantalla; invisible a alumnos y familias.** Falta correr las pruebas de reglas. Convive con `calificaciones`. |
-| Pasos 5 y 6: preceptor y docentes por curso; boletín con una fila por materia | Pendientes. |
+| Pasos 5 y 6: preceptor y docentes por curso; boletín con una fila por materia | Pendientes. **Circuito decidido el 6/12** (ver abajo): el docente carga valoración, nota final y faltas de su materia; el preceptor carga la asistencia del boletín (con la regla de Educación Física) y solo aprueba lo del docente; el directivo ve todas las faltas, finales y valoraciones. |
 
 **Regla de oro:** nada nuevo se ve ni se escribe desde la cuenta de un alumno hasta que se abra a propósito. Las pruebas con el emulador (`npm run test:reglas`, hay que correrlas en tu computadora, necesita Java) son lo primero que se corre antes de abrir algo. Detalle y pasos para probar: [ESTADO.md](ESTADO.md).
 
@@ -105,9 +106,10 @@ Windows y macOS no distinguen mayúsculas. Si dos archivos de una carpeta se lla
 
 ## La escuela completa: roles, familias, materias y periodos
 La idea es llevar a este proyecto (React + Firebase) lo que ya hace el de pagos y boletines en C# (rama `notas-boletin`): https://github.com/marcehlvs/proyecto-pagos-administracion. El detalle, el modelo de datos y las fases están en [docs/ROLES.md](docs/ROLES.md). Lo decidido:
-- **Cuentas:** el **alumno se registra solo**. **Familia, docente, preceptor y directivo los habilita el administrador cargando antes su email y su rol**; después ingresan ellos con su cuenta. Nadie se asigna un rol ni pide aprobación.
+- **Cuentas:** el **alumno se registra solo y queda pendiente hasta que el docente lo aprueba** (campo `estado` en `users/{UID}`; sin el campo, cuenta como aprobado). **Familia, docente, preceptor y directivo los habilita el administrador cargando antes su email y su rol**; después ingresan ellos con su cuenta. Nadie se asigna un rol ni pide aprobación.
 - **Familia:** siempre vinculada a uno o más hijos. El vínculo lo carga el administrador; la familia nunca lo elige.
 - **Directivo** (el `Admin` del C#): arma la escuela. **Cada curso tiene sus materias, cada curso sus alumnos y cada materia su docente**; los docentes comparten alumnos y cada uno carga solo lo de sus materias. **Preceptor:** los cursos a su cargo (asistencia, publica boletines).
+- **Preceptor, docente y directivo** (decidido el 6/12/2026, detalle en [docs/ROLES.md](docs/ROLES.md), «Circuito de notas y faltas»): cada preceptor tiene a cargo **tres años** (1.º a 3.º o 4.º a 6.º). **El docente** carga por cuatrimestre la valoración y la nota final de su materia y las faltas de su materia (no van al boletín) y ve un **mini boletín** informativo que el alumno y la familia ven solo cuando él lo autoriza. **El preceptor** carga la asistencia del boletín y **solo aprueba** lo del docente (si algo está mal, le avisa para que lo revise; no corrige). **Las faltas** se calculan como en el C# (`AsistenciaCalculadora`): día con Educación Física, falta de clase ½ y de EF ½; tarde de clase ¼; tarde en EF no suma. **El directivo** ve todas las faltas, notas finales y valoraciones, sin cargar nada.
 - **Periodos jerárquicos**, para primaria y secundaria: parcial (nota suelta), trimestre o cuatrimestre (promedio de sus parciales, o la nota cargada a mano, que gana) y anual (promedio de los dos periodos, solo si todos están entre 7 y 10; si no, queda en blanco y pasa a intensificación).
 - **Publicación del boletín por curso y año**, como en el C#. Familia y alumno ven solo lo suyo y solo lo publicado.
 - **Paso 4 (periodos, notas por materia y boletín publicado):** colecciones nuevas `periodos`, `notasMateria`, `notasFinales`, `solicitudesNotas` y `boletinPublicaciones` (el directivo ve las notas finales de cada cuatrimestre y las parciales solo si el docente de la materia las autoriza) que **conviven con `calificaciones`** (dos cuatrimestres fijos, lo que usa hoy la app) sin tocarla. Alumnos y familias no ven nada hasta abrir el candado `boletinEscuela` (`config/herramientas`) **y** publicar el boletín del curso. Detalle, diferencias con el C# y lo que falta en [docs/ROLES.md](docs/ROLES.md), «Paso 4».
@@ -162,7 +164,11 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
 
-### 6 de diciembre de 2026 (última actualización a las 12:45)
+### 6 de diciembre de 2026 (última actualización a las 16:00)
+- **Aprobación de alumnos:** el alumno se registra con `estado: 'pendiente'` (las reglas no dejan registrarse ya aprobado ni que el alumno cambie su estado); ve la pantalla «Esperando aprobación» (`src/account/Pending.jsx`) y nada más. El docente aprueba de a uno o a todos en **Panel docente → Alumnos → Esperan tu aprobación**. Las cuentas anteriores no tienen el campo y cuentan como aprobadas. Las reglas piden estar aprobado para abrir el Examen 2. Pruebas: `tests/aprobacion.test.js` (pasan) y `tests-reglas/cursos.reglas.js` (`npm run test:reglas`, en tu computadora). Reglas nuevas: `npm run deploy`.
+
+### 6 de diciembre de 2026 (anteriores a las 12:45)
+- **Faltas del boletín (circuito del preceptor, paso 1):** `src/account/faltasLogic.js` (port de `AsistenciaCalculadora` del C#: día con Educación Física, clase ½ y EF ½; tarde ¼; tarde en EF no suma; formato «3¼»), `cursos.diasEF` (días de Educación Física de cada curso) y la colección `asistenciaBoletin` con reglas: la carga el preceptor de ese curso, la lee también el directivo (todas) y alumnos y familias solo con el candado `boletinEscuela` abierto y el boletín publicado. **Pantalla del directivo hecha (`#/directivo`, solo lectura, rol apagado): faltas por curso y notas finales con valoraciones.** **Pantalla del preceptor hecha (`#/preceptor`, rol apagado hasta correr las pruebas de reglas)** y, en Estructura, preceptor y días de Educación Física por curso, con el plantel que lee el preceptor. Sin cambios para alumnos. Pruebas: `tests/faltas.test.js`, `tests/preceptor.test.js` (pasan) y `tests-reglas/faltas.reglas.js` (`npm run test:reglas`, en tu computadora). Reglas nuevas: `npm run deploy`.
 - **Roles, paso 4 (periodos, notas por materia y boletín publicado):** reglas nuevas `periodos`, `notasMateria`, `notasFinales`, `solicitudesNotas` y `boletinPublicaciones`, y `src/account/periodosLogic.js` (port de `NotaCalculadora` del proyecto en C#: la nota a mano gana, el anual promedia solo si todos los periodos están entre 7 y 10). **Sin pantalla y sin cambios para alumnos ni familias**: no leen nada hasta abrir el candado `boletinEscuela` y publicar el boletín del curso; `calificaciones` y la intensificación no cambian. `config/herramientas` admite el campo `boletinEscuela`. Pruebas en `tests/periodos.test.js` (pasan) y `tests-reglas/periodos.reglas.js` y `tests-reglas/directivo.reglas.js` (`npm run test:reglas`, en tu computadora). Reglas nuevas: `npm run deploy`.
 - **README unificado:** un solo documento con el índice, la relación con el proyecto en C# y el estado de cada paso.
 

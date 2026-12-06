@@ -1,0 +1,127 @@
+// Pantalla del directivo (solo lectura): faltas del boletín de cada curso y notas finales con valoraciones.
+// No carga nada. Esta pantalla no protege nada por sí sola: lo controlan las reglas de Firestore.
+import { useEffect, useState } from 'react'
+import Notice from '../shared/Notice'
+import { backend, useAccount } from './store'
+import { useLoad, Status } from './common'
+import { courseLabel, currentYear } from './estructuraLogic'
+import { fraccion } from './faltasLogic'
+import { faltasPorAlumno, resumenFaltas, notasMatriz, conteoValoraciones } from './directivoLogic'
+
+const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
+
+// Carga el plantel y lo que pida «load» (faltas o notas) cada vez que cambia el curso o el año.
+function useCourseData(course, anio, load) {
+  const [state, setState] = useState({ data: null, error: false })
+  useEffect(() => {
+    let alive = true
+    setState({ data: null, error: false })
+    ;(async () => {
+      try {
+        const b = await backend()
+        const [plantel, extra] = await Promise.all([b.getPlantel(anio, course.id), load(b)])
+        if (alive) setState({ data: { alumnos: plantel?.alumnos || [], hasPlantel: !!plantel, ...extra }, error: false })
+      } catch { if (alive) setState({ data: null, error: true }) }
+    })()
+    return () => { alive = false }
+  }, [course.id, anio]) // eslint-disable-line react-hooks/exhaustive-deps
+  return state
+}
+
+function Faltas({ course, anio }) {
+  const { data, error } = useCourseData(course, anio, async (b) => ({ registros: await b.listFaltasCurso(course.id) }))
+  if (error) return <Notice tone="error">{BAD}</Notice>
+  if (!data) return <p role="status">Cargando…</p>
+  const rows = faltasPorAlumno(data.alumnos, data.registros, course.diasEF || [], anio)
+  const sum = resumenFaltas(rows)
+  if (!data.hasPlantel) return <Notice tone="info">Este curso todavía no tiene listado de alumnos para {anio}. Lo arma el docente en Estructura.</Notice>
+  return (
+    <>
+      <p className="qpts">{sum.conDatos} de {sum.alumnos} alumnos con asistencia cargada · {fraccion(sum.total)} faltas en total · {fraccion(Math.round(sum.promedio * 4) / 4)} por alumno en promedio. 1.º cuatrimestre: marzo a junio; 2.º: julio a diciembre.</p>
+      {(course.diasEF || []).length === 0 && <Notice tone="warn">El curso no tiene cargados los días de Educación Física: se cuenta como si no tuviera.</Notice>}
+      {rows.length === 0 ? <p className="qpts">No hay alumnos inscriptos.</p> : (
+        <div className="ptable-wrap" tabIndex={0} role="region" aria-label="Tabla">
+          <table className="ptable">
+            <thead><tr><th scope="col">Alumno</th><th scope="col">1.º cuat.</th><th scope="col">2.º cuat.</th><th scope="col">Total</th><th scope="col">Días</th><th scope="col">Presentismo</th></tr></thead>
+            <tbody>
+              {rows.map((r) => <tr key={r.uid}><th scope="row">{r.nombre}</th><td>{fraccion(r.t1)}</td><td>{fraccion(r.t2)}</td><td><strong>{fraccion(r.total)}</strong></td><td>{r.dias}</td><td>{r.dias ? `${String(r.presentismo).replace('.', ',')} %` : '—'}</td></tr>)}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )
+}
+
+function Notas({ course, anio }) {
+  const { data, error } = useCourseData(course, anio, async (b) => {
+    const [finals, periods, subjects] = await Promise.all([b.listNotasFinalesCurso(course.id), b.listPeriodos(), b.listAsignaturas()])
+    return { finals, periods, subjects }
+  })
+  if (error) return <Notice tone="error">{BAD}</Notice>
+  if (!data) return <p role="status">Cargando…</p>
+  const { columns, rows } = notasMatriz(data.finals, data.periods, data.subjects, data.alumnos, anio)
+  if (rows.length === 0) return <Notice tone="info">Todavía no hay notas finales cargadas para este curso en {anio}. Cuando cada docente cargue las suyas, aparecen acá. Las notas parciales siguen siendo del docente.</Notice>
+  return (
+    <>
+      <p className="qpts">Calificación de cada cuatrimestre y del año, y valoración preliminar (TEA, TEP o TED). Solo lectura.</p>
+      {columns.filter((c) => c.tipo === 'cuatrimestre').map((c) => {
+        const n = conteoValoraciones(data.finals.filter((f) => f.cursoId === course.id), c.id)
+        return <p key={c.id} className="qpts">{c.nombre}: TEA {n.TEA} · TEP {n.TEP} · TED {n.TED}</p>
+      })}
+      <div className="ptable-wrap" tabIndex={0} role="region" aria-label="Tabla">
+        <table className="ptable">
+          <thead><tr><th scope="col">Alumno</th><th scope="col">Materia</th>{columns.map((c) => <th scope="col" key={c.id}>{c.nombre}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={`${r.uid}|${r.asignaturaId}`}>
+                <th scope="row">{r.nombre}</th><td>{r.asignatura}</td>
+                {columns.map((c) => {
+                  const x = r.cells[c.id]
+                  if (!x) return <td key={c.id}>—</td>
+                  const extra = [x.valoracion, x.dic != null ? `dic. ${x.dic}` : '', x.feb != null ? `feb. ${x.feb}` : ''].filter(Boolean).join(' · ')
+                  return <td key={c.id}><strong>{x.nota ?? '—'}</strong>{extra && <><br /><span className="qpts">{extra}</span></>}</td>
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+export default function Directivo() {
+  const { user, role } = useAccount()
+  const { data, error, reload } = useLoad('listCursos')
+  const [cid, setCid] = useState('')
+  const [anio, setAnio] = useState(currentYear())
+  const [tab, setTab] = useState('faltas')
+  if (role !== 'directivo') return <Notice tone="info">Esta pantalla es para directivos habilitados por la escuela.</Notice>
+  const logout = async () => (await backend()).logout()
+  if (!data) return <Status error={error} reload={reload} />
+  const courses = data.filter((c) => c.activo !== false).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion))
+  const course = courses.find((c) => c.id === cid) || courses[0]
+  return (
+    <>
+      <header className="hero"><h1>Directivo</h1><p className="sub">{user.email}</p></header>
+      <div className="narrow">
+        {!course ? <Notice tone="info">Todavía no hay cursos cargados.</Notice> : (
+          <>
+            <label className="field"><span>Curso</span>
+              <select value={course.id} onChange={(e) => setCid(e.target.value)}>{courses.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}</select>
+            </label>
+            <label className="field"><span>Ciclo lectivo</span>
+              <input type="number" min="2020" max="2100" value={anio} onChange={(e) => setAnio(e.target.value)} />
+            </label>
+            <div className="tabs" role="group" aria-label="Qué mirar">
+              {[['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones']].map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
+            </div>
+            {/^20\d{2}$/.test(anio) && (tab === 'faltas' ? <Faltas key={`f-${course.id}-${anio}`} course={course} anio={anio} /> : <Notas key={`n-${course.id}-${anio}`} course={course} anio={anio} />)}
+          </>
+        )}
+        <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>
+      </div>
+    </>
+  )
+}

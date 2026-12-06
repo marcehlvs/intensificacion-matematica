@@ -6,11 +6,12 @@ import { GROUP_IDS } from './access'
 import { setStorageScope, userKey } from '../shared/storage'
 import { loadPrefs, savePrefs, replacePrefs, cleanPref, defaultPref, setPrefListener } from '../avatar/rewards'
 import { syncOne, localActivities, versionOf, readLocal, wiped, cleanKey } from './backup'
+import { isEnabled } from './roles'
 import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/data/hidden'
 
 export const accountsEnabled = !!firebaseConfig
 
-let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys() }
+let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, role: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys() }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
 export const getAccount = () => state // lectura puntual (pruebas y código fuera de React)
@@ -24,10 +25,10 @@ const readLast = (uid) => { try { return Number(localStorage.getItem(lastKey(uid
 const writeLast = (uid) => { try { localStorage.setItem(lastKey(uid), String(Date.now())) } catch { /* sin almacenamiento */ } }
 
 // Puede usar la app: el docente, o un alumno con email verificado y datos completos.
-export const canEnter = ({ status, user, profile, teacher }) => status === 'ready' && !!user && (teacher || (user.verified && !!profile))
+export const canEnter = ({ status, user, profile, teacher, role }) => status === 'ready' && !!user && (teacher || (user.verified && (!!profile || !!role)))
 
 // Solo se registra a alumnos con cuenta y datos completos; nunca al docente.
-const tracked = () => (canEnter(state) && !state.teacher ? state.user.uid : null)
+const tracked = () => (canEnter(state) && !state.teacher && !state.role ? state.user.uid : null)
 
 function touch() {
   const uid = tracked()
@@ -266,7 +267,7 @@ export async function loadAccount(user) {
   const stale = () => mine !== loadId
   setStorageScope(user?.uid)
   if (!user) watchScores(false)
-  if (!user) return set({ status: 'ready', user: null, profile: null, teacher: false, tester: false, avatarAsk: false, backupError: false, saveError: false })
+  if (!user) return set({ status: 'ready', user: null, profile: null, role: null, teacher: false, tester: false, avatarAsk: false, backupError: false, saveError: false })
   set({ status: 'loading', user })
   try {
     const b = await backend()
@@ -277,13 +278,17 @@ export async function loadAccount(user) {
     // Cuenta de prueba: un alumno que además puede cambiar de curso. Si falla la consulta, es un alumno común.
     const tester = !teacher && user.verified ? await Promise.resolve().then(() => b.isTester(user.uid)).catch(() => false) : false
     if (stale()) return
+    // Rol de la escuela (preceptor, etc.): solo cuenta si el rol está habilitado en la app (src/account/roles.js).
+    const rol = !teacher && user.verified ? await Promise.resolve().then(() => b.getMyRole(user.uid)).catch(() => null) : null
+    const role = rol && rol !== 'alumno' && isEnabled(rol) ? rol : null
+    if (stale()) return
     await refreshHidden()
     if (stale()) return
     // Antes de mostrar las actividades llega lo resuelto en otros dispositivos.
     set({ user })
     if (teacher || (user.verified && profile)) await syncAndWait(user.uid, teacher)
     if (stale()) return
-    set({ status: 'ready', user, profile, teacher, tester })
+    set({ status: 'ready', user, profile, role, teacher, tester })
     watchScores(teacher)
     touch()
   } catch {
@@ -299,7 +304,7 @@ export async function saveProfile(data) {
     await b.createProfile(user.uid, { ...data, email: user.email })
     writeLast(user.uid)
   }
-  set({ profile: profile ? { ...profile, name: data.name } : { ...data, email: user.email } })
+  set({ profile: profile ? { ...profile, name: data.name } : { ...data, email: user.email, estado: 'pendiente' } })
   if (!profile) await syncAndWait(user.uid, false)
 }
 

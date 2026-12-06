@@ -1,0 +1,165 @@
+// Reglas de las faltas del boletín (circuito del preceptor, docs/ROLES.md) con el emulador. Corren en tu computadora
+// (Java):  npm run test:reglas
+// Cubren: quién carga las faltas (preceptor de ese curso), que el directivo las lee todas sin poder escribir, que el
+// docente de una materia no las toca y que alumnos y familias no ven nada hasta abrir el candado y publicar el boletín.
+import { readFileSync } from 'node:fs'
+import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest'
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp } from 'firebase/firestore'
+
+let env
+const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@x.com`, email_verified: true }).firestore()
+const C1 = 'secundaria-1-A-manana'
+const C2 = 'secundaria-2-A-manana'
+const falta = (por, extra = {}) => ({ cursoId: C1, fecha: '2026-12-07', uid: 'alumno', clase: 'P', ef: 'A', reason: '', por, at: serverTimestamp(), ...extra })
+const ID = `${C1}_2026-12-07_alumno`
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({ projectId: 'reglas-faltas', firestore: { rules: readFileSync('firestore.rules', 'utf8') } })
+})
+afterAll(() => env.cleanup())
+
+beforeEach(async () => {
+  await env.clearFirestore()
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    await setDoc(doc(db, 'admins/docente'), { rol: 'docente' })
+    await setDoc(doc(db, 'roles/directivo'), { rol: 'directivo' })
+    await setDoc(doc(db, 'roles/preceptor'), { rol: 'preceptor' })
+    await setDoc(doc(db, 'roles/preceptor2'), { rol: 'preceptor' })
+    await setDoc(doc(db, 'roles/docente2'), { rol: 'docente' })
+    await setDoc(doc(db, 'roles/familia'), { rol: 'familia', hijos: ['alumno'] })
+    await setDoc(doc(db, 'familias/familia'), { hijos: ['alumno'] })
+    await setDoc(doc(db, `cursos/${C1}`), { nivel: 'secundaria', anio: 1, seccion: 'A', turno: 'manana', activo: true, preceptorUid: 'preceptor', diasEF: [1, 5] })
+    await setDoc(doc(db, `cursos/${C2}`), { nivel: 'secundaria', anio: 2, seccion: 'A', turno: 'manana', activo: true, preceptorUid: 'preceptor2' })
+    await setDoc(doc(db, `inscripciones/2026_${C1}_alumno`), { anio: '2026', cursoId: C1, uid: 'alumno', activo: true })
+    await setDoc(doc(db, `cursoAsignaturas/${C1}_matematica-sec`), { cursoId: C1, asignaturaId: 'matematica-sec', anio: '2026', docenteUid: 'docente2', activo: true })
+  })
+})
+const seed = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `asistenciaBoletin/${ID}`), falta('preceptor', { at: new Date() })))
+const openTool = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'config/herramientas'), { boletinEscuela: true }))
+const publish = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `boletinPublicaciones/2026_${C1}`), { anio: '2026', cursoId: C1, publicado: true, publicadoPor: 'docente', at: new Date() }))
+
+describe('días de Educación Física del curso', () => {
+  it('el docente y el directivo cargan los días; solo de lunes a sábado', async () => {
+    const curso = (extra) => ({ nivel: 'secundaria', anio: 1, seccion: 'A', turno: 'manana', activo: true, preceptorUid: 'preceptor', at: serverTimestamp(), ...extra })
+    await assertSucceeds(setDoc(doc(as('docente'), `cursos/${C1}`), curso({ diasEF: [2, 4] })))
+    await assertSucceeds(setDoc(doc(as('directivo'), `cursos/${C1}`), curso({ diasEF: [1, 5] })))
+    await assertFails(setDoc(doc(as('docente'), `cursos/${C1}`), curso({ diasEF: [0] })))
+    await assertFails(setDoc(doc(as('docente'), `cursos/${C1}`), curso({ diasEF: [7] })))
+    await assertFails(setDoc(doc(as('docente'), `cursos/${C1}`), curso({ diasEF: 'lunes' })))
+  })
+  it('el preceptor no cambia el curso', async () => {
+    await assertFails(setDoc(doc(as('preceptor'), `cursos/${C1}`), { nivel: 'secundaria', anio: 1, seccion: 'A', turno: 'manana', activo: true, diasEF: [1], at: serverTimestamp() }))
+  })
+})
+
+describe('quién escribe las faltas del boletín', () => {
+  it('el preceptor de ese curso carga y corrige', async () => {
+    await assertSucceeds(setDoc(doc(as('preceptor'), `asistenciaBoletin/${ID}`), falta('preceptor')))
+    await assertSucceeds(updateDoc(doc(as('preceptor'), `asistenciaBoletin/${ID}`), { clase: 'T', ef: 'A', at: serverTimestamp() }))
+  })
+  it('el docente principal (admins) también puede', async () => {
+    await assertSucceeds(setDoc(doc(as('docente'), `asistenciaBoletin/${ID}`), falta('docente')))
+  })
+  it('no escriben: el preceptor de otro curso, el docente de la materia, el directivo, la familia ni el alumno', async () => {
+    for (const uid of ['preceptor2', 'docente2', 'directivo', 'familia', 'alumno']) {
+      await assertFails(setDoc(doc(as(uid), `asistenciaBoletin/${ID}`), falta(uid)))
+    }
+  })
+  it('exige estados válidos, el id «curso_fecha_alumno», alumno inscripto y su propio UID en «por»', async () => {
+    const w = (id, extra) => setDoc(doc(as('preceptor'), `asistenciaBoletin/${id}`), falta('preceptor', extra))
+    await assertFails(w(ID, { clase: 'X' }))
+    await assertFails(w(ID, { ef: 'T' })) // tarde no se registra en Educación Física
+    await assertFails(w(ID, { clase: 'J' })) // justificado sin motivo
+    await assertSucceeds(w(ID, { clase: 'J', reason: 'certificado' }))
+    await assertFails(w('otro-id', {}))
+    await assertFails(w(`${C1}_2026-12-07_otro`, { uid: 'otro' })) // no inscripto
+    await assertFails(setDoc(doc(as('preceptor'), `asistenciaBoletin/${ID}`), falta('docente')))
+    await assertFails(w(ID, { extra: 1 })) // campos de más
+  })
+  it('el preceptor borra lo de su curso, no lo de otro', async () => {
+    await seed()
+    await assertFails(deleteDoc(doc(as('preceptor2'), `asistenciaBoletin/${ID}`)))
+    await assertSucceeds(deleteDoc(doc(as('preceptor'), `asistenciaBoletin/${ID}`)))
+  })
+})
+
+describe('quién lee las faltas del boletín', () => {
+  it('el directivo y el docente principal leen todas, también por consulta', async () => {
+    await seed()
+    await assertSucceeds(getDoc(doc(as('directivo'), `asistenciaBoletin/${ID}`)))
+    await assertSucceeds(getDocs(collection(as('directivo'), 'asistenciaBoletin')))
+    await assertSucceeds(getDocs(collection(as('docente'), 'asistenciaBoletin')))
+  })
+  it('el preceptor lee las de su curso y no las de otro', async () => {
+    await seed()
+    await assertSucceeds(getDoc(doc(as('preceptor'), `asistenciaBoletin/${ID}`)))
+    await assertFails(getDoc(doc(as('preceptor2'), `asistenciaBoletin/${ID}`)))
+  })
+  it('el docente de una materia no las lee', async () => {
+    await seed()
+    await assertFails(getDoc(doc(as('docente2'), `asistenciaBoletin/${ID}`)))
+  })
+  it('alumno y familia no ven nada con el candado cerrado o sin boletín publicado', async () => {
+    await seed()
+    await assertFails(getDoc(doc(as('alumno'), `asistenciaBoletin/${ID}`)))
+    await openTool()
+    await assertFails(getDoc(doc(as('alumno'), `asistenciaBoletin/${ID}`))) // candado abierto, boletín sin publicar
+    await publish()
+    await assertSucceeds(getDoc(doc(as('alumno'), `asistenciaBoletin/${ID}`)))
+    await assertSucceeds(getDoc(doc(as('familia'), `asistenciaBoletin/${ID}`)))
+  })
+  it('con todo abierto, otro alumno no ve las faltas de ajeno y nadie lista la colección', async () => {
+    await seed(); await openTool(); await publish()
+    await assertFails(getDoc(doc(as('otro'), `asistenciaBoletin/${ID}`)))
+    await assertFails(getDocs(collection(as('alumno'), 'asistenciaBoletin')))
+    await assertFails(getDocs(collection(as('familia'), 'asistenciaBoletin')))
+  })
+})
+
+describe('plantel (lista de alumnos que lee el preceptor)', () => {
+  const plantel = (extra = {}) => ({ anio: '2026', cursoId: C1, alumnos: [{ uid: 'alumno', nombre: 'Alumno' }], at: serverTimestamp(), ...extra })
+  const seedPlantel = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `planteles/2026_${C1}`), { anio: '2026', cursoId: C1, alumnos: [{ uid: 'alumno', nombre: 'Alumno' }], at: new Date() }))
+  it('el docente y el directivo lo escriben; el preceptor y el alumno no', async () => {
+    await assertSucceeds(setDoc(doc(as('docente'), `planteles/2026_${C1}`), plantel()))
+    await assertSucceeds(setDoc(doc(as('directivo'), `planteles/2026_${C1}`), plantel()))
+    await assertFails(setDoc(doc(as('preceptor'), `planteles/2026_${C1}`), plantel()))
+    await assertFails(setDoc(doc(as('alumno'), `planteles/2026_${C1}`), plantel()))
+  })
+  it('el id es «año_curso», el curso existe y la lista no pasa de 80', async () => {
+    await assertFails(setDoc(doc(as('docente'), `planteles/${C1}`), plantel()))
+    await assertFails(setDoc(doc(as('docente'), 'planteles/2026_no-existe'), plantel({ cursoId: 'no-existe' })))
+    await assertFails(setDoc(doc(as('docente'), `planteles/2026_${C1}`), plantel({ alumnos: Array.from({ length: 81 }, (_, i) => ({ uid: `u${i}`, nombre: 'x' })) })))
+  })
+  it('lo lee el preceptor de ese curso, no el de otro, ni el alumno ni la familia', async () => {
+    await seedPlantel()
+    await assertSucceeds(getDoc(doc(as('preceptor'), `planteles/2026_${C1}`)))
+    await assertFails(getDoc(doc(as('preceptor2'), `planteles/2026_${C1}`)))
+    await assertFails(getDoc(doc(as('alumno'), `planteles/2026_${C1}`)))
+    await assertFails(getDoc(doc(as('familia'), `planteles/2026_${C1}`)))
+  })
+  it('el preceptor lista sus cursos por consulta (cursos los lee cualquier cuenta verificada)', async () => {
+    await assertSucceeds(getDocs(collection(as('preceptor'), 'cursos')))
+  })
+})
+
+describe('lo que mira el directivo (solo lectura)', () => {
+  it('lista las faltas de un curso por consulta, y las notas finales también', async () => {
+    await seed()
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'notasFinales/2026_c1_x'), { anio: '2026', cursoId: C1, asignaturaId: 'mat', periodoId: '2026_c1', uid: 'alumno', nota: 8, valoracion: 'TEA', dic: null, feb: null }))
+    await assertSucceeds(getDocs(query(collection(as('directivo'), 'asistenciaBoletin'), where('cursoId', '==', C1))))
+    await assertSucceeds(getDocs(query(collection(as('directivo'), 'notasFinales'), where('cursoId', '==', C1))))
+    await assertSucceeds(getDocs(collection(as('directivo'), 'periodos')))
+    await assertSucceeds(getDocs(collection(as('directivo'), 'asignaturas')))
+  })
+  it('no escribe faltas ni notas finales, ni lee las notas parciales sin permiso', async () => {
+    await assertFails(setDoc(doc(as('directivo'), `asistenciaBoletin/${ID}`), falta('directivo')))
+    await assertFails(setDoc(doc(as('directivo'), 'notasFinales/2026_c1_x'), { anio: '2026', cursoId: C1 }))
+    await assertFails(getDocs(collection(as('directivo'), 'notasMateria')))
+  })
+  it('el directivo lee el plantel del curso para ver los nombres', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `planteles/2026_${C1}`), { anio: '2026', cursoId: C1, alumnos: [], at: new Date() }))
+    await assertSucceeds(getDoc(doc(as('directivo'), `planteles/2026_${C1}`)))
+  })
+})

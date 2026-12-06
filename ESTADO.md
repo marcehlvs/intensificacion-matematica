@@ -14,6 +14,12 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 | Avatar | Personaje que recupera el color con los aciertos |
 | Mis cursos | El alumno ve su curso; el docente, los seis |
 
+## Aprobación de alumnos
+El alumno que se registra queda pendiente (`estado: 'pendiente'`) y ve solo «Esperando aprobación» hasta que el docente lo aprueba en Panel docente → Alumnos. Las cuentas anteriores (sin el campo) cuentan como aprobadas. Falta publicar las reglas (`npm run deploy`) y correr `npm run test:reglas`. Límite: la intensificación es código público de la página; lo que protegen las reglas es el Examen 2 y los datos de cada curso.
+
+## Decidido y pendiente: preceptor, mini boletín y faltas
+Circuito del 6/12/2026 (ver docs/ROLES.md): el docente carga valoración, nota final y faltas de su materia (mini boletín que autoriza para alumno y familia); el preceptor (tres años a cargo) carga la asistencia del boletín con la regla de Educación Física y solo aprueba o avisa «revisar»; el directivo ve todo. **Hecho:** el cálculo de faltas (`faltasLogic.js`), los días de Educación Física del curso (`cursos.diasEF`) y las reglas de `asistenciaBoletin` (falta correr `npm run test:reglas`). **Pantalla del preceptor hecha** (asistencia del boletín con Educación Física, `#/preceptor`; el rol sigue apagado hasta correr `npm run test:reglas`). **Pantalla del directivo hecha** (solo lectura: faltas y notas finales con valoraciones, `#/directivo`; rol apagado). **Falta:** estructura desde la cuenta del directivo, estado de las notas (cargada, revisar, aprobada) y mini boletín.
+
 ## En esta etapa (falta publicar y probar con cuentas reales)
 | Parte | Alumno | Docente |
 |---|---|---|

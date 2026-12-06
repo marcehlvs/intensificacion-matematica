@@ -3,22 +3,28 @@ import { sectionsFor, studentRedirect } from './sections'
 import { toolsFor } from './cursos/data'
 import Home from './Home'
 import ThemeToggle from './shared/ThemeToggle'
-import { accountsEnabled, startAccounts, useAccount, canEnter, chooseAvatar } from './account/store'
+import { accountsEnabled, startAccounts, useAccount, canEnter, chooseAvatar, backend } from './account/store'
 import Notice from './shared/Notice'
 import LoadBoundary from './shared/LoadBoundary'
 import Account from './account/Account'
 import { introSeen, markIntroSeen } from './intro/seen'
+import { waitsApproval } from './account/aprobacion'
 
 const MyProgress = lazy(() => import('./account/MyProgress'))
 const Teacher = lazy(() => import('./account/Teacher'))
 const AvatarChooser = lazy(() => import('./avatar/AvatarChooser'))
 const IntroVideo = lazy(() => import('./intro/IntroVideo'))
+const Preceptor = lazy(() => import('./account/Preceptor'))
+const Directivo = lazy(() => import('./account/Directivo'))
+const Pending = lazy(() => import('./account/Pending'))
 const PruebaBanner = lazy(() => import('./account/PruebaBanner'))
 // Pantallas que no figuran en la portada.
 const EXTRA = [
   { path: 'cuenta', label: 'Mi cuenta', Component: Account },
   { path: 'progreso', label: 'Mi progreso', Component: MyProgress },
   { path: 'docente', label: 'Panel docente', Component: Teacher },
+  { path: 'preceptor', label: 'Preceptor', Component: Preceptor },
+  { path: 'directivo', label: 'Directivo', Component: Directivo },
 ]
 
 function AccountLink({ current }) {
@@ -32,6 +38,9 @@ function AccountLink({ current }) {
     </a>
   )
 }
+
+// Pantalla propia de cada rol de la escuela (los demás roles todavía no tienen).
+const ROLE_PANELS = { preceptor: 'preceptor', directivo: 'directivo' }
 
 // Navegación por «#/ruta»: funciona en cualquier hosting estático (Firebase Hosting) sin configuración extra.
 const readPath = () => window.location.hash.replace(/^#\/?/, '')
@@ -54,6 +63,13 @@ export default function App() {
   const sections = sectionsFor(account, toolsFor(false).some((h) => h.ready))
   const section = [...sections, ...EXTRA].find((s) => s.path === root)
   const allowed = accountsEnabled ? canEnter(account) : true
+  // Registrado pero sin aprobar: no ve nada de la escuela hasta que el docente lo apruebe.
+  const pending = accountsEnabled && allowed && !account.role && waitsApproval(account)
+  // Cuenta con un rol de la escuela habilitado (el preceptor y el directivo tienen pantalla): ve solo la suya.
+  const rolePath = allowed && !account.teacher ? ROLE_PANELS[account.role] || null : null
+  const roleOnly = allowed && !account.teacher && !!account.role
+  const roleRedirect = roleOnly && rolePath && root !== rolePath ? `#/${rolePath}` : null
+  useEffect(() => { if (roleRedirect) window.location.replace(roleRedirect) }, [roleRedirect])
   // En la versión publicada nunca se abre sin Firebase configurado.
   const unconfigured = !accountsEnabled && import.meta.env.PROD
   // El alumno solo llega a la portada, la intensificación, su cuenta y su progreso: cualquier otra dirección
@@ -87,7 +103,7 @@ export default function App() {
             <span className="brand-mark" aria-hidden="true">x²</span>
             <span className="brand-name">Matemática</span>
           </a>
-          {allowed && !unconfigured && sections.map((s) => (
+          {allowed && !pending && !roleOnly && !unconfigured && sections.map((s) => (
             <a key={s.path} href={`#/${s.path}`} aria-current={section === s ? 'page' : undefined} aria-label={s.label}>
               <span className="nav-full">{s.label}</span><span className="nav-short" aria-hidden="true">{s.short || s.label}</span>
             </a>
@@ -99,7 +115,7 @@ export default function App() {
       </div>
 
       <main id="contenido" ref={main} tabIndex={-1}>
-        {allowed && !unconfigured && account.tester && <Suspense fallback={null}><PruebaBanner /></Suspense>}
+        {allowed && !pending && !unconfigured && account.tester && <Suspense fallback={null}><PruebaBanner /></Suspense>}
         {account.saveError && <Notice tone="warn">No se pudo guardar tu último resultado. Revisá la conexión.</Notice>}
         {account.backupError && <Notice tone="warn">Tu avance está guardado en este dispositivo, pero no se pudo sincronizar con tu cuenta. Revisá la conexión.</Notice>}
         {/* «version» cambia cuando llega avance de otro dispositivo: la sección se vuelve a dibujar. */}
@@ -107,13 +123,16 @@ export default function App() {
           <Suspense fallback={<p role="status">Cargando…</p>}>
             {unconfigured ? <Notice tone="warn">Falta configurar Firebase (ver docs/FIREBASE.md).</Notice>
               : !allowed ? <Account />
+                : roleOnly && !rolePath ? <><Notice tone="info">Tu rol todavía no tiene pantalla en la aplicación.</Notice><button type="button" className="btn ghost" onClick={async () => (await backend()).logout()}>Cerrar sesión</button></>
+                : roleRedirect ? <p role="status">Cargando…</p>
+                : pending ? <Pending />
                 : redirect ? <p role="status">Cargando…</p>
                   : section ? <section.Component rest={rest} /> : <Home />}
           </Suspense>
         </LoadBoundary>
       </main>
 
-      {allowed && !unconfigured && account.avatarAsk && (
+      {allowed && !pending && !roleOnly && !unconfigured && account.avatarAsk && (
         <Suspense fallback={null}>
           <AvatarChooser onLater={() => chooseAvatar()}
             onPick={(id) => { chooseAvatar(id); window.location.hash = '#/' }} />

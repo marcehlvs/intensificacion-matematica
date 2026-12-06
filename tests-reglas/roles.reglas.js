@@ -111,7 +111,7 @@ describe('roles (apagados)', () => {
     await assertFails(deleteDoc(doc(as('alumno'), 'roles/alumno')))
   })
   it('un alumno no puede crear su perfil con un campo de rol', async () => {
-    const mine = { ...profile('1', 'A'), email: 'nuevo@x.com', createdAt: serverTimestamp(), lastVisitAt: serverTimestamp() }
+    const mine = { ...profile('1', 'A'), email: 'nuevo@x.com', estado: 'pendiente', createdAt: serverTimestamp(), lastVisitAt: serverTimestamp() }
     await assertFails(setDoc(doc(as('nuevo'), 'users/nuevo'), { ...mine, rol: 'directivo' }))
     await assertSucceeds(setDoc(doc(as('nuevo'), 'users/nuevo'), mine)) // sin el campo de rol sí puede registrarse
   })

@@ -451,7 +451,7 @@ describe('Examen 2 (privado) y lista de alumnos esperados (padron)', () => {
 
 // ---------------------------------------------------------------------------------------------------------------
 describe('perfil del alumno (users)', () => {
-  const nuevo = (extra = {}) => ({ ...profile('Nuevo', '1', 'A'), email: 'nuevo@x.com', createdAt: serverTimestamp(), lastVisitAt: serverTimestamp(), ...extra })
+  const nuevo = (extra = {}) => ({ ...profile('Nuevo', '1', 'A'), email: 'nuevo@x.com', createdAt: serverTimestamp(), lastVisitAt: serverTimestamp(), estado: 'pendiente', ...extra })
 
   it('un alumno se registra con su propio email, en un curso que existe y con los contadores en cero', async () => {
     await assertSucceeds(setDoc(doc(as('nuevo'), 'users/nuevo'), nuevo()))
@@ -464,6 +464,28 @@ describe('perfil del alumno (users)', () => {
     await assertFails(setDoc(doc(as('nuevo'), 'users/nuevo'), nuevo({ name: '' })))
     await assertFails(setDoc(doc(as('nuevo'), 'users/alu1'), nuevo()))
     await assertFails(setDoc(doc(unverified('nuevo'), 'users/nuevo'), nuevo()))
+  })
+  it('un alumno nuevo nace pendiente: no puede registrarse ya aprobado ni sin estado', async () => {
+    await assertFails(setDoc(doc(as('nuevo'), 'users/nuevo'), nuevo({ estado: 'aprobado' })))
+    const sinEstado = nuevo(); delete sinEstado.estado
+    await assertFails(setDoc(doc(as('nuevo'), 'users/nuevo'), sinEstado))
+  })
+  it('solo el docente aprueba: el alumno no cambia su estado, ni borrándolo', async () => {
+    await assertSucceeds(setDoc(doc(as('nuevo'), 'users/nuevo'), nuevo()))
+    await assertFails(updateDoc(doc(as('nuevo'), 'users/nuevo'), { estado: 'aprobado' }))
+    await assertSucceeds(updateDoc(doc(as('docente'), 'users/nuevo'), { estado: 'aprobado' }))
+    await assertFails(updateDoc(doc(as('docente'), 'users/nuevo'), { estado: 'otro' }))
+    await assertFails(updateDoc(doc(as('nuevo'), 'users/nuevo'), { estado: 'pendiente' }))
+  })
+  it('un alumno pendiente no abre el Examen 2 aunque esté habilitado para su curso', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'users/pend'), { ...profile('Pend', '1', 'A'), estado: 'pendiente' })
+      await setDoc(doc(db, 'privado/e2-pend'), { released: true, audience: ['1-A'], title: 'Examen 2' })
+    })
+    await assertFails(getDoc(doc(as('pend'), 'privado/e2-pend')))
+    await env.withSecurityRulesDisabled(async (ctx) => updateDoc(doc(ctx.firestore(), 'users/pend'), { estado: 'aprobado' }))
+    await assertSucceeds(getDoc(doc(as('pend'), 'privado/e2-pend')))
   })
   it('el alumno cambia su nombre y suma una visita o un clic, pero no baja ni salta contadores', async () => {
     await assertSucceeds(updateDoc(doc(as('alu1'), 'users/alu1'), { name: 'Alumno Renombrado' }))

@@ -9,12 +9,40 @@ import { backend } from './store'
 import { matchesSearch } from './logic'
 import {
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
-  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear,
+  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelAlumnos,
 } from './estructuraLogic'
+import { DIAS, cleanDiasEF } from './faltasLogic'
 
 const FAIL = 'No se pudo guardar. Revisá la conexión y que las reglas estén publicadas (npm run deploy).'
 
-function Courses({ courses, reload }) {
+// Preceptor a cargo del curso y días de Educación Física: de ahí salen las faltas del boletín.
+function CourseConfig({ course, preceptors, reload }) {
+  const [uid, setUid] = useState(course.preceptorUid || '')
+  const [dias, setDias] = useState(cleanDiasEF(course.diasEF))
+  const [note, setNote] = useState(null)
+  const toggleDay = (d) => setDias((list) => cleanDiasEF(list.includes(d) ? list.filter((x) => x !== d) : [...list, d]))
+  const save = async () => {
+    try { await (await backend()).setCursoConfig(course.id, { preceptorUid: uid, diasEF: dias }); setNote({ tone: 'success', text: 'Guardado.' }); reload() } catch { setNote({ tone: 'error', text: FAIL }) }
+  }
+  return (
+    <div className="fields">
+      <label className="field"><span>Preceptor a cargo</span>
+        <select value={uid} onChange={(e) => setUid(e.target.value)}>
+          <option value="">Sin preceptor</option>
+          {preceptors.map((p) => <option key={p.uid} value={p.uid}>{p.name || p.uid}</option>)}
+        </select>
+      </label>
+      <fieldset className="field"><legend>Días con Educación Física (contra turno)</legend>
+        {DIAS.map(([d, label]) => <label key={d}><input type="checkbox" checked={dias.includes(d)} onChange={() => toggleDay(d)} /> {label}</label>)}
+      </fieldset>
+      <button type="button" className="btn small" onClick={save}>Guardar</button>
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </div>
+  )
+}
+
+function Courses({ courses, preceptors, reload }) {
+  const [open, setOpen] = useState(null)
   const [f, setF] = useState({ nivel: 'secundaria', anio: '1', seccion: 'A', turno: 'manana', nombre: '', grupo: '' })
   const [note, setNote] = useState(null)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
@@ -56,7 +84,9 @@ function Courses({ courses, reload }) {
         <ul className="slist">
           {sorted.map((c) => (
             <li key={c.id}>
-              <span>{courseLabel(c)}{c.grupo ? <><br /><span className="qpts">Intensificación {c.grupo}</span></> : null}</span>
+              <span>{courseLabel(c)}{c.grupo ? <><br /><span className="qpts">Intensificación {c.grupo}</span></> : null}
+                {open === c.id && <CourseConfig key={c.id} course={c} preceptors={preceptors} reload={reload} />}
+                <br /><button type="button" className="link" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? 'Cerrar' : `Preceptor y Educación Física${c.preceptorUid ? ' ✓' : ''}`}</button></span>
               <span className="qpts">{c.activo === false ? 'De baja' : 'Activo'}<br /><button type="button" className="link" onClick={() => toggle(c)}>{c.activo === false ? 'Dar de alta' : 'Dar de baja'}</button></span>
             </li>
           ))}
@@ -119,7 +149,9 @@ function Enroll({ course, anio, enrollments, accounts, reload }) {
   const { items, total } = candidates(accounts, anio, enrollments, query, (a, t) => matchesSearch({ name: a.name || '', email: `${a.email || ''} ${groupName(a)}` }, t))
   const enroll = async (a) => {
     try {
-      await (await backend()).saveInscripcion(enrollmentId(anio, course.id, a.uid), { anio: String(anio), cursoId: course.id, uid: a.uid })
+      const b = await backend()
+      await b.saveInscripcion(enrollmentId(anio, course.id, a.uid), { anio: String(anio), cursoId: course.id, uid: a.uid })
+      await b.savePlantel(anio, course.id, plantelAlumnos([...list, a]))
       setNote({ tone: 'success', text: `${a.name || a.uid} quedó inscripto/a.` })
       setQuery('')
       reload()
@@ -127,7 +159,7 @@ function Enroll({ course, anio, enrollments, accounts, reload }) {
   }
   const remove = async (e) => {
     setConfirm(null)
-    try { await (await backend()).removeInscripcion(e.id); reload() } catch { setNote({ tone: 'error', text: 'No se pudo quitar. Volvé a intentar.' }) }
+    try { const b = await backend(); await b.removeInscripcion(e.id); await b.savePlantel(anio, course.id, plantelAlumnos(list.filter((x) => x.uid !== e.uid))); reload() } catch { setNote({ tone: 'error', text: 'No se pudo quitar. Volvé a intentar.' }) }
   }
   return (
     <>
@@ -148,6 +180,9 @@ function Enroll({ course, anio, enrollments, accounts, reload }) {
         </ul>
       )}
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      <button type="button" className="link" onClick={async () => {
+        try { await (await backend()).savePlantel(anio, course.id, plantelAlumnos(list)); setNote({ tone: 'success', text: 'Listado del preceptor actualizado.' }) } catch { setNote({ tone: 'error', text: FAIL }) }
+      }}>Actualizar el listado que ve el preceptor</button>
       {list.length === 0 ? <p className="qpts">Todavía no hay alumnos inscriptos.</p> : (
         <ul className="slist">
           {list.map((e) => (
@@ -266,7 +301,7 @@ export default function EstructuraPanel() {
       <div className="tabs" role="group" aria-label="Estructura">
         {SECTIONS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>
-      {section === 'cursos' ? <Courses courses={data.courses} reload={reload} />
+      {section === 'cursos' ? <Courses courses={data.courses} preceptors={data.roles.filter((r) => r.rol === 'preceptor').map((r) => ({ uid: r.uid, name: data.accounts.find((a) => a.uid === r.uid)?.name || '' }))} reload={reload} />
         : section === 'materias' ? <Subjects subjects={data.subjects} reload={reload} />
         : <PerCourse data={data} reload={reload} />}
     </>

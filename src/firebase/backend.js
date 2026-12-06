@@ -42,6 +42,8 @@ export async function registerEmail(email, password) {
 export const resetPassword = (email) => sendPasswordResetEmail(auth, email)
 export const logout = () => signOut(auth)
 
+// Rol de la cuenta (documento roles/{su UID}); null si no tiene. El dueño puede leer el suyo.
+export const getMyRole = async (uid) => (await getDoc(doc(db, 'roles', uid))).data()?.rol ?? null
 export const isTeacher = async (uid) => (await getDoc(doc(db, 'admins', uid))).exists()
 // Cuenta de prueba: existe pruebas/{su UID} (se crea a mano desde la consola). Se comporta como un alumno.
 export const isTester = async (uid) => (await getDoc(doc(db, 'pruebas', uid))).exists()
@@ -87,6 +89,24 @@ export const listCursoAsignaturas = () => listAll('cursoAsignaturas')
 export const listInscripciones = () => listAll('inscripciones')
 export const saveCurso = (id, { nivel, anio, seccion, turno, nombre, grupo, activo = true }) => setDoc(doc(db, 'cursos', id),
   { nivel, anio, seccion, turno, ...(nombre ? { nombre } : {}), ...(grupo ? { grupo } : {}), activo, at: serverTimestamp() })
+// Docente o directivo: preceptor a cargo del curso (UID o nada) y días de Educación Física (1 = lunes … 6 = sábado).
+export const setCursoConfig = (id, { preceptorUid, diasEF }) => updateDoc(doc(db, 'cursos', id), { preceptorUid: preceptorUid || null, diasEF, at: serverTimestamp() })
+// Plantel (UID y nombre de cada alumno del curso en el año): lo arma el docente para que el preceptor tome asistencia.
+export const savePlantel = (anio, cursoId, alumnos) => setDoc(doc(db, 'planteles', `${anio}_${cursoId}`), { anio: String(anio), cursoId, alumnos, at: serverTimestamp() })
+export const getPlantel = async (anio, cursoId) => (await getDoc(doc(db, 'planteles', `${anio}_${cursoId}`))).data() ?? null
+// Preceptor: cursos a su cargo, y las faltas del boletín de un día (se leen de a un documento por su id).
+export const listMisCursos = async (uid) => (await getDocs(query(collection(db, 'cursos'), where('preceptorUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
+export async function getFaltasDelDia(cursoId, fecha, uids) {
+  const docs = await Promise.all(uids.map((uid) => getDoc(doc(db, 'asistenciaBoletin', `${cursoId}_${fecha}_${uid}`))))
+  return docs.filter((d) => d.exists()).map((d) => d.data())
+}
+// Un documento por alumno (no en lote: las reglas leen otros documentos y un lote tiene tope de lecturas).
+export const saveFaltaDia = (cursoId, { fecha, uid, clase, ef, reason }) => setDoc(doc(db, 'asistenciaBoletin', `${cursoId}_${fecha}_${uid}`),
+  { cursoId, fecha, uid, clase, ef: ef ?? null, reason: reason || '', por: auth.currentUser.uid, at: serverTimestamp() })
+export const listPeriodos = () => listAll('periodos')
+// Directivo (solo lectura): todas las faltas del boletín y las notas finales de un curso. Las reglas le permiten listarlas.
+export const listFaltasCurso = async (cursoId) => (await getDocs(query(collection(db, 'asistenciaBoletin'), where('cursoId', '==', cursoId)))).docs.map((d) => d.data())
+export const listNotasFinalesCurso = async (cursoId) => (await getDocs(query(collection(db, 'notasFinales'), where('cursoId', '==', cursoId)))).docs.map((d) => d.data())
 export const setCursoActivo = (id, activo) => updateDoc(doc(db, 'cursos', id), { activo, at: serverTimestamp() })
 export const saveAsignatura = (id, { nombre, nivel, activo = true }) => setDoc(doc(db, 'asignaturas', id), { nombre, nivel, activo, at: serverTimestamp() })
 export const setAsignaturaActiva = (id, activo) => updateDoc(doc(db, 'asignaturas', id), { activo, at: serverTimestamp() })
@@ -100,7 +120,7 @@ export const getProfile = async (uid) => (await getDoc(userRef(uid))).data() ?? 
 // El alta cuenta como el primer ingreso.
 export async function createProfile(uid, { name, email, course, section }) {
   const batch = writeBatch(db)
-  batch.set(userRef(uid), { name, email, course, section, visits: 1, pdfClicks: 0, createdAt: serverTimestamp(), lastVisitAt: serverTimestamp() })
+  batch.set(userRef(uid), { name, email, course, section, estado: 'pendiente', visits: 1, pdfClicks: 0, createdAt: serverTimestamp(), lastVisitAt: serverTimestamp() })
   batch.set(newEvent(uid), event('ingreso'))
   await batch.commit()
 }
@@ -109,6 +129,8 @@ export const updateProfile = (uid, { name }) => updateDoc(userRef(uid), { name }
 // Docente: curso actual y materias que el alumno intensifica (por ejemplo ['2-A']).
 // La cuenta de prueba cambia su propio curso y sección (las reglas no se lo permiten a un alumno común).
 export const setTestGroup = (uid, { course, section }) => updateDoc(userRef(uid), { course, section })
+// Docente: aprueba a un alumno que se registró (o lo vuelve a dejar pendiente).
+export const setStudentEstado = (uid, estado) => updateDoc(userRef(uid), { estado })
 export const setStudentGroups = (uid, { course, section, intensifica }) => updateDoc(userRef(uid), { course, section, intensifica })
 
 export async function recordVisit(uid) {
