@@ -1,0 +1,169 @@
+// Periodos y notas por materia (paso 4 de docs/ROLES.md): lógica y texto de las reglas. Las reglas con el emulador
+// están en tests-reglas/periodos.reglas.js.
+import { readFileSync } from 'node:fs'
+import { describe, it, expect } from 'vitest'
+import {
+  periodSlug, periodId, noteId, publicationId, checkPeriod, periodTree, consolidated, yearStatus,
+  boletinVisible, legacyToNotes, checkNote, emptyNote,
+} from '../src/account/periodosLogic'
+
+const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+const block = (name) => {
+  const i = rules.indexOf(`match /${name}/{id} {`)
+  expect(i).toBeGreaterThan(-1)
+  return rules.slice(i, rules.indexOf('\n    }\n', i))
+}
+
+const P = (id, tipo, padreId = null, extra = {}) => ({ id, nombre: id, tipo, anio: '2026', padreId, activo: true, ...extra })
+const periods = [P('2026_anual', 'anual'), P('2026_c1', 'cuatrimestre', '2026_anual'), P('2026_c2', 'cuatrimestre', '2026_anual'), P('2026_t1', 'trimestre', '2026_c1')]
+
+describe('ids', () => {
+  it('el nombre pasa a un id que aceptan las reglas', () => {
+    expect(periodSlug('1.º Cuatrimestre')).toBe('1-cuatrimestre')
+    expect(periodSlug('  Nota Final ')).toBe('nota-final')
+    expect(periodId('2026', 'Año completo')).toBe('2026_ano-completo')
+    expect(noteId({ periodoId: '2026_c1', cursoId: 'secundaria-1-A-manana', asignaturaId: 'matematica-sec', uid: 'u1' })).toBe('2026_c1_secundaria-1-A-manana_matematica-sec_u1')
+    expect(publicationId('2026', 'secundaria-1-A-manana')).toBe('2026_secundaria-1-A-manana')
+  })
+})
+
+describe('checkPeriod', () => {
+  it('acepta un periodo válido y rechaza los inválidos', () => {
+    expect(checkPeriod({ nombre: '2.º Trimestre', tipo: 'trimestre', anio: '2026', padreId: '2026_c1' }, periods)).toBe('')
+    expect(checkPeriod({ nombre: '', tipo: 'anual', anio: '2026' }, periods)).toMatch(/nombre/)
+    expect(checkPeriod({ nombre: 'X', tipo: 'bimestre', anio: '2026' }, periods)).toMatch(/tipo/)
+    expect(checkPeriod({ nombre: 'X', tipo: 'anual', anio: '26' }, periods)).toMatch(/año/)
+    expect(checkPeriod({ nombre: 'c1', tipo: 'cuatrimestre', anio: '2026' }, periods)).toMatch(/Ya existe/)
+    expect(checkPeriod({ nombre: 'c1', tipo: 'cuatrimestre', anio: '2026', editing: true }, periods)).toBe('')
+  })
+  it('el periodo superior tiene que existir, ser del mismo año y de un nivel más alto', () => {
+    expect(checkPeriod({ nombre: 'A', tipo: 'cuatrimestre', anio: '2026', padreId: 'nada' }, periods)).toMatch(/no existe/)
+    expect(checkPeriod({ nombre: 'A', tipo: 'cuatrimestre', anio: '2027', padreId: '2026_anual' }, periods)).toMatch(/mismo año/)
+    expect(checkPeriod({ nombre: 'A', tipo: 'cuatrimestre', anio: '2026', padreId: '2026_c1' }, periods)).toMatch(/nivel más alto/)
+    expect(checkPeriod({ nombre: 'A', tipo: 'anual', anio: '2026', padreId: '2026_anual' }, periods)).toMatch(/nivel más alto/)
+  })
+  it('revisa las fechas', () => {
+    expect(checkPeriod({ nombre: 'Z', tipo: 'anual', anio: '2026', fechaInicio: '2026-3-2' }, periods)).toMatch(/AAAA-MM-DD/)
+    expect(checkPeriod({ nombre: 'Z', tipo: 'anual', anio: '2026', fechaInicio: '2026-07-01', fechaFin: '2026-03-01' }, periods)).toMatch(/posterior/)
+    expect(checkPeriod({ nombre: 'Z', tipo: 'anual', anio: '2026', fechaInicio: '2026-03-01', fechaFin: '2026-12-15' }, periods)).toBe('')
+  })
+})
+
+describe('periodTree', () => {
+  it('ordena de arriba hacia abajo y deja afuera los dados de baja', () => {
+    const tree = periodTree([...periods, P('2026_old', 'trimestre', '2026_c2', { activo: false }), P('2025_anual', 'anual', null, { anio: '2025' })], '2026')
+    expect(tree.map((p) => `${p.depth}:${p.id}`)).toEqual(['0:2026_anual', '1:2026_c1', '2:2026_t1', '1:2026_c2'])
+  })
+})
+
+describe('consolidated (NotaCalculadora)', () => {
+  it('sin subperiodos promedia las notas sueltas', () => {
+    expect(consolidated('2026_t1', periods, { '2026_t1': { g: [7, 8, 9] } })).toBe(8)
+    expect(consolidated('2026_t1', periods, {})).toBeNull()
+  })
+  it('la nota cargada a mano gana sobre el promedio', () => {
+    expect(consolidated('2026_t1', periods, { '2026_t1': { g: [2, 3], manual: 6 } })).toBe(6)
+    expect(consolidated('2026_c1', periods, { '2026_c1': { g: [], manual: 9 }, '2026_t1': { g: [1] } })).toBe(9)
+  })
+  it('un cuatrimestre con subperiodos promedia los de abajo y sus propias sueltas no cuentan', () => {
+    expect(consolidated('2026_c1', periods, { '2026_t1': { g: [6, 8] }, '2026_c1': { g: [1] } })).toBe(7)
+  })
+  it('el anual promedia sus cuatrimestres solo si todos tienen nota y están entre 7 y 10', () => {
+    const ok = { '2026_t1': { g: [8] }, '2026_c2': { g: [7, 8] } }
+    expect(consolidated('2026_anual', periods, ok)).toBe(7.75)
+    expect(consolidated('2026_anual', periods, { '2026_t1': { g: [8] } })).toBeNull() // falta el 2.º
+    expect(consolidated('2026_anual', periods, { '2026_t1': { g: [8] }, '2026_c2': { g: [6] } })).toBeNull() // uno bajo 7
+    expect(consolidated('2026_anual', periods, { '2026_t1': { g: [8] }, '2026_c2': { g: [6] }, '2026_anual': { manual: 7 } })).toBe(7) // forzada a mano
+  })
+  it('los periodos dados de baja no cuentan', () => {
+    const ps = periods.map((p) => (p.id === '2026_c2' ? { ...p, activo: false } : p))
+    expect(consolidated('2026_anual', ps, { '2026_t1': { g: [9] } })).toBe(9)
+  })
+  it('un periodo que no existe da null', () => { expect(consolidated('nada', periods, {})).toBeNull() })
+})
+
+describe('yearStatus', () => {
+  it('aprobada, a intensificar o en curso', () => {
+    expect(yearStatus('2026_anual', periods, { '2026_t1': { g: [8] }, '2026_c2': { g: [9] } })).toBe('aprobada')
+    expect(yearStatus('2026_anual', periods, { '2026_t1': { g: [8] }, '2026_c2': { g: [5] } })).toBe('intensifica')
+    expect(yearStatus('2026_anual', periods, { '2026_t1': { g: [8] } })).toBe('curso')
+    expect(yearStatus('2026_anual', periods, { '2026_anual': { manual: 4 } })).toBe('intensifica')
+  })
+})
+
+describe('boletinVisible', () => {
+  const pubs = [{ id: '2026_a', publicado: true }, { id: '2026_b', publicado: false }]
+  it('solo si todos los cursos del alumno están publicados', () => {
+    expect(boletinVisible('2026', ['a'], pubs)).toBe(true)
+    expect(boletinVisible('2026', ['a', 'b'], pubs)).toBe(false)
+    expect(boletinVisible('2026', ['c'], pubs)).toBe(false)
+    expect(boletinVisible('2026', [], pubs)).toBe(false)
+  })
+})
+
+describe('checkNote', () => {
+  const cuat = P('2026_c1', 'cuatrimestre'); const anual = P('2026_anual', 'anual')
+  const n = (extra) => ({ ...emptyNote({ anio: '2026', cursoId: 'c', asignaturaId: 'm', periodoId: 'p', uid: 'u' }), ...extra })
+  it('respeta los mismos límites que las reglas', () => {
+    expect(checkNote(n({ g: [7, 8] }), cuat)).toBe('')
+    expect(checkNote(n({ g: Array(21).fill(7) }), cuat)).toMatch(/20/)
+    expect(checkNote(n({ g: [11] }), cuat)).toMatch(/0 a 10/)
+    expect(checkNote(n({ valoracion: 'TEA' }), cuat)).toBe('')
+    expect(checkNote(n({ valoracion: 'TEA' }), anual)).toMatch(/cuatrimestres/)
+    expect(checkNote(n({ valoracion: 'XX' }), cuat)).toMatch(/cuatrimestres/)
+    expect(checkNote(n({ dic: 6 }), anual)).toBe('')
+    expect(checkNote(n({ dic: 6 }), cuat)).toMatch(/anual/)
+    expect(checkNote(n({ obs: 'x'.repeat(151) }), cuat)).toMatch(/150/)
+    expect(checkNote(n(), { ...cuat, activo: false })).toMatch(/baja/)
+  })
+})
+
+describe('legacyToNotes (t1/t2 → periodos)', () => {
+  const old = { year: '2026', group: '1-A', uid: 'u1', t1: { g: [7, 8], manual: null, prelim: 'TEA', inten: null }, t2: { g: [], manual: null, prelim: null, inten: null }, dic: 6, feb: null, finalManual: null, obs1: 'bien', obs2: '' }
+  it('migra cada cuatrimestre con datos y la intensificación al periodo anual', () => {
+    const out = legacyToNotes(old, { cursoId: 'c', asignaturaId: 'm', map: { t1: '2026_c1', t2: '2026_c2', anual: '2026_anual' } })
+    expect(out.map((x) => x.periodoId)).toEqual(['2026_c1', '2026_anual'])
+    expect(out[0]).toMatchObject({ g: [7, 8], valoracion: 'TEA', obs: 'bien', id: '2026_c1_c_m_u1' })
+    expect(out[1]).toMatchObject({ dic: 6, feb: null, manual: null })
+  })
+  it('no genera nada si no hay datos', () => {
+    const vacio = { year: '2026', uid: 'u', t1: { g: [], manual: null, prelim: null, inten: null }, t2: { g: [], manual: null, prelim: null, inten: null }, dic: null, feb: null, finalManual: null }
+    expect(legacyToNotes(vacio, { cursoId: 'c', asignaturaId: 'm', map: { t1: 'a', t2: 'b', anual: 'c' } })).toEqual([])
+  })
+})
+
+describe('reglas del paso 4 (texto)', () => {
+  it('el alumno y la familia leen solo con el candado abierto y el boletín publicado', () => {
+    const r = block('notasMateria')
+    expect(r).toContain("toolOpen('boletinEscuela')")
+    expect(r).toContain('boletinPublished(resource.data.anio, resource.data.cursoId)')
+    expect(r).toMatch(/isStudent\(resource\.data\.uid\) \|\| isFamilyOf\(resource\.data\.uid\)/)
+    // ninguna rama deja leer al alumno sin pasar por el candado
+    const lectura = r.slice(r.indexOf('allow read'), r.indexOf('allow create'))
+    expect(lectura.indexOf('isStudent')).toBeGreaterThan(lectura.indexOf("toolOpen('boletinEscuela')"))
+  })
+  it('los alumnos y las familias nunca escriben notas, periodos ni publicaciones', () => {
+    for (const name of ['notasMateria', 'periodos', 'boletinPublicaciones']) {
+      const escritura = block(name).split('\n').filter((l) => /allow (create|update|delete|write)/.test(l)).join('\n')
+      expect(escritura).not.toMatch(/isStudent|isFamilyOf|isTester|toolOpen/)
+    }
+  })
+  it('periodos y publicaciones no se borran; las notas las escribe el docente o el docente de la materia', () => {
+    expect(block('periodos')).toContain('allow delete: if false')
+    expect(block('boletinPublicaciones')).toContain('allow delete: if false')
+    expect(block('notasMateria')).toContain("isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)")
+  })
+  it('el directivo no escribe notas y el preceptor solo publica el boletín de su curso', () => {
+    expect(block('notasMateria')).not.toMatch(/allow (create|update|delete)[^\n]*isDirective/)
+    expect(block('boletinPublicaciones')).toContain('isPreceptorOf(request.resource.data.cursoId)')
+    expect(block('notasMateria')).not.toMatch(/allow (create|update|delete)[^\n]*isPreceptorOf/)
+  })
+  it('la colección «calificaciones» (lo que usa la app hoy) no cambia', () => {
+    expect(block('calificaciones')).toContain("d.keys().hasOnly(['year', 'group', 'subject', 'uid', 'name', 'tipo', 't1', 't2', 'dic', 'feb', 'finalManual', 'obs1', 'obs2', 'published', 'at'])")
+  })
+  it('no hay pantalla de alumno que use las colecciones nuevas', async () => {
+    const { execSync } = await import('node:child_process')
+    const usos = execSync("grep -rlE \"notasMateria|boletinPublicaciones|periodosLogic\" src || true", { cwd: new URL('..', import.meta.url).pathname }).toString().trim().split('\n').filter(Boolean)
+    expect(usos).toEqual(['src/account/periodosLogic.js'])
+  })
+})

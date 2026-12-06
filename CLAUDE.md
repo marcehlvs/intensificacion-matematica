@@ -7,3 +7,5 @@
 - **El plan y el orden de las fases** están en `docs/ROLES.md`. Regla de cada fase: primero las reglas de Firestore y sus pruebas con el emulador, después la pantalla, y recién entonces se enciende el rol.
 - Estado de lo hecho y lo que falta: `ESTADO.md`. Cada paso actualiza `README.md`, `ESTADO.md` y `docs/ROLES.md`.
 - Pruebas: `npm test` (lógica) y `npm run test:reglas` (emulador; necesita Java y correrse en la computadora del docente).
+- **README único:** `README.md` es el punto de entrada (qué es, estado de cada paso, relación con el proyecto en C#, estructura y funciones). Cada cambio lo actualiza junto con `ESTADO.md` y `docs/ROLES.md`.
+- **Nada nuevo es visible a los alumnos** hasta abrirlo a propósito (`open: true`, `SOLO_INTENSIFICACION` y, si escriben o leen datos nuevos, un candado en `config/herramientas`). La intensificación no se rompe.

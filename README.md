@@ -1,14 +1,96 @@
-# Matemática – Intensificación
+# Matemática – Intensificación y Mis cursos
 
-Última actualización: 6 de diciembre de 2026, 09:55 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 12:45 (hora de Argentina).
 
-App React + Vite (KaTeX para las fórmulas) con una sección:
+App React + Vite + Firebase (KaTeX para las fórmulas) para un docente de Matemática de secundaria: la **intensificación** que usan los alumnos, y **Mis cursos**, que se está extendiendo a la escuela completa (roles, familias, materias por curso, periodos y boletín). **Este es el único README**: el estado, el plan y la referencia al proyecto en C# están resumidos acá y detallados en los documentos enlazados.
 
+## Contenido
+1. [Los dos repositorios](#los-dos-repositorios)
+2. [Estado de un vistazo](#estado-de-un-vistazo)
+3. [Documentos del repo](#documentos-del-repo)
+4. [Uso y publicación](#uso) · [Estructura](#estructura) · [Nombres de archivos](#nombres-de-archivos)
+5. [Intensificación (lo que ven los alumnos)](#intensificación-lo-que-ven-los-alumnos)
+6. [Mis cursos (herramientas del curso)](#mis-cursos-herramientas-del-curso)
+7. [La escuela completa: roles, familias, materias y periodos](#la-escuela-completa-roles-familias-materias-y-periodos)
+8. [Cuentas del docente](#cuentas-del-docente-y-crecimiento)
+9. [Puntaje de los exámenes](#puntaje-de-los-exámenes) · [Seguir en otro dispositivo](#seguir-en-otro-dispositivo) · [Ocultar ejercicios](#ocultar-ejercicios) · [Avatar](#avatar-prueba) · [Botones que borran datos](#botones-que-borran-datos)
+10. [Sistema de diseño](#sistema-de-diseño)
+11. [Registro de cambios](#registro-de-cambios)
+
+## Los dos repositorios
+| | Repo | Para qué sirve |
+|---|---|---|
+| **Se trabaja acá** | `marcehlvs/intensificacion-matematica` (React + Vite + Firebase) | Todo el código, las reglas de Firestore y la documentación. |
+| **Solo de referencia** | `marcehlvs/proyecto-pagos-administracion`, rama `notas-boletin` (ASP.NET Core MVC con Identity, C#) | De ahí salen las ideas y el modelo (cursos, materias, inscripciones, periodos, notas, boletín publicado, permisos por rol). **No se modifica y no se copia código C#**: se traduce a Firestore. Cuotas, pagos y Mercado Pago quedan fuera. |
+
+Cómo se traduce el modelo del C# a Firestore:
+
+| En el C# | Acá (Firestore) | Paso |
+|---|---|---|
+| Roles `Admin`, `Docente`, `Preceptor`, `Familia`, `Alumno` | `admins/{UID}` (docente principal), `roles/{UID}` (familia, directivo, preceptor, docente) | 1 y 3 |
+| `Curso`, `Asignatura`, `CursoAsignatura` (con el docente), `Inscripcion` | `cursos`, `asignaturas`, `cursoAsignaturas`, `inscripciones` | 2 |
+| `Alumno.FamiliaUserId` | `familias/{UID}.hijos` + `invitaciones/{email}` | 3 |
+| `Periodo` (jerárquico), `Nota`, `NotaCalculadora` | `periodos`, `notasMateria`, `src/account/periodosLogic.js` | 4 |
+| `BoletinPublicacion` | `boletinPublicaciones/{año_cursoId}` | 4 |
+| Preceptor por curso, boletín con una fila por materia | `cursos.preceptorUid`, pantallas del preceptor y del docente por materia | 5 |
+
+## Estado de un vistazo
+| Parte | Estado |
+|---|---|
+| Intensificación (práctica, Examen 1 y 2, PDF, puntaje, avatar, respaldo) | **En uso por los alumnos.** Publicada. |
+| Mis cursos: consultas, entregas, alumnos, asistencia, notas, boletín RITE, avisos, calendario, material, actividades, pendientes | Hecha, **cerrada a los alumnos** (`open: false` y `SOLO_INTENSIFICACION`). Solo la ve el docente. |
+| Roles, paso 1: cuenta de prueba y «Ver como» | Hecho. Reglas probadas con el emulador (17 pruebas). |
+| Roles, paso 2: estructura de la escuela | Reglas, pruebas y pantalla escritas. **Falta correr las pruebas de reglas.** |
+| Roles, paso 3: invitaciones y familias | Reglas, pruebas y pantalla escritas. **Falta correr las pruebas** y conectar el reclamo al ingreso (roles apagados). |
+| Roles, paso 4: periodos, notas por materia y boletín publicado | **Reglas, pruebas y lógica escritas; sin pantalla; invisible a alumnos y familias.** Falta correr las pruebas de reglas. Convive con `calificaciones`. |
+| Pasos 5 y 6: preceptor y docentes por curso; boletín con una fila por materia | Pendientes. |
+
+**Regla de oro:** nada nuevo se ve ni se escribe desde la cuenta de un alumno hasta que se abra a propósito. Las pruebas con el emulador (`npm run test:reglas`, hay que correrlas en tu computadora, necesita Java) son lo primero que se corre antes de abrir algo. Detalle y pasos para probar: [ESTADO.md](ESTADO.md).
+
+## Documentos del repo
+| Archivo | Qué hay |
+|---|---|
+| **README.md** | Este documento: visión general, estado, estructura y funciones. |
+| [ESTADO.md](ESTADO.md) | Qué funciona, qué falta, lo que hay que tener en cuenta y cómo probar cada etapa. |
+| [docs/ROLES.md](docs/ROLES.md) | Plan de la escuela completa: roles, decisiones, modelo de datos, fases, reglas y pruebas de cada paso. |
+| [docs/FIREBASE.md](docs/FIREBASE.md) | Cómo configurar y publicar Firebase, abrir herramientas a los alumnos y revisar las reglas. |
+| [AvatarYMejoras.md](AvatarYMejoras.md) | Estado y reglas del avatar. |
+| [CLAUDE.md](CLAUDE.md) | Instrucciones de trabajo: qué repo se modifica y cuál es solo referencia. |
+
+## Uso
+```
+npm install
+npm run dev      # desarrollo
+npm test         # pruebas del corrector, los cursos (consultas, trabajos, asistencia y notas) y las cuentas
+npm run test:reglas   # reglas de Firestore con el emulador, de todas las colecciones (necesita Java; ver docs/ROLES.md)
+npm run build    # genera /dist
+npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
+```
+
+### Publicar
+La app se publica en Firebase Hosting: ver [docs/FIREBASE.md](docs/FIREBASE.md).
+Después de cada cambio: `npm run deploy` (verifica la configuración, prueba, compila y publica).
+
+## Estructura
+- `src/sections.js`: lista de secciones (portada y menú).
+- `src/intensificacion/`: sección de intensificación `data/courses.js` define cursos y secciones, `data/1A.js` el contenido y `engine/` la corrección y los gráficos.
+- `src/avatar/`: el avatar que recupera el color (prueba); las imágenes están en `public/avatar/`.
+- `src/cursos/`: Mis cursos. Cada herramienta tiene su pantalla (`Consultas.jsx`, `Trabajos.jsx`, `Alumnos.jsx`, `Asistencia.jsx`, `AsistenciaGrilla.jsx`, `Notas.jsx`, `Material.jsx`, `Pendientes.jsx`) y su lógica sin Firebase en un archivo aparte (`consultasLogic.js`, `entregas.js`, `asistenciaLogic.js`, `notasLogic.js`, `materialLogic.js`, `pendientesLogic.js`), que es lo que prueban los tests. `data.js` lista las herramientas y cuáles están habilitadas (`ready`).
+- `src/account/EstructuraPanel.jsx` y `estructuraLogic.js`: la estructura de la escuela (cursos, materias, docentes e inscripciones). `FamiliasPanel.jsx` y `familiasLogic.js`: invitaciones por email y vínculo familia–hijos.
+- `src/firebase/backend.js`: el único archivo que habla con Firebase. `firestore.rules`: las reglas de acceso de cada colección.
+- `src/shared/Rich.jsx`: fórmulas entre `$...$` (LaTeX). Un signo de pesos va escapado: `\$450`.
+- `src/account/periodosLogic.js`: periodos jerárquicos, notas por materia y publicación del boletín (paso 4): ids, validaciones, `consolidated()` (port de `NotaCalculadora`), `yearStatus()`, `boletinVisible()` y `legacyToNotes()`. **Todavía sin pantalla.**
+- `tests/` (lógica, `npm test`) y `tests-reglas/` (reglas de Firestore con el emulador, `npm run test:reglas`).
+
+## Nombres de archivos
+Windows y macOS no distinguen mayúsculas. Si dos archivos de una carpeta se llaman igual salvo por las mayúsculas o la extensión (por ejemplo `Asistencia.jsx` y `asistencia.js`), `import Asistencia from './Asistencia'` puede leer el equivocado y el build falla con «"default" is not exported». Por eso la pantalla es `Asistencia.jsx` y su lógica `asistenciaLogic.js`. `tests/nombres.test.js` falla si se repite el problema.
+
+## Intensificación (lo que ven los alumnos)
 - **Intensificación** (`#/intensificacion`): recuperación de contenidos adeudados y acreditación de cuatrimestres pendientes. Organizada por curso (1.º a 6.º), sección y cuatrimestre: una práctica (modelo), el Examen 1 y el Examen 2, cada uno con botón «Descargar PDF» (hoja para resolver, sin respuestas; `engine/Printable.jsx`). Cursos: 1.º A, 2.º A, 3.º A, 5.º A y B (mismo contenido) y 6.º B. El **Examen 2 no está en el código**: vive en Firestore, lo ve solo el docente y este decide cuándo habilitarlo para cada curso (ver docs/FIREBASE.md).
-
 - **Ingreso obligatorio con email**: el alumno completa su perfil (nombre, curso y sección; el curso después solo lo cambia el docente), ve el material de su curso (más las materias de otros años que el docente le habilite) y ve su progreso por tema (`#/progreso`) y el docente (`#/docente`) ve el de cada curso, los ingresos, los PDF y el Examen 2 (que habilita o esconde por curso).
 
-- **Mis cursos** (`#/cursos`): el espacio de cada curso (1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B). El alumno ve el suyo; el docente, todos. Todo lo que guarda datos necesita las cuentas de Firebase y las reglas publicadas (`npm run deploy`). El detalle de qué está hecho y qué falta está en [ESTADO.md](ESTADO.md). **Los alumnos no ven ninguna herramienta nueva hasta que se abra**: en `src/cursos/data.js` cada una tiene `open: false` (solo el docente la ve) y se pasa a `open: true` cuando está probada con cuentas de prueba y lista para los alumnos. Además rige la política `SOLO_INTENSIFICACION` (`src/sections.js`, hoy en `true`): mientras esté así, el alumno ve solo la intensificación, su cuenta y su progreso, aunque una herramienta esté en `open: true`; para abrirlas a los alumnos hay que cambiar las dos cosas. **Consultas y Entrega de trabajos** (las dos herramientas donde el alumno escribe) tienen además un candado en las reglas: el alumno solo puede escribir ahí si el documento `config/herramientas` tiene `consultas` o `entregas` en `true` (se crea a mano en la consola; ver [docs/FIREBASE.md](docs/FIREBASE.md), 3 ter). El docente y la cuenta de prueba no lo necesitan.
+## Mis cursos (herramientas del curso)
+`#/cursos`: el espacio de cada curso (1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B). El alumno ve el suyo; el docente, todos. Todo lo que guarda datos necesita las cuentas de Firebase y las reglas publicadas (`npm run deploy`). El detalle de qué está hecho y qué falta está en [ESTADO.md](ESTADO.md). **Los alumnos no ven ninguna herramienta nueva hasta que se abra**: en `src/cursos/data.js` cada una tiene `open: false` (solo el docente la ve) y se pasa a `open: true` cuando está probada con cuentas de prueba y lista para los alumnos. Además rige la política `SOLO_INTENSIFICACION` (`src/sections.js`, hoy en `true`): mientras esté así, el alumno ve solo la intensificación, su cuenta y su progreso, aunque una herramienta esté en `open: true`; para abrirlas a los alumnos hay que cambiar las dos cosas. **Consultas y Entrega de trabajos** (las dos herramientas donde el alumno escribe) tienen además un candado en las reglas: el alumno solo puede escribir ahí si el documento `config/herramientas` tiene `consultas` o `entregas` en `true` (se crea a mano en la consola; ver [docs/FIREBASE.md](docs/FIREBASE.md), 3 ter). El docente y la cuenta de prueba no lo necesitan.
   - **Consultas**: el alumno pregunta y solo él y el docente ven la consulta y la respuesta. El docente responde entrando al curso; en la lista de cursos se ve cuántas faltan. Colección `consultas`.
   - **Entrega de trabajos**: el docente publica la consigna con fecha límite; el alumno entrega con texto o con un enlace `https://` y puede cambiarla hasta que haya devolución. «Fuera de término» se marca comparando con las 23:59 de la fecha límite (la entrega igual se recibe). El docente devuelve y ve quién falta. Colecciones `trabajos` y `entregas`.
   - **Alumnos** (solo docente): lista del curso, alumnos ficticios (no se guardan en ningún lado) y descarga en CSV. Cada nombre abre su **ficha «Ver como»**, de solo lectura: perfil, qué herramientas ve hoy y cuáles tiene cerradas, asistencia, notas (publicadas o no), materias pendientes, entregas, consultas y práctica. No prueba los permisos de un alumno: para eso está la cuenta de prueba.
@@ -21,47 +103,18 @@ App React + Vite (KaTeX para las fórmulas) con una sección:
   - **Material**: programa, apuntes y trabajos prácticos como enlaces `https://` (Drive, etc.), para uno o varios cursos. El docente publica, edita, oculta y borra; el alumno ve solo el de su curso. Quien tenga el enlace puede abrirlo: no cargar exámenes ni respuestas. Colección `material`.
   - **Actividades**: enlaces a las otras apps, repartidas por curso. El docente quita o agrega desde la pantalla (`config/actividades`). La lista de apps está en `src/cursos/actividadesData.js`. Lo que se resuelve en ellas no queda registrado acá.
 
-## Uso
-```
-npm install
-npm run dev      # desarrollo
-npm test         # pruebas del corrector, los cursos (consultas, trabajos, asistencia y notas) y las cuentas
-npm run test:reglas   # reglas de Firestore con el emulador, de todas las colecciones (necesita Java; ver docs/ROLES.md)
-npm run build    # genera /dist
-npm run preview  # prueba lo compilado (index.html ya no se abre con doble clic)
-```
-
-## Estructura
-- `src/sections.js`: lista de secciones (portada y menú).
-- `src/intensificacion/`: sección de intensificación `data/courses.js` define cursos y secciones, `data/1A.js` el contenido y `engine/` la corrección y los gráficos.
-- `src/avatar/`: el avatar que recupera el color (prueba); las imágenes están en `public/avatar/`.
-- `src/cursos/`: Mis cursos. Cada herramienta tiene su pantalla (`Consultas.jsx`, `Trabajos.jsx`, `Alumnos.jsx`, `Asistencia.jsx`, `AsistenciaGrilla.jsx`, `Notas.jsx`, `Material.jsx`, `Pendientes.jsx`) y su lógica sin Firebase en un archivo aparte (`consultasLogic.js`, `entregas.js`, `asistenciaLogic.js`, `notasLogic.js`, `materialLogic.js`, `pendientesLogic.js`), que es lo que prueban los tests. `data.js` lista las herramientas y cuáles están habilitadas (`ready`).
-- `src/account/EstructuraPanel.jsx` y `estructuraLogic.js`: la estructura de la escuela (cursos, materias, docentes e inscripciones). `FamiliasPanel.jsx` y `familiasLogic.js`: invitaciones por email y vínculo familia–hijos.
-- `src/firebase/backend.js`: el único archivo que habla con Firebase. `firestore.rules`: las reglas de acceso de cada colección.
-- `src/shared/Rich.jsx`: fórmulas entre `$...$` (LaTeX). Un signo de pesos va escapado: `\$450`.
-
-## Nombres de archivos
-Windows y macOS no distinguen mayúsculas. Si dos archivos de una carpeta se llaman igual salvo por las mayúsculas o la extensión (por ejemplo `Asistencia.jsx` y `asistencia.js`), `import Asistencia from './Asistencia'` puede leer el equivocado y el build falla con «"default" is not exported». Por eso la pantalla es `Asistencia.jsx` y su lógica `asistenciaLogic.js`. `tests/nombres.test.js` falla si se repite el problema.
-
-## Cuentas del docente y crecimiento
-Hay tres tipos de cuenta: el **docente** (existe `admins/{su UID}`, que se crea a mano desde la consola), los **alumnos** (con el email verificado) y la **cuenta de prueba**, un alumno con `pruebas/{su UID}` (también a mano) que ve las herramientas cerradas y cambia de curso desde un selector para probar cada una con las reglas de un alumno; sus datos figuran como «prueba» y no entran en las estadísticas. El plan de roles (familia, directivo, preceptor y otros docentes) está en [docs/ROLES.md](docs/ROLES.md). Las reglas usan `isTeacher()` en un solo lugar para todo lo que escribe el docente. Si más adelante lo usan otros docentes, preceptores o directivos, ese es el punto donde se agregan los roles: por ejemplo, ausencias a Educación Física solo para preceptores y boletines para preceptores y directivos. Las notas ya guardan la materia (`subject`) para poder sumar otras, y el boletín tiene una fila por materia.
-
-## Hoja de ruta: la escuela completa (roles, familias, materias y periodos)
+## La escuela completa: roles, familias, materias y periodos
 La idea es llevar a este proyecto (React + Firebase) lo que ya hace el de pagos y boletines en C# (rama `notas-boletin`): https://github.com/marcehlvs/proyecto-pagos-administracion. El detalle, el modelo de datos y las fases están en [docs/ROLES.md](docs/ROLES.md). Lo decidido:
 - **Cuentas:** el **alumno se registra solo**. **Familia, docente, preceptor y directivo los habilita el administrador cargando antes su email y su rol**; después ingresan ellos con su cuenta. Nadie se asigna un rol ni pide aprobación.
 - **Familia:** siempre vinculada a uno o más hijos. El vínculo lo carga el administrador; la familia nunca lo elige.
 - **Directivo** (el `Admin` del C#): arma la escuela. **Cada curso tiene sus materias, cada curso sus alumnos y cada materia su docente**; los docentes comparten alumnos y cada uno carga solo lo de sus materias. **Preceptor:** los cursos a su cargo (asistencia, publica boletines).
 - **Periodos jerárquicos**, para primaria y secundaria: parcial (nota suelta), trimestre o cuatrimestre (promedio de sus parciales, o la nota cargada a mano, que gana) y anual (promedio de los dos periodos, solo si todos están entre 7 y 10; si no, queda en blanco y pasa a intensificación).
 - **Publicación del boletín por curso y año**, como en el C#. Familia y alumno ven solo lo suyo y solo lo publicado.
-- Cada paso se hace primero en las **reglas de Firestore, con sus pruebas en el emulador** (`npm run test:reglas`), y después en la pantalla. Las reglas de roles y cuenta de prueba pasaron el 6 de diciembre (17 pruebas); las de las demás colecciones todavía no tienen pruebas.
+- **Paso 4 (periodos, notas por materia y boletín publicado):** colecciones nuevas `periodos`, `notasMateria` y `boletinPublicaciones` que **conviven con `calificaciones`** (dos cuatrimestres fijos, lo que usa hoy la app) sin tocarla. Alumnos y familias no ven nada hasta abrir el candado `boletinEscuela` (`config/herramientas`) **y** publicar el boletín del curso. Detalle, diferencias con el C# y lo que falta en [docs/ROLES.md](docs/ROLES.md), «Paso 4».
+- Cada paso se hace primero en las **reglas de Firestore, con sus pruebas en el emulador** (`npm run test:reglas`), y después en la pantalla. Las reglas de roles y cuenta de prueba pasaron el 6 de diciembre (17 pruebas); las de las demás colecciones y las de los pasos 2, 3 y 4 ya tienen pruebas escritas, pero **todavía no se corrieron**.
 
-## Sistema de diseño
-- `src/index.css` arranca con los **tokens** (color, tipografía, espaciado, bordes, sombras, tamaño mínimo de toque). Todo el CSS usa `var(--...)`: para cambiar la identidad visual se tocan solo los tokens.
-- **Modo oscuro**: sigue el tema del sistema y se puede forzar con el botón de la barra (se guarda en el navegador). Los gráficos y figuras SVG quedan sobre un fondo «papel» fijo (`--paper`).
-- **Responsive**: pensado para 375 px (móvil), 768 px (tablet) y 1280 px o más (escritorio: ejercicios en dos columnas).
-- **Componentes compartidos** (`src/shared/`): `Dialog` (modal con foco atrapado y Esc), `Notice` (éxito / error / aviso / info), `Empty` (estado vacío), `ThemeToggle`, `storage.js`.
-- **Accesibilidad**: enlace «Saltar al contenido», foco visible, `aria-current`, `aria-expanded`, barras de progreso con `role="progressbar"`, respuestas marcadas con ícono además del color, `prefers-reduced-motion`.
-- **Estados**: vacío (estadísticas, sin respuestas incorrectas), error (página no encontrada, almacenamiento bloqueado, ítems a revisar), éxito (resultado) y cargando («Preparando…» del PDF).
+## Cuentas del docente y crecimiento
+Hay tres tipos de cuenta: el **docente** (existe `admins/{su UID}`, que se crea a mano desde la consola), los **alumnos** (con el email verificado) y la **cuenta de prueba**, un alumno con `pruebas/{su UID}` (también a mano) que ve las herramientas cerradas y cambia de curso desde un selector para probar cada una con las reglas de un alumno; sus datos figuran como «prueba» y no entran en las estadísticas. El plan de roles (familia, directivo, preceptor y otros docentes) está en [docs/ROLES.md](docs/ROLES.md). Las reglas usan `isTeacher()` en un solo lugar para todo lo que escribe el docente. Si más adelante lo usan otros docentes, preceptores o directivos, ese es el punto donde se agregan los roles: por ejemplo, ausencias a Educación Física solo para preceptores y boletines para preceptores y directivos. Las notas ya guardan la materia (`subject`) para poder sumar otras, y el boletín tiene una fila por materia.
 
 ## Puntaje de los exámenes
 Al corregir el Examen 1 o 2, el alumno ve «Examen corregido» y el puntaje queda oculto, junto con la corrección, hasta que toca **Ver mi puntaje**.
@@ -98,14 +151,22 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 | Reiniciar todo el progreso (prueba) | Intensificación: lista de cursos y página de cada curso | Docente | Sus respuestas, el avance de todas las actividades y lo ganado por el avatar, en el navegador y en la cuenta (no el personaje elegido ni su lugar). Necesita conexión. |
 | Empezar de nuevo | Al final de cada actividad | Todos | Las respuestas de esa actividad, en todos los dispositivos. No borra lo ganado por el avatar. |
 
-## Publicar
-La app se publica en Firebase Hosting: ver [docs/FIREBASE.md](docs/FIREBASE.md).
-Después de cada cambio: `npm run deploy` (verifica la configuración, prueba, compila y publica).
+## Sistema de diseño
+- `src/index.css` arranca con los **tokens** (color, tipografía, espaciado, bordes, sombras, tamaño mínimo de toque). Todo el CSS usa `var(--...)`: para cambiar la identidad visual se tocan solo los tokens.
+- **Modo oscuro**: sigue el tema del sistema y se puede forzar con el botón de la barra (se guarda en el navegador). Los gráficos y figuras SVG quedan sobre un fondo «papel» fijo (`--paper`).
+- **Responsive**: pensado para 375 px (móvil), 768 px (tablet) y 1280 px o más (escritorio: ejercicios en dos columnas).
+- **Componentes compartidos** (`src/shared/`): `Dialog` (modal con foco atrapado y Esc), `Notice` (éxito / error / aviso / info), `Empty` (estado vacío), `ThemeToggle`, `storage.js`.
+- **Accesibilidad**: enlace «Saltar al contenido», foco visible, `aria-current`, `aria-expanded`, barras de progreso con `role="progressbar"`, respuestas marcadas con ícono además del color, `prefers-reduced-motion`.
+- **Estados**: vacío (estadísticas, sin respuestas incorrectas), error (página no encontrada, almacenamiento bloqueado, ítems a revisar), éxito (resultado) y cargando («Preparando…» del PDF).
 
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
 
-### 6 de diciembre de 2026 (última actualización a las 11:30)
+### 6 de diciembre de 2026 (última actualización a las 12:45)
+- **Roles, paso 4 (periodos, notas por materia y boletín publicado):** reglas nuevas `periodos`, `notasMateria` y `boletinPublicaciones`, y `src/account/periodosLogic.js` (port de `NotaCalculadora` del proyecto en C#: la nota a mano gana, el anual promedia solo si todos los periodos están entre 7 y 10). **Sin pantalla y sin cambios para alumnos ni familias**: no leen nada hasta abrir el candado `boletinEscuela` y publicar el boletín del curso; `calificaciones` y la intensificación no cambian. `config/herramientas` admite el campo `boletinEscuela`. Pruebas en `tests/periodos.test.js` (pasan) y `tests-reglas/periodos.reglas.js` (`npm run test:reglas`, en tu computadora). Reglas nuevas: `npm run deploy`.
+- **README unificado:** un solo documento con el índice, la relación con el proyecto en C# y el estado de cada paso.
+
+### 6 de diciembre de 2026 (anteriores)
 - **Roles, paso 3 (invitaciones y familias):** el docente carga invitaciones por email (pegadas o desde un CSV) en **Panel docente → Ajustes → Familias**; la persona las reclama al ingresar con ese email verificado y recibe solo el rol y los hijos cargados. Reglas nuevas: `invitaciones`, `familias` y `isFamilyOf` (la familia lee notas publicadas, asistencia, pendientes e inscripciones de sus hijos). **Roles → Quitar** ahora también quita el vínculo con los hijos. Sin cambios para alumnos; roles todavía apagados. Pruebas en `tests-reglas/familias.reglas.js` (`npm run test:reglas`, en tu computadora). Regla nueva: `npm run deploy`. Detalle en [docs/ROLES.md](docs/ROLES.md).
 - **Roles, paso 2 (reglas):** estructura de la escuela en Firestore (`cursos`, `asignaturas`, `cursoAsignaturas` con el docente de cada materia, `inscripciones`) y el rol de directivo, que solo escribe esa estructura. Con pantalla en **Panel docente → Ajustes → Estructura** (cursos, materias, docente de cada materia por curso e inscripciones); sin cambios para alumnos. Pruebas en `tests-reglas/estructura.reglas.js` (`npm run test:reglas`, en tu computadora). Regla nueva: `npm run deploy`. Detalle en [docs/ROLES.md](docs/ROLES.md). Se agregó `CLAUDE.md` con el repo de trabajo y el de referencia.
 - **Fase 1 de las reglas:** pruebas con el emulador para todas las colecciones (`tests-reglas/cursos.reglas.js`: consultas, trabajos, entregas, asistencia, calificaciones, pendientes, avisos, material, calendario, configuración, Examen 2, padrón, perfil y lo que guarda cada alumno) y **candado en consultas y entregas**: el alumno no escribe ahí hasta que `config/herramientas` las abra. Regla nueva: `npm run deploy`. Las pruebas nuevas hay que correrlas en tu computadora (`npm run test:reglas`).

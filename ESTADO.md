@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 6 de diciembre de 2026, 09:55 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 12:45 (hora de Argentina).
 
 ## Qué es
 El sitio para gestionar los cursos de Matemática: 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B.
@@ -33,7 +33,7 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 | Ver como | No lo ve | Ficha de solo lectura de cada alumno (Alumnos → nombre) |
 
 ## Qué falta
-0. **La escuela completa** (roles, familias vinculadas a sus hijos, materias por curso con su docente, periodos jerárquicos y boletín publicado por curso y año): decisiones y fases en [docs/ROLES.md](docs/ROLES.md). Fase 1 (pruebas de reglas de lo que ya existe): escritas, falta correrlas en tu computadora. Fase 2 (estructura de la escuela): reglas, pruebas (`tests-reglas/estructura.reglas.js`, falta correrlas) y pantalla (Ajustes → Estructura) hechas; falta mostrársela al directivo cuando se encienda ese rol. Fase 3 (invitaciones y familias): reglas, pruebas (`tests-reglas/familias.reglas.js`, falta correrlas) y pantalla (Ajustes → Familias, con carga por CSV) hechas; falta conectar el reclamo al ingreso y la pantalla de la familia. Siguiente: periodos y notas por materia.
+0. **La escuela completa** (roles, familias vinculadas a sus hijos, materias por curso con su docente, periodos jerárquicos y boletín publicado por curso y año): decisiones y fases en [docs/ROLES.md](docs/ROLES.md). Fase 1 (pruebas de reglas de lo que ya existe): escritas, falta correrlas en tu computadora. Fase 2 (estructura de la escuela): reglas, pruebas (`tests-reglas/estructura.reglas.js`, falta correrlas) y pantalla (Ajustes → Estructura) hechas; falta mostrársela al directivo cuando se encienda ese rol. Fase 3 (invitaciones y familias): reglas, pruebas (`tests-reglas/familias.reglas.js`, falta correrlas) y pantalla (Ajustes → Familias, con carga por CSV) hechas; falta conectar el reclamo al ingreso y la pantalla de la familia. Fase 4 (periodos, notas por materia y boletín publicado por curso y año): reglas (`periodos`, `notasMateria`, `boletinPublicaciones`), pruebas (`tests-reglas/periodos.reglas.js`, falta correrlas) y lógica (`src/account/periodosLogic.js`, con pruebas que pasan) hechas; **sin pantalla y invisible a los alumnos**; convive con `calificaciones`. Siguiente: pantalla del docente para periodos y notas, aviso al publicar y migración de las notas viejas.
 1. **Subida de archivos y fotos** en las entregas: pendiente hasta pasar al plan Blaze (de pago por uso).
 2. Ciclo lectivo (2026, 2027…) para archivar cada año y empezar el siguiente.
 

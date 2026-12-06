@@ -1,6 +1,6 @@
 # Roles: plan y estado
 
-Última actualización: 6 de diciembre de 2026, 11:30 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 12:45 (hora de Argentina).
 
 ## Idea
 Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{UID}`) y los **alumnos** (email verificado y perfil con curso).
@@ -91,7 +91,8 @@ Hoy el curso del alumno está en `users/{UID}` (`course`, `section`) y las notas
 | `cursoAsignaturas/{curso_materia}` | Qué materia se dicta en qué curso y `docenteUid` | Directivo |
 | `inscripciones/{año_curso_alumno}` | Alumno en un curso en un año lectivo | Directivo |
 | `periodos/{año_id}` | Nombre, tipo, `padreId`, fechas, año lectivo | Directivo |
-| `calificaciones/{año_curso_materia_uid}` (ya existe) | Pasa de `t1`/`t2` a un mapa `periodos` (periodo → notas sueltas, valor manual, valoración); `t1` y `t2` se migran a los dos cuatrimestres | El docente de esa materia en ese curso |
+| `calificaciones/{año_curso_materia_uid}` (ya existe, **no se toca**) | Lo que usan hoy Notas y Boletín: dos cuatrimestres fijos (`t1`, `t2`). Se queda así hasta migrar | El docente |
+| `notasMateria/{periodo_curso_materia_alumno}` (paso 4) | Notas de un alumno en una materia y un periodo: sueltas, a mano, valoración, intensificación y observación. Reemplaza a `calificaciones` cuando se migre | El docente, o el docente de esa materia en ese curso |
 | `boletinPublicaciones/{curso_año}` | Publicado o no, fecha, quién lo publicó | Preceptor o directivo |
 
 Las reglas usarían funciones nuevas: `hasRole('docente')`, `isPreceptor()`, `isDirective()`, `isFamilyOf(uidAlumno)` (mira `familias/{UID}.hijos`) y `teachesSubject(curso, materia)` (mira `cursoAsignaturas`). Los promedios **no se guardan**: se calculan en la app, como hoy.
@@ -103,7 +104,7 @@ Regla de cada fase: **primero las reglas y sus pruebas con el emulador, después
 1. **Pruebas de reglas de lo que ya existe** — escritas (`tests-reglas/cursos.reglas.js`), **falta correrlas** en tu computadora y corregir lo que muestren. Además se cerró lo que el alumno podía escribir aunque la herramienta estuviera oculta: **consultas y entregas** ahora piden `config/herramientas` (ver `docs/FIREBASE.md`, 3 ter).
 2. **Estructura de la escuela:** cursos, materias, docente de cada materia e inscripciones, con el rol de directivo. Convive con `users.course/section`. **Reglas, pruebas y pantalla escritas** (`cursos`, `asignaturas`, `cursoAsignaturas`, `inscripciones`, `isDirective()`; ver «Paso 2»); **falta correr las pruebas de reglas** en tu computadora y probar la pantalla con las reglas publicadas.
 3. **Invitaciones y familias:** alta por email, vínculo familia–hijos, `isFamilyOf`, y la pantalla con carga por CSV. **Reglas, pruebas y pantalla escritas** (ver «Paso 3»); **falta correr las pruebas de reglas** y conectar el reclamo al ingreso cuando se encienda el rol Familia.
-4. **Periodos jerárquicos y notas por materia:** migrar `calificaciones` a periodos, portar `NotaCalculadora`, cada docente carga las suyas, y publicación del boletín por curso y año.
+4. **Periodos jerárquicos y notas por materia:** reglas (`periodos`, `notasMateria`, `boletinPublicaciones`), pruebas (`tests-reglas/periodos.reglas.js`, falta correrlas) y lógica (`src/account/periodosLogic.js`, port de `NotaCalculadora`, con pruebas que pasan) **escritas, sin pantalla**; convive con `calificaciones` y es invisible a alumnos y familias (ver «Paso 4»). Falta la pantalla del docente, el aviso al publicar y migrar las notas viejas.
 5. **Preceptor y docentes por curso en las reglas y pantallas**, y el boletín con una fila por materia. Es el cambio más grande: hoy la app asume que la única materia es Matemática.
 
 Quedan fuera por ahora: cuotas, pagos y Mercado Pago del proyecto en C#, y la auditoría (`AuditLog`), que se puede sumar después.
@@ -138,9 +139,36 @@ Quedan fuera por ahora: cuotas, pagos y Mercado Pago del proyecto en C#, y la au
 - **Todavía no está conectado:** el reclamo al ingresar (pantalla de ingreso para familias y llamada a `claimInvitation`) y la pantalla de la familia. Van cuando se encienda el rol Familia (paso 5 en adelante). Los docentes y preceptores invitados reciben el rol, pero los cursos o materias que les tocan se asignan en el paso 5.
 - Cuando se publiquen las reglas: `npm run deploy`.
 
+## Paso 4: periodos, notas por materia y boletín publicado
+Decisión (6 de diciembre de 2026): **colecciones nuevas que conviven con `calificaciones`**, sin tocarla. Hoy Notas, Boletín y el CSV leen `calificaciones` con dos cuatrimestres fijos y sus reglas validan esas claves una por una; cambiar eso de golpe rompería lo que ya funciona. Por eso la estructura nueva se arma al costado y se migra al final, cuando esté probada.
+
+**Invisible para alumnos y familias, por cuatro lados:**
+1. No hay ninguna pantalla que use las colecciones nuevas (lo comprueba `tests/periodos.test.js`: ningún archivo de `src` las nombra salvo la lógica).
+2. Las reglas dejan leer a un alumno o a una familia **solo** si el candado `boletinEscuela` de `config/herramientas` está en `true` **y** el boletín de ese curso y año está publicado. Sin documento, el candado queda cerrado.
+3. Alumnos y familias nunca escriben ahí.
+4. `calificaciones`, la intensificación y las políticas de `src/sections.js` no cambian.
+
+**Colecciones**
+- **`periodos/{año_slug}`** (ej. `2026_1-cuatrimestre`): `nombre`, `tipo` (`trimestre`, `cuatrimestre` o `anual`), `anio`, `padreId` (o `null`), `fechaInicio` y `fechaFin` (`AAAA-MM-DD` o `null`), `activo`. El padre tiene que ser del mismo año y de un nivel más alto (trimestre → cuatrimestre → anual). No se borran: se dan de baja. Lo escribe el docente o el directivo; lo leen el personal, los docentes y los preceptores. La «nota suelta» (el parcial) no es un periodo: vive en `notasMateria`.
+- **`notasMateria/{periodo_curso_materia_alumno}`**: un documento por periodo, materia y alumno, con `g` (notas sueltas, hasta 20), `manual` (la calificación cargada a mano, que gana), `valoracion` (TEA, TEP o TED, solo en un cuatrimestre), `dic` y `feb` (intensificación, solo en el periodo anual), `obs`, `por` (quién escribió) y `at`. Las escribe el docente (`admins`) o el docente de esa materia en ese curso (rol `docente` y `docenteUid` en `cursoAsignaturas`); el alumno tiene que estar inscripto y el periodo, la materia y la inscripción tienen que estar activos. Los promedios **no se guardan**: salen de `consolidated()`.
+- **`boletinPublicaciones/{año_cursoId}`**: `publicado`, `publicadoPor`, `at`. Lo escribe el docente, el directivo o el **preceptor de ese curso** (`cursos.preceptorUid`). Despublicar es `publicado: false`; no se borra.
+
+**Quién lee las notas:** el docente, el directivo (solo lectura), el docente de esa materia, el preceptor de ese curso, y el alumno y su familia con el candado abierto y el boletín publicado. **Se leen de a un documento por su id (`noteId`), no por consulta**, porque las reglas dependen de otros documentos y Firestore no puede probar que una consulta cumple. Solo el docente de `admins` puede listar la colección. **Al guardar un lote de notas, de a 8 alumnos como máximo** (el límite de lecturas de las reglas por pedido es 20; por prudencia, sin agotarlo).
+
+**`consolidated()`** (port de `NotaCalculadora.CalcularAsync`): la calificación a mano gana; con subperiodos, promedia las notas de abajo; sin subperiodos, promedia las sueltas; el **anual** solo promedia si **todos** sus periodos tienen nota y están entre 7 y 10, si no queda en blanco y `yearStatus()` dice «a intensificar» o «en curso». `boletinVisible()` aplica la regla del C#: el alumno ve su boletín solo si **todos** sus cursos de ese año están publicados (las reglas miran el curso de cada nota; lo de «todos» lo resuelve la app).
+
+**Diferencias con el C#, a propósito**
+- Un documento por periodo, materia y alumno (el C# usa una fila por nota, con `Orden`). La nota consolidada no se guarda como caché: se calcula siempre.
+- Tipos `trimestre`, `cuatrimestre` y `anual`; el «Parcial» del C# es acá una nota suelta.
+- Un periodo dado de baja no cuenta en los promedios.
+- El C# genera un **Aviso** al publicar por primera vez: acá todavía no.
+- La valoración posterior a la intensificación (`inten`) de `calificaciones` no tiene equivalente en `notasMateria`: queda pendiente decidir si se suma. `legacyToNotes()` (migración de `t1`/`t2`, `dic`, `feb` y `finalManual`) no la lleva.
+
+**Falta:** la pantalla del docente (propuesta: Ajustes → Periodos y notas), el aviso al publicar, correr las pruebas de reglas, migrar las notas existentes con `legacyToNotes()` y decidir con la escuela qué ve el directivo (hoy lee todas las notas). Para abrirlo a familias y alumnos: `docs/FIREBASE.md`, 3 quáter. Cuando se publiquen las reglas: `npm run deploy`.
+
 ## Pruebas
 - `npm test`: la lógica y el texto de las reglas (`tests/cuenta_prueba.test.js`).
-- `npm run test:reglas`: las reglas con el emulador de Firestore: `tests-reglas/roles.reglas.js` (roles y cuenta de prueba), `tests-reglas/cursos.reglas.js` (todas las demás colecciones y el candado de consultas y entregas) `tests-reglas/estructura.reglas.js` (cursos, materias, docente por materia e inscripciones; paso 2) y `tests-reglas/familias.reglas.js` (invitaciones, reclamo y lo que ve una familia; paso 3). Las de pasos 2 y 3 todavía sin correr. **Necesita Java y correrse en tu computadora.** Corrida el 6 de diciembre de 2026: las **17 pruebas de `roles.reglas.js` pasan** (cuenta de prueba, alumno común, docente y roles apagados). Las de `cursos.reglas.js` todavía no se corrieron. Los `PERMISSION_DENIED` que se ven en pantalla son esperados: son las pruebas que comprueban que algo queda prohibido.
+- `npm run test:reglas`: las reglas con el emulador de Firestore: `tests-reglas/roles.reglas.js` (roles y cuenta de prueba), `tests-reglas/cursos.reglas.js` (todas las demás colecciones y el candado de consultas y entregas) `tests-reglas/estructura.reglas.js` (cursos, materias, docente por materia e inscripciones; paso 2) `tests-reglas/familias.reglas.js` (invitaciones, reclamo y lo que ve una familia; paso 3) y `tests-reglas/periodos.reglas.js` (periodos, notas por materia y boletín publicado; paso 4). Las de los pasos 2, 3 y 4 todavía sin correr (el emulador necesita bajar un archivo de Google que no se pudo en el entorno donde se escribieron). `npm test` (lógica y texto de las reglas) pasa completo. **Necesita Java y correrse en tu computadora.** Corrida el 6 de diciembre de 2026: las **17 pruebas de `roles.reglas.js` pasan** (cuenta de prueba, alumno común, docente y roles apagados). Las de `cursos.reglas.js` todavía no se corrieron. Los `PERMISSION_DENIED` que se ven en pantalla son esperados: son las pruebas que comprueban que algo queda prohibido.
 
 ## Cuidados
 - Los roles cambian quién puede leer datos de menores. Para familias y directivos, consultar con la escuela antes de cargar datos reales.

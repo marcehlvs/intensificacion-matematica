@@ -46,6 +46,12 @@ Son las dos herramientas donde el alumno escribe, así que tienen un candado en 
 3. **Firestore → Data → colección `config`:** creá el documento `herramientas` (ese ID exacto) con los campos `consultas` y/o `entregas`, tipo **boolean**, en `true`. Un campo en `false` o ausente la deja cerrada.
 4. `npm run deploy`. Para cerrarla de nuevo, poné el campo en `false` (alcanza con eso: el alumno deja de poder escribir al instante).
 
+## 3 quáter. Abrir el boletín de la escuela a alumnos y familias (todavía no)
+Es el candado de las notas por materia y el boletín publicado (paso 4 de docs/ROLES.md). **No lo abras todavía**: no hay pantalla que lo use y los roles están apagados. Cuando exista:
+1. **Firestore → Data → colección `config` → documento `herramientas`** (si no existe, creálo con ese ID exacto): agregá el campo `boletinEscuela`, tipo **boolean**, en `true`. Ausente o en `false` deja todo cerrado.
+2. Además, el boletín de cada curso tiene que estar **publicado** (`boletinPublicaciones`); hasta entonces ni el alumno ni la familia ven nada, aunque el candado esté abierto.
+3. `npm run deploy` publica las reglas. Para cerrarlo de nuevo, poné el campo en `false`.
+
 ## 4. Examen 2: cargarlo y decidir quién lo ve
 1. **Panel docente → Ajustes → Material → Cargar archivo:** elegí `material-privado-examen2.json`. Se carga una sola vez y aparecen 10 tarjetas (una por curso y cuatrimestre).
 2. Al principio **solo lo ves vos**. Con «Abrir Examen 2» lo revisás como lo vería el alumno.
