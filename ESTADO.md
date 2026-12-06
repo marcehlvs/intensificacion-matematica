@@ -33,7 +33,7 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 | Ver como | No lo ve | Ficha de solo lectura de cada alumno (Alumnos → nombre) |
 
 ## Qué falta
-0. **La escuela completa** (roles, familias vinculadas a sus hijos, materias por curso con su docente, periodos jerárquicos y boletín publicado por curso y año): decisiones y fases en [docs/ROLES.md](docs/ROLES.md). Fase 1 (pruebas de reglas de lo que ya existe): escritas, falta correrlas en tu computadora. Siguiente: estructura de la escuela (cursos, materias, docente de cada una, inscripciones).
+0. **La escuela completa** (roles, familias vinculadas a sus hijos, materias por curso con su docente, periodos jerárquicos y boletín publicado por curso y año): decisiones y fases en [docs/ROLES.md](docs/ROLES.md). Fase 1 (pruebas de reglas de lo que ya existe): escritas, falta correrlas en tu computadora. Fase 2 (estructura de la escuela): reglas y pruebas escritas (`tests-reglas/estructura.reglas.js`), falta correrlas y hacer la pantalla del directivo. Siguiente: invitaciones y familias.
 1. **Subida de archivos y fotos** en las entregas: pendiente hasta pasar al plan Blaze (de pago por uso).
 2. Ciclo lectivo (2026, 2027…) para archivar cada año y empezar el siguiente.
 

@@ -104,7 +104,8 @@ Después de cada cambio: `npm run deploy` (verifica la configuración, prueba, c
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
 
-### 6 de diciembre de 2026 (última actualización a las 09:55)
+### 6 de diciembre de 2026 (última actualización a las 10:30)
+- **Roles, paso 2 (reglas):** estructura de la escuela en Firestore (`cursos`, `asignaturas`, `cursoAsignaturas` con el docente de cada materia, `inscripciones`) y el rol de directivo, que solo escribe esa estructura. Sin pantalla todavía y sin cambios para alumnos. Pruebas en `tests-reglas/estructura.reglas.js` (`npm run test:reglas`, en tu computadora). Regla nueva: `npm run deploy`. Detalle en [docs/ROLES.md](docs/ROLES.md). Se agregó `CLAUDE.md` con el repo de trabajo y el de referencia.
 - **Fase 1 de las reglas:** pruebas con el emulador para todas las colecciones (`tests-reglas/cursos.reglas.js`: consultas, trabajos, entregas, asistencia, calificaciones, pendientes, avisos, material, calendario, configuración, Examen 2, padrón, perfil y lo que guarda cada alumno) y **candado en consultas y entregas**: el alumno no escribe ahí hasta que `config/herramientas` las abra. Regla nueva: `npm run deploy`. Las pruebas nuevas hay que correrlas en tu computadora (`npm run test:reglas`).
 - **Hoja de ruta de la escuela completa:** decisiones sobre cuentas, familias, materias por curso y periodos jerárquicos, y fases de trabajo (README y [docs/ROLES.md](docs/ROLES.md)). Sin cambios de código.
 - **Reglas probadas con el emulador:** `npm run test:reglas` pasó las 17 pruebas de roles y cuenta de prueba. Las demás colecciones (consultas, entregas, asistencia, notas, boletín, pendientes, avisos, calendario, material) siguen sin pruebas.

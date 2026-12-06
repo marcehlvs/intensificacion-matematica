@@ -430,6 +430,97 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
+    // ---- Estructura de la escuela (paso 2 de docs/ROLES.md) ----
+    // La arma el docente o el directivo. Convive con users.course/section y calificaciones: no reemplaza nada todavía.
+    // Directivo: existe roles/{su UID} con rol «directivo» (lo asigna solo el docente). Solo escribe esta estructura;
+    // en el resto de las colecciones sigue siendo una cuenta sin permisos.
+    function isDirective() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('rol', '') == 'directivo';
+    }
+    function isStaff() { return isTeacher() || isDirective(); }
+    function isVerified() { return request.auth != null && request.auth.token.email_verified == true; }
+
+    // Curso: «nivel-año-sección-turno» (por ejemplo secundaria-1-A-manana), así no se repite. «grupo» (opcional) lo une
+    // con los cursos de la intensificación («1-A»). «preceptorUid» queda para la fase del preceptor.
+    match /cursos/{id} {
+      function validCourse(d) {
+        return d.keys().hasOnly(['nivel', 'anio', 'seccion', 'turno', 'nombre', 'grupo', 'preceptorUid', 'activo', 'at'])
+          && d.keys().hasAll(['nivel', 'anio', 'seccion', 'turno', 'activo', 'at'])
+          && d.nivel in ['primaria', 'secundaria']
+          && d.anio is int && d.anio >= 1 && d.anio <= 6
+          && d.seccion is string && d.seccion.matches('^[A-Za-z0-9]{1,6}$')
+          && d.turno in ['manana', 'tarde']
+          && id == d.nivel + '-' + string(d.anio) + '-' + d.seccion + '-' + d.turno
+          && (!('nombre' in d) || (d.nombre is string && d.nombre.size() <= 80))
+          && (!('grupo' in d) || d.grupo == null || d.grupo in ['1-A', '2-A', '3-A', '5-A', '5-B', '6-B'])
+          && (!('preceptorUid' in d) || d.preceptorUid == null || (d.preceptorUid is string && d.preceptorUid.size() > 0 && d.preceptorUid.size() <= 128))
+          && d.activo is bool
+          && d.at == request.time;
+      }
+      allow read: if isStaff() || isVerified();
+      allow create, update: if isStaff() && validCourse(request.resource.data);
+      allow delete: if false; // se da de baja con «activo: false»: un curso con notas o asistencia no se borra
+    }
+
+    // Catálogo de materias («Matemática», «Lengua»…), una fila por nivel.
+    match /asignaturas/{id} {
+      function validSubject(d) {
+        return d.keys().hasOnly(['nombre', 'nivel', 'activo', 'at']) && d.keys().hasAll(['nombre', 'nivel', 'activo', 'at'])
+          && id.matches('^[a-z0-9-]{2,60}$')
+          && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
+          && d.nivel in ['primaria', 'secundaria']
+          && d.activo is bool
+          && d.at == request.time;
+      }
+      allow read: if isStaff() || isVerified();
+      allow create, update: if isStaff() && validSubject(request.resource.data);
+      allow delete: if false;
+    }
+
+    // Qué materia se dicta en qué curso y quién la dicta («cursoId_asignaturaId»). El curso y la materia tienen que
+    // existir y ser del mismo nivel. «docenteUid» puede quedar vacío hasta asignarlo. Lo lee el staff, el docente de esa
+    // materia y los alumnos inscriptos en ese curso (año lectivo del documento).
+    match /cursoAsignaturas/{id} {
+      function validCourseSubject(d) {
+        return d.keys().hasOnly(['cursoId', 'asignaturaId', 'anio', 'docenteUid', 'activo', 'at'])
+          && d.keys().hasAll(['cursoId', 'asignaturaId', 'anio', 'docenteUid', 'activo', 'at'])
+          && d.cursoId is string && d.asignaturaId is string
+          && id == d.cursoId + '_' + d.asignaturaId
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
+          && exists(/databases/$(database)/documents/asignaturas/$(d.asignaturaId))
+          && get(/databases/$(database)/documents/cursos/$(d.cursoId)).data.nivel == get(/databases/$(database)/documents/asignaturas/$(d.asignaturaId)).data.nivel
+          && (d.docenteUid == null || (d.docenteUid is string && d.docenteUid.size() > 0 && d.docenteUid.size() <= 128))
+          && d.activo is bool
+          && d.at == request.time;
+      }
+      allow read: if isStaff()
+        || (isVerified() && resource != null
+          && (resource.data.docenteUid == request.auth.uid
+            || exists(/databases/$(database)/documents/inscripciones/$(resource.data.anio + '_' + resource.data.cursoId + '_' + request.auth.uid))));
+      allow create, update: if isStaff() && validCourseSubject(request.resource.data);
+      allow delete: if isStaff();
+    }
+
+    // Alumno en un curso en un año lectivo («año_cursoId_uidAlumno»). Un alumno lee solo las suyas. Los docentes y
+    // la familia las leerán en las fases siguientes.
+    match /inscripciones/{id} {
+      function validEnrollment(d) {
+        return d.keys().hasOnly(['anio', 'cursoId', 'uid', 'activo', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'uid', 'activo', 'at'])
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.cursoId is string && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
+          && id == d.anio + '_' + d.cursoId + '_' + d.uid
+          && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
+          && d.activo is bool
+          && d.at == request.time;
+      }
+      allow read: if isStaff() || (resource != null && isStudent(resource.data.uid));
+      allow create, update: if isStaff() && validEnrollment(request.resource.data);
+      allow delete: if isStaff();
+    }
+
     // Lista de alumnos esperados.
     match /padron/{email} {
       allow read, write: if isTeacher();

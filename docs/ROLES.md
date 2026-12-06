@@ -1,6 +1,6 @@
 # Roles: plan y estado
 
-Última actualización: 6 de diciembre de 2026, 09:55 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 10:30 (hora de Argentina).
 
 ## Idea
 Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{UID}`) y los **alumnos** (email verificado y perfil con curso).
@@ -101,7 +101,7 @@ Regla de cada fase: **primero las reglas y sus pruebas con el emulador, después
 
 0. **Hecho:** cuenta de prueba y «Ver como»; roles apagados y alumno solo con la intensificación; panel docente en cuatro solapas; buscador de cuentas en Roles; las reglas de roles y cuenta de prueba pasaron con el emulador (17 pruebas, 6 de diciembre de 2026).
 1. **Pruebas de reglas de lo que ya existe** — escritas (`tests-reglas/cursos.reglas.js`), **falta correrlas** en tu computadora y corregir lo que muestren. Además se cerró lo que el alumno podía escribir aunque la herramienta estuviera oculta: **consultas y entregas** ahora piden `config/herramientas` (ver `docs/FIREBASE.md`, 3 ter).
-2. **Estructura de la escuela:** cursos, materias, docente de cada materia e inscripciones, con el rol de directivo. Convive con `users.course/section`.
+2. **Estructura de la escuela:** cursos, materias, docente de cada materia e inscripciones, con el rol de directivo. Convive con `users.course/section`. **Reglas y pruebas escritas** (`cursos`, `asignaturas`, `cursoAsignaturas`, `inscripciones`, `isDirective()`; ver «Paso 2»); **falta correrlas** en tu computadora y hacer la pantalla del directivo.
 3. **Invitaciones y familias:** alta por email, vínculo familia–hijos, `isFamilyOf`, y la pantalla con carga por CSV.
 4. **Periodos jerárquicos y notas por materia:** migrar `calificaciones` a periodos, portar `NotaCalculadora`, cada docente carga las suyas, y publicación del boletín por curso y año.
 5. **Preceptor y docentes por curso en las reglas y pantallas**, y el boletín con una fila por materia. Es el cambio más grande: hoy la app asume que la única materia es Matemática.
@@ -117,9 +117,18 @@ Quedan fuera por ahora: cuotas, pagos y Mercado Pago del proyecto en C#, y la au
 
 **Ver como.** En **Mis cursos → curso → Alumnos**, tocá el nombre de un alumno: abre su ficha, de **solo lectura** (perfil, qué herramientas ve hoy y cuáles tiene cerradas, asistencia, notas con o sin publicar, materias pendientes, entregas, consultas y práctica). Sirve para revisar qué tiene cargado cada uno. **No prueba los permisos**: para eso está la cuenta de prueba.
 
+## Paso 2: estructura de la escuela (reglas y pruebas; falta la pantalla)
+- **Quién escribe:** el docente (`admins`) y el **directivo** (`roles/{UID}` con `rol: directivo`, verificado). El directivo escribe **solo** esta estructura: no toca notas, asistencia, avisos, material, pendientes ni roles, y todavía no lee perfiles de alumnos. Como el rol lo asigna solo el docente, mientras nadie lo asigne nada cambia.
+- **`cursos/{nivel-año-sección-turno}`** (ej. `secundaria-1-A-manana`): el id evita repetidos. Campos: nivel (primaria o secundaria), año 1 a 6, sección, turno (mañana o tarde), `nombre` y `grupo` opcionales (une con los cursos de la intensificación, ej. `1-A`), `preceptorUid` (para el paso 5) y `activo`. **No se borran**: se dan de baja con `activo: false`, como en el C#.
+- **`asignaturas/{id}`:** catálogo de materias, una por nivel.
+- **`cursoAsignaturas/{cursoId_asignaturaId}`:** qué materia se dicta en qué curso y `docenteUid` (puede quedar vacío). El curso y la materia deben existir y ser del **mismo nivel**. Lo lee el staff, el docente de esa materia y los alumnos inscriptos en ese curso.
+- **`inscripciones/{año_cursoId_uidAlumno}`:** alumno en un curso en un año. El alumno lee solo la suya. Los docentes la leerán en el paso 5 y las familias en el paso 3.
+- **Decisiones que quedan para la pantalla:** (a) para inscribir, el directivo necesita ver las cuentas de alumnos (nombre, email, curso): hay que decidir si lee `users` o se arma la lista desde `padron`; (b) las reglas no impiden inscribir a un alumno en dos cursos del mismo año: lo controla la pantalla; (c) Primaria todavía no tiene alumnos en la app: la estructura la admite, pero los cursos de la intensificación son todos de secundaria.
+- Cuando se publiquen las reglas: `npm run deploy`.
+
 ## Pruebas
 - `npm test`: la lógica y el texto de las reglas (`tests/cuenta_prueba.test.js`).
-- `npm run test:reglas`: las reglas con el emulador de Firestore: `tests-reglas/roles.reglas.js` (roles y cuenta de prueba) y `tests-reglas/cursos.reglas.js` (todas las demás colecciones y el candado de consultas y entregas). **Necesita Java y correrse en tu computadora.** Corrida el 6 de diciembre de 2026: las **17 pruebas de `roles.reglas.js` pasan** (cuenta de prueba, alumno común, docente y roles apagados). Las de `cursos.reglas.js` todavía no se corrieron. Los `PERMISSION_DENIED` que se ven en pantalla son esperados: son las pruebas que comprueban que algo queda prohibido.
+- `npm run test:reglas`: las reglas con el emulador de Firestore: `tests-reglas/roles.reglas.js` (roles y cuenta de prueba), `tests-reglas/cursos.reglas.js` (todas las demás colecciones y el candado de consultas y entregas) y `tests-reglas/estructura.reglas.js` (cursos, materias, docente por materia e inscripciones; paso 2, todavía sin correr). **Necesita Java y correrse en tu computadora.** Corrida el 6 de diciembre de 2026: las **17 pruebas de `roles.reglas.js` pasan** (cuenta de prueba, alumno común, docente y roles apagados). Las de `cursos.reglas.js` todavía no se corrieron. Los `PERMISSION_DENIED` que se ven en pantalla son esperados: son las pruebas que comprueban que algo queda prohibido.
 
 ## Cuidados
 - Los roles cambian quién puede leer datos de menores. Para familias y directivos, consultar con la escuela antes de cargar datos reales.
