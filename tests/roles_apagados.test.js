@@ -47,8 +47,8 @@ describe('qué secciones ve cada uno', () => {
     expect(sectionsFor({ teacher: true }, openTools).map((s) => s.path)).toEqual(SECTIONS.map((s) => s.path))
     expect(sectionsFor({ tester: true }, openTools).map((s) => s.path)).toContain('cursos')
   })
-  it('cuando se abre una herramienta, Mis cursos aparece para los alumnos', () => {
-    expect(sectionsFor({}, true).map((s) => s.path)).toContain('cursos')
+  it('aunque se abra una herramienta, Mis cursos no aparece para los alumnos (solo intensificación)', () => {
+    expect(sectionsFor({}, true).map((s) => s.path)).toEqual(['intensificacion'])
   })
 })
 

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
-import { sectionsFor } from './sections'
+import { sectionsFor, studentRedirect } from './sections'
 import { toolsFor } from './cursos/data'
 import Home from './Home'
 import ThemeToggle from './shared/ThemeToggle'
@@ -56,6 +56,10 @@ export default function App() {
   const allowed = accountsEnabled ? canEnter(account) : true
   // En la versión publicada nunca se abre sin Firebase configurado.
   const unconfigured = !accountsEnabled && import.meta.env.PROD
+  // El alumno solo llega a la portada, la intensificación, su cuenta y su progreso: cualquier otra dirección
+  // (#/docente, #/cursos…) lo devuelve a la portada.
+  const redirect = allowed && !unconfigured ? studentRedirect(account, root) : null
+  useEffect(() => { if (redirect) window.location.replace(redirect) }, [redirect])
   // Intro en video: una vez por dispositivo, antes del ingreso (sin cuenta abierta). «#/intro» la abre a pedido.
   const [introDone, setIntroDone] = useState(introSeen)
   const showIntro = !unconfigured && (root === 'intro' || (accountsEnabled && !introDone && account.status === 'ready' && !account.user))
@@ -103,7 +107,8 @@ export default function App() {
           <Suspense fallback={<p role="status">Cargando…</p>}>
             {unconfigured ? <Notice tone="warn">Falta configurar Firebase (ver docs/FIREBASE.md).</Notice>
               : !allowed ? <Account />
-                : section ? <section.Component rest={rest} /> : <Home />}
+                : redirect ? <p role="status">Cargando…</p>
+                  : section ? <section.Component rest={rest} /> : <Home />}
           </Suspense>
         </LoadBoundary>
       </main>

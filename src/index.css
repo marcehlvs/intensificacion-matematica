@@ -1085,3 +1085,31 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 
 /* Selector dentro de un texto (barra de la cuenta de prueba). */
 .inline-field select { min-height: var(--tap); max-width: 100%; }
+
+/* Roles: resultados de la búsqueda de cuentas y cuenta elegida */
+.pick { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.pick button { width: 100%; text-align: left; min-height: 44px; padding: var(--s-2) var(--s-3); font: inherit; color: var(--text); background: var(--surface); border: 2px solid var(--border-strong); border-radius: var(--r-sm); cursor: pointer; }
+.pick button:hover { border-color: var(--primary); }
+.pick button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.picked { margin: 0; padding: var(--s-2) var(--s-3); background: var(--primary-soft); border-radius: var(--r-sm); font-weight: 400; }
+
+/* Videos: aviso para girar el celular, pantalla completa y mejor uso del espacio */
+.girar { display: flex; align-items: center; justify-content: center; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); font-size: var(--fs-sm); color: var(--text); background: var(--primary-soft); border-radius: var(--r-pill); text-align: center; }
+.vdialog-actions { display: flex; align-items: center; gap: var(--s-2); }
+.vdialog-actions .btn { display: inline-flex; align-items: center; gap: var(--s-2); }
+.vdialog .girar { margin-bottom: var(--s-3); }
+.vdialog-video { width: min(100%, calc((100dvh - 150px) * 16 / 9)); margin-inline: auto; }
+.intro-bar .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); }
+.intro-stage:fullscreen { width: 100vw; height: 100dvh; border: 0; border-radius: 0; background: #000; }
+.intro-stage:fullscreen video { object-fit: contain; }
+.intro-stage:-webkit-full-screen { width: 100vw; height: 100dvh; border: 0; border-radius: 0; background: #000; }
+.intro-stage:-webkit-full-screen video { object-fit: contain; }
+.vdialog-video:fullscreen { width: 100vw; height: 100dvh; border-radius: 0; background: #000; object-fit: contain; }
+@media (max-width: 600px) {
+  .overlay:has(> .vdialog) { padding: var(--s-2); }
+  .vdialog { padding: var(--s-3); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .intro { padding: var(--s-2); gap: var(--s-2); }
+  .intro-stage { width: min(100%, 1280px, calc((100dvh - 80px) * 16 / 9)); }
+}

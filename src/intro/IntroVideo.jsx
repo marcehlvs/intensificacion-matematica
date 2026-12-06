@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Notice from '../shared/Notice'
+import { PantallaCompleta, GiraElCelular } from '../video/PantallaCompleta'
+import { exitFullscreen } from '../video/pantalla'
 
 const base = import.meta.env.BASE_URL
 const SRC = {
@@ -19,6 +21,7 @@ export default function IntroVideo({ onEnter }) {
   const root = useRef(null)
   const video = useRef(null)
   const main = useRef(null)
+  const stage = useRef(null)
   const reduced = useRef(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches).current
   const [status, setStatus] = useState(reduced ? 'ended' : 'loading')
   const [muted, setMuted] = useState(true)
@@ -33,7 +36,7 @@ export default function IntroVideo({ onEnter }) {
 
   const play = () => { video.current?.play().then(() => setStatus('playing'), () => setStatus('blocked')) }
   const replay = () => { const v = video.current; if (!v) return; v.currentTime = 0; play() }
-  const skip = () => { video.current?.pause(); setStatus('ended') }
+  const skip = () => { video.current?.pause(); exitFullscreen(); setStatus('ended') }
   const toggleSound = () => { const v = video.current; if (v) v.muted = !muted; setMuted(!muted) }
 
   const live = status === 'loading' || status === 'playing'
@@ -41,12 +44,12 @@ export default function IntroVideo({ onEnter }) {
     <div ref={root} className="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" tabIndex={-1}
       onKeyDown={(e) => { if (e.key === 'Escape' && live) skip() }}>
       <h1 id="intro-title" className="sr-only">Matemática · Intensificación</h1>
-      <div className="intro-stage">
+      <div ref={stage} className="intro-stage">
         {reduced
           ? <img src={SRC.poster} alt={ALT} />
           : (
             <video ref={video} autoPlay muted playsInline preload="auto" poster={SRC.poster} aria-label={ALT}
-              onPlaying={() => setStatus('playing')} onEnded={() => setStatus('ended')}>
+              onPlaying={() => setStatus('playing')} onEnded={() => { exitFullscreen(); setStatus('ended') }}>
               <source src={SRC.webm} type="video/webm" />
               <source src={SRC.mp4} type="video/mp4" onError={() => setStatus('error')} />
             </video>
@@ -56,9 +59,12 @@ export default function IntroVideo({ onEnter }) {
 
       {status === 'error' && <div className="intro-note"><Notice tone="warn">No se pudo cargar el video. Podés ingresar igual.</Notice></div>}
 
+      {status !== 'error' && <GiraElCelular />}
+
       <div className="intro-bar">
         {live && (
           <>
+            <PantallaCompleta boxRef={stage} videoRef={video} />
             <button type="button" className="btn ghost" onClick={toggleSound}>
               {muted ? <SoundOff /> : <SoundOn />}{muted ? 'Activar sonido' : 'Silenciar'}
             </button>

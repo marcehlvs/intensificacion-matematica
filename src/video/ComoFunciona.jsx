@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { PantallaCompleta, GiraElCelular } from './PantallaCompleta'
 
 const base = import.meta.env.BASE_URL
 const SRC = {
@@ -14,6 +15,7 @@ const svg = { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke:
 function VideoDialog({ onClose }) {
   const root = useRef(null)
   const close = useRef(null)
+  const video = useRef(null)
   const titleId = useId()
   const textId = useId()
 
@@ -42,9 +44,13 @@ function VideoDialog({ onClose }) {
       <div ref={root} className="vdialog" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="vdialog-head">
           <h2 id={titleId}>¿Cómo funciona?</h2>
-          <button ref={close} type="button" className="btn ghost small" onClick={onClose}>Cerrar</button>
+          <span className="vdialog-actions">
+            <PantallaCompleta boxRef={video} videoRef={video} />
+            <button ref={close} type="button" className="btn ghost small" onClick={onClose}>Cerrar</button>
+          </span>
         </div>
-        <video className="vdialog-video" controls autoPlay playsInline poster={SRC.poster} aria-describedby={textId}>
+        <GiraElCelular />
+        <video ref={video} className="vdialog-video" controls autoPlay playsInline poster={SRC.poster} aria-describedby={textId}>
           <source src={SRC.webm} type="video/webm" />
           <source src={SRC.mp4} type="video/mp4" />
           Tu navegador no puede reproducir el video.
