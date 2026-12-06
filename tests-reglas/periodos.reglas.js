@@ -182,16 +182,18 @@ describe('notasMateria: quién escribe', () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       for (const u of uids) await setDoc(doc(ctx.firestore(), `inscripciones/2026_${C1}_${u}`), { anio: '2026', cursoId: C1, uid: u, activo: true })
     })
-    const batch = writeBatch(as('docente2'))
-    uids.forEach((u) => batch.set(doc(as('docente2'), `notasMateria/${noteId('2026_c1', u)}`), note('docente2', { uid: u })))
+    const db = as('docente2') // una sola instancia: el lote y las referencias tienen que ser de la misma
+    const batch = writeBatch(db)
+    uids.forEach((u) => batch.set(doc(db, `notasMateria/${noteId('2026_c1', u)}`), note('docente2', { uid: u })))
     await assertSucceeds(batch.commit())
   })
 })
 
 describe('notasMateria: quién lee', () => {
-  it('el docente, el directivo, el docente de la materia y el preceptor del curso la leen', async () => {
+  it('el docente, el docente de la materia y el preceptor del curso la leen; el directivo no (sus permisos: directivo.reglas.js)', async () => {
     await seedNote()
-    for (const uid of ['docente', 'directivo', 'docente2', 'preceptor']) await assertSucceeds(getDoc(doc(as(uid), `notasMateria/${N1}`)))
+    for (const uid of ['docente', 'docente2', 'preceptor']) await assertSucceeds(getDoc(doc(as(uid), `notasMateria/${N1}`)))
+    await assertFails(getDoc(doc(as('directivo'), `notasMateria/${N1}`)))
     await assertSucceeds(getDocs(collection(as('docente'), 'notasMateria')))
   })
   it('el preceptor de otro curso y el docente de otra materia no', async () => {

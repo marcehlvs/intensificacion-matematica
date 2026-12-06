@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest'
 import {
   periodSlug, periodId, noteId, publicationId, checkPeriod, periodTree, consolidated, yearStatus,
   boletinVisible, legacyToNotes, checkNote, emptyNote,
+  solicitudId, canAskAgain, canSeePartials, checkSolicitud, emptySolicitud, finalDoc,
 } from '../src/account/periodosLogic'
 
 // En Windows el archivo puede tener saltos de línea CRLF: se normalizan para cortar bien cada bloque.
@@ -170,5 +171,51 @@ describe('reglas del paso 4 (texto)', () => {
       .filter((f) => /\.(js|jsx)$/.test(f))
       .filter((f) => /notasMateria|boletinPublicaciones|periodosLogic/.test(readFileSync(new URL(f, src), 'utf8')))
     expect(usos).toEqual(['account/periodosLogic.js'])
+  })
+})
+
+describe('directivo: notas finales y pedido de parciales', () => {
+  const anual = { id: '2026_anual', tipo: 'anual', anio: '2026', padreId: null, activo: true, nombre: 'Anual' }
+  const c1 = { id: '2026_c1', tipo: 'cuatrimestre', anio: '2026', padreId: '2026_anual', activo: true, nombre: '1.º Cuatrimestre' }
+  const c2 = { id: '2026_c2', tipo: 'cuatrimestre', anio: '2026', padreId: '2026_anual', activo: true, nombre: '2.º Cuatrimestre' }
+  const t1 = { id: '2026_t1', tipo: 'trimestre', anio: '2026', padreId: '2026_c2', activo: true, nombre: '1.º Trimestre' } // bajo el 2.º, para que el 1.º no tenga subperiodos
+  const periods = [anual, c1, c2, t1]
+  const ids = { cursoId: 'curso', asignaturaId: 'mate', uid: 'alu' }
+
+  it('la nota final de un cuatrimestre sale de las sueltas y no lleva las sueltas', () => {
+    const d = finalDoc({ periodo: c1, periods, notes: { '2026_c1': { g: [7, 8, 9], valoracion: 'TEA' } }, ...ids })
+    expect(d).toEqual({ anio: '2026', cursoId: 'curso', asignaturaId: 'mate', periodoId: '2026_c1', uid: 'alu', nota: 8, valoracion: 'TEA', dic: null, feb: null })
+    expect(Object.keys(d)).not.toContain('g')
+  })
+  it('la calificación a mano gana, y sin notas queda en null', () => {
+    expect(finalDoc({ periodo: c1, periods, notes: { '2026_c1': { g: [4], manual: 6 } }, ...ids }).nota).toBe(6)
+    expect(finalDoc({ periodo: c2, periods, notes: {}, ...ids }).nota).toBeNull()
+  })
+  it('el año lleva diciembre y febrero; el cuatrimestre, la valoración; el trimestre no tiene nota final', () => {
+    const notes = { '2026_c1': { manual: 8 }, '2026_c2': { manual: 9 }, '2026_anual': { dic: 5, feb: 7, valoracion: 'TEA' } }
+    const a = finalDoc({ periodo: anual, periods, notes, ...ids })
+    expect(a).toMatchObject({ nota: 8.5, valoracion: null, dic: 5, feb: 7 })
+    expect(finalDoc({ periodo: t1, periods, notes, ...ids })).toBeNull()
+  })
+  it('el pedido: id, motivo, estado inicial y cuándo se puede volver a pedir', () => {
+    const base = { anio: '2026', cursoId: 'curso', asignaturaId: 'mate', periodoId: '2026_c1', directivoUid: 'dir', docenteUid: 'doc', motivo: '  Reunión de padres ' }
+    expect(solicitudId(base)).toBe('2026_c1_curso_mate_dir')
+    expect(emptySolicitud(base)).toMatchObject({ estado: 'pendiente', motivo: 'Reunión de padres', respuesta: '', resueltaPor: null })
+    expect(checkSolicitud(base, c1)).toBe('')
+    expect(checkSolicitud({ motivo: ' ' }, c1)).toMatch(/para qué/)
+    expect(checkSolicitud({ motivo: 'x'.repeat(201) }, c1)).toMatch(/200/)
+    expect(checkSolicitud(base, { ...c1, activo: false })).toMatch(/baja/)
+    expect(checkSolicitud(base, null)).toMatch(/no existe/)
+    expect(['pendiente', 'aceptada', 'rechazada', 'revocada'].map((estado) => canAskAgain({ estado }))).toEqual([false, false, true, true])
+    expect(canAskAgain(undefined)).toBe(true)
+    expect(canSeePartials({ estado: 'aceptada' })).toBe(true)
+    expect(canSeePartials({ estado: 'pendiente' })).toBe(false)
+  })
+  it('las reglas: el directivo ya no lee notasMateria por ser directivo, y existen notasFinales y solicitudesNotas', () => {
+    const notas = block('notasMateria')
+    expect(notas).toMatch(/partialsAllowed\(resource\.data\)/)
+    expect(notas.slice(notas.indexOf('allow read'), notas.indexOf('allow create'))).not.toMatch(/isDirective\(\)/)
+    expect(rules).toMatch(/match \/notasFinales\/\{id\}/)
+    expect(rules).toMatch(/match \/solicitudesNotas\/\{id\}/)
   })
 })

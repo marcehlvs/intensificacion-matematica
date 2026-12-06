@@ -130,4 +130,44 @@ export function legacyToNotes(old, { cursoId, asignaturaId, map }) {
   return out.map((n) => ({ ...n, id: noteId(n) }))
 }
 
+// ---- Lo que ve el directivo (firestore.rules: notasFinales y solicitudesNotas) ----
+// Las notas FINALES (de un cuatrimestre o del año) van en `notasFinales`, con el mismo id que `notasMateria` pero sin las
+// notas sueltas: el directivo las lee siempre. Las PARCIALES (las sueltas) quedan en `notasMateria` y el directivo las ve
+// solo si el docente de esa materia acepta su pedido (`solicitudesNotas`).
+export const SOLICITUD_ESTADOS = ['pendiente', 'aceptada', 'rechazada', 'revocada']
+export const MAX_MOTIVO = 200
+export const solicitudId = ({ periodoId, cursoId, asignaturaId, directivoUid }) => `${periodoId}_${cursoId}_${asignaturaId}_${directivoUid}`
+export const solicitudLabel = (estado) => ({ pendiente: 'Pendiente de respuesta', aceptada: 'Aceptada', rechazada: 'Rechazada', revocada: 'Revocada' }[estado] || estado)
+// El directivo puede volver a pedir tras un rechazo o una revocación; con un pedido pendiente o aceptado, no.
+export const canAskAgain = (solicitud) => !solicitud || solicitud.estado === 'rechazada' || solicitud.estado === 'revocada'
+export const canSeePartials = (solicitud) => solicitud?.estado === 'aceptada'
+
+// Texto del problema o '' si el pedido es válido (mismos límites que las reglas).
+export function checkSolicitud(s, periodo) {
+  if (!periodo) return 'El periodo no existe.'
+  if (periodo.activo === false) return 'El periodo está dado de baja.'
+  const motivo = String(s.motivo || '').trim()
+  if (!motivo) return 'Contale al docente para qué necesitás ver las notas parciales.'
+  if (motivo.length > MAX_MOTIVO) return `El motivo admite hasta ${MAX_MOTIVO} caracteres.`
+  return ''
+}
+export const emptySolicitud = ({ anio, cursoId, asignaturaId, periodoId, directivoUid, docenteUid, motivo }) =>
+  ({ anio, cursoId, asignaturaId, periodoId, directivoUid, docenteUid, estado: 'pendiente', motivo: String(motivo || '').trim(), respuesta: '', resueltaPor: null })
+
+// Documento de `notasFinales` de un alumno en un cuatrimestre o en el año (null si el periodo es un trimestre: no tiene
+// nota final propia). `notes` es { [periodoId]: { g, manual, valoracion, dic, feb } } del alumno en esa materia; la nota
+// sale de consolidated(). Se guarda en el mismo lote que su `notasMateria` (de a 8 alumnos como máximo).
+export function finalDoc({ periodo, periods, notes, cursoId, asignaturaId, uid }) {
+  if (!periodo || (periodo.tipo !== 'cuatrimestre' && periodo.tipo !== 'anual')) return null
+  const own = notes?.[periodo.id] || {}
+  const nota = consolidated(periodo.id, periods, notes)
+  return {
+    anio: periodo.anio, cursoId, asignaturaId, periodoId: periodo.id, uid,
+    nota: nota == null ? null : round2(nota),
+    valoracion: periodo.tipo === 'cuatrimestre' ? (own.valoracion ?? null) : null,
+    dic: periodo.tipo === 'anual' ? (own.dic ?? null) : null,
+    feb: periodo.tipo === 'anual' ? (own.feb ?? null) : null,
+  }
+}
+
 export { average, round2 }

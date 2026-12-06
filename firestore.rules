@@ -618,6 +618,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/boletinPublicaciones/$(anio + '_' + cursoId)).data.publicado == true;
     }
 
+    // Directivo con permiso del docente para ver las notas PARCIALES (las sueltas) de una materia: existe la solicitud
+    // «periodo_curso_materia_directivo» y el docente la dejó «aceptada». Alcanza a ese periodo, ese curso y esa materia.
+    function partialsAllowed(d) {
+      return isDirective()
+        && exists(/databases/$(database)/documents/solicitudesNotas/$(d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + request.auth.uid))
+        && get(/databases/$(database)/documents/solicitudesNotas/$(d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + request.auth.uid)).data.estado == 'aceptada';
+    }
+
     // Periodo de evaluación, jerárquico: trimestre → cuatrimestre → anual (una nota suelta es el «parcial»). «padreId» es
     // otro periodo del mismo año y de nivel superior (o null). Fechas «AAAA-MM-DD» o null. No se borran: «activo: false».
     // Lo arma el docente o el directivo.
@@ -650,9 +658,11 @@ service cloud.firestore {
     // cuatrimestre) y «dic»/«feb» la intensificación (solo en el periodo anual). Los promedios no se guardan: se calculan
     // en la app. Las escribe el docente (admins) o el docente de esa materia en ese curso, y el alumno tiene que estar
     // inscripto. Las reglas no revisan cada nota suelta (solo la cantidad): lo revisa la app.
-    // Lectura: el docente (admins), el directivo, el docente de esa materia y el preceptor del curso; el alumno y su
-    // familia solo con el candado «boletinEscuela» abierto y el boletín del curso publicado. Fuera del docente (admins),
-    // se leen de a un documento por su id (no por consulta): las reglas dependen de otros documentos.
+    // Lectura: el docente (admins), el docente de esa materia y el preceptor del curso; el directivo SOLO si el docente de
+    // esa materia aceptó su solicitud (solicitudesNotas): estas notas llevan las sueltas (parciales). Las notas finales
+    // del directivo están en «notasFinales». El alumno y su familia, solo con el candado «boletinEscuela» abierto y el
+    // boletín del curso publicado. Fuera del docente (admins), se leen de a un documento por su id (no por consulta):
+    // las reglas dependen de otros documentos.
     match /notasMateria/{id} {
       function validGrade(n) { return n == null || (n is number && n >= 0 && n <= 10); }
       function validNote(d) {
@@ -679,13 +689,98 @@ service cloud.firestore {
           && d.por == request.auth.uid
           && d.at == request.time;
       }
-      allow read: if isTeacher() || isDirective()
+      allow read: if isTeacher()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
+        || (resource != null && partialsAllowed(resource.data))
         || (resource != null && isVerified() && toolOpen('boletinEscuela') && boletinPublished(resource.data.anio, resource.data.cursoId)
           && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validNote(request.resource.data);
       allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
+    }
+
+    // Nota FINAL de un alumno en una materia, de un cuatrimestre o del año: es lo que ve el directivo sin pedir permiso.
+    // Mismo id que «notasMateria» («periodo_curso_materia_alumno») pero SIN las notas sueltas: Firestore no oculta campos
+    // de un documento, así que lo parcial y lo final viven aparte. «nota» es la calificación del periodo (la calcula la
+    // app con consolidated()); «valoracion» (solo cuatrimestre) y «dic»/«feb» (solo anual) son como en notasMateria.
+    // Las escribe el docente (admins) o el docente de esa materia en ese curso; el directivo solo las lee (también en
+    // consulta). Las reglas no comprueban que «nota» coincida con las sueltas: lo hace la app al guardar las dos juntas.
+    match /notasFinales/{id} {
+      function validGrade(n) { return n == null || (n is number && n >= 0 && n <= 10); }
+      function validFinal(d) {
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'nota', 'valoracion', 'dic', 'feb', 'por', 'at'])
+          && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'nota', 'valoracion', 'dic', 'feb', 'por', 'at'])
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
+          && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
+          && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid
+          && exists(/databases/$(database)/documents/periodos/$(d.periodoId))
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.activo == true
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo in ['cuatrimestre', 'anual']
+          && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
+          && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid))
+          && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid)).data.activo == true
+          && validGrade(d.nota) && validGrade(d.dic) && validGrade(d.feb)
+          && (d.valoracion == null || (d.valoracion in ['TEA', 'TEP', 'TED']
+            && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'cuatrimestre'))
+          && ((d.dic == null && d.feb == null) || get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'anual')
+          && d.por == request.auth.uid
+          && d.at == request.time;
+      }
+      allow read: if isTeacher() || isDirective()
+        || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)));
+      allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
+        && validFinal(request.resource.data);
+      allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
+    }
+
+    // Pedido del directivo para ver las notas PARCIALES de una materia en un periodo. Un documento por
+    // «periodo_curso_materia_directivo»: el directivo lo crea «pendiente» (con el motivo) y solo el docente de esa materia
+    // (o el docente de admins) lo pasa a «aceptada», «rechazada» o «revocada», con una respuesta. El directivo nunca
+    // cambia el estado a otro que «pendiente»: tras un rechazo o una revocación puede volver a pedir. «docenteUid» es el
+    // de cursoAsignaturas al pedir (para que el docente liste lo suyo). Lo aceptado vale para ese periodo, curso y materia.
+    match /solicitudesNotas/{id} {
+      function keysOk(d) {
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'directivoUid', 'docenteUid', 'estado', 'motivo', 'respuesta', 'resueltaPor', 'at'])
+          && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'directivoUid', 'docenteUid', 'estado', 'motivo', 'respuesta', 'resueltaPor', 'at']);
+      }
+      function validRequest(d) {
+        return keysOk(d)
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
+          && d.directivoUid == request.auth.uid && d.docenteUid is string
+          && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.directivoUid
+          && d.estado == 'pendiente' && d.respuesta == '' && d.resueltaPor == null
+          && d.motivo is string && d.motivo.size() > 0 && d.motivo.size() <= 200
+          && exists(/databases/$(database)/documents/periodos/$(d.periodoId))
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.activo == true
+          && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.docenteUid == d.docenteUid
+          && d.at == request.time;
+      }
+      function validAnswer(d) {
+        return keysOk(d)
+          && d.estado in ['aceptada', 'rechazada', 'revocada']
+          && d.respuesta is string && d.respuesta.size() <= 200
+          && d.resueltaPor == request.auth.uid
+          && d.at == request.time
+          && d.diff(resource.data).affectedKeys().hasOnly(['estado', 'respuesta', 'resueltaPor', 'at']);
+      }
+      allow read: if isTeacher()
+        || (resource != null && ((isDirective() && resource.data.directivoUid == request.auth.uid)
+          || (hasRole('docente') && resource.data.docenteUid == request.auth.uid)));
+      allow create: if isDirective() && validRequest(request.resource.data);
+      allow update: if (isDirective() && resource.data.directivoUid == request.auth.uid
+          && resource.data.estado in ['rechazada', 'revocada'] && validRequest(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'motivo', 'respuesta', 'resueltaPor', 'at']))
+        || ((isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId)) && validAnswer(request.resource.data));
+      allow delete: if isTeacher() || (isDirective() && resource.data.directivoUid == request.auth.uid && resource.data.estado == 'pendiente');
     }
 
     // Boletín publicado por curso y año («año_cursoId», como BoletinPublicacion del proyecto en C#). Lo publica el docente,
