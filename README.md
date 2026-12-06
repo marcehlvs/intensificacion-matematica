@@ -1,6 +1,6 @@
 # Matemática – Intensificación
 
-Última actualización: 5 de diciembre de 2026, 19:00 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 07:50 (hora de Argentina).
 
 App React + Vite (KaTeX para las fórmulas) con una sección:
 
@@ -8,7 +8,7 @@ App React + Vite (KaTeX para las fórmulas) con una sección:
 
 - **Ingreso obligatorio con email**: el alumno completa su perfil (nombre, curso y sección; el curso después solo lo cambia el docente), ve el material de su curso (más las materias de otros años que el docente le habilite) y ve su progreso por tema (`#/progreso`) y el docente (`#/docente`) ve el de cada curso, los ingresos, los PDF y el Examen 2 (que habilita o esconde por curso).
 
-- **Mis cursos** (`#/cursos`): el espacio de cada curso (1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B). El alumno ve el suyo; el docente, todos. Todo lo que guarda datos necesita las cuentas de Firebase y las reglas publicadas (`npm run deploy`). El detalle de qué está hecho y qué falta está en [ESTADO.md](ESTADO.md). **Los alumnos no ven ninguna herramienta nueva hasta que se abra**: en `src/cursos/data.js` cada una tiene `open: false` (solo el docente la ve) y se pasa a `open: true` cuando está probada con cuentas de prueba y lista para los alumnos.
+- **Mis cursos** (`#/cursos`): el espacio de cada curso (1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B). El alumno ve el suyo; el docente, todos. Todo lo que guarda datos necesita las cuentas de Firebase y las reglas publicadas (`npm run deploy`). El detalle de qué está hecho y qué falta está en [ESTADO.md](ESTADO.md). **Los alumnos no ven ninguna herramienta nueva hasta que se abra**: en `src/cursos/data.js` cada una tiene `open: false` (solo el docente la ve) y se pasa a `open: true` cuando está probada con cuentas de prueba y lista para los alumnos. Además rige la política `SOLO_INTENSIFICACION` (`src/sections.js`, hoy en `true`): mientras esté así, el alumno ve solo la intensificación, su cuenta y su progreso, aunque una herramienta esté en `open: true`; para abrirlas a los alumnos hay que cambiar las dos cosas.
   - **Consultas**: el alumno pregunta y solo él y el docente ven la consulta y la respuesta. El docente responde entrando al curso; en la lista de cursos se ve cuántas faltan. Colección `consultas`.
   - **Entrega de trabajos**: el docente publica la consigna con fecha límite; el alumno entrega con texto o con un enlace `https://` y puede cambiarla hasta que haya devolución. «Fuera de término» se marca comparando con las 23:59 de la fecha límite (la entrega igual se recibe). El docente devuelve y ve quién falta. Colecciones `trabajos` y `entregas`.
   - **Alumnos** (solo docente): lista del curso, alumnos ficticios (no se guardan en ningún lado) y descarga en CSV. Cada nombre abre su **ficha «Ver como»**, de solo lectura: perfil, qué herramientas ve hoy y cuáles tiene cerradas, asistencia, notas (publicadas o no), materias pendientes, entregas, consultas y práctica. No prueba los permisos de un alumno: para eso está la cuenta de prueba.
@@ -45,6 +45,15 @@ Windows y macOS no distinguen mayúsculas. Si dos archivos de una carpeta se lla
 ## Cuentas del docente y crecimiento
 Hay tres tipos de cuenta: el **docente** (existe `admins/{su UID}`, que se crea a mano desde la consola), los **alumnos** (con el email verificado) y la **cuenta de prueba**, un alumno con `pruebas/{su UID}` (también a mano) que ve las herramientas cerradas y cambia de curso desde un selector para probar cada una con las reglas de un alumno; sus datos figuran como «prueba» y no entran en las estadísticas. El plan de roles (familia, directivo, preceptor y otros docentes) está en [docs/ROLES.md](docs/ROLES.md). Las reglas usan `isTeacher()` en un solo lugar para todo lo que escribe el docente. Si más adelante lo usan otros docentes, preceptores o directivos, ese es el punto donde se agregan los roles: por ejemplo, ausencias a Educación Física solo para preceptores y boletines para preceptores y directivos. Las notas ya guardan la materia (`subject`) para poder sumar otras, y el boletín tiene una fila por materia.
 
+## Hoja de ruta: la escuela completa (roles, familias, materias y periodos)
+La idea es llevar a este proyecto (React + Firebase) lo que ya hace el de pagos y boletines en C# (rama `notas-boletin`): https://github.com/marcehlvs/proyecto-pagos-administracion. El detalle, el modelo de datos y las fases están en [docs/ROLES.md](docs/ROLES.md). Lo decidido:
+- **Cuentas:** el **alumno se registra solo**. **Familia, docente, preceptor y directivo los habilita el administrador cargando antes su email y su rol**; después ingresan ellos con su cuenta. Nadie se asigna un rol ni pide aprobación.
+- **Familia:** siempre vinculada a uno o más hijos. El vínculo lo carga el administrador; la familia nunca lo elige.
+- **Directivo** (el `Admin` del C#): arma la escuela. **Cada curso tiene sus materias, cada curso sus alumnos y cada materia su docente**; los docentes comparten alumnos y cada uno carga solo lo de sus materias. **Preceptor:** los cursos a su cargo (asistencia, publica boletines).
+- **Periodos jerárquicos**, para primaria y secundaria: parcial (nota suelta), trimestre o cuatrimestre (promedio de sus parciales, o la nota cargada a mano, que gana) y anual (promedio de los dos periodos, solo si todos están entre 7 y 10; si no, queda en blanco y pasa a intensificación).
+- **Publicación del boletín por curso y año**, como en el C#. Familia y alumno ven solo lo suyo y solo lo publicado.
+- Cada paso se hace primero en las **reglas de Firestore, con sus pruebas en el emulador** (`npm run test:reglas`), y después en la pantalla. Las reglas de roles y cuenta de prueba pasaron el 6 de diciembre (17 pruebas); las de las demás colecciones todavía no tienen pruebas.
+
 ## Sistema de diseño
 - `src/index.css` arranca con los **tokens** (color, tipografía, espaciado, bordes, sombras, tamaño mínimo de toque). Todo el CSS usa `var(--...)`: para cambiar la identidad visual se tocan solo los tokens.
 - **Modo oscuro**: sigue el tema del sistema y se puede forzar con el botón de la barra (se guarda en el navegador). Los gráficos y figuras SVG quedan sobre un fondo «papel» fijo (`--paper`).
@@ -73,7 +82,7 @@ Las respuestas de intensificación y lo ganado por el avatar se guardan en el na
 - Necesita las reglas publicadas (`npm run deploy`).
 
 ## Ocultar ejercicios
-En el panel docente, solapa **Ejercicios**, se muestra u oculta cualquier ejercicio de cualquier curso y cuatrimestre. Un ejercicio oculto desaparece de la Práctica, el Examen 1 y el Examen 2 (y de los PDF) y deja de contar en el avance y en las métricas; los resultados ya guardados no se pierden. La lista se guarda en Firestore (`config/ocultos`); mientras no se guarde ninguna, rige la inicial de `src/intensificacion/data/hidden.js` (5.º A y B, 2.º cuatrimestre, ejercicio 4). Siempre queda al menos un ejercicio visible por cuatrimestre.
+En el panel docente, solapa **Ajustes → Ejercicios**, se muestra u oculta cualquier ejercicio de cualquier curso y cuatrimestre. Un ejercicio oculto desaparece de la Práctica, el Examen 1 y el Examen 2 (y de los PDF) y deja de contar en el avance y en las métricas; los resultados ya guardados no se pierden. La lista se guarda en Firestore (`config/ocultos`); mientras no se guarde ninguna, rige la inicial de `src/intensificacion/data/hidden.js` (5.º A y B, 2.º cuatrimestre, ejercicio 4). Siempre queda al menos un ejercicio visible por cuatrimestre.
 
 ## Avatar (prueba)
 Un personaje en blanco y negro que recupera el color con los aciertos. Lo ven los **alumnos** (y el docente) en las **prácticas y en los exámenes**; lo ganado y el personaje elegido se guardan en la cuenta y no cambia lo que se registra de los alumnos. En la práctica suma al comprobar cada ítem; en el examen, **al corregirlo**. **Cada personaje lleva su propio avance en cada actividad**: al cambiar, el nuevo arranca sin color y el anterior conserva lo suyo. El alumno empieza con el que elige al ingresar y **desbloquea uno más al completar** (todas las mejoras, con cualquier personaje) **la práctica, el Examen 1 y el Examen 2**, hasta los cuatro; elige cualquiera. El desbloqueo se calcula en la app (no lo controlan las reglas). Sus ojos siguen el mouse, el toque o el casillero donde se escribe (en todas las versiones menos la de anteojos de sol). Los personajes son cuatro: Leo, Sofía, Ada y Alan. La primera vez el alumno elige su personaje y pasa a su curso. Es una ventanita con zoom en la cara: si hay margen libre, aparece **a la izquierda** sin tapar los ejercicios (y se agranda según el espacio); en pantallas angostas, abajo a la derecha. Se puede arrastrar y, al abrirla, volver al lugar original; al tocarla se abre, y ahí se elige **sin nada, gorra o capucha** y los **anteojos**.
@@ -94,6 +103,15 @@ Después de cada cambio: `npm run deploy` (verifica la configuración, prueba, c
 
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
+
+### 6 de diciembre de 2026 (última actualización a las 07:50)
+- **Hoja de ruta de la escuela completa:** decisiones sobre cuentas, familias, materias por curso y periodos jerárquicos, y fases de trabajo (README y [docs/ROLES.md](docs/ROLES.md)). Sin cambios de código.
+- **Reglas probadas con el emulador:** `npm run test:reglas` pasó las 17 pruebas de roles y cuenta de prueba. Las demás colecciones (consultas, entregas, asistencia, notas, boletín, pendientes, avisos, calendario, material) siguen sin pruebas.
+- **Panel docente en cuatro solapas:** Progreso, Notas, Alumnos (antes «Ingresos») y Ajustes (Ejercicios, Material y Roles). En Alumnos se ordena por nombre, último ingreso o cantidad de ingresos, se filtra por actividad (sin ingresar hace 7 o 30 días) y se muestran de a 25.
+- **Roles → Asignar:** buscador de cuentas por nombre, email o curso, en lugar del desplegable; el UID quedó en «Avanzado».
+- **El alumno ve solo la intensificación:** política `SOLO_INTENSIFICACION` en `src/sections.js`; las direcciones que no le corresponden (`#/docente`, `#/cursos`) lo devuelven a la portada.
+- **Videos:** en el celular parado aparece «Girá el celular para verlo más grande» y un botón «Pantalla completa» (en Android intenta poner el celular de costado).
+- **Grilla de asistencia:** se ajusta a la cantidad de alumnos y de días (en la computadora entran todos los días sin scroll lateral).
 
 ### 5 de diciembre de 2026 (última actualización a las 19:00)
 - **Panel docente → Roles:** qué roles están encendidos y a quién se le asignó cada uno; el docente asigna y quita roles desde ahí (o desde la consola, ver [docs/ROLES.md](docs/ROLES.md)). Asignar un rol todavía no da acceso. Regla nueva: `npm run deploy`.

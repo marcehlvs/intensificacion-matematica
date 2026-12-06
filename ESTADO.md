@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 5 de diciembre de 2026, 19:00 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 07:50 (hora de Argentina).
 
 ## Qué es
 El sitio para gestionar los cursos de Matemática: 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B.
@@ -33,17 +33,18 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 | Ver como | No lo ve | Ficha de solo lectura de cada alumno (Alumnos → nombre) |
 
 ## Qué falta
-0. **Roles** (familia, directivo, preceptor, otros docentes): plan en [docs/ROLES.md](docs/ROLES.md). El paso 1 (cuenta de prueba y «Ver como») está hecho y falta publicarlo y probarlo.
+0. **La escuela completa** (roles, familias vinculadas a sus hijos, materias por curso con su docente, periodos jerárquicos y boletín publicado por curso y año): decisiones y fases en [docs/ROLES.md](docs/ROLES.md). Siguiente paso: pruebas de reglas de las colecciones que todavía no tienen.
 1. **Subida de archivos y fotos** en las entregas: pendiente hasta pasar al plan Blaze (de pago por uso).
 2. Ciclo lectivo (2026, 2027…) para archivar cada año y empezar el siguiente.
 
 ## Para tener en cuenta
-- **Cuenta de prueba:** hay que crear `pruebas/{UID}` a mano en Firestore (ver docs/FIREBASE.md, 3 bis), publicar las reglas (`npm run deploy`) y correr `npm run test:reglas` en tu computadora (necesita Java; no se pudo ejecutar donde se armó). Sus datos no entran en las estadísticas del curso; se borran desde Panel docente → Ingresos → Ver detalle.
-- **Roles apagados:** solo ingresan alumnos. Familia, Directivo, Preceptor y Docente están desmarcados en `src/account/roles.js` y los roles se asignan solo desde Panel docente → Roles o la consola (`roles/{UID}`); asignar uno todavía no da acceso. Con todas las herramientas cerradas, el alumno ve solo la intensificación («Mis cursos» queda para el docente y la cuenta de prueba).
+- **Cuenta de prueba:** hay que crear `pruebas/{UID}` a mano en Firestore (ver docs/FIREBASE.md, 3 bis), publicar las reglas (`npm run deploy`) y correr `npm run test:reglas` en tu computadora (necesita Java). Sus datos no entran en las estadísticas del curso; se borran desde Panel docente → Alumnos → Ver detalle.
+- **Roles apagados:** solo ingresan alumnos. Familia, Directivo, Preceptor y Docente están desmarcados en `src/account/roles.js` y los roles se asignan solo desde Panel docente → Ajustes → Roles o la consola (`roles/{UID}`); asignar uno todavía no da acceso. Con todas las herramientas cerradas, el alumno ve solo la intensificación («Mis cursos» queda para el docente y la cuenta de prueba).
 - **Ver como** es de solo lectura y no prueba los permisos: para eso, la cuenta de prueba.
 - Los roles nuevos cambian quién lee datos de menores: consultar con la escuela antes de dar de alta a familias y directivos.
 - **Los alumnos todavía no ven Consultas, Entrega de trabajos, Asistencia, Notas, Boletín, Avisos, Material, Actividades ni Materias pendientes**: están cerradas (`open: false` en `src/cursos/data.js`) y las ve solo el docente. Para abrir una a los alumnos se cambia a `open: true` y se publica. Notas, además, no muestra nada hasta que el docente publica las notas del curso.
-- Las reglas de Firestore de Consultas, Entregas, Asistencia, Notas, Boletín, Avisos, Calendario y Material **no se probaron con el emulador**: probarlas con cuentas de prueba antes de avisar a los alumnos.
+- **Reglas probadas con el emulador (6 de diciembre de 2026, 17 pruebas):** roles, cuenta de prueba y perfil del alumno. Las de Consultas, Entregas, Asistencia, Notas, Boletín, Pendientes, Avisos, Calendario y Material **no tienen pruebas con el emulador**: hacerlas antes de abrirlas a los alumnos.
+- **Política `SOLO_INTENSIFICACION`** (`src/sections.js`, en `true`): el alumno ve solo la intensificación, su cuenta y su progreso, aunque una herramienta tenga `open: true`. Para abrirlas hay que cambiar las dos cosas.
 - Material: son enlaces; la app no controla quién abre el archivo. En Drive hay que compartirlo como «Cualquiera con el enlace».
 - Actividades: **probar cada enlace antes de abrirla** (no se verificó que estén publicados). `MundialDeRacionales` y `MundialDeInecuaciones` tienen un `alumnos.json` en repositorios públicos: revisar que no tenga nombres reales.
 - Materias pendientes: se ven en el boletín del alumno solo si tiene notas cargadas en ese ciclo. La pantalla muestra las de los alumnos que hoy están en el curso.

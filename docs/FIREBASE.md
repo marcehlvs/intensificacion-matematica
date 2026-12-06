@@ -36,7 +36,7 @@ Sirve para ver la app como la ve un alumno, incluidas las herramientas todavía 
 2. Copiá el **Identificador de la cuenta** (UID) de esa cuenta.
 3. **Firestore → Data:** creá la colección `pruebas` con un documento cuyo ID sea ese UID (campo `rol`, texto, `prueba`). Solo se crea a mano: las reglas no dejan escribirla desde la app.
 4. Publicá las reglas (`npm run deploy`) y recargá con esa cuenta: arriba aparece «Cuenta de prueba» con el selector de curso.
-5. Sus datos figuran como «Cuenta de prueba» en el panel y no cuentan en las estadísticas. Para limpiarlos: **Panel docente → Ingresos → Ver detalle → Borrar su registro** (no borra `pruebas/{UID}`).
+5. Sus datos figuran como «Cuenta de prueba» en el panel y no cuentan en las estadísticas. Para limpiarlos: **Panel docente → Alumnos → Ver detalle → Borrar su registro** (no borra `pruebas/{UID}`).
 Más en [ROLES.md](ROLES.md).
 
 ## 4. Examen 2: cargarlo y decidir quién lo ve
@@ -57,8 +57,8 @@ Más en [ROLES.md](ROLES.md).
 ## 5. Alumnos: no hace falta una lista
 - Puede entrar cualquier alumno: crea su cuenta, verifica el email y completa su **perfil** (nombre, curso y sección). Con eso ve **su curso y nada más**, salvo las materias de otros años que vos le habilites (ver abajo).
 - Vos los ves en el panel agrupados por el curso que eligieron. Quien no se registró no aparece, porque no se sabe quién falta.
-- Opcional: en **Panel docente → Ingresos → Lista de alumnos esperados** podés pegar nombre y email por curso si algún día querés ver quién nunca ingresó.
-- **El alumno no puede cambiar su curso** (solo su nombre): si se equivocó, lo corregís vos en **Panel docente → Ingresos → Ver detalle → Curso y materias que intensifica**.
+- Opcional: en **Panel docente → Alumnos → Lista de alumnos esperados** podés pegar nombre y email por curso si algún día querés ver quién nunca ingresó.
+- **El alumno no puede cambiar su curso** (solo su nombre): si se equivocó, lo corregís vos en **Panel docente → Alumnos → Ver detalle → Curso y materias que intensifica**.
 - **Materias que intensifica**: en ese mismo lugar marcás los cursos de otros años que puede abrir (por ejemplo, un alumno de 3.º A con 2.º A). Se guardan aparte del curso actual (`users/{uid}.intensifica`, por ejemplo `['2-A']`), y solo el docente las escribe. El alumno las ve al abrir o recargar la página, en «Intensificación», y también en «Mi progreso». Si habilitaste el Examen 2 de ese curso, también lo puede abrir.
 - En el panel, el alumno figura en **su curso real**; en el curso que intensifica aparece como «De 3.º «A»», y sus notas llevan en la etiqueta qué examen rindió.
 - **Alumnos que antes cambiaron su curso para rendir una materia**: figuran con el curso nuevo. Cambiales el curso actual al real y marcá la materia como intensificación; lo que ya hicieron no se pierde, porque cada actividad se guarda por su identificador.

@@ -1,18 +1,18 @@
 # Roles: plan y estado
 
-Última actualización: 5 de diciembre de 2026, 19:00 (hora de Argentina).
+Última actualización: 6 de diciembre de 2026, 07:50 (hora de Argentina).
 
 ## Idea
 Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{UID}`) y los **alumnos** (email verificado y perfil con curso).
-Se suman más roles sin rediseñar el ingreso. **Nadie se asigna un rol: lo da el docente.**
+Se suman más roles sin rediseñar el ingreso. **Nadie se asigna un rol: lo habilita el administrador** (el docente/directivo), cargando antes el email de la persona.
 
 ## Hoy: solo ingresan alumnos y solo se ve la intensificación
 - **Roles apagados:** Familia, Directivo, Preceptor y Docente están desmarcados (`enabled: false` en `src/account/roles.js`). Nadie puede ingresar con uno de esos roles: quien se registra entra como alumno. Se encienden de a uno cuando estén probados.
-- **Aunque se enciendan, nadie se los asigna:** la colección `roles/{UID}` la escribe solo el docente (desde **Panel docente → Roles** o desde la consola). Las reglas rechazan a cualquier otra cuenta y aceptan únicamente `familia`, `directivo`, `preceptor` o `docente`. El perfil del alumno tampoco admite un campo de rol.
-- **Todo oculto menos la intensificación:** mientras todas las herramientas de Mis cursos estén cerradas (`open: false`), el alumno no ve «Mis cursos» ni en el menú ni en la portada; ve solo Intensificación. El docente y la cuenta de prueba siguen viendo todo. Al abrir una herramienta, «Mis cursos» aparece para los alumnos.
+- **Aunque se enciendan, nadie se los asigna:** la colección `roles/{UID}` la escribe solo el docente (desde **Panel docente → Ajustes → Roles** o desde la consola). Las reglas rechazan a cualquier otra cuenta y aceptan únicamente `familia`, `directivo`, `preceptor` o `docente`. El perfil del alumno tampoco admite un campo de rol.
+- **Todo oculto menos la intensificación:** mientras todas las herramientas de Mis cursos estén cerradas (`open: false`), el alumno no ve «Mis cursos» ni en el menú ni en la portada; ve solo Intensificación. El docente y la cuenta de prueba siguen viendo todo. Rige además la política `SOLO_INTENSIFICACION` (`src/sections.js`): mientras esté en `true`, el alumno ve solo la intensificación, su cuenta y su progreso aunque una herramienta tenga `open: true`; las direcciones que no le corresponden lo devuelven a la portada. Para abrir una herramienta a los alumnos hay que pasarla a `open: true` **y** poner la política en `false`.
 
 ## Cómo asignar un rol
-**Desde el panel (lo más simple):** **Panel docente → Roles → Asignar un rol.** Elegí la cuenta registrada (o pegá su UID), el rol y tocá «Asignar rol». «Quitar» lo borra. **Hoy no da ningún acceso** (los roles están apagados); deja todo preparado.
+**Desde el panel (lo más simple):** **Panel docente → Ajustes → Roles → Asignar un rol.** Elegí la cuenta registrada (o pegá su UID), el rol y tocá «Asignar rol». «Quitar» lo borra. **Hoy no da ningún acceso** (los roles están apagados); deja todo preparado.
 
 **Desde la consola de Firebase** (alternativa, por ejemplo para alguien que todavía no se registró):
 1. La persona se registra en la app con su email y lo verifica (hoy el registro pide un curso: con eso queda como alumno, y el rol se suma aparte).
@@ -25,30 +25,43 @@ Se suman más roles sin rediseñar el ingreso. **Nadie se asigna un rol: lo da e
 
 Notas: tu cuenta docente sigue siendo `admins/{UID}`; no hace falta ponerte en `roles`. Los alumnos tampoco necesitan documento. La cuenta de prueba es `pruebas/{UID}`. Un valor mal escrito aparece en el panel como «Rol desconocido».
 
-## Cómo se ingresa (propuesta para cuando se enciendan)
-1. Todos entran por la misma pantalla, con el email verificado.
-2. La primera vez se pregunta: «Soy alumno», «Soy familia» o «Trabajo en la escuela».
-3. El alumno sigue como hoy (elige su curso).
-4. Los otros quedan **pendientes, sin ver nada**, hasta que el docente los apruebe en su panel.
+## Cómo se ingresa (decidido el 6 de diciembre de 2026)
+Reemplaza a la propuesta anterior («Soy familia» + aprobación), que tenía un riesgo: no se podía confirmar que el email fuera de la familia, y un alumno podría crear una segunda cuenta.
 
-«Familia» solo envía un pedido. Antes de aprobarlo hay que confirmar que ese email sea de la familia, porque un alumno podría crear una segunda cuenta.
+| Quién | Cómo entra | Quién le da el rol |
+|---|---|---|
+| **Alumno** | Se registra solo, con el email verificado, y elige su curso | Ninguno: es alumno por defecto |
+| **Familia** | Ingresa con su cuenta de Google o email | El administrador carga antes su **email y los hijos** vinculados |
+| **Docente, preceptor, directivo** | Ingresa con su cuenta | El administrador carga antes su **email y su rol** (y los cursos o materias que le tocan) |
+
+- **Invitación por email.** El administrador crea `invitaciones/{email en minúscula}` con el rol y, según el caso, los hijos (`hijos`: UID de cada alumno) o los cursos. Cuando esa persona ingresa con ese email **verificado**, la app crea su `roles/{UID}` (y `familias/{UID}` con sus hijos) y marca la invitación como usada. Las reglas aceptan ese alta solo si la invitación existe y coincide con lo que se pide: la persona **no puede reclamar otro rol ni otros hijos**.
+- **Por qué no se copia el C# exacto** (crear la cuenta con contraseña provisoria y mandarla por mail): en Firebase la app no puede crear cuentas de otras personas sin un servidor (Cloud Functions, plan de pago), y mandar contraseñas es menos seguro que el ingreso con Google. La invitación logra lo mismo.
+- **Sin invitación** la persona entra como alumno y no ve nada más. **La familia nunca elige a qué alumno pertenece.**
+- **Panel docente → Ajustes → Roles** sigue sirviendo para los pocos docentes y preceptores y para quitar roles. Para familias hace falta una pantalla con la lista de emails y los hijos, con carga por CSV.
 
 ## Qué ve y qué puede cambiar cada rol (propuesta)
 | Rol | Ve | Puede cambiar |
 |---|---|---|
-| Docente (vos) | Todo | Todo, incluidos los roles |
-| Alumno | Su curso y solo sus datos | Consultas y entregas |
-| Familia | Notas publicadas, boletín, asistencia, avisos y pendientes de **cada alumno vinculado** (puede tener más de uno) | Nada |
-| Preceptor | Asistencia, notas y boletines de los cursos que se le asignen | Asistencia, observaciones y materias pendientes |
-| Directivo | Asistencia, notas y boletines de todos los cursos | **Observaciones y materias pendientes** (igual que el preceptor) |
-| Otros docentes | Solo sus cursos | Lo de sus cursos |
+| Administrador / **Directivo** (el `Admin` del C#) | Todo | La estructura de la escuela (cursos, materias, quién dicta cada una, inscripciones), las invitaciones y los roles; observaciones y materias pendientes |
+| **Docente** | Los alumnos de los cursos donde dicta una materia (los alumnos son compartidos entre docentes) | Las notas **solo de sus materias**; ver Notas, exámenes y tareas |
+| **Preceptor** | Los cursos a su cargo: asistencia, notas y boletines | Asistencia, observaciones y materias pendientes; **publica el boletín** del curso |
+| **Familia** | Notas publicadas, boletín, asistencia, avisos y pendientes de **cada hijo vinculado** (puede tener más de uno) | Nada |
+| **Alumno** | Su curso y solo sus datos; sus notas y boletín cuando se publican | Consultas y entregas |
 | Cuenta de prueba | Lo de un alumno, incluidas las herramientas cerradas, en el curso que se elija | Como un alumno |
+
+En el C# el docente del curso (`Curso.ProfesorUserId`) cumple el papel de preceptor. Acá se separan: el preceptor tiene cursos a cargo y el docente tiene materias.
 
 ## Decisiones tomadas
 - Se empieza por el paso 1 (cuenta de prueba y «Ver como»).
 - Una familia puede tener **más de un hijo vinculado**.
 - El directivo ve las observaciones y las materias pendientes y **puede modificarlas**, igual que el preceptor.
-- El alta de cada rol la da el docente (no hay autoasignación).
+- El alta de cada rol la da el administrador (no hay autoasignación), **por invitación de email** (ver «Cómo se ingresa»).
+- **Alumno:** se registra solo. **Familia, docente, preceptor y directivo:** los carga el administrador antes.
+- **Una familia siempre está vinculada a uno o más hijos**, y el vínculo lo carga el administrador (como `Alumno.FamiliaUserId` en el C#), nunca la familia.
+- **Cada curso tiene sus materias; cada curso, sus alumnos; cada materia, su docente.** Los docentes comparten alumnos y cada uno carga solo las notas de lo que dicta. El directivo arma esa estructura.
+- **Periodos jerárquicos** (primaria y secundaria): parcial → trimestre o cuatrimestre → anual. El parcial es una nota suelta; el trimestre o cuatrimestre promedia sus parciales y el anual promedia sus periodos. Una nota cargada a mano gana sobre el promedio.
+- **La final anual** se promedia sola **solo si todos sus periodos están entre 7 y 10** (regla del RITE, igual que `NotaCalculadora` en el C# y que la app hoy); si no, queda en blanco y el alumno pasa a intensificación o materias pendientes.
+- **Boletín publicado por curso y año** (`BoletinPublicacion` en el C#): lo publica el preceptor o el directivo; hasta entonces familia y alumno no ven nada, ni que existe.
 
 ## Referencia: el proyecto en C#
 Modelo a emular: https://github.com/marcehlvs/proyecto-pagos-administracion (rama `notas-boletin`, ASP.NET Core MVC con Identity).
@@ -61,26 +74,52 @@ Modelo a emular: https://github.com/marcehlvs/proyecto-pagos-administracion (ram
   - Asistencia (tomar): `Admin, Preceptor, Docente`; ver la propia: `Alumno`.
   - Notas, exámenes y tareas (cargar): `Admin, Docente`; ver y entregar: `Alumno, Familia`.
 - **Lección clave:** además del rol, la consulta filtra por el vínculo (`FamiliaUserId == usuario`). Cambiar el número en la URL no deja ver a un alumno ajeno. Acá lo hacen las **reglas de Firestore**, no la pantalla.
+- **Estructura:** `Curso` (nivel, grado, turno, preceptor a cargo), `Asignatura`, `CursoAsignatura` (qué materia se dicta en qué curso y **qué docente la dicta**), `Inscripcion` (alumno en un curso).
+- **Notas:** `Periodo` jerárquico (`Parcial`, `Trimestral`, `Cuatrimestral`, `Anual`, con `PeriodoPadre`, fechas e año lectivo) y `Nota` (inscripción + materia del curso + periodo + orden). Orden 0 = valor consolidado; 1, 2, 3… = notas sueltas. `NotaCalculadora` promedia hacia arriba; una nota manual (`EsPromedioAutomatico = false`) gana; la anual aplica la regla 7–10. También guarda la valoración preliminar (TEA/TEP/TED) y la intensificación de diciembre y febrero.
+- **Publicación:** `BoletinPublicacion` por curso y año; familia y alumno ven el boletín solo si **todos** los cursos del alumno están publicados.
 - Cómo se traduce: `isTeacher()` pasa a ser `hasRole('docente')`, y se suman `isPreceptor()`, `isDirective()` y `isFamilyOf(uidAlumno)`. Para las familias, un documento `familias/{UID}` con la lista `hijos` (solo lo escribe el docente).
 
+## Modelo de datos propuesto (Firestore)
+Hoy el curso del alumno está en `users/{UID}` (`course`, `section`) y las notas en `calificaciones/{año_curso_materia_uid}` con dos cuatrimestres fijos (`t1`, `t2`). La estructura nueva **convive con eso hasta migrar**: nada de lo que funciona hoy se rompe.
+
+| Colección | Qué guarda | Quién escribe |
+|---|---|---|
+| `roles/{UID}` (ya existe), `familias/{UID}` (`hijos`: lista de UID de alumnos) | Rol de cada cuenta y vínculo familia–hijos | Administrador, o la propia persona **solo** al reclamar su invitación |
+| `invitaciones/{email}` | Rol, hijos o cursos pendientes de reclamar | Administrador |
+| `cursos/{id}` | Nivel (primaria o secundaria), año, sección, turno, preceptor a cargo | Directivo |
+| `asignaturas/{id}` | Nombre de la materia | Directivo |
+| `cursoAsignaturas/{curso_materia}` | Qué materia se dicta en qué curso y `docenteUid` | Directivo |
+| `inscripciones/{año_curso_alumno}` | Alumno en un curso en un año lectivo | Directivo |
+| `periodos/{año_id}` | Nombre, tipo, `padreId`, fechas, año lectivo | Directivo |
+| `calificaciones/{año_curso_materia_uid}` (ya existe) | Pasa de `t1`/`t2` a un mapa `periodos` (periodo → notas sueltas, valor manual, valoración); `t1` y `t2` se migran a los dos cuatrimestres | El docente de esa materia en ese curso |
+| `boletinPublicaciones/{curso_año}` | Publicado o no, fecha, quién lo publicó | Preceptor o directivo |
+
+Las reglas usarían funciones nuevas: `hasRole('docente')`, `isPreceptor()`, `isDirective()`, `isFamilyOf(uidAlumno)` (mira `familias/{UID}.hijos`) y `teachesSubject(curso, materia)` (mira `cursoAsignaturas`). Los promedios **no se guardan**: se calculan en la app, como hoy.
+
 ## Orden de trabajo
-1. **Cuenta de prueba y «Ver como»** — hecho (ver abajo), falta publicar y probar.
-2. Roles apagados y solo la intensificación visible — hecho (ver arriba). Falta, cuando se enciendan: familia, con aprobación y vínculo con uno o más alumnos.
-3. Directivo (ve todo; modifica observaciones y materias pendientes) y Preceptor.
-4. Otros docentes, al final: es el cambio más grande, porque hoy la app asume que la única materia es Matemática y que el docente es uno solo.
+Regla de cada fase: **primero las reglas y sus pruebas con el emulador, después la pantalla**, y recién entonces se enciende el rol.
+
+0. **Hecho:** cuenta de prueba y «Ver como»; roles apagados y alumno solo con la intensificación; panel docente en cuatro solapas; buscador de cuentas en Roles; las reglas de roles y cuenta de prueba pasaron con el emulador (17 pruebas, 6 de diciembre de 2026).
+1. **Pruebas de reglas de lo que ya existe** (consultas, entregas, asistencia, calificaciones, pendientes, avisos, calendario, material): hoy no tienen ninguna. Ahí se cierra lo que el alumno todavía podría escribir aunque la herramienta esté oculta.
+2. **Estructura de la escuela:** cursos, materias, docente de cada materia e inscripciones, con el rol de directivo. Convive con `users.course/section`.
+3. **Invitaciones y familias:** alta por email, vínculo familia–hijos, `isFamilyOf`, y la pantalla con carga por CSV.
+4. **Periodos jerárquicos y notas por materia:** migrar `calificaciones` a periodos, portar `NotaCalculadora`, cada docente carga las suyas, y publicación del boletín por curso y año.
+5. **Preceptor y docentes por curso en las reglas y pantallas**, y el boletín con una fila por materia. Es el cambio más grande: hoy la app asume que la única materia es Matemática.
+
+Quedan fuera por ahora: cuotas, pagos y Mercado Pago del proyecto en C#, y la auditoría (`AuditLog`), que se puede sumar después.
 
 ## Paso 1: cuenta de prueba y «Ver como»
 **Cuenta de prueba.** Es un alumno común (email verificado y perfil) con un documento `pruebas/{su UID}`, que se crea a mano desde la consola (igual que `admins`; ver docs/FIREBASE.md). Con eso:
 - Ve también las herramientas cerradas a los alumnos (`open: false`), para probarlas con las reglas de un alumno antes de abrirlas.
 - Arriba de cada pantalla aparece un selector de curso. Al cambiarlo se guarda en su perfil (`users/{UID}.course` y `.section`), así que las reglas y todas las pantallas la tratan como a un alumno de ese curso. No hace falta registrarse de nuevo.
 - Es lo único que suma: las reglas permiten a esta cuenta cambiar **solo** `course` y `section` de su propio perfil. No lee ni escribe nada ajeno.
-- Sus datos quedan marcados: figura como «Cuenta de prueba» en el panel y en Alumnos, no entra en las estadísticas del curso y sus puntajes dicen «(prueba)». Para limpiarlos: **Panel docente → Ingresos → Ver detalle → Borrar su registro**.
+- Sus datos quedan marcados: figura como «Cuenta de prueba» en el panel y en Alumnos, no entra en las estadísticas del curso y sus puntajes dicen «(prueba)». Para limpiarlos: **Panel docente → Alumnos → Ver detalle → Borrar su registro**.
 
 **Ver como.** En **Mis cursos → curso → Alumnos**, tocá el nombre de un alumno: abre su ficha, de **solo lectura** (perfil, qué herramientas ve hoy y cuáles tiene cerradas, asistencia, notas con o sin publicar, materias pendientes, entregas, consultas y práctica). Sirve para revisar qué tiene cargado cada uno. **No prueba los permisos**: para eso está la cuenta de prueba.
 
-**Pruebas.**
+## Pruebas
 - `npm test`: la lógica y el texto de las reglas (`tests/cuenta_prueba.test.js`).
-- `npm run test:reglas`: las reglas con el emulador de Firestore (`tests-reglas/roles.reglas.js`). **Necesita Java y correrse en tu computadora**; no se pudo ejecutar desde donde se armó. Correlo antes de dar de alta a nadie.
+- `npm run test:reglas`: las reglas con el emulador de Firestore (`tests-reglas/roles.reglas.js`). **Necesita Java y correrse en tu computadora.** Corrida el 6 de diciembre de 2026: **17 pruebas pasan** (cuenta de prueba, alumno común, docente y roles apagados). Los `PERMISSION_DENIED` que se ven en pantalla son esperados: son las pruebas que comprueban que algo queda prohibido.
 
 ## Cuidados
 - Los roles cambian quién puede leer datos de menores. Para familias y directivos, consultar con la escuela antes de cargar datos reales.
