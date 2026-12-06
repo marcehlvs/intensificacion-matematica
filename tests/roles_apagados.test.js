@@ -7,8 +7,10 @@ import { toolsFor } from '../src/cursos/data'
 
 describe('roles apagados', () => {
   it('solo el alumno está habilitado', () => {
-    expect(enabledRoles().map((r) => r.id)).toEqual(['alumno'])
-    for (const id of ['familia', 'directivo', 'preceptor', 'docente']) expect(isEnabled(id)).toBe(false)
+    // Encendidos: el alumno y los roles que ya tienen pantalla. La familia sigue apagada. Encender un rol no le da acceso
+    // a nadie: el rol de cada cuenta lo asigna solo el docente.
+    expect(enabledRoles().map((r) => r.id)).toEqual(['alumno', 'directivo', 'preceptor', 'docente'])
+    expect(isEnabled('familia')).toBe(false)
     expect(ROLES.map((r) => r.id)).toEqual(['alumno', 'familia', 'directivo', 'preceptor', 'docente'])
   })
   it('quien se registra solo puede hacerlo como alumno', () => {
@@ -57,10 +59,10 @@ describe('qué secciones ve cada uno', () => {
 
 describe('panel de roles (solo lectura)', () => {
   const accounts = [{ uid: 'u1', name: 'Ana Pérez', email: 'ana@x.com' }]
-  it('muestra a quién se asignó cada rol y si está apagado', () => {
+  it('muestra a quién se asignó cada rol y si está encendido', () => {
     const rows = roleRows([{ uid: 'u1', rol: 'familia' }, { uid: 'u2', rol: 'docente' }, { uid: 'u3', rol: 'alumno' }], accounts)
     expect(rows.find((r) => r.uid === 'u1')).toMatchObject({ name: 'Ana Pérez', label: 'Familia', known: true, active: false })
-    expect(rows.find((r) => r.uid === 'u2')).toMatchObject({ name: '', label: 'Docente', active: false })
+    expect(rows.find((r) => r.uid === 'u2')).toMatchObject({ name: '', label: 'Docente', active: true })
     expect(rows.find((r) => r.uid === 'u3')).toMatchObject({ label: 'Alumno', active: true })
   })
   it('marca un rol mal escrito como desconocido', () => {

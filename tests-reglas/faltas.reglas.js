@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
-import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp } from 'firebase/firestore'
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, writeBatch, serverTimestamp } from 'firebase/firestore'
 
 let env
 const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@x.com`, email_verified: true }).firestore()
@@ -161,5 +161,74 @@ describe('lo que mira el directivo (solo lectura)', () => {
   it('el directivo lee el plantel del curso para ver los nombres', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `planteles/2026_${C1}`), { anio: '2026', cursoId: C1, alumnos: [], at: new Date() }))
     await assertSucceeds(getDoc(doc(as('directivo'), `planteles/2026_${C1}`)))
+  })
+})
+
+describe('faltas de la materia (las carga el docente de esa materia; no van al boletín)', () => {
+  const MAT = 'matematica-sec'
+  const fm = (por, extra = {}) => ({ cursoId: C1, asignaturaId: MAT, fecha: '2026-12-07', uid: 'alumno', estado: 'A', reason: '', por, at: serverTimestamp(), ...extra })
+  const FID = `${C1}_${MAT}_2026-12-07_alumno`
+  const seedFm = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `asistenciaMateria/${FID}`), fm('docente2', { at: new Date() })))
+  it('el docente de la materia (y el principal) cargan; nadie más', async () => {
+    await assertSucceeds(setDoc(doc(as('docente2'), `asistenciaMateria/${FID}`), fm('docente2')))
+    await assertSucceeds(setDoc(doc(as('docente'), `asistenciaMateria/${FID}`), fm('docente')))
+    for (const uid of ['preceptor', 'directivo', 'familia', 'alumno']) await assertFails(setDoc(doc(as(uid), `asistenciaMateria/${FID}`), fm(uid)))
+  })
+  it('exige estados válidos, el id «curso_materia_fecha_alumno», alumno inscripto y motivo en justificado', async () => {
+    const w = (id, extra) => setDoc(doc(as('docente2'), `asistenciaMateria/${id}`), fm('docente2', extra))
+    await assertFails(w(FID, { estado: 'X' }))
+    await assertFails(w(FID, { estado: 'J' }))
+    await assertSucceeds(w(FID, { estado: 'J', reason: 'certificado' }))
+    await assertFails(w('otro-id', {}))
+    await assertFails(w(`${C1}_${MAT}_2026-12-07_otro`, { uid: 'otro' }))
+  })
+  it('lo leen el docente de la materia, el preceptor y el directivo; no el alumno, la familia ni otro docente', async () => {
+    await seedFm()
+    for (const uid of ['docente2', 'preceptor', 'directivo', 'docente']) await assertSucceeds(getDoc(doc(as(uid), `asistenciaMateria/${FID}`)))
+    for (const uid of ['alumno', 'familia', 'preceptor2']) await assertFails(getDoc(doc(as(uid), `asistenciaMateria/${FID}`)))
+  })
+})
+
+describe('docente de materia: plantel, notas y periodos', () => {
+  const MAT = 'matematica-sec'
+  const seedPeriods = () => env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore()
+    await setDoc(doc(db, 'periodos/2026_anual'), { nombre: 'Anual', tipo: 'anual', anio: '2026', padreId: null, fechaInicio: null, fechaFin: null, activo: true })
+    await setDoc(doc(db, 'periodos/2026_1-cuatrimestre'), { nombre: '1.º Cuatrimestre', tipo: 'cuatrimestre', anio: '2026', padreId: '2026_anual', fechaInicio: null, fechaFin: null, activo: true })
+    await setDoc(doc(db, `asignaturas/${MAT}`), { nombre: 'Matemática', nivel: 'secundaria', activo: true })
+  })
+  const seedPlantel = (docentes) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `planteles/2026_${C1}`), { anio: '2026', cursoId: C1, alumnos: [{ uid: 'alumno', nombre: 'Alumno' }], docentes, at: new Date() }))
+  it('el docente lee el plantel solo si figura en «docentes»', async () => {
+    await seedPlantel(['docente2'])
+    await assertSucceeds(getDoc(doc(as('docente2'), `planteles/2026_${C1}`)))
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'roles/docente3'), { rol: 'docente' }))
+    await assertFails(getDoc(doc(as('docente3'), `planteles/2026_${C1}`)))
+  })
+  it('el docente y el directivo crean los periodos; el preceptor y el alumno no', async () => {
+    const p = { nombre: 'Anual', tipo: 'anual', anio: '2026', padreId: null, fechaInicio: null, fechaFin: null, activo: true, at: serverTimestamp() }
+    await assertSucceeds(setDoc(doc(as('docente'), 'periodos/2026_anual'), p))
+    await assertFails(setDoc(doc(as('preceptor'), 'periodos/2026_anual'), p))
+    await assertFails(setDoc(doc(as('alumno'), 'periodos/2026_anual'), p))
+  })
+  it('lista sus materias por consulta (docenteUid) y no las de otro', async () => {
+    await assertSucceeds(getDocs(query(collection(as('docente2'), 'cursoAsignaturas'), where('docenteUid', '==', 'docente2'))))
+  })
+  it('carga la nota final y la valoración de su materia en un lote (notasMateria y notasFinales)', async () => {
+    await seedPeriods()
+    const id = `2026_1-cuatrimestre_${C1}_${MAT}_alumno`
+    const base = { anio: '2026', cursoId: C1, asignaturaId: MAT, periodoId: '2026_1-cuatrimestre', uid: 'alumno', valoracion: 'TEA', dic: null, feb: null, por: 'docente2', at: serverTimestamp() }
+    const db = as('docente2')
+    const batch = writeBatch(db)
+    batch.set(doc(db, `notasMateria/${id}`), { ...base, g: [], manual: 8, obs: '' })
+    batch.set(doc(db, `notasFinales/${id}`), { ...base, nota: 8 })
+    await assertSucceeds(batch.commit())
+    await assertSucceeds(getDoc(doc(as('directivo'), `notasFinales/${id}`))) // el directivo ve la nota final
+    await assertFails(getDoc(doc(as('directivo'), `notasMateria/${id}`))) // y no las parciales sin permiso
+  })
+  it('un docente de otra materia no carga notas de esta', async () => {
+    await seedPeriods()
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'roles/docente3'), { rol: 'docente' }))
+    const id = `2026_1-cuatrimestre_${C1}_${MAT}_alumno`
+    await assertFails(setDoc(doc(as('docente3'), `notasFinales/${id}`), { anio: '2026', cursoId: C1, asignaturaId: MAT, periodoId: '2026_1-cuatrimestre', uid: 'alumno', nota: 9, valoracion: null, dic: null, feb: null, por: 'docente3', at: serverTimestamp() }))
   })
 })

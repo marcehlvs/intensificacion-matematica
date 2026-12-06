@@ -82,8 +82,7 @@ describe('la pantalla del directivo no escribe nada', () => {
     const finals = rules.slice(rules.indexOf('match /notasFinales/{id}'), rules.indexOf('match /solicitudesNotas'))
     expect(finals).not.toMatch(/allow (create|update|delete)[^;]*isDirective/)
   })
-  it('el rol directivo sigue apagado y la app lo manda a su pantalla', () => {
+  it('la app manda al directivo a su pantalla', () => {
     expect(read('../src/App.jsx')).toContain("directivo: 'directivo'")
-    expect(read('../src/account/roles.js')).toMatch(/id: 'directivo', label: 'Directivo', enabled: false/)
   })
 })

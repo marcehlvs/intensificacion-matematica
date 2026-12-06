@@ -92,7 +92,7 @@ export const saveCurso = (id, { nivel, anio, seccion, turno, nombre, grupo, acti
 // Docente o directivo: preceptor a cargo del curso (UID o nada) y días de Educación Física (1 = lunes … 6 = sábado).
 export const setCursoConfig = (id, { preceptorUid, diasEF }) => updateDoc(doc(db, 'cursos', id), { preceptorUid: preceptorUid || null, diasEF, at: serverTimestamp() })
 // Plantel (UID y nombre de cada alumno del curso en el año): lo arma el docente para que el preceptor tome asistencia.
-export const savePlantel = (anio, cursoId, alumnos) => setDoc(doc(db, 'planteles', `${anio}_${cursoId}`), { anio: String(anio), cursoId, alumnos, at: serverTimestamp() })
+export const savePlantel = (anio, cursoId, alumnos, docentes = []) => setDoc(doc(db, 'planteles', `${anio}_${cursoId}`), { anio: String(anio), cursoId, alumnos, docentes, at: serverTimestamp() })
 export const getPlantel = async (anio, cursoId) => (await getDoc(doc(db, 'planteles', `${anio}_${cursoId}`))).data() ?? null
 // Preceptor: cursos a su cargo, y las faltas del boletín de un día (se leen de a un documento por su id).
 export const listMisCursos = async (uid) => (await getDocs(query(collection(db, 'cursos'), where('preceptorUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
@@ -104,6 +104,30 @@ export async function getFaltasDelDia(cursoId, fecha, uids) {
 export const saveFaltaDia = (cursoId, { fecha, uid, clase, ef, reason }) => setDoc(doc(db, 'asistenciaBoletin', `${cursoId}_${fecha}_${uid}`),
   { cursoId, fecha, uid, clase, ef: ef ?? null, reason: reason || '', por: auth.currentUser.uid, at: serverTimestamp() })
 export const listPeriodos = () => listAll('periodos')
+// Crea periodos del ciclo (docente o directivo). Se guardan de a uno y en orden: el padre tiene que existir antes.
+export async function savePeriodos(list) {
+  for (const p of list) await setDoc(doc(db, 'periodos', p.id), { nombre: p.nombre, tipo: p.tipo, anio: p.anio, padreId: p.padreId, fechaInicio: p.fechaInicio, fechaFin: p.fechaFin, activo: p.activo, at: serverTimestamp() })
+}
+// Docente de una materia: sus materias, las notas de sus alumnos y las faltas de su materia.
+export const listMisMaterias = async (uid) => (await getDocs(query(collection(db, 'cursoAsignaturas'), where('docenteUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
+export async function getNotasMateria(ids) {
+  const docs = await Promise.all(ids.map((id) => getDoc(doc(db, 'notasMateria', id))))
+  return Object.fromEntries(docs.filter((d) => d.exists()).map((d) => [d.id, d.data()]))
+}
+// Un alumno: sus dos documentos juntos (las reglas leen otros documentos; un alumno por lote, ver periodosLogic).
+export async function saveNotaAlumno(note, final) {
+  const id = `${note.periodoId}_${note.cursoId}_${note.asignaturaId}_${note.uid}`
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'notasMateria', id), { ...note, por: auth.currentUser.uid, at: serverTimestamp() })
+  batch.set(doc(db, 'notasFinales', id), { ...final, por: auth.currentUser.uid, at: serverTimestamp() })
+  await batch.commit()
+}
+export async function getFaltasMateriaDia(cursoId, asignaturaId, fecha, uids) {
+  const docs = await Promise.all(uids.map((uid) => getDoc(doc(db, 'asistenciaMateria', `${cursoId}_${asignaturaId}_${fecha}_${uid}`))))
+  return docs.filter((d) => d.exists()).map((d) => d.data())
+}
+export const saveFaltaMateria = (cursoId, asignaturaId, { fecha, uid, estado, reason }) => setDoc(doc(db, 'asistenciaMateria', `${cursoId}_${asignaturaId}_${fecha}_${uid}`),
+  { cursoId, asignaturaId, fecha, uid, estado, reason: reason || '', por: auth.currentUser.uid, at: serverTimestamp() })
 // Directivo (solo lectura): todas las faltas del boletín y las notas finales de un curso. Las reglas le permiten listarlas.
 export const listFaltasCurso = async (cursoId) => (await getDocs(query(collection(db, 'asistenciaBoletin'), where('cursoId', '==', cursoId)))).docs.map((d) => d.data())
 export const listNotasFinalesCurso = async (cursoId) => (await getDocs(query(collection(db, 'notasFinales'), where('cursoId', '==', cursoId)))).docs.map((d) => d.data())

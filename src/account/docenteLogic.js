@@ -1,0 +1,46 @@
+// Pantalla del docente de una materia: valoración y nota final de cada cuatrimestre, y faltas de su materia.
+// Lógica sin Firebase: los documentos coinciden con lo que exigen las reglas (notasMateria, notasFinales, asistenciaMateria).
+import { periodId, emptyNote, checkNote, finalDoc, noteId } from './periodosLogic'
+import { fraccionFalta } from './faltasLogic'
+
+export const VALORACIONES = [['', 'Sin valoración'], ['TEA', 'TEA (avanzada)'], ['TEP', 'TEP (en proceso)'], ['TED', 'TED (discontinua)']]
+
+// Periodos estándar de un ciclo lectivo: el año y sus dos cuatrimestres (el padre se crea primero). Sin fechas: se pueden
+// completar después.
+export function standardPeriods(anio) {
+  const y = String(anio)
+  const mk = (nombre, tipo, padreId) => ({ id: periodId(y, nombre), nombre, tipo, anio: y, padreId, fechaInicio: null, fechaFin: null, activo: true })
+  const anual = mk('Anual', 'anual', null)
+  return [anual, mk('1.º Cuatrimestre', 'cuatrimestre', anual.id), mk('2.º Cuatrimestre', 'cuatrimestre', anual.id)]
+}
+// Los que faltan crear (por id).
+export const missingPeriods = (anio, existing) => standardPeriods(anio).filter((p) => !existing.some((e) => e.id === p.id))
+export const cuatrimestres = (periods, anio) => periods.filter((p) => p.anio === String(anio) && p.tipo === 'cuatrimestre' && p.activo !== false)
+  .sort((a, b) => (a.fechaInicio || '').localeCompare(b.fechaInicio || '') || a.nombre.localeCompare(b.nombre, 'es'))
+
+// Nota final de un cuatrimestre: número de 0 a 10 (coma o punto) o vacío.
+export function parseNota(text) {
+  const t = String(text ?? '').trim().replace(',', '.')
+  if (t === '') return { value: null, error: '' }
+  const n = Number(t)
+  if (!Number.isFinite(n) || n < 0 || n > 10) return { value: null, error: 'La nota va de 0 a 10.' }
+  return { value: Math.round(n * 100) / 100, error: '' }
+}
+
+// Los dos documentos de un alumno en un cuatrimestre (se guardan juntos): notasMateria y notasFinales. La nota final se
+// guarda como la calificación «a mano» del cuatrimestre (gana sobre el promedio). Conserva lo que ya tenía (notas
+// sueltas y observación). Devuelve { note, final, error }.
+export function noteDocs({ periodo, periods, cursoId, asignaturaId, uid, nota, valoracion, prev }) {
+  const base = { ...emptyNote({ anio: periodo.anio, cursoId, asignaturaId, periodoId: periodo.id, uid }), ...(prev ? { g: prev.g || [], obs: prev.obs || '', dic: prev.dic ?? null, feb: prev.feb ?? null } : {}) }
+  const note = { ...base, manual: nota ?? null, valoracion: valoracion || null }
+  const error = checkNote(note, periodo)
+  if (error) return { error }
+  const final = finalDoc({ periodo, periods, notes: { [periodo.id]: note }, cursoId, asignaturaId, uid })
+  return { note, final, error: '' }
+}
+export const noteDocId = (periodo, cursoId, asignaturaId, uid) => noteId({ periodoId: periodo.id, cursoId, asignaturaId, uid })
+
+// Faltas de una materia (no van al boletín): ausente 1, tarde 1/4, presente y justificado 0.
+export const subjectAbsenceId = (cursoId, asignaturaId, fecha, uid) => `${cursoId}_${asignaturaId}_${fecha}_${uid}`
+export const faltaMateria = (estado) => fraccionFalta('clase', estado, false)
+export const totalFaltasMateria = (registros) => registros.reduce((s, r) => s + faltaMateria(r.estado), 0)

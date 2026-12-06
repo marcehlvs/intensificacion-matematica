@@ -77,3 +77,10 @@ export const currentYear = (now = new Date()) => String(now.getFullYear())
 // Plantel que lee el preceptor: UID y nombre de cada alumno del curso, ordenado por nombre.
 export const plantelAlumnos = (list) => list.map((e) => ({ uid: e.uid, nombre: String(e.name || e.nombre || 'Sin nombre').slice(0, 80) }))
   .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.uid.localeCompare(b.uid))
+
+// UID de los docentes que dictan alguna materia del curso (para que cada uno lea el plantel). «change» aplica un cambio
+// de docente que todavía no está en «links»: { id, docenteUid }.
+export const docentesDelCurso = (cursoIdValue, links, change = null) => [...new Set(links
+  .filter((l) => l.cursoId === cursoIdValue && l.activo !== false)
+  .map((l) => (change && change.id === l.id ? change.docenteUid : l.docenteUid))
+  .filter(Boolean))].sort()

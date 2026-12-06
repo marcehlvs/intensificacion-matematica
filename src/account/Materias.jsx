@@ -1,0 +1,193 @@
+// Pantalla del docente de una materia: valoración y nota final de cada cuatrimestre, y faltas de su materia (no van al
+// boletín). Esta pantalla no protege nada por sí sola: lo controlan las reglas de Firestore.
+import { useEffect, useState } from 'react'
+import Notice from '../shared/Notice'
+import { backend, useAccount } from './store'
+import { useLoad, Status } from './common'
+import { currentYear } from './estructuraLogic'
+import { ESTADOS, dayOfWeek } from './faltasLogic'
+import { VALORACIONES, cuatrimestres, parseNota, noteDocs, noteDocId, faltaMateria } from './docenteLogic'
+
+const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const fmt = (n) => String(n).replace('.', ',')
+
+// Alumnos del curso (plantel) y lo que pida «load»; vuelve a cargar al cambiar el curso, la materia o el año.
+function useRoster(link, anio, load, extraKey = '') {
+  const [state, setState] = useState({ data: null, error: false })
+  useEffect(() => {
+    let alive = true
+    setState({ data: null, error: false })
+    ;(async () => {
+      try {
+        const b = await backend()
+        const plantel = await b.getPlantel(anio, link.cursoId)
+        const alumnos = plantel?.alumnos || []
+        const extra = alumnos.length ? await load(b, alumnos) : {}
+        if (alive) setState({ data: { alumnos, hasPlantel: !!plantel, ...extra }, error: false })
+      } catch { if (alive) setState({ data: null, error: true }) }
+    })()
+    return () => { alive = false }
+  }, [link.id, anio, extraKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  return state
+}
+
+function Notas({ link, anio, periods }) {
+  const terms = cuatrimestres(periods, anio)
+  const [pid, setPid] = useState('')
+  const periodo = terms.find((p) => p.id === pid) || terms[0]
+  const [rows, setRows] = useState({})
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const { data, error } = useRoster(link, anio, async (b, alumnos) => ({
+    prev: terms.length ? await b.getNotasMateria(terms.flatMap((p) => alumnos.map((a) => noteDocId(p, link.cursoId, link.asignaturaId, a.uid)))) : {},
+  }))
+  useEffect(() => {
+    if (!data || !periodo) return
+    setRows(Object.fromEntries(data.alumnos.map((a) => {
+      const prev = data.prev[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
+      return [a.uid, { nota: prev?.manual != null ? fmt(prev.manual) : '', valoracion: prev?.valoracion || '' }]
+    })))
+    setNote(null)
+  }, [data, periodo?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (error) return <Notice tone="error">{BAD}</Notice>
+  if (!terms.length) return <Notice tone="info">Todavía no están creados los cuatrimestres de {anio}. Los crea el docente principal en Estructura → Por curso.</Notice>
+  if (!data) return <p role="status">Cargando…</p>
+  if (!data.hasPlantel || !data.alumnos.length) return <Notice tone="info">Todavía no hay alumnos en el listado de este curso para {anio}. Lo arma el docente principal en Estructura.</Notice>
+  const set = (uid, patch) => setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } }))
+  const save = async () => {
+    const docs = []
+    for (const a of data.alumnos) {
+      const r = rows[a.uid]
+      if (!r) continue
+      const { value, error: e1 } = parseNota(r.nota)
+      if (e1) return setNote({ tone: 'error', text: `${a.nombre}: ${e1}` })
+      const prev = data.prev[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
+      const out = noteDocs({ periodo, periods, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid: a.uid, nota: value, valoracion: r.valoracion, prev })
+      if (out.error) return setNote({ tone: 'error', text: `${a.nombre}: ${out.error}` })
+      docs.push(out)
+    }
+    setBusy(true); setNote(null)
+    try {
+      const b = await backend()
+      await Promise.all(docs.map((d) => b.saveNotaAlumno(d.note, d.final))) // un lote por alumno
+      setNote({ tone: 'success', text: 'Notas guardadas.' })
+    } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
+    setBusy(false)
+  }
+  return (
+    <>
+      <label className="field"><span>Cuatrimestre</span>
+        <select value={periodo.id} onChange={(e) => setPid(e.target.value)}>{terms.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select>
+      </label>
+      <p className="qpts">Cargá la valoración preliminar y la nota final del cuatrimestre. Las ve el preceptor, que las aprueba para el boletín.</p>
+      {data.alumnos.map((a) => (
+        <article key={a.uid} className="card">
+          <h3 className="h3">{a.nombre}</h3>
+          <div className="fields">
+            <label className="field"><span>Valoración preliminar</span>
+              <select value={rows[a.uid]?.valoracion || ''} onChange={(e) => set(a.uid, { valoracion: e.target.value })}>{VALORACIONES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+            </label>
+            <label className="field"><span>Nota final del cuatrimestre (0 a 10)</span>
+              <input type="text" inputMode="decimal" value={rows[a.uid]?.nota ?? ''} onChange={(e) => set(a.uid, { nota: e.target.value })} />
+            </label>
+          </div>
+        </article>
+      ))}
+      <button type="button" className="btn" disabled={busy} onClick={save}>Guardar notas</button>
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </>
+  )
+}
+
+function Faltas({ link, anio }) {
+  const [fecha, setFecha] = useState(today)
+  const [rows, setRows] = useState({})
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const validDate = fecha.startsWith(`${anio}-`) && dayOfWeek(fecha) !== 0 && /^20\d{2}-\d{2}-\d{2}$/.test(fecha)
+  const { data, error } = useRoster(link, anio, async (b, alumnos) => ({ saved: validDate ? await b.getFaltasMateriaDia(link.cursoId, link.asignaturaId, fecha, alumnos.map((a) => a.uid)) : [] }), fecha)
+  useEffect(() => {
+    if (!data) return
+    const by = Object.fromEntries((data.saved || []).map((r) => [r.uid, r]))
+    setRows(Object.fromEntries(data.alumnos.map((a) => [a.uid, { estado: by[a.uid]?.estado || 'P', reason: by[a.uid]?.reason || '' }])))
+    setNote(null)
+  }, [data])
+  if (error) return <Notice tone="error">{BAD}</Notice>
+  if (!data) return <p role="status">Cargando…</p>
+  if (!data.hasPlantel || !data.alumnos.length) return <Notice tone="info">Todavía no hay alumnos en el listado de este curso para {anio}.</Notice>
+  const set = (uid, patch) => setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } }))
+  const save = async () => {
+    for (const a of data.alumnos) { const r = rows[a.uid]; if (r?.estado === 'J' && !r.reason.trim()) return setNote({ tone: 'error', text: `${a.nombre}: un justificado necesita el motivo.` }) }
+    setBusy(true); setNote(null)
+    try {
+      const b = await backend()
+      await Promise.all(data.alumnos.map((a) => b.saveFaltaMateria(link.cursoId, link.asignaturaId, { fecha, uid: a.uid, estado: rows[a.uid].estado, reason: rows[a.uid].estado === 'J' ? rows[a.uid].reason.trim() : '' })))
+      setNote({ tone: 'success', text: 'Asistencia de la materia guardada.' })
+    } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
+    setBusy(false)
+  }
+  return (
+    <>
+      <label className="field"><span>Día</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+      <p className="qpts">Son las faltas de tu materia: no van al boletín. Ausente vale 1 y tarde ¼.</p>
+      {!validDate ? <Notice tone="warn">Elegí un día de lunes a sábado de {anio}.</Notice> : (
+        <>
+          {data.alumnos.map((a) => (
+            <article key={a.uid} className="card">
+              <h3 className="h3">{a.nombre} <span className="status-chip">{fmt(faltaMateria(rows[a.uid]?.estado))}</span></h3>
+              <div className="fields">
+                <label className="field"><span>Estado</span>
+                  <select value={rows[a.uid]?.estado || 'P'} onChange={(e) => set(a.uid, { estado: e.target.value })}>{ESTADOS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+                </label>
+                {rows[a.uid]?.estado === 'J' && <label className="field"><span>Motivo</span><input type="text" maxLength={200} value={rows[a.uid].reason} onChange={(e) => set(a.uid, { reason: e.target.value })} /></label>}
+              </div>
+            </article>
+          ))}
+          <button type="button" className="btn" disabled={busy} onClick={save}>Guardar asistencia</button>
+        </>
+      )}
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </>
+  )
+}
+
+export default function Materias() {
+  const { user, role } = useAccount()
+  const mine = useLoad('listMisMaterias', user?.uid)
+  const periods = useLoad('listPeriodos')
+  const subjects = useLoad('listAsignaturas')
+  const courses = useLoad('listCursos')
+  const [lid, setLid] = useState('')
+  const [anio, setAnio] = useState(currentYear())
+  const [tab, setTab] = useState('notas')
+  if (role !== 'docente') return <Notice tone="info">Esta pantalla es para docentes de materia habilitados por la escuela.</Notice>
+  const logout = async () => (await backend()).logout()
+  const all = [mine, periods, subjects, courses]
+  const bad = all.find((r) => !r.data)
+  if (bad) return <Status error={bad.error} reload={() => all.forEach((r) => r.reload())} />
+  const links = mine.data.filter((l) => l.activo !== false && l.anio === anio)
+  const link = links.find((l) => l.id === lid) || links[0]
+  const label = (l) => `${courses.data.find((c) => c.id === l.cursoId)?.nombre || l.cursoId} · ${subjects.data.find((s) => s.id === l.asignaturaId)?.nombre || l.asignaturaId}`
+  return (
+    <>
+      <header className="hero"><h1>Mis materias</h1><p className="sub">{user.email}</p></header>
+      <div className="narrow">
+        <label className="field"><span>Ciclo lectivo</span><input type="text" inputMode="numeric" maxLength={4} value={anio} onChange={(e) => setAnio(e.target.value)} /></label>
+        {!/^20\d{2}$/.test(anio) ? <Notice tone="error">Escribí un año de cuatro cifras.</Notice>
+          : !link ? <Notice tone="info">No tenés materias asignadas en {anio}. La escuela te las asigna.</Notice> : (
+            <>
+              <label className="field"><span>Curso y materia</span>
+                <select value={link.id} onChange={(e) => setLid(e.target.value)}>{links.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}</select>
+              </label>
+              <div className="tabs" role="group" aria-label="Qué cargar">
+                {[['notas', 'Valoración y nota final'], ['faltas', 'Faltas de mi materia']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
+              </div>
+              {tab === 'notas' ? <Notas key={`n-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : <Faltas key={`f-${link.id}-${anio}`} link={link} anio={anio} />}
+            </>
+          )}
+        <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>
+      </div>
+    </>
+  )
+}

@@ -1,14 +1,14 @@
 import { matchesSearch } from './logic'
 
-// Roles de la escuela. Hoy solo el alumno puede ingresar: los demás están apagados («enabled: false») hasta que estén
-// probados. Se enciende uno cambiando su «enabled» y publicando, pero eso no alcanza para que alguien lo tenga:
+// Roles de la escuela. Directivo, preceptor y docente de materia tienen pantalla y están encendidos; la familia sigue apagada
+// (todavía no tiene pantalla). Que un rol esté encendido NO le da acceso a nadie por sí solo:
 // el rol de una cuenta lo asigna solo el docente (colección «roles» de Firestore: las reglas no dejan que nadie más la escriba).
 export const ROLES = [
   { id: 'alumno', label: 'Alumno', enabled: true },
   { id: 'familia', label: 'Familia', enabled: false },
-  { id: 'directivo', label: 'Directivo', enabled: false },
-  { id: 'preceptor', label: 'Preceptor', enabled: false },
-  { id: 'docente', label: 'Docente', enabled: false },
+  { id: 'directivo', label: 'Directivo', enabled: true },
+  { id: 'preceptor', label: 'Preceptor', enabled: true },
+  { id: 'docente', label: 'Docente', enabled: true },
 ]
 
 // Roles que el docente puede asignar a una cuenta (el alumno no necesita documento: lo es por defecto).

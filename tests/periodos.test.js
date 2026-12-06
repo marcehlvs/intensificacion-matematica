@@ -170,7 +170,9 @@ describe('reglas del paso 4 (texto)', () => {
       .map((f) => String(f).replace(/\\/g, '/'))
       .filter((f) => /\.(js|jsx)$/.test(f))
       .filter((f) => /notasMateria|boletinPublicaciones|periodosLogic/.test(readFileSync(new URL(f, src), 'utf8')))
-    expect(usos).toEqual(['account/periodosLogic.js'])
+    // Solo las usan la lógica del paso 4, la del docente de materia y el único archivo que habla con Firebase; ninguna
+    // pantalla del alumno (cuenta, progreso, intensificación) las toca.
+    expect(usos.sort()).toEqual(['account/docenteLogic.js', 'account/periodosLogic.js', 'firebase/backend.js'])
   })
 })
 
