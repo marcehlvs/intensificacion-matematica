@@ -1,13 +1,14 @@
 // Periodos y notas por materia (paso 4 de docs/ROLES.md): lógica y texto de las reglas. Las reglas con el emulador
 // están en tests-reglas/periodos.reglas.js.
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import {
   periodSlug, periodId, noteId, publicationId, checkPeriod, periodTree, consolidated, yearStatus,
   boletinVisible, legacyToNotes, checkNote, emptyNote,
 } from '../src/account/periodosLogic'
 
-const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+// En Windows el archivo puede tener saltos de línea CRLF: se normalizan para cortar bien cada bloque.
+const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 const block = (name) => {
   const i = rules.indexOf(`match /${name}/{id} {`)
   expect(i).toBeGreaterThan(-1)
@@ -161,9 +162,13 @@ describe('reglas del paso 4 (texto)', () => {
   it('la colección «calificaciones» (lo que usa la app hoy) no cambia', () => {
     expect(block('calificaciones')).toContain("d.keys().hasOnly(['year', 'group', 'subject', 'uid', 'name', 'tipo', 't1', 't2', 'dic', 'feb', 'finalManual', 'obs1', 'obs2', 'published', 'at'])")
   })
-  it('no hay pantalla de alumno que use las colecciones nuevas', async () => {
-    const { execSync } = await import('node:child_process')
-    const usos = execSync("grep -rlE \"notasMateria|boletinPublicaciones|periodosLogic\" src || true", { cwd: new URL('..', import.meta.url).pathname }).toString().trim().split('\n').filter(Boolean)
-    expect(usos).toEqual(['src/account/periodosLogic.js'])
+  it('no hay pantalla de alumno que use las colecciones nuevas', () => {
+    // Sin grep (no existe en Windows): recorre src con Node.
+    const src = new URL('../src/', import.meta.url)
+    const usos = readdirSync(src, { recursive: true })
+      .map((f) => String(f).replace(/\\/g, '/'))
+      .filter((f) => /\.(js|jsx)$/.test(f))
+      .filter((f) => /notasMateria|boletinPublicaciones|periodosLogic/.test(readFileSync(new URL(f, src), 'utf8')))
+    expect(usos).toEqual(['account/periodosLogic.js'])
   })
 })
