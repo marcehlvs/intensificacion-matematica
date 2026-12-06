@@ -134,6 +134,11 @@ export function legacyToNotes(old, { cursoId, asignaturaId, map }) {
 // Las notas FINALES (de un cuatrimestre o del año) van en `notasFinales`, con el mismo id que `notasMateria` pero sin las
 // notas sueltas: el directivo las lee siempre. Las PARCIALES (las sueltas) quedan en `notasMateria` y el directivo las ve
 // solo si el docente de esa materia acepta su pedido (`solicitudesNotas`).
+// Las reglas de Firestore pueden leer 20 documentos por lote y cada alumno suma lecturas (su inscripción, el docente, el
+// periodo): con el emulador, 8 alumnos en un lote NO entran (falla en el 3.º o 4.º). Por eso se guarda de a UN alumno por
+// lote (su `notasMateria` y su `notasFinales` juntas) y, para varios alumnos, se hacen varios lotes: cada lote es un
+// pedido aparte con su propio límite, y pueden ir en paralelo.
+export const ALUMNOS_POR_LOTE = 1
 export const SOLICITUD_ESTADOS = ['pendiente', 'aceptada', 'rechazada', 'revocada']
 export const MAX_MOTIVO = 200
 export const solicitudId = ({ periodoId, cursoId, asignaturaId, directivoUid }) => `${periodoId}_${cursoId}_${asignaturaId}_${directivoUid}`
@@ -156,7 +161,7 @@ export const emptySolicitud = ({ anio, cursoId, asignaturaId, periodoId, directi
 
 // Documento de `notasFinales` de un alumno en un cuatrimestre o en el año (null si el periodo es un trimestre: no tiene
 // nota final propia). `notes` es { [periodoId]: { g, manual, valoracion, dic, feb } } del alumno en esa materia; la nota
-// sale de consolidated(). Se guarda en el mismo lote que su `notasMateria` (de a 8 alumnos como máximo).
+// sale de consolidated(). Se guarda en el mismo lote que su `notasMateria`: UN alumno por lote (ver ALUMNOS_POR_LOTE).
 export function finalDoc({ periodo, periods, notes, cursoId, asignaturaId, uid }) {
   if (!periodo || (periodo.tipo !== 'cuatrimestre' && periodo.tipo !== 'anual')) return null
   const own = notes?.[periodo.id] || {}

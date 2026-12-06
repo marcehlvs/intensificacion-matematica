@@ -93,19 +93,38 @@ describe('notasFinales: lo que el directivo ve sin pedir permiso', () => {
     await assertSucceeds(setDoc(doc(as('docente2'), `notasFinales/${A1}`), fin('docente2', { periodoId: '2026_anual', nota: null, dic: 4, feb: 7 })))
     await assertSucceeds(setDoc(doc(as('docente2'), `notasFinales/${N1}`), fin('docente2', { valoracion: 'TEA' })))
   })
-  it('un lote de 8 alumnos (notasMateria y notasFinales juntas) entra en el límite de lecturas de las reglas', async () => {
+  it('un alumno por lote (su notasMateria y su notasFinales juntas): 8 alumnos = 8 lotes a la vez', async () => {
     const uids = Array.from({ length: 8 }, (_, i) => `alu${i}`)
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore()
       for (const u of uids) await setDoc(doc(db, `inscripciones/2026_${C1}_${u}`), { anio: '2026', cursoId: C1, uid: u, activo: true })
     })
-    const db = as('docente2') // una sola instancia para el lote y las referencias
-    const batch = writeBatch(db)
-    uids.forEach((u) => {
+    const db = as('docente2') // una sola instancia para los lotes y las referencias
+    await Promise.all(uids.map((u) => {
+      const batch = writeBatch(db)
       batch.set(doc(db, `notasMateria/2026_c1_${C1}_${M}_${u}`), note('docente2', { uid: u }))
       batch.set(doc(db, `notasFinales/2026_c1_${C1}_${M}_${u}`), fin('docente2', { uid: u }))
+      return assertSucceeds(batch.commit())
+    }))
+  })
+  it('mide cuántos alumnos entran en un solo lote (solo informa; exige que entre al menos uno)', async () => {
+    const uids = Array.from({ length: 8 }, (_, i) => `alu${i}`)
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      for (const u of uids) await setDoc(doc(db, `inscripciones/2026_${C1}_${u}`), { anio: '2026', cursoId: C1, uid: u, activo: true })
     })
-    await assertSucceeds(batch.commit())
+    const db = as('docente2')
+    let max = 0
+    for (let n = 1; n <= uids.length; n++) {
+      const batch = writeBatch(db)
+      uids.slice(0, n).forEach((u) => {
+        batch.set(doc(db, `notasMateria/2026_c1_${C1}_${M}_${u}`), note('docente2', { uid: u }))
+        batch.set(doc(db, `notasFinales/2026_c1_${C1}_${M}_${u}`), fin('docente2', { uid: u }))
+      })
+      try { await batch.commit(); max = n } catch { break }
+    }
+    console.log(`LOTE: entran ${max} alumno(s) con notasMateria + notasFinales en un solo lote`)
+    if (max < 1) throw new Error('ni un alumno entra en un lote')
   })
 })
 

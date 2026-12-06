@@ -177,15 +177,13 @@ describe('notasMateria: quién escribe', () => {
     await seedNote()
     await assertSucceeds(deleteDoc(doc(as('docente'), `notasMateria/${N1}`)))
   })
-  it('un lote de notas (hasta 8 alumnos) entra en el límite de lecturas de las reglas', async () => {
+  it('las notas de 8 alumnos se guardan cada una en su propio pedido, todos a la vez (un lote de 8 no entra en el límite de lecturas)', async () => {
     const uids = Array.from({ length: 8 }, (_, i) => `alu${i}`)
     await env.withSecurityRulesDisabled(async (ctx) => {
       for (const u of uids) await setDoc(doc(ctx.firestore(), `inscripciones/2026_${C1}_${u}`), { anio: '2026', cursoId: C1, uid: u, activo: true })
     })
-    const db = as('docente2') // una sola instancia: el lote y las referencias tienen que ser de la misma
-    const batch = writeBatch(db)
-    uids.forEach((u) => batch.set(doc(db, `notasMateria/${noteId('2026_c1', u)}`), note('docente2', { uid: u })))
-    await assertSucceeds(batch.commit())
+    const db = as('docente2') // una sola instancia para todas las referencias
+    await Promise.all(uids.map((u) => assertSucceeds(setDoc(doc(db, `notasMateria/${noteId('2026_c1', u)}`), note('docente2', { uid: u })))))
   })
 })
 

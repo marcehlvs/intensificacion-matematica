@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest'
 import {
   periodSlug, periodId, noteId, publicationId, checkPeriod, periodTree, consolidated, yearStatus,
   boletinVisible, legacyToNotes, checkNote, emptyNote,
-  solicitudId, canAskAgain, canSeePartials, checkSolicitud, emptySolicitud, finalDoc,
+  solicitudId, canAskAgain, canSeePartials, checkSolicitud, emptySolicitud, finalDoc, ALUMNOS_POR_LOTE,
 } from '../src/account/periodosLogic'
 
 // En Windows el archivo puede tener saltos de línea CRLF: se normalizan para cortar bien cada bloque.
@@ -217,5 +217,8 @@ describe('directivo: notas finales y pedido de parciales', () => {
     expect(notas.slice(notas.indexOf('allow read'), notas.indexOf('allow create'))).not.toMatch(/isDirective\(\)/)
     expect(rules).toMatch(/match \/notasFinales\/\{id\}/)
     expect(rules).toMatch(/match \/solicitudesNotas\/\{id\}/)
+  })
+  it('se guarda de a un alumno por lote: más no entran en el límite de lecturas de las reglas', () => {
+    expect(ALUMNOS_POR_LOTE).toBe(1)
   })
 })
