@@ -6,11 +6,13 @@ import Notice from '../shared/Notice'
 import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
 import EstructuraPanel from './EstructuraPanel'
+import FamiliasPorAprobar from './FamiliasPorAprobar'
+import CodigosPanel from './CodigosPanel'
 import { courseLabel, currentYear } from './estructuraLogic'
 import { fraccion } from './faltasLogic'
 import { faltasPorAlumno, resumenFaltas, notasMatriz, conteoValoraciones } from './directivoLogic'
 
-const TABS = [['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones'], ['estructura', 'Estructura']]
+const TABS = [['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones'], ['estructura', 'Estructura'], ['familias', 'Aprobar familias'], ['codigos', 'Códigos de ingreso']]
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 
 // Carga el plantel y lo que pida «load» (faltas o notas) cada vez que cambia el curso o el año.
@@ -112,7 +114,7 @@ export default function Directivo() {
         <div className="tabs" role="group" aria-label="Qué mirar">
           {TABS.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => { if (tab === 'estructura') reload(); setTab(id) }}>{label}</button>)}
         </div>
-        {tab === 'estructura' ? <EstructuraPanel directivo /> : !course ? <Notice tone="info">Todavía no hay cursos cargados. Se arman en la solapa Estructura.</Notice> : (
+        {tab === 'estructura' ? <EstructuraPanel directivo /> : tab === 'familias' ? <FamiliasPorAprobar /> : tab === 'codigos' ? <CodigosPanel /> : !course ? <Notice tone="info">Todavía no hay cursos cargados. Se arman en la solapa Estructura.</Notice> : (
           <>
             <label className="field"><span>Curso</span>
               <select value={course.id} onChange={(e) => setCid(e.target.value)}>{courses.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}</select>

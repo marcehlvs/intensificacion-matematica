@@ -55,7 +55,11 @@ service cloud.firestore {
       allow create: if (isTeacher() && uid.size() <= 128 && validRole(request.resource.data))
         || (isOwner(uid) && invitedAs(request.resource.data.get('rol', ''))
           && request.resource.data.keys().hasOnly(['rol', 'at']) && request.resource.data.keys().hasAll(['rol', 'at'])
-          && request.resource.data.at == request.time);
+          && request.resource.data.at == request.time)
+        // Reclamo por código (QR del cuaderno de comunicaciones): solo el rol «familia», con un código de familia sin usar.
+        || (isOwner(uid) && isVerified() && request.resource.data.keys().hasOnly(['rol', 'codigo', 'at'])
+          && request.resource.data.keys().hasAll(['rol', 'codigo', 'at']) && request.resource.data.rol == 'familia'
+          && codeFree(request.resource.data.codigo, 'familia') && request.resource.data.at == request.time);
       allow update: if isTeacher() && uid.size() <= 128 && validRole(request.resource.data);
       allow delete: if isTeacher();
     }
@@ -76,7 +80,78 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
         && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('rol', '') == 'familia'
         && exists(/databases/$(database)/documents/familias/$(request.auth.uid))
+        && get(/databases/$(database)/documents/familias/$(request.auth.uid)).data.get('estado', 'aprobada') == 'aprobada'
         && alumnoUid in get(/databases/$(database)/documents/familias/$(request.auth.uid)).data.get('hijos', []);
+    }
+
+    // ---- Ingreso por código (QR del cuaderno de comunicaciones) ----
+    // «codigos/{código}»: el código es largo y al azar (el id del documento es el secreto); lo carga el docente o el
+    // directivo. Se reclama una sola vez y no vence. Nadie puede listarlos: se leen de a uno, por su id.
+    function codeDoc(c) { return get(/databases/$(database)/documents/codigos/$(c)).data; }
+    function codeFree(c, tipo) {
+      return c is string && c.matches('^[A-Za-z0-9_-]{32,64}$')
+        && exists(/databases/$(database)/documents/codigos/$(c))
+        && codeDoc(c).tipo == tipo && codeDoc(c).usado == false;
+    }
+    // Código que el alumno nuevo declara en su perfil (el perfil se crea en el mismo lote que el resto del reclamo).
+    function claimCodeAfter(uid) {
+      return existsAfter(/databases/$(database)/documents/users/$(uid))
+        ? getAfter(/databases/$(database)/documents/users/$(uid)).data.get('codigo', '') : '';
+    }
+    // Alumno que está reclamando ahora su código (lote en curso).
+    function studentClaim(uid) { return isStudent(uid) && codeFree(claimCodeAfter(uid), 'alumno'); }
+    // Alumno que ya reclamó su código (el código quedó usado por él): sirve para sumarlo al plantel después.
+    function studentClaimed(uid) {
+      return isStudent(uid) && exists(/databases/$(database)/documents/users/$(uid))
+        && codeDoc(get(/databases/$(database)/documents/users/$(uid)).data.get('codigo', 'x')).get('usadoPor', '') == uid;
+    }
+    // UID del alumno que reclamó un código de alumno (vacío si todavía nadie lo reclamó o no es de alumno).
+    function kidUid(k) {
+      return k is string && exists(/databases/$(database)/documents/codigos/$(k)) && codeDoc(k).tipo == 'alumno'
+        ? codeDoc(k).get('usadoPor', '') : '';
+    }
+    // Hijos de una familia según su código: los UID de quienes reclamaron cada código de alumno (hasta 4). La familia
+    // solo puede reclamar cuando todos sus hijos ya ingresaron: nunca elige a qué alumno pertenece.
+    function familyKids(c) {
+      return codeDoc(c).hijosCodigos.size() == 1 ? [kidUid(codeDoc(c).hijosCodigos[0])]
+        : codeDoc(c).hijosCodigos.size() == 2 ? [kidUid(codeDoc(c).hijosCodigos[0]), kidUid(codeDoc(c).hijosCodigos[1])]
+        : codeDoc(c).hijosCodigos.size() == 3 ? [kidUid(codeDoc(c).hijosCodigos[0]), kidUid(codeDoc(c).hijosCodigos[1]), kidUid(codeDoc(c).hijosCodigos[2])]
+        : [kidUid(codeDoc(c).hijosCodigos[0]), kidUid(codeDoc(c).hijosCodigos[1]), kidUid(codeDoc(c).hijosCodigos[2]), kidUid(codeDoc(c).hijosCodigos[3])];
+    }
+
+    match /codigos/{codigo} {
+      function validCodeDoc(d) {
+        return codigo.matches('^[A-Za-z0-9_-]{32,64}$')
+          && d.keys().hasOnly(['tipo', 'nombre', 'anio', 'cursoId', 'course', 'section', 'hijosCodigos', 'usado', 'creadoPor', 'at'])
+          && d.keys().hasAll(['tipo', 'nombre', 'usado', 'creadoPor', 'at'])
+          && d.tipo in ['alumno', 'familia']
+          && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
+          && d.usado == false && d.creadoPor == request.auth.uid && d.at == request.time
+          && (d.tipo == 'alumno'
+            ? (d.keys().hasAll(['anio', 'cursoId', 'course', 'section']) && !('hijosCodigos' in d)
+              && d.anio is string && d.anio.matches('^20[0-9]{2}$') && d.cursoId is string
+              && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
+              && d.course in ['1', '2', '3', '5', '6'] && d.section in ['A', 'B'])
+            : (d.keys().hasAll(['hijosCodigos']) && !('cursoId' in d) && !('anio' in d)
+              && d.hijosCodigos is list && d.hijosCodigos.size() >= 1 && d.hijosCodigos.size() <= 4
+              && d.hijosCodigos[0].matches('^[A-Za-z0-9_-]{32,64}$')
+              && (d.hijosCodigos.size() < 2 || d.hijosCodigos[1].matches('^[A-Za-z0-9_-]{32,64}$'))
+              && (d.hijosCodigos.size() < 3 || d.hijosCodigos[2].matches('^[A-Za-z0-9_-]{32,64}$'))
+              && (d.hijosCodigos.size() < 4 || d.hijosCodigos[3].matches('^[A-Za-z0-9_-]{32,64}$'))));
+      }
+      allow get: if isVerified();
+      allow list: if isStaff();
+      allow create: if isStaff() && validCodeDoc(request.resource.data);
+      allow update: if (isStaff() && resource.data.usado == false && validCodeDoc(request.resource.data))
+        // El código se marca como usado en el mismo lote en que se crea el perfil (alumno) o el vínculo (familia).
+        || (isVerified() && resource.data.usado == false && request.resource.data.usado == true
+          && request.resource.data.usadoPor == request.auth.uid && request.resource.data.usadoAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado', 'usadoPor', 'usadoAt'])
+          && ((resource.data.tipo == 'alumno' && claimCodeAfter(request.auth.uid) == codigo)
+            || (resource.data.tipo == 'familia' && existsAfter(/databases/$(database)/documents/familias/$(request.auth.uid))
+              && getAfter(/databases/$(database)/documents/familias/$(request.auth.uid)).data.get('codigo', '') == codigo)));
+      // Un código sin usar se puede borrar (por ejemplo si se perdió el cuaderno); uno usado queda de registro.
+      allow delete: if isStaff() && resource.data.usado == false;
     }
 
     // Invitación: la crea solo el docente, con el email (en minúscula) como id. «hijos» (UID de cada alumno) es
@@ -113,13 +188,29 @@ service cloud.firestore {
         return d.keys().hasOnly(['hijos', 'at']) && d.keys().hasAll(['hijos', 'at'])
           && d.hijos is list && d.hijos.size() >= 1 && d.hijos.size() <= 20 && d.at == request.time;
       }
-      allow get: if isOwner(uid) || isTeacher();
-      allow list: if isTeacher();
+      // Reclamo por código: queda PENDIENTE hasta que el directivo o el docente la aprueban (da acceso a datos de menores).
+      function validFamilyByCode(d) {
+        return d.keys().hasOnly(['hijos', 'estado', 'codigo', 'at']) && d.keys().hasAll(['hijos', 'estado', 'codigo', 'at'])
+          && d.estado == 'pendiente' && codeFree(d.codigo, 'familia')
+          && d.hijos == familyKids(d.codigo) && !('' in d.hijos)
+          && existsAfter(/databases/$(database)/documents/roles/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('codigo', '') == d.codigo
+          && d.at == request.time;
+      }
+      allow get: if isOwner(uid) || isStaff();
+      allow list: if isStaff();
       allow create: if (isTeacher() && uid.size() <= 128 && validFamily(request.resource.data))
         || (isOwner(uid) && invitedAs('familia') && validFamily(request.resource.data)
-          && request.resource.data.hijos == get(inviteRef()).data.hijos);
-      allow update: if isTeacher() && validFamily(request.resource.data);
-      allow delete: if isTeacher();
+          && request.resource.data.hijos == get(inviteRef()).data.hijos)
+        || (isOwner(uid) && isVerified() && validFamilyByCode(request.resource.data));
+      allow update: if (isTeacher() && validFamily(request.resource.data))
+        // Aprobar una familia pendiente: el directivo o el docente cambian solo el estado.
+        || (isStaff() && resource.data.get('estado', 'aprobada') == 'pendiente'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'aprobadoPor', 'aprobadoAt'])
+          && request.resource.data.estado == 'aprobada' && request.resource.data.aprobadoPor == request.auth.uid
+          && request.resource.data.aprobadoAt == request.time);
+      // Rechazar una pendiente: la borra el directivo o el docente.
+      allow delete: if isTeacher() || (isDirective() && resource.data.get('estado', 'aprobada') == 'pendiente');
     }
 
     match /pruebas/{uid} {
@@ -149,6 +240,20 @@ service cloud.firestore {
         && validProfile(request.resource.data)
         // Todo alumno nuevo queda pendiente hasta que el docente lo aprueba; no puede registrarse ya aprobado.
         && request.resource.data.estado == 'pendiente'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.visits == 1 && request.resource.data.pdfClicks == 0
+        && request.resource.data.createdAt == request.time && request.resource.data.lastVisitAt == request.time;
+      // Alta por código del cuaderno: la escuela ya cargó su nombre real y su curso, y el código lo emitió ella, así que
+      // el alumno entra APROBADO y sin escribir nada. El perfil sale idéntico al código (nombre, curso y sección).
+      allow create: if isStudent(uid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'course', 'section', 'estado', 'codigo', 'visits', 'pdfClicks', 'createdAt', 'lastVisitAt'])
+        && request.resource.data.keys().hasAll(['name', 'email', 'course', 'section', 'estado', 'codigo', 'visits', 'pdfClicks', 'createdAt', 'lastVisitAt'])
+        && validProfile(request.resource.data)
+        && codeFree(request.resource.data.codigo, 'alumno')
+        && request.resource.data.estado == 'aprobado'
+        && request.resource.data.name == codeDoc(request.resource.data.codigo).nombre
+        && request.resource.data.course == codeDoc(request.resource.data.codigo).course
+        && request.resource.data.section == codeDoc(request.resource.data.codigo).section
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.visits == 1 && request.resource.data.pdfClicks == 0
         && request.resource.data.createdAt == request.time && request.resource.data.lastVisitAt == request.time;
@@ -618,6 +723,12 @@ service cloud.firestore {
       }
       allow read: if isStaff() || (resource != null && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
       allow create, update: if isStaff() && validEnrollment(request.resource.data);
+      // Alta por código: el alumno se inscribe en el curso y año que dice su código, en el mismo lote del reclamo.
+      allow create: if validEnrollment(request.resource.data) && request.resource.data.uid == request.auth.uid
+        && studentClaim(request.auth.uid)
+        && request.resource.data.anio == codeDoc(claimCodeAfter(request.auth.uid)).anio
+        && request.resource.data.cursoId == codeDoc(claimCodeAfter(request.auth.uid)).cursoId
+        && request.resource.data.activo == true;
       allow delete: if isStaff();
     }
 
@@ -890,6 +1001,18 @@ service cloud.firestore {
       allow read: if isStaff() || (resource != null && (isPreceptorOf(resource.data.cursoId)
         || (hasRole('docente') && request.auth.uid in resource.data.get('docentes', []))));
       allow create, update: if isStaff() && validRoster(request.resource.data);
+      // Alta por código: una vez reclamado el suyo, el alumno se suma al plantel de SU curso (solo agrega su fila, una vez,
+      // y no toca docentes ni materias). Va aparte del lote del reclamo para no fallar si dos alumnos entran a la vez.
+      allow create: if isVerified() && validRoster(request.resource.data) && studentClaimed(request.auth.uid)
+        && id == codeDoc(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.codigo).anio + '_' + codeDoc(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.codigo).cursoId
+        && request.resource.data.alumnos == [{ 'uid': request.auth.uid, 'nombre': get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name }]
+        && request.resource.data.get('docentes', []) == [] && request.resource.data.get('materias', []) == [];
+      allow update: if isVerified() && resource != null && validRoster(request.resource.data) && studentClaimed(request.auth.uid)
+        && id == codeDoc(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.codigo).anio + '_' + codeDoc(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.codigo).cursoId
+        && !({ 'uid': request.auth.uid, 'nombre': get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name } in resource.data.alumnos)
+        && request.resource.data.alumnos == resource.data.alumnos.concat([{ 'uid': request.auth.uid, 'nombre': get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name }])
+        && request.resource.data.get('docentes', []) == resource.data.get('docentes', [])
+        && request.resource.data.get('materias', []) == resource.data.get('materias', []);
       allow delete: if isStaff();
     }
 
@@ -907,6 +1030,11 @@ service cloud.firestore {
       }
       allow read: if isStaff();
       allow create, update: if isTeacher() && uid.size() <= 128 && validDirectory(request.resource.data);
+      // Alta por código: el alumno crea su propia entrada, idéntica a lo que cargó la escuela en su código.
+      allow create: if isOwner(uid) && validDirectory(request.resource.data) && studentClaim(uid)
+        && request.resource.data.name == codeDoc(claimCodeAfter(uid)).nombre
+        && request.resource.data.get('course', '') == codeDoc(claimCodeAfter(uid)).course
+        && request.resource.data.get('section', '') == codeDoc(claimCodeAfter(uid)).section;
       allow delete: if isTeacher();
     }
 

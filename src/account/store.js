@@ -7,11 +7,12 @@ import { setStorageScope, userKey } from '../shared/storage'
 import { loadPrefs, savePrefs, replacePrefs, cleanPref, defaultPref, setPrefListener } from '../avatar/rewards'
 import { syncOne, localActivities, versionOf, readLocal, wiped, cleanKey } from './backup'
 import { isEnabled } from './roles'
+import { codeFromHash, claimStatus } from './codigosLogic'
 import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/data/hidden'
 
 export const accountsEnabled = !!firebaseConfig
 
-let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, role: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys() }
+let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, role: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys(), ingreso: null, codigoPendiente: false }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
 export const getAccount = () => state // lectura puntual (pruebas y código fuera de React)
@@ -259,6 +260,27 @@ export async function saveHidden(list) {
   set({ hidden: hiddenKeys() })
 }
 
+// Ingreso por código (QR del cuaderno): «#/ingreso/CÓDIGO» guarda el código en este dispositivo hasta que la persona
+// inicia sesión con Google o email verificado; entonces loadAccount lo reclama. El código solo se reclama si la
+// cuenta todavía no tiene perfil ni rol.
+const CODE_KEY = 'ingreso:codigo'
+const readCode = () => { try { return localStorage.getItem(CODE_KEY) } catch { return null } }
+const writeCode = (c) => { try { c ? localStorage.setItem(CODE_KEY, c) : localStorage.removeItem(CODE_KEY) } catch { /* sin almacenamiento */ } }
+export function captureIngresoCode(hash) {
+  const c = codeFromHash(hash)
+  if (!c) return false
+  writeCode(c)
+  set({ codigoPendiente: true, ingreso: null })
+  return true
+}
+export const clearIngreso = () => set({ ingreso: null })
+const ingresoMessage = (e) => ({
+  'no-existe': claimStatus(null).message,
+  usado: claimStatus({ usado: true }).message,
+  'hijos-pendientes': claimStatus({ tipo: 'familia', hijosCodigos: [''] }, [{}]).message,
+  'ya-tiene-cuenta': 'Esta cuenta ya está registrada. Para vincular un código nuevo, pedí ayuda a la escuela.',
+}[e?.reason] || 'No se pudo usar el código. Revisá la conexión y volvé a abrir el QR.')
+
 // Cada ingreso o cierre de sesión tiene su número: si mientras carga una cuenta se cierra sesión o entra otra,
 // la carga vieja se descarta y no pisa el estado nuevo.
 let loadId = 0
@@ -273,7 +295,7 @@ export async function loadAccount(user) {
     const b = await backend()
     const teacher = await b.isTeacher(user.uid)
     if (stale()) return
-    const profile = teacher || !user.verified ? null : await b.getProfile(user.uid)
+    let profile = teacher || !user.verified ? null : await b.getProfile(user.uid)
     if (stale()) return
     // Cuenta de prueba: un alumno que además puede cambiar de curso. Si falla la consulta, es un alumno común.
     const tester = !teacher && user.verified ? await Promise.resolve().then(() => b.isTester(user.uid)).catch(() => false) : false
@@ -283,6 +305,22 @@ export async function loadAccount(user) {
     // Sin rol y con una invitación cargada por la escuela para este email verificado: se reclama ahora (crea el rol y, en
     // una familia, el vínculo con los hijos). Sin invitación no pasa nada; si falla, entra como alumno.
     if (!teacher && user.verified && !rol) rol = await Promise.resolve().then(() => b.claimInvitation(user.uid, user.email)).catch(() => null)
+    // Código del cuaderno: solo si la cuenta es nueva (sin perfil ni rol). Alumno: queda aprobado y con su curso; familia:
+    // queda pendiente hasta que el directivo o el docente la aprueban.
+    let ingreso = null
+    const code = readCode()
+    if (!teacher && user.verified && !profile && !rol && code) {
+      try {
+        const done = await b.claimCode(user.uid, user.email, code)
+        writeCode(null)
+        if (done.tipo === 'alumno') profile = await b.getProfile(user.uid)
+        else rol = await b.getMyRole(user.uid)
+        ingreso = { ok: true, tipo: done.tipo, nombre: done.nombre }
+      } catch (e) {
+        if (e?.reason && e.reason !== 'hijos-pendientes') writeCode(null) // un código inexistente o usado no se reintenta
+        ingreso = { ok: false, message: ingresoMessage(e) }
+      }
+    } else if (code && (teacher || profile || rol)) writeCode(null)
     const role = rol && rol !== 'alumno' && isEnabled(rol) ? rol : null
     if (stale()) return
     await refreshHidden()
@@ -291,7 +329,7 @@ export async function loadAccount(user) {
     set({ user })
     if (teacher || (user.verified && profile)) await syncAndWait(user.uid, teacher)
     if (stale()) return
-    set({ status: 'ready', user, profile, role, teacher, tester })
+    set({ status: 'ready', user, profile, role, teacher, tester, ingreso, codigoPendiente: !!readCode() })
     watchScores(teacher)
     touch()
   } catch {

@@ -39,10 +39,28 @@ Reemplaza a la propuesta anterior («Soy familia» + aprobación), que tenía un
 - **Sin invitación** la persona entra como alumno y no ve nada más. **La familia nunca elige a qué alumno pertenece.**
 - **Panel docente → Ajustes → Roles** sigue sirviendo para los pocos docentes y preceptores y para quitar roles. Para familias hace falta una pantalla con la lista de emails y los hijos, con carga por CSV.
 
+## Ingreso por código (QR del cuaderno de comunicaciones) — decidido el 7 de diciembre de 2026
+Reemplaza, para **alumnos y familias**, el registro libre y la carga de familias por email. Docentes, preceptores y directivos **siguen por invitación de email** que da el administrador (son pocos, tienen email y ven datos de muchos alumnos).
+
+**Por qué no usuario y contraseña en el QR:** sin servidor (Cloud Functions, plan Blaze) la app no puede crear la cuenta de otra persona, y una contraseña impresa en el cuaderno de un menor es un riesgo. El QR lleva solo un **código largo, al azar (192 bits), de un solo uso y sin vencimiento**; quien lo escanea ingresa con **Google o email** (verificado) y la app lo vincula sin que escriba nada.
+
+| Quién | Qué hace la escuela | Qué pasa al escanear el QR |
+|---|---|---|
+| **Alumno** | Carga la lista del curso (nombre y apellido reales). Cada alumno tiene su código | Entra **aprobado**, con el nombre, curso y sección del código (no puede cambiarlos): se crean su perfil, su entrada en el directorio, su inscripción y su fila en el plantel |
+| **Familia** | Un código por familia (los hermanos comparten uno; hasta 4 hijos), que apunta a los códigos de los hijos | Queda **pendiente** hasta que el **directivo o el docente la aprueban**; no ve nada de sus hijos hasta entonces. Los hijos son los de su código: no los elige. **Solo puede ingresar después de que ingresaron todos sus hijos** |
+
+**Reglas** (`firestore.rules`, colección `codigos/{código}`): los crean el docente o el directivo (de a uno por lote de 10); cualquiera con sesión verificada **lee uno por su id** pero nadie lista; se reclaman una vez (el código se marca usado en el mismo lote que crea el perfil o el vínculo); uno usado no se borra, uno sin usar sí (si se pierde el cuaderno, se borra y se emite otro). El plantel se suma **aparte** con `arrayUnion` (el alumno no lee el plantel) y solo con su propia fila.
+
+**Riesgo que queda (sin vencimiento):** gana el primero que escanea. Si se pierde un cuaderno antes de que el alumno ingrese, otra persona podría quedar como ese alumno. Se controla viendo el directorio y el plantel, y borrando el código sin usar. Una cuenta alumno que no es la correcta se borra desde Panel docente → Alumnos y se emite un código nuevo.
+
+**Aprobación de familias:** solapa **Aprobar familias** en `#/directivo` (`FamiliasPorAprobar.jsx`); el docente también puede aprobar según las reglas. Una familia pendiente ve «Esperando aprobación». Rechazar borra el vínculo (`familias/{uid}`); el rol queda y se quita desde Roles.
+
+**Ruta:** `#/ingreso/CÓDIGO` guarda el código en el dispositivo; al iniciar sesión, `loadAccount` lo reclama solo si la cuenta es nueva (sin perfil ni rol).
+
 ## Qué ve y qué puede cambiar cada rol (propuesta)
 | Rol | Ve | Puede cambiar |
 |---|---|---|
-| Administrador / **Directivo** (el `Admin` del C#) | Todo | La estructura de la escuela (cursos, materias, quién dicta cada una, inscripciones), las invitaciones y los roles; observaciones y materias pendientes |
+| **Administrador** (`admins/{UID}`) y **Directivo** (el `Admin` del C# se reparte entre los dos: el administrador da los roles de personal y la parte técnica; el directivo aprueba familias y arma la estructura) | Todo | La estructura de la escuela (cursos, materias, quién dicta cada una, inscripciones), las invitaciones y los roles; observaciones y materias pendientes |
 | **Docente** | Los alumnos de los cursos donde dicta una materia (los alumnos son compartidos entre docentes) | Las notas **solo de sus materias**; ver Notas, exámenes y tareas |
 | **Preceptor** | Los cursos a su cargo: asistencia, notas y boletines | Asistencia, observaciones y materias pendientes; **publica el boletín** del curso |
 | **Familia** | Notas publicadas, boletín, asistencia, avisos y pendientes de **cada hijo vinculado** (puede tener más de uno) | Nada |

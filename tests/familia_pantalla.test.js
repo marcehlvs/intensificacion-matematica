@@ -43,6 +43,13 @@ describe('reglas que usa la familia (texto)', () => {
   it('el vínculo con los hijos lo carga la escuela, nunca la familia', () => {
     const b = block('familias')
     expect(b).toContain('request.resource.data.hijos == get(inviteRef()).data.hijos')
-    expect(b).toContain('allow update: if isTeacher()')
+    // Actualizan el docente (hijos) y el personal (solo aprobar); la familia nunca se modifica a sí misma ni elige hijos.
+    const upd = b.slice(b.indexOf('allow update'), b.indexOf('allow delete'))
+    expect(upd).toContain('allow update: if (isTeacher()')
+    expect(upd).toContain("hasOnly(['estado', 'aprobadoPor', 'aprobadoAt'])")
+    expect(upd).not.toContain('isOwner')
+    // El reclamo por código queda pendiente y los hijos salen del código, no de lo que escriba la familia.
+    expect(b).toContain("d.estado == 'pendiente'")
+    expect(b).toContain('d.hijos == familyKids(d.codigo)')
   })
 })

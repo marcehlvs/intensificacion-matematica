@@ -15,6 +15,17 @@ export default function Familia() {
   if (role !== 'familia') return <Notice tone="info">Esta pantalla es para familias vinculadas por la escuela.</Notice>
   const logout = async () => (await backend()).logout()
   if (!data) return <Status error={error} reload={reload} />
+  if (data.estado === 'pendiente') {
+    return (
+      <>
+        <header className="hero"><h1>Esperando aprobación</h1><p className="sub">{user.email}</p></header>
+        <div className="narrow">
+          <Notice tone="info">Tu cuenta ya está vinculada con tu código. La escuela la tiene que aprobar para que veas la información de tu hijo o hija. Volvé a ingresar más tarde.</Notice>
+          <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>
+        </div>
+      </>
+    )
+  }
   const hijos = hijoOptions(data.hijos, data.nombres)
   const hijo = hijos.find((h) => h.uid === uid) || hijos[0]
   return (

@@ -3,7 +3,7 @@ import { sectionsFor, studentRedirect } from './sections'
 import { toolsFor } from './cursos/data'
 import Home from './Home'
 import ThemeToggle from './shared/ThemeToggle'
-import { accountsEnabled, startAccounts, useAccount, canEnter, chooseAvatar, backend } from './account/store'
+import { accountsEnabled, startAccounts, useAccount, canEnter, chooseAvatar, backend, captureIngresoCode } from './account/store'
 import Notice from './shared/Notice'
 import LoadBoundary from './shared/LoadBoundary'
 import Account from './account/Account'
@@ -61,6 +61,7 @@ export default function App() {
   }, [])
 
   const [root, ...rest] = path.split('/')
+  useEffect(() => { if (captureIngresoCode(window.location.hash) && accountsEnabled) window.location.replace('#/cuenta') }, [path])
   useEffect(startAccounts, [])
   const account = useAccount()
   // Con todas las herramientas cerradas, el alumno ve solo la intensificación.
@@ -120,6 +121,10 @@ export default function App() {
 
       <main id="contenido" ref={main} tabIndex={-1}>
         {allowed && !pending && !unconfigured && account.tester && <Suspense fallback={null}><PruebaBanner /></Suspense>}
+        {account.codigoPendiente && !account.user && <Notice tone="info">Ingresá con tu cuenta de Google o con tu email para activar el código de tu cuaderno de comunicaciones.</Notice>}
+        {account.ingreso?.ok && account.ingreso.tipo === 'alumno' && <Notice tone="success">¡Listo, {account.ingreso.nombre}! Tu cuenta quedó vinculada a tu curso.</Notice>}
+        {account.ingreso?.ok && account.ingreso.tipo === 'familia' && <Notice tone="info">Tu cuenta quedó vinculada. Falta que la escuela la apruebe para ver la información de tu hijo o hija.</Notice>}
+        {account.ingreso && !account.ingreso.ok && <Notice tone="warn">{account.ingreso.message}</Notice>}
         {account.saveError && <Notice tone="warn">No se pudo guardar tu último resultado. Revisá la conexión.</Notice>}
         {account.backupError && <Notice tone="warn">Tu avance está guardado en este dispositivo, pero no se pudo sincronizar con tu cuenta. Revisá la conexión.</Notice>}
         {/* «version» cambia cuando llega avance de otro dispositivo: la sección se vuelve a dibujar. */}

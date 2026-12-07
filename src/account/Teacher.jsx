@@ -17,6 +17,8 @@ import Scores, { unreadOf } from './Scores'
 import RolesPanel from './RolesPanel'
 import EstructuraPanel from './EstructuraPanel'
 import FamiliasPanel from './FamiliasPanel'
+import CodigosPanel from './CodigosPanel'
+import FamiliasPorAprobar from './FamiliasPorAprobar'
 import { isPending, pendingStudents } from './aprobacion'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 
@@ -243,7 +245,7 @@ function PrivateExams() {
 }
 
 // Ajustes: lo que se toca de vez en cuando (ejercicios, material de examen y roles), junto en una sola solapa.
-const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias']]
+const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias']]
 
 function Settings() {
   const [section, setSection] = useState('ejercicios')
@@ -252,7 +254,7 @@ function Settings() {
       <div className="tabs" role="group" aria-label="Ajustes">
         {SETTINGS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>
-      {section === 'ejercicios' ? <Exercises /> : section === 'roles' ? <RolesPanel /> : section === 'estructura' ? <EstructuraPanel /> : section === 'familias' ? <FamiliasPanel /> : <PrivateExams />}
+      {section === 'ejercicios' ? <Exercises /> : section === 'roles' ? <RolesPanel /> : section === 'estructura' ? <EstructuraPanel /> : section === 'familias' ? <FamiliasPanel /> : section === 'codigos' ? <CodigosPanel /> : section === 'aprobar' ? <FamiliasPorAprobar /> : <PrivateExams />}
     </>
   )
 }

@@ -57,7 +57,7 @@ describe('solapas del panel', () => {
     const tabs = fuente.match(/\[\['progreso'.*?\]\]\.map/s)[0]
     expect([...tabs.matchAll(/\['(\w+)',/g)].map((m) => m[1])).toEqual(['progreso', 'notas', 'alumnos', 'ajustes'])
   })
-  it('Ejercicios, Material, Roles, Estructura y Familias viven dentro de Ajustes', () => {
-    expect(fuente).toContain("const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias']]")
+  it('Ejercicios, Material, Roles, Estructura, Familias, Códigos de ingreso y Aprobar familias viven dentro de Ajustes', () => {
+    expect(fuente).toContain("const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias']]")
   })
 })

@@ -6,7 +6,7 @@ import {
 } from 'firebase/auth'
 import {
   getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch,
-  query, where, orderBy, limit, increment, serverTimestamp, collectionGroup, runTransaction, onSnapshot,
+  query, where, orderBy, limit, increment, arrayUnion, serverTimestamp, collectionGroup, runTransaction, onSnapshot,
 } from 'firebase/firestore'
 import { firebaseConfig } from './config'
 import { toDoc, fromDoc, legacyOf } from '../account/backup'
@@ -95,6 +95,81 @@ export async function claimInvitation(uid, email) {
   await batch.commit()
   return rol
 }
+// Ingreso por código (QR del cuaderno): el docente o el directivo cargan los códigos; cada persona reclama el suyo al
+// ingresar con Google o email verificado. Las reglas (firestore.rules, «codigos») exigen el mismo formato.
+// De a 10 por lote: las reglas de cada código consultan otros documentos y un lote tiene tope de lecturas.
+export async function saveCodigos(list) {
+  for (let i = 0; i < list.length; i += 10) {
+    const batch = writeBatch(db)
+    list.slice(i, i + 10).forEach((c) => batch.set(doc(db, 'codigos', c.id), { ...c.data, at: serverTimestamp() }))
+    await batch.commit()
+  }
+}
+export const listCodigos = () => listAll('codigos')
+export const deleteCodigo = (id) => deleteDoc(doc(db, 'codigos', id))
+export const getCodigo = async (id) => { const s = await getDoc(doc(db, 'codigos', id)); return s.exists() ? { id: s.id, ...s.data() } : null }
+
+// Reclamo de un código por quien acaba de ingresar. Devuelve { tipo } o lanza un Error con «reason» (no-existe, usado,
+// hijos-pendientes, ya-tiene-cuenta). Alumno: perfil aprobado + directorio + inscripción + código usado, en un lote;
+// el plantel se suma después, aparte, y si falla no importa (el docente o el directivo lo actualizan desde Estructura).
+export async function claimCode(uid, email, codigo, { year } = {}) {
+  const fail = (reason, message) => Object.assign(new Error(message || reason), { reason })
+  const code = await getCodigo(codigo)
+  if (!code) throw fail('no-existe')
+  if (code.usado) throw fail('usado')
+  const ref = doc(db, 'codigos', codigo)
+  const usedFields = { usado: true, usadoPor: uid, usadoAt: serverTimestamp() }
+  if (code.tipo === 'alumno') {
+    if ((await getDoc(userRef(uid))).exists()) throw fail('ya-tiene-cuenta')
+    const batch = writeBatch(db)
+    batch.set(userRef(uid), { name: code.nombre, email, course: code.course, section: code.section, estado: 'aprobado', codigo,
+      visits: 1, pdfClicks: 0, createdAt: serverTimestamp(), lastVisitAt: serverTimestamp() })
+    batch.set(doc(db, 'directorio', uid), { name: code.nombre, course: code.course, section: code.section, at: serverTimestamp() })
+    batch.set(doc(db, 'inscripciones', `${code.anio}_${code.cursoId}_${uid}`), { anio: code.anio, cursoId: code.cursoId, uid, activo: true, at: serverTimestamp() })
+    batch.update(ref, usedFields)
+    await batch.commit()
+    await addToPlantel(code, uid).catch(() => {})
+    return { tipo: 'alumno', nombre: code.nombre }
+  }
+  if (code.tipo === 'familia') {
+    const kids = await Promise.all((code.hijosCodigos || []).map((id) => getCodigo(id)))
+    const hijos = kids.map((k) => k?.usadoPor || '')
+    if (!hijos.length || hijos.includes('')) throw fail('hijos-pendientes')
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'roles', uid), { rol: 'familia', codigo, at: serverTimestamp() })
+    batch.set(doc(db, 'familias', uid), { hijos, estado: 'pendiente', codigo, at: serverTimestamp() })
+    batch.update(ref, usedFields)
+    await batch.commit()
+    return { tipo: 'familia', nombre: code.nombre }
+  }
+  throw fail('tipo')
+}
+// Suma al alumno al plantel de su curso. El alumno no lee el plantel (tiene los nombres de sus compañeros): lo agrega con
+// arrayUnion, que aplica el servidor, y las reglas verifican que sea solo su propia fila. Si el plantel no existe, lo crea.
+async function addToPlantel(code, uid) {
+  const pref = doc(db, 'planteles', `${code.anio}_${code.cursoId}`)
+  const entry = { uid, nombre: code.nombre }
+  try {
+    await updateDoc(pref, { alumnos: arrayUnion(entry), at: serverTimestamp() })
+  } catch (e) {
+    if (e?.code !== 'not-found') throw e
+    await setDoc(pref, { anio: code.anio, cursoId: code.cursoId, alumnos: [entry], docentes: [], materias: [], at: serverTimestamp() })
+  }
+}
+// Familias que reclamaron un código y esperan el visto bueno del directivo o del docente.
+export const listFamiliasPendientes = async () => (await getDocs(query(collection(db, 'familias'), where('estado', '==', 'pendiente')))).docs.map((d) => ({ uid: d.id, ...d.data() }))
+// Para la pantalla de aprobación: cada familia pendiente con el nombre del código y sus hijos (nombre, curso y sección del directorio).
+export async function listFamiliasPorAprobar() {
+  const [pend, dir] = await Promise.all([listFamiliasPendientes(), listDirectorio()])
+  const byUid = Object.fromEntries(dir.map((d) => [d.uid, d]))
+  return Promise.all(pend.map(async (f) => ({
+    uid: f.uid,
+    nombre: (await getCodigo(f.codigo).catch(() => null))?.nombre || 'Familia',
+    hijos: f.hijos.map((u) => ({ uid: u, nombre: byUid[u]?.name || u, curso: byUid[u]?.course ? `${byUid[u].course}.º ${byUid[u].section || ''}`.trim() : '' })),
+  })))
+}
+export const aprobarFamilia = (uid) => updateDoc(doc(db, 'familias', uid), { estado: 'aprobada', aprobadoPor: auth.currentUser.uid, aprobadoAt: serverTimestamp() })
+export const rechazarFamilia = (uid) => deleteDoc(doc(db, 'familias', uid))
 // Estructura de la escuela (paso 2): cursos, materias, qué docente dicta cada una en cada curso e inscripciones.
 // Las escriben el docente y el directivo; los ids tienen que coincidir con las reglas (ver estructuraLogic.js).
 const listAll = async (name) => (await getDocs(collection(db, name))).docs.map((d) => ({ id: d.id, ...d.data() }))
@@ -531,7 +606,10 @@ export const getResumenesSeguros = (ids) => getSafe('resumenFaltasMateria', ids)
 
 // Familia: los hijos vinculados (los carga la escuela) y sus nombres (la familia puede leer el perfil de cada hijo).
 export async function getHijosDeFamilia(uid) {
-  const hijos = (await getDoc(doc(db, 'familias', uid))).data()?.hijos ?? []
+  const fam = (await getDoc(doc(db, 'familias', uid))).data()
+  const hijos = fam?.hijos ?? []
+  // Una familia que reclamó con código queda «pendiente»: no lee a sus hijos hasta que la escuela la aprueba.
+  if (fam?.estado === 'pendiente') return { hijos, nombres: {}, estado: 'pendiente' }
   const done = await Promise.allSettled(hijos.map((u) => getDoc(doc(db, 'users', u))))
-  return { hijos, nombres: Object.fromEntries(done.map((r, i) => [hijos[i], r.status === 'fulfilled' ? r.value.data()?.name || '' : ''])) }
+  return { hijos, estado: fam?.estado || 'aprobada', nombres: Object.fromEntries(done.map((r, i) => [hijos[i], r.status === 'fulfilled' ? r.value.data()?.name || '' : ''])) }
 }
