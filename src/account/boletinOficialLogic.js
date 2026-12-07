@@ -122,7 +122,8 @@ export function hojasBoletin({ boletin, curso, school = {} }) {
     section: curso.seccion || '',
     rows: a.filas.map((f) => ({ tipo: '', subject: f.asignatura, val1: f.val1, cal1: f.cal1, val2: f.val2, cal2: f.cal2, dic: f.dic, feb: f.feb, final: f.final, obs1: '', obs2: '' })),
     pending: [],
-    days: a.dias,
-    absences: a.inasistencias,
+    // BoletinSheet lee t1/t2 (como boletinLogic.js); boletinCurso devuelve c1/c2.
+    days: { t1: a.dias.c1, t2: a.dias.c2, total: a.dias.total },
+    absences: { t1: a.inasistencias.c1, t2: a.inasistencias.c2, total: a.inasistencias.total },
   }))
 }

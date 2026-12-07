@@ -122,6 +122,17 @@ describe('hojas para BoletinSheet', () => {
     expect(ana1).toMatchObject({ year: '2026', school: 'Escuela 1', district: 'Quilmes', shift: 'Mañana', level: '1°', section: 'A', pending: [] })
     expect(ana1.rows.map((r) => r.subject)).toEqual(['Lengua', 'Matemática'])
     expect(ana1.rows[1]).toMatchObject({ val1: 'TEA', cal1: '8', obs1: '' })
-    expect(ana1.days).toEqual(b.alumnos[0].dias)
+  })
+  it('días hábiles e inasistencias llegan con las claves t1/t2 que lee BoletinSheet (no c1/c2)', () => {
+    const faltas = [{ uid: 'ana', fecha: '2026-04-06', clase: 'A', ef: 'P' }]
+    const b = boletinCurso({ ...base, faltas, diasEF: [] })
+    const [hoja] = hojasBoletin({ boletin: b, curso: { anio: 1, seccion: 'A' } })
+    const d = b.alumnos[0].dias
+    const f = b.alumnos[0].inasistencias
+    expect(hoja.days).toEqual({ t1: d.c1, t2: d.c2, total: d.total })
+    expect(hoja.absences).toEqual({ t1: f.c1, t2: f.c2, total: f.total })
+    expect(hoja.absences.t1).not.toBe('') // la hoja tiene datos: antes salían vacíos
+    expect(hoja.days.c1).toBeUndefined()
+    expect(hoja.absences.c1).toBeUndefined()
   })
 })
