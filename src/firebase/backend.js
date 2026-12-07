@@ -92,7 +92,7 @@ export const saveCurso = (id, { nivel, anio, seccion, turno, nombre, grupo, acti
 // Docente o directivo: preceptor a cargo del curso (UID o nada) y días de Educación Física (1 = lunes … 6 = sábado).
 export const setCursoConfig = (id, { preceptorUid, diasEF }) => updateDoc(doc(db, 'cursos', id), { preceptorUid: preceptorUid || null, diasEF, at: serverTimestamp() })
 // Plantel (UID y nombre de cada alumno del curso en el año): lo arma el docente para que el preceptor tome asistencia.
-export const savePlantel = (anio, cursoId, alumnos, docentes = []) => setDoc(doc(db, 'planteles', `${anio}_${cursoId}`), { anio: String(anio), cursoId, alumnos, docentes, at: serverTimestamp() })
+export const savePlantel = (anio, cursoId, alumnos, { docentes = [], materias = [] } = {}) => setDoc(doc(db, 'planteles', `${anio}_${cursoId}`), { anio: String(anio), cursoId, alumnos, docentes, materias, at: serverTimestamp() })
 export const getPlantel = async (anio, cursoId) => (await getDoc(doc(db, 'planteles', `${anio}_${cursoId}`))).data() ?? null
 // Preceptor: cursos a su cargo, y las faltas del boletín de un día (se leen de a un documento por su id).
 export const listMisCursos = async (uid) => (await getDocs(query(collection(db, 'cursos'), where('preceptorUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
@@ -122,6 +122,16 @@ export async function saveNotaAlumno(note, final) {
   batch.set(doc(db, 'notasFinales', id), { ...final, por: auth.currentUser.uid, at: serverTimestamp() })
   await batch.commit()
 }
+// Estado de las notas finales: el docente las lee; el preceptor las aprueba o pide revisar (solo cambia estado y aviso).
+export async function getNotasFinales(ids) {
+  const docs = await Promise.all(ids.map((id) => getDoc(doc(db, 'notasFinales', id))))
+  return Object.fromEntries(docs.filter((d) => d.exists()).map((d) => [d.id, d.data()]))
+}
+export const aprobarNota = (id) => updateDoc(doc(db, 'notasFinales', id), { estado: 'aprobada', aviso: '', revisadoPor: auth.currentUser.uid, revisadoAt: serverTimestamp() })
+export const pedirRevision = (id, aviso) => updateDoc(doc(db, 'notasFinales', id), { estado: 'revisar', aviso, revisadoPor: auth.currentUser.uid, revisadoAt: serverTimestamp() })
+// Mini boletín de una materia: lo autoriza el docente que la dicta.
+export const getMiniBoletin = async (anio, cursoId, asignaturaId) => (await getDoc(doc(db, 'miniBoletines', `${anio}_${cursoId}_${asignaturaId}`))).data() ?? null
+export const setMiniBoletin = (anio, cursoId, asignaturaId, visible) => setDoc(doc(db, 'miniBoletines', `${anio}_${cursoId}_${asignaturaId}`), { anio: String(anio), cursoId, asignaturaId, visible: !!visible, por: auth.currentUser.uid, at: serverTimestamp() })
 export async function getFaltasMateriaDia(cursoId, asignaturaId, fecha, uids) {
   const docs = await Promise.all(uids.map((uid) => getDoc(doc(db, 'asistenciaMateria', `${cursoId}_${asignaturaId}_${fecha}_${uid}`))))
   return docs.filter((d) => d.exists()).map((d) => d.data())

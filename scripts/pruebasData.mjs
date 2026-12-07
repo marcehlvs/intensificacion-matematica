@@ -24,7 +24,7 @@ export function buildSeed(uids, anio = String(new Date().getFullYear())) {
   add(`asignaturas/${MATERIA}`, { nombre: 'Matemática', nivel: 'secundaria', activo: true, at: AT })
   add(`cursoAsignaturas/${CURSO}_${MATERIA}`, { cursoId: CURSO, asignaturaId: MATERIA, anio, docenteUid: uids.docente, activo: true, at: AT })
   add(`inscripciones/${anio}_${CURSO}_${uids.alumno}`, { anio, cursoId: CURSO, uid: uids.alumno, activo: true, at: AT })
-  add(`planteles/${anio}_${CURSO}`, { anio, cursoId: CURSO, alumnos: [{ uid: uids.alumno, nombre: 'Alumno de Prueba' }], docentes: [uids.docente], at: AT })
+  add(`planteles/${anio}_${CURSO}`, { anio, cursoId: CURSO, alumnos: [{ uid: uids.alumno, nombre: 'Alumno de Prueba' }], docentes: [uids.docente], materias: [{ id: MATERIA, nombre: 'Matemática' }], at: AT })
   const per = (id, nombre, tipo, padreId) => add(`periodos/${id}`, { nombre, tipo, anio, padreId, fechaInicio: null, fechaFin: null, activo: true, at: AT })
   per(`${anio}_anual`, 'Anual', 'anual', null)
   per(`${anio}_1-cuatrimestre`, '1.º Cuatrimestre', 'cuatrimestre', `${anio}_anual`)

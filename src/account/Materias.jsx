@@ -7,6 +7,7 @@ import { useLoad, Status } from './common'
 import { currentYear } from './estructuraLogic'
 import { ESTADOS, dayOfWeek } from './faltasLogic'
 import { VALORACIONES, cuatrimestres, parseNota, noteDocs, noteDocId, faltaMateria } from './docenteLogic'
+import { estadoNota, estadoLabel } from './aprobacionNotas'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -39,9 +40,11 @@ function Notas({ link, anio, periods }) {
   const [rows, setRows] = useState({})
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
-  const { data, error } = useRoster(link, anio, async (b, alumnos) => ({
-    prev: terms.length ? await b.getNotasMateria(terms.flatMap((p) => alumnos.map((a) => noteDocId(p, link.cursoId, link.asignaturaId, a.uid)))) : {},
-  }))
+  const { data, error } = useRoster(link, anio, async (b, alumnos) => {
+    const ids = terms.flatMap((p) => alumnos.map((a) => noteDocId(p, link.cursoId, link.asignaturaId, a.uid)))
+    const [prev, finals] = terms.length ? await Promise.all([b.getNotasMateria(ids), b.getNotasFinales(ids)]) : [{}, {}]
+    return { prev, finals }
+  })
   useEffect(() => {
     if (!data || !periodo) return
     setRows(Object.fromEntries(data.alumnos.map((a) => {
@@ -92,6 +95,11 @@ function Notas({ link, anio, periods }) {
               <input type="text" inputMode="decimal" value={rows[a.uid]?.nota ?? ''} onChange={(e) => set(a.uid, { nota: e.target.value })} />
             </label>
           </div>
+          {(() => {
+            const f = data.finals[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
+            const e = estadoNota(f)
+            return e === 'sin' ? null : <p className="qpts"><span className="status-chip">{estadoLabel(e)}</span>{e === 'revisar' && f.aviso ? ` El preceptor pide revisar: ${f.aviso}` : ''}{e === 'aprobada' ? ' Si cambiás algo, el preceptor lo tiene que aprobar de nuevo.' : ''}</p>
+          })()}
         </article>
       ))}
       <button type="button" className="btn" disabled={busy} onClick={save}>Guardar notas</button>
@@ -152,6 +160,32 @@ function Faltas({ link, anio }) {
   )
 }
 
+// El docente autoriza que los alumnos y sus familias vean el mini boletín de su materia (notas finales y faltas de la
+// materia). No reemplaza al boletín oficial y se puede volver a ocultar.
+function Mini({ link, anio }) {
+  const [state, setState] = useState({ loading: true, visible: false, error: false })
+  useEffect(() => {
+    let alive = true
+    setState({ loading: true, visible: false, error: false })
+    backend().then((b) => b.getMiniBoletin(anio, link.cursoId, link.asignaturaId))
+      .then((m) => alive && setState({ loading: false, visible: !!m?.visible, error: false }))
+      .catch(() => alive && setState({ loading: false, visible: false, error: true }))
+    return () => { alive = false }
+  }, [link.id, anio])
+  const toggle = async () => {
+    const next = !state.visible
+    try { await (await backend()).setMiniBoletin(anio, link.cursoId, link.asignaturaId, next); setState({ loading: false, visible: next, error: false }) } catch { setState((s) => ({ ...s, error: true })) }
+  }
+  if (state.loading) return null
+  return (
+    <div className="card">
+      <label><input type="checkbox" checked={state.visible} onChange={toggle} /> Mostrar el mini boletín de esta materia a los alumnos y sus familias</label>
+      <p className="qpts">Ven la nota final, la valoración y las faltas de tu materia. No reemplaza al boletín oficial. Hasta que lo marques no ven nada.</p>
+      {state.error && <Notice tone="error">No se pudo guardar o leer. Revisá la conexión y las reglas publicadas.</Notice>}
+    </div>
+  )
+}
+
 export default function Materias() {
   const { user, role } = useAccount()
   const mine = useLoad('listMisMaterias', user?.uid)
@@ -180,6 +214,7 @@ export default function Materias() {
               <label className="field"><span>Curso y materia</span>
                 <select value={link.id} onChange={(e) => setLid(e.target.value)}>{links.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}</select>
               </label>
+              <Mini key={`m-${link.id}-${anio}`} link={link} anio={anio} />
               <div className="tabs" role="group" aria-label="Qué cargar">
                 {[['notas', 'Valoración y nota final'], ['faltas', 'Faltas de mi materia']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
               </div>

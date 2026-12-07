@@ -35,7 +35,7 @@ export function noteDocs({ periodo, periods, cursoId, asignaturaId, uid, nota, v
   const note = { ...base, manual: nota ?? null, valoracion: valoracion || null }
   const error = checkNote(note, periodo)
   if (error) return { error }
-  const final = finalDoc({ periodo, periods, notes: { [periodo.id]: note }, cursoId, asignaturaId, uid })
+  const final = { ...finalDoc({ periodo, periods, notes: { [periodo.id]: note }, cursoId, asignaturaId, uid }), estado: 'cargada' } // lo que carga el docente vuelve a «cargada»
   return { note, final, error: '' }
 }
 export const noteDocId = (periodo, cursoId, asignaturaId, uid) => noteId({ periodoId: periodo.id, cursoId, asignaturaId, uid })

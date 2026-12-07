@@ -72,10 +72,11 @@ describe('docentes del curso para el plantel', () => {
 
 describe('reglas (texto)', () => {
   const rules = read('../firestore.rules')
-  it('las faltas de materia las escribe el docente de esa materia y no las lee el alumno ni la familia', () => {
+  it('las faltas de materia las escribe el docente de esa materia; el alumno y la familia las ven solo en el mini boletín', () => {
     const b = rules.slice(rules.indexOf('match /asistenciaMateria/{id}'), rules.indexOf('// ---- Faltas del boletín'))
     expect(b).toContain('allow create, update: if (isTeacher() || teachesSubject(')
-    expect(b).not.toMatch(/allow read[^;]*(isStudent|isFamilyOf)/)
+    // el alumno y la familia las leen solo con el mini boletín autorizado por el docente y el candado «miniBoletin» abierto
+    expect(b).toContain("toolOpen('miniBoletin') && miniVisible(")
     expect(b).not.toMatch(/allow (create|update|delete)[^;]*(isDirective|isPreceptorOf|isStaff)/)
   })
   it('el docente de una materia lee el plantel solo si figura en «docentes»', () => {

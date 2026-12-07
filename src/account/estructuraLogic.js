@@ -84,3 +84,11 @@ export const docentesDelCurso = (cursoIdValue, links, change = null) => [...new 
   .filter((l) => l.cursoId === cursoIdValue && l.activo !== false)
   .map((l) => (change && change.id === l.id ? change.docenteUid : l.docenteUid))
   .filter(Boolean))].sort()
+
+// Materias activas del curso ({ id, nombre }), ordenadas por nombre: el preceptor las lee del plantel.
+export const materiasDelCurso = (cursoIdValue, links, subjects) => links
+  .filter((l) => l.cursoId === cursoIdValue && l.activo !== false)
+  .map((l) => ({ id: l.asignaturaId, nombre: subjects.find((s) => s.id === l.asignaturaId)?.nombre || l.asignaturaId }))
+  .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+// Lo que se guarda en el plantel además de los alumnos: docentes de las materias y las materias.
+export const plantelExtras = (cursoIdValue, links, subjects, change = null) => ({ docentes: docentesDelCurso(cursoIdValue, links, change), materias: materiasDelCurso(cursoIdValue, links, subjects) })

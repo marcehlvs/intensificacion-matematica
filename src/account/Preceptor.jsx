@@ -6,6 +6,8 @@ import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
 import { courseLabel } from './estructuraLogic'
 import { ESTADOS, ESTADOS_EF, DIAS, tieneEF, faltasDelDia, fraccion, checkFalta, dayOfWeek } from './faltasLogic'
+import { cuatrimestres, noteDocId } from './docenteLogic'
+import { estadoNota, estadoLabel, aprobable, checkAviso, MAX_AVISO } from './aprobacionNotas'
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
@@ -96,10 +98,94 @@ function Day({ course }) {
   )
 }
 
+// Notas finales de una materia y cuatrimestre: el preceptor las aprueba para el boletín o le pide al docente que las revise.
+// Nunca las cambia.
+function Aprobar({ course }) {
+  const periods = useLoad('listPeriodos')
+  const [anio, setAnio] = useState(String(new Date().getFullYear()))
+  const [pid, setPid] = useState('')
+  const [mid, setMid] = useState('')
+  const [state, setState] = useState({ plantel: undefined, finals: {}, error: false })
+  const [avisos, setAvisos] = useState({})
+  const [open, setOpen] = useState(null)
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [version, setVersion] = useState(0)
+  const terms = periods.data ? cuatrimestres(periods.data, anio) : []
+  const periodo = terms.find((p) => p.id === pid) || terms[0]
+  const materias = state.plantel?.materias || []
+  const materia = materias.find((m) => m.id === mid) || materias[0]
+  const alumnos = state.plantel?.alumnos || []
+  useEffect(() => {
+    let alive = true
+    setState({ plantel: undefined, finals: {}, error: false })
+    if (!/^20\d{2}$/.test(anio)) return undefined
+    backend().then((b) => b.getPlantel(anio, course.id)).then((plantel) => alive && setState((s) => ({ ...s, plantel }))).catch(() => alive && setState({ plantel: null, finals: {}, error: true }))
+    return () => { alive = false }
+  }, [course.id, anio])
+  useEffect(() => {
+    if (!periodo || !materia || !alumnos.length) return undefined
+    let alive = true
+    backend().then((b) => b.getNotasFinales(alumnos.map((a) => noteDocId(periodo, course.id, materia.id, a.uid))))
+      .then((finals) => alive && setState((s) => ({ ...s, finals, error: false }))).catch(() => alive && setState((s) => ({ ...s, error: true })))
+    return () => { alive = false }
+  }, [course.id, periodo?.id, materia?.id, state.plantel, version]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (periods.error || state.error) return <Notice tone="error">No se pudo leer. Revisá la conexión y las reglas publicadas.</Notice>
+  if (!periods.data || state.plantel === undefined) return <p role="status">Cargando…</p>
+  const idOf = (a) => noteDocId(periodo, course.id, materia.id, a.uid)
+  const run = async (fn, ok) => {
+    setBusy(true); setNote(null)
+    try { await fn(await backend()); setNote({ tone: 'success', text: ok }); setVersion((v) => v + 1) } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
+    setBusy(false)
+  }
+  const pendientes = alumnos.filter((a) => aprobable(state.finals[idOf(a)]) && estadoNota(state.finals[idOf(a)]) === 'cargada')
+  return (
+    <>
+      <label className="field"><span>Ciclo lectivo</span><input type="text" inputMode="numeric" maxLength={4} value={anio} onChange={(e) => setAnio(e.target.value)} /></label>
+      {!terms.length ? <Notice tone="info">Todavía no están creados los cuatrimestres de {anio}. Los crea el docente principal.</Notice>
+        : !materias.length ? <Notice tone="info">El curso todavía no tiene materias en el listado. Lo actualiza el docente principal en Estructura.</Notice> : (
+          <>
+            <label className="field"><span>Cuatrimestre</span><select value={periodo.id} onChange={(e) => setPid(e.target.value)}>{terms.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
+            <label className="field"><span>Materia</span><select value={materia.id} onChange={(e) => setMid(e.target.value)}>{materias.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>
+            <p className="qpts">Aprobá lo que cargó el docente para que entre al boletín. No podés cambiar una nota: si algo no está bien, pedile que lo revise.</p>
+            {alumnos.map((a) => {
+              const f = state.finals[idOf(a)]
+              const e = estadoNota(f)
+              return (
+                <article key={a.uid} className="card">
+                  <h3 className="h3">{a.nombre} <span className="status-chip">{estadoLabel(e)}</span></h3>
+                  <p className="qpts">Nota final: <strong>{f?.nota ?? '—'}</strong> · Valoración: <strong>{f?.valoracion || '—'}</strong></p>
+                  {e === 'revisar' && f.aviso && <p className="qpts">Aviso al docente: {f.aviso}</p>}
+                  {aprobable(f) && (
+                    <>
+                      <button type="button" className="btn small" disabled={busy || e === 'aprobada'} onClick={() => run((b) => b.aprobarNota(idOf(a)), 'Aprobada.')}>Aprobar</button>{' '}
+                      <button type="button" className="link" onClick={() => setOpen(open === a.uid ? null : a.uid)}>Pedir revisión</button>
+                      {open === a.uid && (
+                        <div className="fields">
+                          <label className="field"><span>¿Qué tiene que revisar el docente?</span>
+                            <input type="text" maxLength={MAX_AVISO} value={avisos[a.uid] || ''} onChange={(ev) => setAvisos({ ...avisos, [a.uid]: ev.target.value })} />
+                          </label>
+                          <button type="button" className="btn small" disabled={busy} onClick={() => { const p = checkAviso(avisos[a.uid]); if (p) return setNote({ tone: 'error', text: p }); setOpen(null); run((b) => b.pedirRevision(idOf(a), avisos[a.uid].trim()), 'Aviso enviado al docente.') }}>Enviar aviso</button>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </article>
+              )
+            })}
+            {pendientes.length > 1 && <button type="button" className="btn" disabled={busy} onClick={() => run((b) => Promise.all(pendientes.map((a) => b.aprobarNota(idOf(a)))), 'Todas aprobadas.')}>Aprobar las {pendientes.length} cargadas</button>}
+          </>
+        )}
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </>
+  )
+}
+
 export default function Preceptor() {
   const { user, role } = useAccount()
   const { data, error, reload } = useLoad('listMisCursos', user?.uid)
   const [cid, setCid] = useState('')
+  const [tab, setTab] = useState('asistencia')
   if (role !== 'preceptor') return <Notice tone="info">Esta pantalla es para preceptores habilitados por la escuela.</Notice>
   const logout = async () => (await backend()).logout()
   if (!data) return <Status error={error} reload={reload} />
@@ -114,9 +200,16 @@ export default function Preceptor() {
             <label className="field"><span>Curso</span>
               <select value={course.id} onChange={(e) => setCid(e.target.value)}>{courses.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}</select>
             </label>
-            <p className="qpts">Asistencia del boletín. Las faltas de cada materia las carga cada docente y no van al boletín.</p>
-            {(course.diasEF || []).length === 0 && <Notice tone="warn">Este curso todavía no tiene cargados los días de Educación Física: se cuenta como si no tuviera.</Notice>}
-            <Day key={course.id} course={course} />
+            <div className="tabs" role="group" aria-label="Qué hacer">
+              {[['asistencia', 'Asistencia'], ['notas', 'Aprobar notas']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
+            </div>
+            {tab === 'asistencia' ? (
+              <>
+                <p className="qpts">Asistencia del boletín. Las faltas de cada materia las carga cada docente y no van al boletín.</p>
+                {(course.diasEF || []).length === 0 && <Notice tone="warn">Este curso todavía no tiene cargados los días de Educación Física: se cuenta como si no tuviera.</Notice>}
+                <Day key={course.id} course={course} />
+              </>
+            ) : <Aprobar key={course.id} course={course} />}
           </>
         )}
         <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>

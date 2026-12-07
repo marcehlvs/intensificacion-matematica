@@ -52,6 +52,11 @@ Es el candado de las notas por materia y el boletín publicado (paso 4 de docs/R
 2. Además, el boletín de cada curso tiene que estar **publicado** (`boletinPublicaciones`); hasta entonces ni el alumno ni la familia ven nada, aunque el candado esté abierto.
 3. `npm run deploy` publica las reglas. Para cerrarlo de nuevo, poné el campo en `false`.
 
+## 3 quinquies. Abrir el mini boletín por materia (todavía no)
+Es el candado `miniBoletin`: el alumno y su familia ven la nota final, la valoración y las faltas de una materia **solo si el docente de esa materia lo autoriza** (casilla en su pantalla «Mis materias»). No reemplaza al boletín oficial. **No lo abras todavía**: falta la pantalla del alumno y de la familia.
+1. **Firestore → Data → colección `config` → documento `herramientas`**: agregá el campo `miniBoletin`, tipo **boolean**, en `true`. Ausente o en `false` deja todo cerrado, aunque el docente haya autorizado.
+2. `npm run deploy` publica las reglas. Para cerrarlo de nuevo, poné el campo en `false`.
+
 ## 4. Examen 2: cargarlo y decidir quién lo ve
 1. **Panel docente → Ajustes → Material → Cargar archivo:** elegí `material-privado-examen2.json`. Se carga una sola vez y aparecen 10 tarjetas (una por curso y cuatrimestre).
 2. Al principio **solo lo ves vos**. Con «Abrir Examen 2» lo revisás como lo vería el alumno.

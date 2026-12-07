@@ -9,7 +9,7 @@ import { backend } from './store'
 import { matchesSearch } from './logic'
 import {
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
-  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelAlumnos, docentesDelCurso,
+  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelAlumnos, plantelExtras,
 } from './estructuraLogic'
 import { missingPeriods } from './docenteLogic'
 import { DIAS, cleanDiasEF } from './faltasLogic'
@@ -142,7 +142,7 @@ function Subjects({ subjects, reload }) {
   )
 }
 
-function Enroll({ course, anio, enrollments, accounts, docentes, reload }) {
+function Enroll({ course, anio, enrollments, accounts, extras, reload }) {
   const [query, setQuery] = useState('')
   const [note, setNote] = useState(null)
   const [confirm, setConfirm] = useState(null)
@@ -152,7 +152,7 @@ function Enroll({ course, anio, enrollments, accounts, docentes, reload }) {
     try {
       const b = await backend()
       await b.saveInscripcion(enrollmentId(anio, course.id, a.uid), { anio: String(anio), cursoId: course.id, uid: a.uid })
-      await b.savePlantel(anio, course.id, plantelAlumnos([...list, a]), docentes)
+      await b.savePlantel(anio, course.id, plantelAlumnos([...list, a]), extras)
       setNote({ tone: 'success', text: `${a.name || a.uid} quedó inscripto/a.` })
       setQuery('')
       reload()
@@ -160,7 +160,7 @@ function Enroll({ course, anio, enrollments, accounts, docentes, reload }) {
   }
   const remove = async (e) => {
     setConfirm(null)
-    try { const b = await backend(); await b.removeInscripcion(e.id); await b.savePlantel(anio, course.id, plantelAlumnos(list.filter((x) => x.uid !== e.uid)), docentes); reload() } catch { setNote({ tone: 'error', text: 'No se pudo quitar. Volvé a intentar.' }) }
+    try { const b = await backend(); await b.removeInscripcion(e.id); await b.savePlantel(anio, course.id, plantelAlumnos(list.filter((x) => x.uid !== e.uid)), extras); reload() } catch { setNote({ tone: 'error', text: 'No se pudo quitar. Volvé a intentar.' }) }
   }
   return (
     <>
@@ -182,7 +182,7 @@ function Enroll({ course, anio, enrollments, accounts, docentes, reload }) {
       )}
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
       <button type="button" className="link" onClick={async () => {
-        try { await (await backend()).savePlantel(anio, course.id, plantelAlumnos(list), docentes); setNote({ tone: 'success', text: 'Listado del preceptor actualizado.' }) } catch { setNote({ tone: 'error', text: FAIL }) }
+        try { await (await backend()).savePlantel(anio, course.id, plantelAlumnos(list), extras); setNote({ tone: 'success', text: 'Listado del preceptor actualizado.' }) } catch { setNote({ tone: 'error', text: FAIL }) }
       }}>Actualizar el listado que ve el preceptor</button>
       {list.length === 0 ? <p className="qpts">Todavía no hay alumnos inscriptos.</p> : (
         <ul className="slist">
@@ -254,7 +254,7 @@ function PerCourse({ data, reload }) {
                               const docenteUid = e.target.value || null
                               await b.saveCursoAsignatura(r.id, { cursoId: course.id, asignaturaId: r.asignaturaId, anio, docenteUid })
                               // el docente lee el plantel del curso: se actualiza la lista de docentes
-                              await b.savePlantel(anio, course.id, plantelAlumnos(enrolled(course.id, anio, enrollments, accounts)), docentesDelCurso(course.id, links, { id: r.id, docenteUid }))
+                              await b.savePlantel(anio, course.id, plantelAlumnos(enrolled(course.id, anio, enrollments, accounts)), plantelExtras(course.id, links, subjects, { id: r.id, docenteUid }))
                             }, 'Docente guardado.')}>
                             <option value="">Sin docente</option>
                             {r.docenteUid && !teachers.some((t) => t.uid === r.docenteUid) && <option value={r.docenteUid}>{r.docente}</option>}
@@ -286,7 +286,7 @@ function PerCourse({ data, reload }) {
             )
           })()}
           {note && <Notice tone={note.tone}>{note.text}</Notice>}
-          <Enroll course={course} anio={anio} enrollments={enrollments} accounts={accounts} docentes={docentesDelCurso(course.id, links)} reload={reload} />
+          <Enroll course={course} anio={anio} enrollments={enrollments} accounts={accounts} extras={plantelExtras(course.id, links, subjects)} reload={reload} />
         </>
       )}
     </>
