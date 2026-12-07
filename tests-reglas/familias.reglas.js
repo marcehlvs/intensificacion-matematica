@@ -194,3 +194,25 @@ describe('qué ve una familia de sus hijos (isFamilyOf)', () => {
     await assertFails(getDoc(doc(as('hijo2'), 'calificaciones/2026_1-A_matematica_hijo1'))) // tiene el vínculo, pero no el rol
   })
 })
+
+describe('perfil de los hijos (nombre para el selector)', () => {
+  const vincular = () => env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore()
+    await setDoc(doc(db, 'roles/madre'), { rol: 'familia', at: new Date() })
+    await setDoc(doc(db, 'familias/madre'), { hijos: ['hijo1'], at: new Date() })
+  })
+  it('la familia lee el perfil de su hijo vinculado y no el de otro alumno', async () => {
+    await vincular()
+    await assertSucceeds(getDoc(doc(as('madre'), 'users/hijo1')))
+    await assertFails(getDoc(doc(as('madre'), 'users/hijo2')))
+  })
+  it('la familia no escribe el perfil de su hijo', async () => {
+    await vincular()
+    await assertFails(updateDoc(doc(as('madre'), 'users/hijo1'), { name: 'Otro' }))
+  })
+  it('sin rol de familia no lee el perfil de nadie más', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'familias/madre'), { hijos: ['hijo1'], at: new Date() }))
+    await assertFails(getDoc(doc(as('madre'), 'users/hijo1')))
+  })
+})
+

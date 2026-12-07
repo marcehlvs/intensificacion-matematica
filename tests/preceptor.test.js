@@ -17,9 +17,8 @@ describe('cuenta con rol', () => {
   it('con el email sin verificar no entra, tenga rol o no', () => {
     expect(canEnter({ ...base, user: { verified: false }, profile: null, role: 'preceptor' })).toBe(false)
   })
-  it('preceptor, directivo y docente tienen pantalla y están encendidos; la familia sigue apagada', () => {
-    for (const id of ['preceptor', 'directivo', 'docente']) expect(isEnabled(id)).toBe(true)
-    expect(isEnabled('familia')).toBe(false)
+  it('preceptor, directivo, docente y familia tienen pantalla y están encendidos', () => {
+    for (const id of ['preceptor', 'directivo', 'docente', 'familia']) expect(isEnabled(id)).toBe(true)
   })
 })
 
@@ -43,7 +42,7 @@ describe('reglas y pantallas (texto)', () => {
   })
   it('el preceptor solo ve su pantalla y la app lo manda ahí', () => {
     const app = read('../src/App.jsx')
-    expect(app).toContain("ROLE_PANELS = { preceptor: 'preceptor', directivo: 'directivo', docente: 'materias' }")
+    expect(app).toContain("ROLE_PANELS = { preceptor: 'preceptor', directivo: 'directivo', docente: 'materias', familia: 'familia' }")
     expect(app).toContain('!roleOnly')
     expect(read('../src/account/Preceptor.jsx')).toContain("role !== 'preceptor'")
   })

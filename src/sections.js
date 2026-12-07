@@ -5,6 +5,7 @@ import { lazy } from 'react'
 const Intensificacion = lazy(() => import('./intensificacion/Intensificacion'))
 
 const Cursos = lazy(() => import('./cursos/Cursos'))
+const MisNotas = lazy(() => import('./account/MisNotas'))
 
 // «Mis cursos» solo aparece para quien tiene algo para mostrar ahí: el docente, la cuenta de prueba o un alumno con
 // alguna herramienta abierta. Mientras todas estén cerradas, el alumno ve solo la intensificación.
@@ -24,7 +25,20 @@ export const SECTIONS = [
     description: 'Recuperá los contenidos de Matemática adeudados y acreditá los cuatrimestres pendientes.',
     Component: Intensificacion,
   },
+  {
+    path: 'mis-notas',
+    label: 'Mis notas',
+    short: 'Notas',
+    description: 'Tus notas finales, valoraciones y faltas de cada materia que tu docente decida mostrar.',
+    Component: MisNotas,
+    miniBoletin: true,
+  },
 ]
+
+// «Mis notas» (mini boletín). Cerrada a los alumnos: solo la ve la cuenta de prueba. Para abrirla hay que cambiar esta
+// línea a true Y abrir el candado «miniBoletin» en config/herramientas (docs/FIREBASE.md), y publicar. Aun abierta, cada
+// alumno ve solo las materias que su docente autorizó.
+export const MIS_NOTAS_ABIERTO = false
 
 // POLÍTICA: el alumno ve SOLO la intensificación. Ingresa, elige su curso y va a la intensificación: nada más.
 // Mientras esté en true, abrir una herramienta de «Mis cursos» (open: true en cursos/data.js) no la muestra a los
@@ -33,11 +47,11 @@ export const SOLO_INTENSIFICACION = true
 
 // Lo único a lo que un alumno puede llegar por la dirección: la portada (con «Mirá el video»), la intensificación,
 // su cuenta (para cerrar sesión), su progreso en la intensificación y el video de inicio. Lo demás lo devuelve a la portada.
-export const STUDENT_PATHS = ['', 'intensificacion', 'cuenta', 'progreso', 'intro']
+export const STUDENT_PATHS = ['', 'intensificacion', 'cuenta', 'progreso', 'intro', ...(MIS_NOTAS_ABIERTO ? ['mis-notas'] : [])]
 
 // Secciones que ve cada persona. «hasOpenTools»: si hay alguna herramienta abierta para los alumnos (ver cursos/data.js).
 export const sectionsFor = ({ teacher = false, tester = false } = {}, hasOpenTools = false) =>
-  SECTIONS.filter((s) => !s.needsTools || teacher || tester || (hasOpenTools && !SOLO_INTENSIFICACION))
+  SECTIONS.filter((s) => (s.miniBoletin ? (tester || MIS_NOTAS_ABIERTO) && !teacher : !s.needsTools || teacher || tester || (hasOpenTools && !SOLO_INTENSIFICACION)))
 
 // A dónde se manda a un alumno que abre una dirección que no le corresponde (#/docente, #/cursos…): a la portada.
 // Devuelve null si no hay que moverlo (docente, cuenta de prueba, sin perfil o ya está en un lugar permitido).

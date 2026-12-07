@@ -6,18 +6,22 @@ import { courseId } from '../src/account/estructuraLogic'
 import { periodId } from '../src/account/periodosLogic'
 import { cleanDiasEF } from '../src/account/faltasLogic'
 
-const uids = { alumno: 'ua', docente: 'ud', preceptor: 'up', directivo: 'ui' }
+const uids = { alumno: 'ua', docente: 'ud', preceptor: 'up', directivo: 'ui', familia: 'uf' }
 const docs = buildSeed(uids, '2026')
 const get = (path) => docs.find((d) => d.path === path)?.data
 
 describe('datos de las cuentas de prueba', () => {
-  it('hay cuatro cuentas con email distinto', () => {
-    expect(PRUEBAS.map((p) => p.clave)).toEqual(['alumno', 'docente', 'preceptor', 'directivo'])
-    expect(new Set(PRUEBAS.map((p) => p.email)).size).toBe(4)
+  it('hay cinco cuentas con email distinto', () => {
+    expect(PRUEBAS.map((p) => p.clave)).toEqual(['alumno', 'docente', 'preceptor', 'directivo', 'familia'])
+    expect(new Set(PRUEBAS.map((p) => p.email)).size).toBe(5)
   })
   it('el alumno es la cuenta de prueba: aprobado, en 1.º A, con pruebas/{uid}', () => {
     expect(get('users/ua')).toMatchObject({ estado: 'aprobado', course: '1', section: 'A' })
     expect(get('pruebas/ua')).toBeTruthy()
+  })
+  it('la familia de prueba tiene su rol y está vinculada al alumno de prueba', () => {
+    expect(get('roles/uf').rol).toBe('familia')
+    expect(get('familias/uf').hijos).toEqual(['ua'])
   })
   it('docente, preceptor y directivo tienen su rol', () => {
     expect(get('roles/ud').rol).toBe('docente'); expect(get('roles/up').rol).toBe('preceptor'); expect(get('roles/ui').rol).toBe('directivo')

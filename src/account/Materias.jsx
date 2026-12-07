@@ -8,6 +8,7 @@ import { currentYear } from './estructuraLogic'
 import { ESTADOS, dayOfWeek } from './faltasLogic'
 import { VALORACIONES, cuatrimestres, parseNota, noteDocs, noteDocId, faltaMateria } from './docenteLogic'
 import { estadoNota, estadoLabel } from './aprobacionNotas'
+import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -130,9 +131,21 @@ function Faltas({ link, anio }) {
     setBusy(true); setNote(null)
     try {
       const b = await backend()
-      await Promise.all(data.alumnos.map((a) => b.saveFaltaMateria(link.cursoId, link.asignaturaId, { fecha, uid: a.uid, estado: rows[a.uid].estado, reason: rows[a.uid].estado === 'J' ? rows[a.uid].reason.trim() : '' })))
+      // Cada alumno: la falta del día y, en el mismo lote, la diferencia para el resumen que ve el alumno en su mini boletín.
+      const before = Object.fromEntries((data.saved || []).map((r) => [r.uid, r.estado]))
+      await Promise.all(data.alumnos.map((a) => b.saveFaltaMateria(link.cursoId, link.asignaturaId,
+        { fecha, uid: a.uid, estado: rows[a.uid].estado, reason: rows[a.uid].estado === 'J' ? rows[a.uid].reason.trim() : '' },
+        faltaDelta(fecha, before[a.uid], rows[a.uid].estado))))
       setNote({ tone: 'success', text: 'Asistencia de la materia guardada.' })
     } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
+    setBusy(false)
+  }
+  const recalc = async () => {
+    setBusy(true); setNote(null)
+    try {
+      const n = await (await backend()).recalcularResumenFaltas(anio, link.cursoId, link.asignaturaId, resumenDesdeRegistros)
+      setNote({ tone: 'success', text: n ? `Resumen recalculado para ${n} ${n === 1 ? 'alumno' : 'alumnos'}.` : 'Todavía no hay faltas guardadas en este ciclo.' })
+    } catch { setNote({ tone: 'error', text: 'No se pudo recalcular. Revisá la conexión y las reglas publicadas.' }) }
     setBusy(false)
   }
   return (
@@ -153,6 +166,8 @@ function Faltas({ link, anio }) {
             </article>
           ))}
           <button type="button" className="btn" disabled={busy} onClick={save}>Guardar asistencia</button>
+          <button type="button" className="btn ghost" disabled={busy} onClick={recalc}>Recalcular el resumen que ven los alumnos</button>
+          <p className="qpts">Usalo una vez para los días que cargaste antes de que existiera el mini boletín, o si el resumen no coincide con tus registros.</p>
         </>
       )}
       {note && <Notice tone={note.tone}>{note.text}</Notice>}

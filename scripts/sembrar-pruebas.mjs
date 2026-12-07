@@ -1,4 +1,4 @@
-// Crea las cuentas de prueba (alumno, docente de materia, preceptor y directivo) y un curso armado para probarlas.
+// Crea las cuentas de prueba (alumno, docente de materia, preceptor, directivo y familia) y un curso armado para probarlas.
 // Se corre UNA vez, en tu computadora, con una clave de servicio de Firebase (nunca la subas al repositorio):
 //   1. Firebase → Configuración del proyecto → Cuentas de servicio → «Generar nueva clave privada» (guardala fuera del repo).
 //   2. npm install --no-save firebase-admin

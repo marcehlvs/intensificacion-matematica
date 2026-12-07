@@ -136,8 +136,24 @@ export async function getFaltasMateriaDia(cursoId, asignaturaId, fecha, uids) {
   const docs = await Promise.all(uids.map((uid) => getDoc(doc(db, 'asistenciaMateria', `${cursoId}_${asignaturaId}_${fecha}_${uid}`))))
   return docs.filter((d) => d.exists()).map((d) => d.data())
 }
-export const saveFaltaMateria = (cursoId, asignaturaId, { fecha, uid, estado, reason }) => setDoc(doc(db, 'asistenciaMateria', `${cursoId}_${asignaturaId}_${fecha}_${uid}`),
-  { cursoId, asignaturaId, fecha, uid, estado, reason: reason || '', por: auth.currentUser.uid, at: serverTimestamp() })
+// Guarda la falta de un día y suma la diferencia al resumen que ve el alumno (un lote por alumno). «delta» es { c1, c2 }.
+export async function saveFaltaMateria(cursoId, asignaturaId, { fecha, uid, estado, reason }, delta = { c1: 0, c2: 0 }) {
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'asistenciaMateria', `${cursoId}_${asignaturaId}_${fecha}_${uid}`),
+    { cursoId, asignaturaId, fecha, uid, estado, reason: reason || '', por: auth.currentUser.uid, at: serverTimestamp() })
+  const anio = fecha.slice(0, 4)
+  batch.set(doc(db, 'resumenFaltasMateria', `${anio}_${cursoId}_${asignaturaId}_${uid}`),
+    { anio, cursoId, asignaturaId, uid, c1: increment(delta.c1), c2: increment(delta.c2), por: auth.currentUser.uid, at: serverTimestamp() }, { merge: true })
+  await batch.commit()
+}
+// Recalcula el resumen de todos los alumnos del curso desde cada día guardado (arma el de los días anteriores a este cambio).
+export async function recalcularResumenFaltas(anio, cursoId, asignaturaId, resumenDesdeRegistros) {
+  const regs = (await getDocs(query(collection(db, 'asistenciaMateria'), where('cursoId', '==', cursoId), where('asignaturaId', '==', asignaturaId)))).docs.map((d) => d.data())
+  const rows = resumenDesdeRegistros(regs, anio)
+  await Promise.all(Object.entries(rows).map(([uid, r]) => setDoc(doc(db, 'resumenFaltasMateria', `${anio}_${cursoId}_${asignaturaId}_${uid}`),
+    { anio: String(anio), cursoId, asignaturaId, uid, c1: r.c1, c2: r.c2, por: auth.currentUser.uid, at: serverTimestamp() })))
+  return Object.keys(rows).length
+}
 // Directivo (solo lectura): todas las faltas del boletín y las notas finales de un curso. Las reglas le permiten listarlas.
 export const listFaltasCurso = async (cursoId) => (await getDocs(query(collection(db, 'asistenciaBoletin'), where('cursoId', '==', cursoId)))).docs.map((d) => d.data())
 export const listNotasFinalesCurso = async (cursoId) => (await getDocs(query(collection(db, 'notasFinales'), where('cursoId', '==', cursoId)))).docs.map((d) => d.data())
@@ -471,4 +487,22 @@ export async function getReleased(id) {
     if (e?.code === 'permission-denied') return false
     throw e
   }
+}
+
+// Mini boletín del alumno y de la familia (solo lectura). Un documento que no existe responde «permiso denegado» (las
+// reglas piden que exista), así que cada lectura se hace por separado y lo que falta queda como «no hay».
+const getSafe = async (col, ids) => {
+  const done = await Promise.allSettled(ids.map((id) => getDoc(doc(db, col, id))))
+  return Object.fromEntries(done.map((r, i) => [ids[i], r.status === 'fulfilled' && r.value.exists() ? r.value.data() : null]).filter(([, v]) => v))
+}
+export const getMisInscripciones = async (uid, anio) => (await getDocs(query(collection(db, 'inscripciones'), where('uid', '==', uid)))).docs.map((d) => d.data()).filter((i) => i.anio === String(anio) && i.activo !== false)
+export const listMinisVisibles = async (anio, cursoId) => (await getDocs(query(collection(db, 'miniBoletines'), where('anio', '==', String(anio)), where('cursoId', '==', cursoId), where('visible', '==', true)))).docs.map((d) => d.data())
+export const getNotasFinalesSeguras = (ids) => getSafe('notasFinales', ids)
+export const getResumenesSeguros = (ids) => getSafe('resumenFaltasMateria', ids)
+
+// Familia: los hijos vinculados (los carga la escuela) y sus nombres (la familia puede leer el perfil de cada hijo).
+export async function getHijosDeFamilia(uid) {
+  const hijos = (await getDoc(doc(db, 'familias', uid))).data()?.hijos ?? []
+  const done = await Promise.allSettled(hijos.map((u) => getDoc(doc(db, 'users', u))))
+  return { hijos, nombres: Object.fromEntries(done.map((r, i) => [hijos[i], r.status === 'fulfilled' ? r.value.data()?.name || '' : ''])) }
 }

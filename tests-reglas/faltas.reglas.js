@@ -287,4 +287,51 @@ describe('estado de las notas y mini boletín', () => {
     await assertFails(setDoc(doc(as('docente2'), `notasFinales/${NID}`), { ...nota, estado: 'aprobada', at: serverTimestamp() }))
     await assertSucceeds(setDoc(doc(as('docente2'), `notasFinales/${NID}`), { ...nota, nota: 9, at: serverTimestamp() }))
   })
+  // ---- «Mis notas»: lo que lee el alumno y la familia (pantalla src/account/MisNotas.jsx) ----
+  const RID = `2026_${C1}_${MAT}_alumno`
+  const resumen = (extra = {}) => ({ anio: '2026', cursoId: C1, asignaturaId: MAT, uid: 'alumno', c1: 1, c2: 0.5, por: 'docente2', at: serverTimestamp(), ...extra })
+  const abrir = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'config/herramientas'), { miniBoletin: true }))
+  const autorizar = (visible = true) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `miniBoletines/2026_${C1}_${MAT}`), { ...mini(visible), at: new Date() }))
+  it('el docente de la materia guarda el resumen de faltas; nadie más', async () => {
+    await assertSucceeds(setDoc(doc(as('docente2'), `resumenFaltasMateria/${RID}`), resumen()))
+    for (const uid of ['preceptor', 'directivo', 'familia', 'alumno']) await assertFails(setDoc(doc(as(uid), `resumenFaltasMateria/${RID}`), resumen({ por: uid })))
+  })
+  it('el resumen exige el id correcto, números sin negativos y un alumno inscripto', async () => {
+    const w = (id, extra) => setDoc(doc(as('docente2'), `resumenFaltasMateria/${id}`), resumen(extra))
+    await assertFails(w(`2026_${C1}_${MAT}_otro`, {}))
+    await assertFails(w(RID, { c1: -1 }))
+    await assertFails(w(RID, { c2: 'dos' }))
+    await assertFails(w(RID, { extra: true }))
+    await assertFails(w(`2026_${C1}_${MAT}_nadie`, { uid: 'nadie' }))
+  })
+  it('alumno y familia leen el resumen solo con el docente autorizando Y el candado abierto', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `resumenFaltasMateria/${RID}`), resumen({ at: new Date() })))
+    const ref = (u) => doc(as(u), `resumenFaltasMateria/${RID}`)
+    await assertFails(getDoc(ref('alumno')))
+    await autorizar()
+    await assertFails(getDoc(ref('alumno'))) // candado cerrado
+    await abrir()
+    await assertSucceeds(getDoc(ref('alumno')))
+    await assertSucceeds(getDoc(ref('familia')))
+    await assertFails(getDoc(ref('otroAlumno'))) // el de otro alumno, no
+    await autorizar(false)
+    await assertFails(getDoc(ref('alumno')))
+    await assertSucceeds(getDoc(ref('docente2')))
+    await assertSucceeds(getDoc(ref('directivo')))
+  })
+  it('el alumno lista los mini boletines autorizados de su curso solo con el candado abierto', async () => {
+    await autorizar()
+    const q = () => getDocs(query(collection(as('alumno'), 'miniBoletines'), where('anio', '==', '2026'), where('cursoId', '==', C1), where('visible', '==', true)))
+    await assertFails(q()) // candado cerrado
+    await abrir()
+    await assertSucceeds(q())
+    await assertFails(getDocs(collection(as('alumno'), 'miniBoletines'))) // sin filtros: no
+    await autorizar(false)
+    await assertFails(getDoc(doc(as('alumno'), `miniBoletines/2026_${C1}_${MAT}`))) // oculto: no se lee
+  })
+  it('el alumno lee sus inscripciones por consulta, no las de otro', async () => {
+    await assertSucceeds(getDocs(query(collection(as('alumno'), 'inscripciones'), where('uid', '==', 'alumno'))))
+    await assertFails(getDocs(query(collection(as('alumno'), 'inscripciones'), where('uid', '==', 'otroAlumno'))))
+    await assertSucceeds(getDocs(query(collection(as('familia'), 'inscripciones'), where('uid', '==', 'alumno'))))
+  })
 })

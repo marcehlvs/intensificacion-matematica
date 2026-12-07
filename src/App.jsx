@@ -16,6 +16,7 @@ const AvatarChooser = lazy(() => import('./avatar/AvatarChooser'))
 const IntroVideo = lazy(() => import('./intro/IntroVideo'))
 const Preceptor = lazy(() => import('./account/Preceptor'))
 const Materias = lazy(() => import('./account/Materias'))
+const Familia = lazy(() => import('./account/Familia'))
 const Directivo = lazy(() => import('./account/Directivo'))
 const Pending = lazy(() => import('./account/Pending'))
 const PruebaBanner = lazy(() => import('./account/PruebaBanner'))
@@ -27,6 +28,7 @@ const EXTRA = [
   { path: 'preceptor', label: 'Preceptor', Component: Preceptor },
   { path: 'directivo', label: 'Directivo', Component: Directivo },
   { path: 'materias', label: 'Mis materias', Component: Materias },
+  { path: 'familia', label: 'Familia', Component: Familia },
 ]
 
 function AccountLink({ current }) {
@@ -42,7 +44,7 @@ function AccountLink({ current }) {
 }
 
 // Pantalla propia de cada rol de la escuela (los demás roles todavía no tienen).
-const ROLE_PANELS = { preceptor: 'preceptor', directivo: 'directivo', docente: 'materias' }
+const ROLE_PANELS = { preceptor: 'preceptor', directivo: 'directivo', docente: 'materias', familia: 'familia' }
 
 // Navegación por «#/ruta»: funciona en cualquier hosting estático (Firebase Hosting) sin configuración extra.
 const readPath = () => window.location.hash.replace(/^#\/?/, '')
@@ -67,7 +69,7 @@ export default function App() {
   const allowed = accountsEnabled ? canEnter(account) : true
   // Registrado pero sin aprobar: no ve nada de la escuela hasta que el docente lo apruebe.
   const pending = accountsEnabled && allowed && !account.role && waitsApproval(account)
-  // Cuenta con un rol de la escuela habilitado (el preceptor, el directivo y el docente de materia tienen pantalla): ve solo la suya.
+  // Cuenta con un rol de la escuela habilitado (el preceptor, el directivo, el docente de materia y la familia tienen pantalla): ve solo la suya.
   const rolePath = allowed && !account.teacher ? ROLE_PANELS[account.role] || null : null
   const roleOnly = allowed && !account.teacher && !!account.role
   const roleRedirect = roleOnly && rolePath && root !== rolePath ? `#/${rolePath}` : null

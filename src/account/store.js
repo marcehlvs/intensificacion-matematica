@@ -279,7 +279,10 @@ export async function loadAccount(user) {
     const tester = !teacher && user.verified ? await Promise.resolve().then(() => b.isTester(user.uid)).catch(() => false) : false
     if (stale()) return
     // Rol de la escuela (preceptor, etc.): solo cuenta si el rol está habilitado en la app (src/account/roles.js).
-    const rol = !teacher && user.verified ? await Promise.resolve().then(() => b.getMyRole(user.uid)).catch(() => null) : null
+    let rol = !teacher && user.verified ? await Promise.resolve().then(() => b.getMyRole(user.uid)).catch(() => null) : null
+    // Sin rol y con una invitación cargada por la escuela para este email verificado: se reclama ahora (crea el rol y, en
+    // una familia, el vínculo con los hijos). Sin invitación no pasa nada; si falla, entra como alumno.
+    if (!teacher && user.verified && !rol) rol = await Promise.resolve().then(() => b.claimInvitation(user.uid, user.email)).catch(() => null)
     const role = rol && rol !== 'alumno' && isEnabled(rol) ? rol : null
     if (stale()) return
     await refreshHidden()

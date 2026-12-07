@@ -53,3 +53,8 @@ export const inviteStatus = (invite) => (invite.usada ? 'Reclamada' : 'Pendiente
 
 // Nombres de los hijos de una familia a partir de sus UID.
 export const childNames = (uids = [], accounts = []) => uids.map((u) => accounts.find((a) => a.uid === u)?.name || u)
+
+// Opciones del selector de hijo de la pantalla de la familia: nombre (o «Hijo 1» si no se pudo leer), orden alfabético.
+export const hijoOptions = (uids = [], nombres = {}) => uids
+  .map((uid, i) => ({ uid, nombre: String(nombres[uid] || '').trim() || `Hijo ${i + 1}` }))
+  .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))

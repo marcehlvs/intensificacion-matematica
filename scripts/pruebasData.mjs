@@ -1,4 +1,4 @@
-// Datos de las cuentas de prueba: un alumno, un docente de materia, un preceptor y un directivo, con un curso armado.
+// Datos de las cuentas de prueba: un alumno, un docente de materia, un preceptor, un directivo y una familia, con un curso armado.
 // Sin Firebase: devuelve la lista de documentos para que `sembrar-pruebas.mjs` los escriba y los tests los revisen.
 // Los campos «at» llevan el marcador AT: el script lo cambia por la hora del servidor.
 export const AT = '__AT__'
@@ -7,11 +7,12 @@ export const PRUEBAS = [
   { clave: 'docente', email: 'docente.prueba@matematica.test', nombre: 'Docente de Prueba' },
   { clave: 'preceptor', email: 'preceptor.prueba@matematica.test', nombre: 'Preceptor de Prueba' },
   { clave: 'directivo', email: 'directivo.prueba@matematica.test', nombre: 'Directivo de Prueba' },
+  { clave: 'familia', email: 'familia.prueba@matematica.test', nombre: 'Familia de Prueba' },
 ]
 export const CURSO = 'secundaria-1-A-manana'
 export const MATERIA = 'matematica-sec'
 
-// uids: { alumno, docente, preceptor, directivo } (los UID que devuelve Firebase Authentication).
+// uids: { alumno, docente, preceptor, directivo, familia } (los UID que devuelve Firebase Authentication).
 export function buildSeed(uids, anio = String(new Date().getFullYear())) {
   const docs = []
   const add = (path, data) => docs.push({ path, data })
@@ -20,6 +21,8 @@ export function buildSeed(uids, anio = String(new Date().getFullYear())) {
   add(`roles/${uids.docente}`, { rol: 'docente', at: AT })
   add(`roles/${uids.preceptor}`, { rol: 'preceptor', at: AT })
   add(`roles/${uids.directivo}`, { rol: 'directivo', at: AT })
+  add(`roles/${uids.familia}`, { rol: 'familia', at: AT })
+  add(`familias/${uids.familia}`, { hijos: [uids.alumno], at: AT }) // la familia de prueba ve al alumno de prueba
   add(`cursos/${CURSO}`, { nivel: 'secundaria', anio: 1, seccion: 'A', turno: 'manana', grupo: '1-A', preceptorUid: uids.preceptor, diasEF: [1, 5], activo: true, at: AT })
   add(`asignaturas/${MATERIA}`, { nombre: 'Matemática', nivel: 'secundaria', activo: true, at: AT })
   add(`cursoAsignaturas/${CURSO}_${MATERIA}`, { cursoId: CURSO, asignaturaId: MATERIA, anio, docenteUid: uids.docente, activo: true, at: AT })

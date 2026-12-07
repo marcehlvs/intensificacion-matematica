@@ -1,0 +1,102 @@
+// Mini boletín del alumno y la familia: lógica del resumen de faltas y de las filas, política de «Mis notas» cerrada y
+// texto de las reglas (las reglas con el emulador están en tests-reglas/faltas.reglas.js).
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { cuatrimestreDe, faltaDelta, resumenDesdeRegistros, resumenId, idsNotasFinales, miniRows, rowHasData } from '../src/account/miniBoletinLogic'
+import { standardPeriods } from '../src/account/docenteLogic'
+import { MIS_NOTAS_ABIERTO, STUDENT_PATHS, sectionsFor, studentRedirect } from '../src/sections'
+
+const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+const block = (name) => { const i = rules.indexOf(`match /${name}/{`); return rules.slice(i, rules.indexOf('\n    }\n', i)) }
+
+describe('cuatrimestres y diferencias del resumen de faltas', () => {
+  it('marzo a junio es el 1.º; julio a diciembre, el 2.º', () => {
+    expect(['2026-03-02', '2026-06-30', '2026-02-10'].map(cuatrimestreDe)).toEqual([1, 1, 1])
+    expect(['2026-07-01', '2026-12-18'].map(cuatrimestreDe)).toEqual([2, 2])
+  })
+  it('el cambio de un día suma o resta según el estado anterior', () => {
+    expect(faltaDelta('2026-04-10', undefined, 'A')).toEqual({ c1: 1, c2: 0 })
+    expect(faltaDelta('2026-04-10', 'A', 'T')).toEqual({ c1: -0.75, c2: 0 })
+    expect(faltaDelta('2026-09-10', 'T', 'J')).toEqual({ c1: 0, c2: -0.25 })
+    expect(faltaDelta('2026-09-10', 'P', 'P')).toEqual({ c1: 0, c2: 0 })
+  })
+  it('guardar dos veces lo mismo no cambia el resumen', () => {
+    let c = 0
+    c += faltaDelta('2026-05-04', undefined, 'A').c1
+    c += faltaDelta('2026-05-04', 'A', 'A').c1
+    expect(c).toBe(1)
+  })
+  it('recalcula por alumno desde los registros del ciclo y deja afuera otros años', () => {
+    const regs = [
+      { uid: 'a', fecha: '2026-04-01', estado: 'A' }, { uid: 'a', fecha: '2026-04-02', estado: 'T' },
+      { uid: 'a', fecha: '2026-08-03', estado: 'A' }, { uid: 'b', fecha: '2026-08-03', estado: 'J' },
+      { uid: 'a', fecha: '2025-04-01', estado: 'A' },
+    ]
+    expect(resumenDesdeRegistros(regs, 2026)).toEqual({ a: { c1: 1.25, c2: 1 }, b: { c1: 0, c2: 0 } })
+  })
+})
+
+describe('filas del mini boletín', () => {
+  const [anual, c1, c2] = standardPeriods(2026)
+  const fid = (p, mat) => `${p.id}_C1_${mat}_u1`
+  const finals = {
+    [fid(c1, 'mate')]: { nota: 8, valoracion: 'TEA', estado: 'aprobada' },
+    [fid(c2, 'mate')]: { nota: 7.5, valoracion: null, estado: 'cargada', aviso: 'ojo' },
+    [fid(anual, 'mate')]: { nota: 8, valoracion: null },
+  }
+  const resumenes = { [resumenId(2026, 'C1', 'mate', 'u1')]: { c1: 2.25, c2: 0.5 } }
+  const rows = miniRows({ anio: 2026, cursoId: 'C1', uid: 'u1', minis: [{ asignaturaId: 'mate' }, { asignaturaId: 'lengua' }], nombres: { mate: 'Matemática', lengua: 'Lengua' }, finals, resumenes })
+
+  it('arma las ids de las notas finales de los tres periodos de cada materia autorizada', () => {
+    const ids = idsNotasFinales(2026, 'C1', ['mate', 'lengua'], 'u1')
+    expect(ids).toHaveLength(6)
+    expect(ids).toContain(fid(c1, 'mate'))
+  })
+  it('muestra nota, valoración, revisión y faltas como fracciones', () => {
+    const m = rows.find((r) => r.asignaturaId === 'mate')
+    expect(m.cuatrimestres[0]).toMatchObject({ nota: '8', valoracion: 'TEA', aprobada: true, cargada: true })
+    expect(m.cuatrimestres[1]).toMatchObject({ nota: '7,5', valoracion: '', aprobada: false })
+    expect(m.anual).toBe('8')
+    expect(m.faltas).toEqual({ c1: '2¼', c2: '½', total: '2¾' })
+  })
+  it('una materia sin nada cargado queda «sin datos» y las faltas sin resumen, sin registro', () => {
+    const l = rows.find((r) => r.asignaturaId === 'lengua')
+    expect(l.faltas).toBeNull()
+    expect(rowHasData(l)).toBe(false)
+    expect(rows.map((r) => r.nombre)).toEqual(['Lengua', 'Matemática'])
+  })
+  it('no muestra el aviso del preceptor', () => {
+    expect(JSON.stringify(rows)).not.toContain('ojo')
+  })
+})
+
+describe('«Mis notas» está cerrada a los alumnos', () => {
+  const alumno = { profile: { course: '1', section: 'A' } }
+  it('no figura en el menú ni en las direcciones permitidas del alumno', () => {
+    expect(MIS_NOTAS_ABIERTO).toBe(false)
+    expect(sectionsFor(alumno, true).map((s) => s.path)).not.toContain('mis-notas')
+    expect(STUDENT_PATHS).not.toContain('mis-notas')
+    expect(studentRedirect(alumno, 'mis-notas')).toBe('#/')
+  })
+  it('la cuenta de prueba sí la ve', () => {
+    expect(sectionsFor({ tester: true }, false).map((s) => s.path)).toContain('mis-notas')
+  })
+})
+
+describe('reglas del mini boletín (texto)', () => {
+  it('alumnos y familias leen miniBoletines solo si están autorizados y el candado está abierto', () => {
+    expect(block('miniBoletines')).toContain("isVerified() && toolOpen('miniBoletin') && resource.data.visible == true")
+  })
+  it('el resumen de faltas lo escribe el docente de la materia y lo leen alumno y familia con candado y autorización', () => {
+    const b = block('resumenFaltasMateria')
+    expect(b).toContain("toolOpen('miniBoletin') && miniVisible(")
+    expect(b).toContain('isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)')
+    expect(b).toContain('teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)')
+    expect(b).toContain("id == d.anio + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid")
+  })
+  it('las notas finales no exigen que el preceptor las haya aprobado (decisión del 6/12)', () => {
+    const b = block('notasFinales')
+    expect(b).toContain("toolOpen('miniBoletin') && miniVisible(")
+    expect(b).not.toContain("estado == 'aprobada'\n")
+  })
+})

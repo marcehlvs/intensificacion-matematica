@@ -141,7 +141,8 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read: if isOwner(uid) || isTeacher();
+      // La familia lee el perfil de sus hijos vinculados (el nombre, para elegir a quién mirar); no puede escribirlo.
+      allow read: if isOwner(uid) || isTeacher() || isFamilyOf(uid);
       allow create: if isStudent(uid)
         && request.resource.data.keys().hasOnly(['name', 'email', 'course', 'section', 'estado', 'visits', 'pdfClicks', 'createdAt', 'lastVisitAt'])
         && validProfile(request.resource.data)
@@ -722,7 +723,10 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
           && d.visible is bool && d.por == request.auth.uid && d.at == request.time;
       }
-      allow read: if isStaff() || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)));
+      // Alumnos y familias leen solo los autorizados y con el candado «miniBoletin» abierto: el documento no tiene datos de
+      // ningún alumno (solo curso, materia y si se muestra), y sirve para saber qué materias listar.
+      allow read: if isStaff() || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
+        || (resource != null && isVerified() && toolOpen('miniBoletin') && resource.data.visible == true);
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validMini(request.resource.data);
       allow delete: if isTeacher();
     }
@@ -895,6 +899,30 @@ service cloud.firestore {
           && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validSubjectAbsence(request.resource.data);
       allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
+    }
+
+    // Resumen de las faltas de una MATERIA por alumno y cuatrimestre («año_curso_materia_alumno»): lo mantiene la pantalla
+    // del docente al guardar las faltas (suma o resta la diferencia) y tiene un botón para recalcularlo. Existe porque el
+    // alumno no puede listar los registros de cada día (las reglas no filtran): lee este único documento por su id.
+    // «c1» y «c2» son las faltas del 1.º (marzo a junio) y del 2.º cuatrimestre (julio a diciembre). Alumno y familia lo leen
+    // solo con el mini boletín autorizado por el docente y el candado «miniBoletin» abierto.
+    match /resumenFaltasMateria/{id} {
+      function validResumen(d) {
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'uid', 'c1', 'c2', 'por', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'uid', 'c1', 'c2', 'por', 'at'])
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && d.cursoId is string && d.asignaturaId is string
+          && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
+          && id == d.anio + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid
+          && d.c1 is number && d.c1 >= 0 && d.c1 <= 400 && d.c2 is number && d.c2 >= 0 && d.c2 <= 400
+          && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
+          && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid))
+          && d.por == request.auth.uid && d.at == request.time;
+      }
+      allow read: if isStaff()
+        || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
+        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniVisible(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
+          && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+      allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validResumen(request.resource.data);
+      allow delete: if isTeacher();
     }
 
     // ---- Faltas del boletín (circuito del preceptor, docs/ROLES.md) ----
