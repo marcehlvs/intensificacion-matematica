@@ -1,0 +1,113 @@
+// Boletín oficial por curso: qué entra (solo lo aprobado), faltas del boletín con Educación Física, días hábiles del
+// calendario y avisos antes de publicar. Lógica sin Firebase.
+import { describe, it, expect } from 'vitest'
+import { boletinCurso, idsBoletin, avisoPublicar } from '../src/account/boletinOficialLogic'
+import { standardPeriods } from '../src/account/docenteLogic'
+import { noteId } from '../src/account/periodosLogic'
+
+const CURSO = 'secundaria-1-A-manana'
+const [ANUAL, C1, C2] = standardPeriods('2026')
+const ana = { uid: 'ana', nombre: 'Ana Pérez' }
+const luis = { uid: 'luis', nombre: 'Luis Gómez' }
+const mate = { id: 'matematica', nombre: 'Matemática' }
+const lengua = { id: 'lengua', nombre: 'Lengua' }
+const id = (p, m, uid) => noteId({ periodoId: p.id, cursoId: CURSO, asignaturaId: m.id, uid })
+const fin = (p, m, uid, over = {}) => [id(p, m, uid), { periodoId: p.id, asignaturaId: m.id, uid, nota: null, valoracion: null, dic: null, feb: null, estado: 'aprobada', ...over }]
+const base = { anio: '2026', cursoId: CURSO, alumnos: [luis, ana], materias: [mate, lengua] }
+
+describe('qué entra al boletín', () => {
+  it('muestra solo lo aprobado, con la valoración preliminar y la calificación de cada cuatrimestre', () => {
+    const finals = Object.fromEntries([
+      fin(C1, mate, 'ana', { nota: 8.5, valoracion: 'TEA' }),
+      fin(C2, mate, 'ana', { nota: 7, valoracion: 'TEP' }),
+      fin(ANUAL, mate, 'ana', { nota: 7.75, dic: 8, feb: null }),
+    ])
+    const b = boletinCurso({ ...base, finals })
+    const fila = b.alumnos.find((a) => a.uid === 'ana').filas.find((f) => f.asignaturaId === 'matematica')
+    expect(fila).toMatchObject({ val1: 'TEA', cal1: '8,5', val2: 'TEP', cal2: '7', final: '7,75', dic: '8', feb: '' })
+  })
+  it('lo cargado sin aprobar o a revisar no se muestra y se cuenta como pendiente', () => {
+    const finals = Object.fromEntries([
+      fin(C1, mate, 'ana', { nota: 9, valoracion: 'TEA', estado: 'cargada' }),
+      fin(C2, mate, 'ana', { nota: 4, valoracion: 'TED', estado: 'revisar' }),
+    ])
+    const b = boletinCurso({ ...base, finals })
+    const ana1 = b.alumnos.find((a) => a.uid === 'ana')
+    const fila = ana1.filas.find((f) => f.asignaturaId === 'matematica')
+    expect(fila).toMatchObject({ val1: '', cal1: '', val2: '', cal2: '' })
+    expect(fila.estados).toEqual({ c1: 'cargada', c2: 'revisar', anual: 'sin' })
+    expect(ana1.conteo).toEqual({ aprobadas: 0, pendientes: 2, sinCargar: 2 }) // lengua: dos cuatrimestres sin cargar
+    expect(b.sinPendientes).toBe(false)
+    expect(b.completo).toBe(false)
+  })
+  it('ordena alumnos y materias por nombre y una fila por materia aunque no tenga nada', () => {
+    const b = boletinCurso({ ...base })
+    expect(b.alumnos.map((a) => a.nombre)).toEqual(['Ana Pérez', 'Luis Gómez'])
+    expect(b.alumnos[0].filas.map((f) => f.asignatura)).toEqual(['Lengua', 'Matemática'])
+    expect(b.resumen).toEqual({ aprobadas: 0, pendientes: 0, sinCargar: 8 })
+  })
+  it('está completo cuando todo está aprobado en los dos cuatrimestres', () => {
+    const finals = Object.fromEntries([ana, luis].flatMap((al) => [mate, lengua].flatMap((m) => [
+      fin(C1, m, al.uid, { nota: 8, valoracion: 'TEA' }), fin(C2, m, al.uid, { nota: 8, valoracion: 'TEA' }),
+    ])))
+    const b = boletinCurso({ ...base, finals })
+    expect(b.resumen).toEqual({ aprobadas: 8, pendientes: 0, sinCargar: 0 })
+    expect(b.completo).toBe(true)
+    expect(b.sinPendientes).toBe(true)
+  })
+  it('el año vacío no cuenta como casilla sin cargar durante el ciclo', () => {
+    const b = boletinCurso({ ...base, alumnos: [ana], materias: [mate] })
+    expect(b.alumnos[0].conteo.sinCargar).toBe(2)
+  })
+})
+
+describe('faltas y días hábiles', () => {
+  const faltas = [
+    { uid: 'ana', fecha: '2026-04-06', clase: 'A', ef: 'P' }, // lunes
+    { uid: 'ana', fecha: '2026-04-07', clase: 'T', ef: 'P' }, // martes, tarde = ¼
+    { uid: 'ana', fecha: '2026-08-04', clase: 'A', ef: 'P' }, // martes de 2.º cuatrimestre
+    { uid: 'luis', fecha: '2026-04-06', clase: 'P', ef: 'P' },
+    { uid: 'ana', fecha: '2025-04-06', clase: 'A', ef: 'A' }, // otro ciclo: no cuenta
+  ]
+  it('separa las faltas por cuatrimestre y usa solo el ciclo pedido', () => {
+    const b = boletinCurso({ ...base, faltas, diasEF: [] })
+    const a = b.alumnos.find((x) => x.uid === 'ana')
+    expect(a.inasistencias).toEqual({ c1: '1¼', c2: '1', total: '2¼' })
+    expect(b.alumnos.find((x) => x.uid === 'luis').inasistencias).toEqual({ c1: '0', c2: '', total: '0' }) // sin registros ni calendario en el 2.º, queda en blanco
+  })
+  it('un día con Educación Física pesa ½ la clase y ½ la EF', () => {
+    const b = boletinCurso({ ...base, faltas, diasEF: [2] }) // martes con EF
+    const a = b.alumnos.find((x) => x.uid === 'ana')
+    expect(a.inasistencias).toEqual({ c1: '1¼', c2: '½', total: '1¾' }) // lunes 1 + martes tarde ¼; martes ausente ½
+    const c = boletinCurso({ ...base, faltas: [{ uid: 'ana', fecha: '2026-08-04', clase: 'A', ef: 'A' }], diasEF: [2] })
+    expect(c.alumnos.find((x) => x.uid === 'ana').inasistencias.c2).toBe('1')
+  })
+  it('sin registros ni calendario, las inasistencias y los días quedan en blanco', () => {
+    const b = boletinCurso({ ...base })
+    expect(b.alumnos[0].inasistencias).toEqual({ c1: '', c2: '', total: '' })
+    expect(b.alumnos[0].dias).toEqual({ c1: '', c2: '', total: '' })
+    expect(b.diasEnBlanco).toBe(true)
+  })
+  it('los días hábiles salen del calendario escolar, sin feriados', () => {
+    const calendar = { year: '2026', t1: { from: '2026-03-02', to: '2026-03-06' }, t2: { from: '2026-07-20', to: '2026-07-24' }, holidays: [{ date: '2026-03-04', name: 'Feriado' }] }
+    const b = boletinCurso({ ...base, calendar })
+    expect(b.alumnos[0].dias).toEqual({ c1: '4', c2: '5', total: '9' })
+    expect(b.diasEnBlanco).toBe(false)
+    expect(b.alumnos[0].inasistencias.c1).toBe('0')
+  })
+})
+
+describe('ids y avisos', () => {
+  it('pide un id por periodo, materia y alumno', () => {
+    const ids = idsBoletin(base)
+    expect(ids).toHaveLength(3 * 2 * 2)
+    expect(ids).toContain(id(C1, mate, 'ana'))
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+  it('avisa antes de publicar lo que queda afuera', () => {
+    const finals = Object.fromEntries([fin(C1, mate, 'ana', { nota: 9, estado: 'cargada' })])
+    expect(avisoPublicar(boletinCurso({ ...base, finals }))).toMatch(/1 nota\(s\) cargadas sin aprobar.*casillas sin cargar.*días hábiles/)
+    expect(avisoPublicar(boletinCurso({ ...base, alumnos: [] }))).toMatch(/no tiene alumnos/)
+    expect(avisoPublicar(boletinCurso({ ...base, materias: [] }))).toMatch(/no tiene materias/)
+  })
+})

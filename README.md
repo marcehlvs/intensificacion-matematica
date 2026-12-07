@@ -80,6 +80,7 @@ Después de cada cambio: `npm run deploy` (verifica la configuración, prueba, c
 - `src/account/EstructuraPanel.jsx` y `estructuraLogic.js`: la estructura de la escuela (cursos, materias, docentes e inscripciones). `FamiliasPanel.jsx` y `familiasLogic.js`: invitaciones por email y vínculo familia–hijos.
 - `src/firebase/backend.js`: el único archivo que habla con Firebase. `firestore.rules`: las reglas de acceso de cada colección.
 - `src/shared/Rich.jsx`: fórmulas entre `$...$` (LaTeX). Un signo de pesos va escapado: `\$450`.
+- `src/account/boletinOficialLogic.js`: boletín oficial por curso (paso 1, solo lógica): una fila por materia con valoración preliminar y calificación de cada cuatrimestre, año, diciembre y febrero, y las inasistencias del boletín por cuatrimestre; solo entra lo que el preceptor aprobó. Falta la pantalla (vista previa, impresión y publicación) y la lectura de alumno y familia.
 - `src/account/periodosLogic.js`: periodos jerárquicos, notas por materia y publicación del boletín (paso 4): ids, validaciones, `consolidated()` (port de `NotaCalculadora`), `yearStatus()`, `boletinVisible()` y `legacyToNotes()`. **Todavía sin pantalla.**
 - `tests/` (lógica, `npm test`) y `tests-reglas/` (reglas de Firestore con el emulador, `npm run test:reglas`).
 

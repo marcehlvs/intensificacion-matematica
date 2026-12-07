@@ -173,7 +173,8 @@ describe('reglas del paso 4 (texto)', () => {
     // Solo las usan la lógica del paso 4, la del docente de materia y el único archivo que habla con Firebase; ninguna
     // pantalla del alumno (cuenta, progreso, intensificación) las toca.
     // El mini boletín (solo lógica; su pantalla no nombra estas colecciones) arma los ids de las notas finales con periodosLogic.
-    expect(usos.sort()).toEqual(['account/docenteLogic.js', 'account/miniBoletinLogic.js', 'account/periodosLogic.js', 'firebase/backend.js'])
+    // El boletín oficial por curso (solo lógica, para preceptor y directivo) también arma ids con periodosLogic.
+    expect(usos.sort()).toEqual(['account/boletinOficialLogic.js', 'account/docenteLogic.js', 'account/miniBoletinLogic.js', 'account/periodosLogic.js', 'firebase/backend.js'])
   })
 })
 
