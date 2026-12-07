@@ -72,6 +72,21 @@ export function candidates(accounts, anio, enrollments, text, match, limit = 8) 
   return { items: all.slice(0, limit), total: all.length }
 }
 
+// Directorio mínimo que lee el directivo: UID, nombre, curso y sección de las cuentas con nombre (sin los alumnos
+// pendientes, salvo que tengan un rol). Sin email ni visitas: el directivo no lee los perfiles completos.
+export function buildDirectorio(accounts, roles = []) {
+  const withRole = new Set(roles.map((r) => r.uid))
+  return accounts
+    .filter((a) => a.uid && a.uid.length <= 128 && String(a.name || '').trim() && (a.estado !== 'pendiente' || withRole.has(a.uid)))
+    .map((a) => ({
+      uid: a.uid,
+      name: String(a.name).trim().slice(0, 80),
+      ...(['1', '2', '3', '5', '6'].includes(a.course) ? { course: a.course } : {}),
+      ...(['A', 'B'].includes(a.section) ? { section: a.section } : {}),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es') || a.uid.localeCompare(b.uid))
+}
+
 export const currentYear = (now = new Date()) => String(now.getFullYear())
 
 // Plantel que lee el preceptor: UID y nombre de cada alumno del curso, ordenado por nombre.

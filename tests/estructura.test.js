@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
-  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates,
+  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, buildDirectorio,
 } from '../src/account/estructuraLogic'
 
 const course = { id: 'secundaria-1-A-manana', nivel: 'secundaria', anio: 1, seccion: 'A', turno: 'manana' }
@@ -98,5 +98,40 @@ describe('inscripciones', () => {
   it('el nombre del curso usa el nombre propio si existe', () => {
     expect(courseLabel({ ...course, nombre: 'Primero A' })).toBe('Primero A')
     expect(courseLabel(course)).toBe('Secundaria 1.º «A» · Mañana')
+  })
+})
+
+describe('directorio mínimo del directivo', () => {
+  const accounts = [
+    { uid: 'b', name: ' Zoe ', email: 'z@x.com', course: '1', section: 'A', visits: 4, estado: 'aprobado' },
+    { uid: 'a', name: 'Ana', email: 'a@x.com', course: '9', section: 'C' },
+    { uid: 'p', name: 'Pendiente', course: '2', section: 'A', estado: 'pendiente' },
+    { uid: 'd', name: 'Docente', course: '3', section: 'B', estado: 'pendiente' },
+    { uid: 'n', name: '  ', course: '1', section: 'A' },
+  ]
+  const out = buildDirectorio(accounts, [{ uid: 'd', rol: 'docente' }])
+  it('lleva solo uid, nombre, curso y sección: nunca email ni visitas', () => {
+    expect(out.find((x) => x.uid === 'b')).toEqual({ uid: 'b', name: 'Zoe', course: '1', section: 'A' })
+    out.forEach((x) => expect(Object.keys(x).every((k) => ['uid', 'name', 'course', 'section'].includes(k))).toBe(true))
+  })
+  it('omite curso y sección que las reglas no aceptan, y las cuentas sin nombre', () => {
+    expect(out.find((x) => x.uid === 'a')).toEqual({ uid: 'a', name: 'Ana' })
+    expect(out.some((x) => x.uid === 'n')).toBe(false)
+  })
+  it('deja afuera a los pendientes, salvo que tengan un rol, y ordena por nombre', () => {
+    expect(out.map((x) => x.uid)).toEqual(['a', 'd', 'b'])
+  })
+  it('las reglas: lo escribe solo el docente, lo lee el staff y el directivo lista roles pero no lee users', () => {
+    const rules = readFileSync('firestore.rules', 'utf8').replace(/\r\n/g, '\n')
+    const i = rules.indexOf('match /directorio/{uid} {')
+    expect(i).toBeGreaterThan(-1)
+    const b = rules.slice(i, rules.indexOf('\n    }\n', i))
+    expect(b).toContain('allow read: if isStaff();')
+    expect(b).toContain('allow create, update: if isTeacher()')
+    expect(b).toContain("d.keys().hasOnly(['name', 'course', 'section', 'at'])")
+    expect(b).not.toContain('email')
+    expect(rules).toContain('allow list: if isTeacher() || isDirective();')
+    const u = rules.slice(rules.indexOf('match /users/{uid} {'))
+    expect(u.slice(0, u.indexOf('allow create'))).not.toContain('isDirective')
   })
 })

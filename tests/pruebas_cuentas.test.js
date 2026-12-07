@@ -19,6 +19,9 @@ describe('datos de las cuentas de prueba', () => {
     expect(get('users/ua')).toMatchObject({ estado: 'aprobado', course: '1', section: 'A' })
     expect(get('pruebas/ua')).toBeTruthy()
   })
+  it('el alumno de prueba figura en el directorio mínimo del directivo, sin email', () => {
+    expect(get('directorio/ua')).toEqual({ name: 'Alumno de Prueba', course: '1', section: 'A', at: AT })
+  })
   it('la familia de prueba tiene su rol y está vinculada al alumno de prueba', () => {
     expect(get('roles/uf').rol).toBe('familia')
     expect(get('familias/uf').hijos).toEqual(['ua'])

@@ -48,6 +48,21 @@ export const isTeacher = async (uid) => (await getDoc(doc(db, 'admins', uid))).e
 // Cuenta de prueba: existe pruebas/{su UID} (se crea a mano desde la consola). Se comporta como un alumno.
 export const isTester = async (uid) => (await getDoc(doc(db, 'pruebas', uid))).exists()
 // Roles asignados a mano desde la consola («roles/{UID}»). Solo el docente los lista.
+// Directorio mínimo del directivo (UID, nombre, curso y sección): lo actualiza el docente, lo lee el directivo.
+export const listDirectorio = async () => (await getDocs(collection(db, 'directorio'))).docs.map((d) => ({ uid: d.id, ...d.data() }))
+export async function syncDirectorio(list) {
+  const current = (await getDocs(collection(db, 'directorio'))).docs.map((d) => d.id)
+  const keep = new Set(list.map((x) => x.uid))
+  const ops = [...list.map((x) => ({ x })), ...current.filter((id) => !keep.has(id)).map((id) => ({ id }))]
+  for (let i = 0; i < ops.length; i += 400) {
+    const batch = writeBatch(db)
+    ops.slice(i, i + 400).forEach((o) => (o.x
+      ? batch.set(doc(db, 'directorio', o.x.uid), { name: o.x.name, ...(o.x.course ? { course: o.x.course } : {}), ...(o.x.section ? { section: o.x.section } : {}), at: serverTimestamp() })
+      : batch.delete(doc(db, 'directorio', o.id))))
+    await batch.commit()
+  }
+  return { total: list.length }
+}
 export const listRoles = async () => (await getDocs(collection(db, 'roles'))).docs.map((d) => ({ uid: d.id, ...d.data() }))
 // Asignar o quitar un rol (las reglas solo se lo permiten al docente). «merge» conserva «hijos» si ya los tenía.
 export const assignRole = (uid, rol) => setDoc(doc(db, 'roles', uid), { rol, at: serverTimestamp() }, { merge: true })
@@ -455,6 +470,7 @@ export async function deleteStudent(uid) {
     await batch.commit()
   }
   await deleteDoc(userRef(uid))
+  try { await deleteDoc(doc(db, 'directorio', uid)) } catch { /* sin las reglas nuevas publicadas no hay permiso: no frena el borrado */ }
 }
 // { uid: { idDeActividad: datos } }
 export async function listProgress() {

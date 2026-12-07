@@ -48,7 +48,8 @@ service cloud.firestore {
           && d.at == request.time;
       }
       allow get: if isOwner(uid) || isTeacher();
-      allow list: if isTeacher();
+      // El directivo lista los roles para elegir preceptor y docentes al armar la estructura (solo lee: no asigna roles).
+      allow list: if isTeacher() || isDirective();
       // Reclamo de invitación: la persona crea su propio rol, solo si el administrador la invitó con su email
       // (verificado) y con ese mismo rol. No puede reclamar otro rol ni cambiarlo después.
       allow create: if (isTeacher() && uid.size() <= 128 && validRole(request.resource.data))
@@ -870,6 +871,23 @@ service cloud.firestore {
         || (hasRole('docente') && request.auth.uid in resource.data.get('docentes', []))));
       allow create, update: if isStaff() && validRoster(request.resource.data);
       allow delete: if isStaff();
+    }
+
+    // Directorio mínimo para el directivo («uid»: nombre, curso y sección). El directivo arma la estructura (inscribir
+    // alumnos, elegir docentes) pero NO lee los perfiles de los alumnos (email, visitas): Firestore no oculta campos de un
+    // documento, así que lo que necesita vive aparte, como «planteles» o «notasFinales». Lo escribe solo el docente
+    // (botón «Actualizar el directorio del directivo» en Estructura); lo leen el docente y el directivo.
+    match /directorio/{uid} {
+      function validDirectory(d) {
+        return d.keys().hasOnly(['name', 'course', 'section', 'at']) && d.keys().hasAll(['name', 'at'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+          && (!('course' in d) || d.course in ['1', '2', '3', '5', '6'])
+          && (!('section' in d) || d.section in ['A', 'B'])
+          && d.at == request.time;
+      }
+      allow read: if isStaff();
+      allow create, update: if isTeacher() && uid.size() <= 128 && validDirectory(request.resource.data);
+      allow delete: if isTeacher();
     }
 
     // Faltas de una MATERIA: las carga el docente que la dicta, un documento por alumno y día

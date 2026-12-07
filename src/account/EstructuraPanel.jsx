@@ -1,5 +1,6 @@
 // Solapa «Estructura» del panel docente (paso 2 de docs/ROLES.md): cursos, materias, docente de cada materia en cada
-// curso e inscripciones. Hoy la usa el docente; las reglas ya dejan escribir también al directivo. Convive con el curso
+// curso e inscripciones. La usan el docente y el directivo (prop «directivo»). El directivo no lee los perfiles de los
+// alumnos: trabaja con el directorio mínimo (nombre, curso y sección) que actualiza el docente. Convive con el curso
 // y la sección del perfil del alumno (users.course/section): no reemplaza nada todavía.
 import { useState } from 'react'
 import Notice from '../shared/Notice'
@@ -9,7 +10,7 @@ import { backend } from './store'
 import { matchesSearch } from './logic'
 import {
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
-  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelAlumnos, plantelExtras,
+  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelAlumnos, plantelExtras, buildDirectorio,
 } from './estructuraLogic'
 import { missingPeriods } from './docenteLogic'
 import { DIAS, cleanDiasEF } from './faltasLogic'
@@ -142,12 +143,15 @@ function Subjects({ subjects, reload }) {
   )
 }
 
+// Curso y sección que declaró la cuenta («1.º «A»»); vacío si el directorio no lo trae.
+const where = (a) => (a.course && a.section ? groupName(a) : '')
+
 function Enroll({ course, anio, enrollments, accounts, extras, reload }) {
   const [query, setQuery] = useState('')
   const [note, setNote] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const list = enrolled(course.id, anio, enrollments, accounts)
-  const { items, total } = candidates(accounts, anio, enrollments, query, (a, t) => matchesSearch({ name: a.name || '', email: `${a.email || ''} ${groupName(a)}` }, t))
+  const { items, total } = candidates(accounts, anio, enrollments, query, (a, t) => matchesSearch({ name: a.name || '', email: `${a.email || ''} ${where(a)}` }, t))
   const enroll = async (a) => {
     try {
       const b = await backend()
@@ -176,7 +180,7 @@ function Enroll({ course, anio, enrollments, accounts, extras, reload }) {
       {items.length > 0 && (
         <ul className="pick">
           {items.map((a) => (
-            <li key={a.uid}><button type="button" onClick={() => enroll(a)}><strong>{a.name}</strong><br /><span className="qpts">{a.email} · {groupName(a)}</span></button></li>
+            <li key={a.uid}><button type="button" onClick={() => enroll(a)}><strong>{a.name}</strong><br /><span className="qpts">{[a.email, where(a)].filter(Boolean).join(' · ')}</span></button></li>
           ))}
         </ul>
       )}
@@ -295,13 +299,31 @@ function PerCourse({ data, reload }) {
 
 const SECTIONS = [['cursos', 'Cursos'], ['materias', 'Materias'], ['curso', 'Por curso']]
 
-export default function EstructuraPanel() {
+// Docente: copia al directorio del directivo el nombre, el curso y la sección de cada cuenta (nunca el email ni las visitas).
+function DirectorioSync({ accounts, roles }) {
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const sync = async () => {
+    setBusy(true); setNote(null)
+    try { const r = await (await backend()).syncDirectorio(buildDirectorio(accounts, roles)); setNote({ tone: 'success', text: `Directorio actualizado: ${r.total} cuentas.` }) } catch { setNote({ tone: 'error', text: FAIL }) }
+    setBusy(false)
+  }
+  return (
+    <>
+      <p className="qpts">El directivo arma la estructura con un directorio mínimo (nombre, curso y sección; sin email ni visitas) que se actualiza acá, igual que el listado del preceptor. Tocá el botón cuando se registren alumnos nuevos o cambie un nombre.</p>
+      <button type="button" className="btn ghost" disabled={busy} onClick={sync}>{busy ? 'Actualizando…' : 'Actualizar el directorio del directivo'}</button>
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </>
+  )
+}
+
+export default function EstructuraPanel({ directivo = false }) {
   const courses = useLoad('listCursos')
   const subjects = useLoad('listAsignaturas')
   const links = useLoad('listCursoAsignaturas')
   const enrollments = useLoad('listInscripciones')
   const roles = useLoad('listRoles')
-  const students = useLoad('listStudents')
+  const students = useLoad(directivo ? 'listDirectorio' : 'listStudents')
   const periods = useLoad('listPeriodos')
   const [section, setSection] = useState('cursos')
   const all = [courses, subjects, links, enrollments, roles, students, periods]
@@ -311,7 +333,8 @@ export default function EstructuraPanel() {
   const data = { courses: courses.data, subjects: subjects.data, links: links.data, enrollments: enrollments.data, roles: roles.data, accounts: students.data, periods: periods.data }
   return (
     <>
-      <p className="qpts">Arma la escuela: cursos, materias, qué docente dicta cada materia en cada curso y qué alumnos cursan. Todavía no cambia lo que ven los alumnos: convive con el curso que eligieron al registrarse.</p>
+      <p className="qpts">Arma la escuela: cursos, materias, qué docente dicta cada materia en cada curso y qué alumnos cursan. Todavía no cambia lo que ven los alumnos: convive con el curso que eligieron al registrarse.{directivo ? ' La lista de alumnos sale del directorio que actualiza el docente (nombre, curso y sección).' : ''}</p>
+      {!directivo && <DirectorioSync accounts={data.accounts} roles={data.roles} />}
       <div className="tabs" role="group" aria-label="Estructura">
         {SECTIONS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>

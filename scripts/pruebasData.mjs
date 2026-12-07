@@ -18,6 +18,7 @@ export function buildSeed(uids, anio = String(new Date().getFullYear())) {
   const add = (path, data) => docs.push({ path, data })
   add(`users/${uids.alumno}`, { name: 'Alumno de Prueba', email: PRUEBAS[0].email, course: '1', section: 'A', estado: 'aprobado', visits: 1, pdfClicks: 0, createdAt: AT, lastVisitAt: AT })
   add(`pruebas/${uids.alumno}`, { rol: 'prueba', at: AT })
+  add(`directorio/${uids.alumno}`, { name: 'Alumno de Prueba', course: '1', section: 'A', at: AT }) // lo que lee el directivo (sin email ni visitas)
   add(`roles/${uids.docente}`, { rol: 'docente', at: AT })
   add(`roles/${uids.preceptor}`, { rol: 'preceptor', at: AT })
   add(`roles/${uids.directivo}`, { rol: 'directivo', at: AT })

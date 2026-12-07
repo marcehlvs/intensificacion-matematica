@@ -41,6 +41,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'roles/docente2'), { rol: 'docente' })
     await setDoc(doc(db, 'users/alumno'), profile('1', 'A'))
     await setDoc(doc(db, 'users/otro'), profile('2', 'A'))
+    await setDoc(doc(db, 'directorio/alumno'), { name: 'Alumno', course: '1', section: 'A' })
     await setDoc(doc(db, `cursos/${C1}`), { nivel: 'secundaria', anio: 1, seccion: 'A', turno: 'manana', activo: true })
     await setDoc(doc(db, 'asignaturas/matematica-sec'), { nombre: 'Matemática', nivel: 'secundaria', activo: true })
     await setDoc(doc(db, 'asignaturas/matematica-prim'), { nombre: 'Matemática', nivel: 'primaria', activo: true })
@@ -203,5 +204,46 @@ describe('el directivo no gana permisos fuera de la estructura', () => {
   })
   it('un docente por rol (no el docente principal) tampoco escribe estructura', async () => {
     await assertFails(setDoc(doc(as('docente2'), `cursoAsignaturas/${CS1}`), courseSubject()))
+  })
+})
+
+describe('directorio mínimo y lista de roles (el directivo arma la estructura sin leer los perfiles)', () => {
+  const entry = (extra = {}) => ({ name: 'Alumno Nuevo', course: '2', section: 'B', at: now(), ...extra })
+  it('el docente y el directivo leen el directorio; nadie más', async () => {
+    await assertSucceeds(getDoc(doc(as('docente'), 'directorio/alumno')))
+    await assertSucceeds(getDoc(doc(as('directivo'), 'directorio/alumno')))
+    await assertSucceeds(getDocs(collection(as('directivo'), 'directorio')))
+    await assertFails(getDoc(doc(as('preceptor'), 'directorio/alumno')))
+    await assertFails(getDoc(doc(as('familia'), 'directorio/alumno')))
+    await assertFails(getDoc(doc(as('alumno'), 'directorio/alumno')))
+    await assertFails(getDoc(doc(unverified('directivo'), 'directorio/alumno')))
+    await assertFails(getDoc(doc(anon(), 'directorio/alumno')))
+  })
+  it('lo escribe solo el docente, con nombre, curso y sección válidos y sin otros campos', async () => {
+    await assertSucceeds(setDoc(doc(as('docente'), 'directorio/nuevo'), entry()))
+    await assertSucceeds(setDoc(doc(as('docente'), 'directorio/sin-curso'), { name: 'Sin curso', at: now() }))
+    await assertFails(setDoc(doc(as('docente'), 'directorio/x1'), entry({ email: 'a@x.com' })))
+    await assertFails(setDoc(doc(as('docente'), 'directorio/x2'), entry({ visits: 3 })))
+    await assertFails(setDoc(doc(as('docente'), 'directorio/x3'), entry({ course: '9' })))
+    await assertFails(setDoc(doc(as('docente'), 'directorio/x4'), entry({ section: 'Z' })))
+    await assertFails(setDoc(doc(as('docente'), 'directorio/x5'), entry({ name: '' })))
+    await assertFails(setDoc(doc(as('docente'), 'directorio/x6'), entry({ at: new Date() })))
+  })
+  it('el directivo, el preceptor, la familia y los alumnos no lo escriben ni lo borran', async () => {
+    for (const uid of ['directivo', 'preceptor', 'familia', 'alumno', 'docente2']) {
+      await assertFails(setDoc(doc(as(uid), 'directorio/nuevo'), entry()))
+      await assertFails(updateDoc(doc(as(uid), 'directorio/alumno'), { name: 'Otro', at: now() }))
+      await assertFails(deleteDoc(doc(as(uid), 'directorio/alumno')))
+    }
+    await assertSucceeds(deleteDoc(doc(as('docente'), 'directorio/alumno')))
+  })
+  it('el directivo lista los roles (para elegir docentes y preceptor), pero sigue sin leer users ni asignar roles', async () => {
+    const db = as('directivo')
+    await assertSucceeds(getDocs(collection(db, 'roles')))
+    await assertFails(getDocs(collection(db, 'users')))
+    await assertFails(setDoc(doc(db, 'roles/otro'), { rol: 'docente', at: now() }))
+    await assertFails(getDocs(collection(as('preceptor'), 'roles')))
+    await assertFails(getDocs(collection(as('familia'), 'roles')))
+    await assertFails(getDocs(collection(as('alumno'), 'roles')))
   })
 })

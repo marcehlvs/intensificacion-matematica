@@ -1,13 +1,16 @@
-// Pantalla del directivo (solo lectura): faltas del boletín de cada curso y notas finales con valoraciones.
-// No carga nada. Esta pantalla no protege nada por sí sola: lo controlan las reglas de Firestore.
+// Pantalla del directivo: faltas del boletín y notas finales con valoraciones (solo lectura) y la Estructura de la escuela
+// (cursos, materias, docentes e inscripciones; es lo único que escribe). Esta pantalla no protege nada por sí sola: lo
+// controlan las reglas de Firestore.
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
+import EstructuraPanel from './EstructuraPanel'
 import { courseLabel, currentYear } from './estructuraLogic'
 import { fraccion } from './faltasLogic'
 import { faltasPorAlumno, resumenFaltas, notasMatriz, conteoValoraciones } from './directivoLogic'
 
+const TABS = [['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones'], ['estructura', 'Estructura']]
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 
 // Carga el plantel y lo que pida «load» (faltas o notas) cada vez que cambia el curso o el año.
@@ -106,7 +109,10 @@ export default function Directivo() {
     <>
       <header className="hero"><h1>Directivo</h1><p className="sub">{user.email}</p></header>
       <div className="narrow">
-        {!course ? <Notice tone="info">Todavía no hay cursos cargados.</Notice> : (
+        <div className="tabs" role="group" aria-label="Qué mirar">
+          {TABS.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => { if (tab === 'estructura') reload(); setTab(id) }}>{label}</button>)}
+        </div>
+        {tab === 'estructura' ? <EstructuraPanel directivo /> : !course ? <Notice tone="info">Todavía no hay cursos cargados. Se arman en la solapa Estructura.</Notice> : (
           <>
             <label className="field"><span>Curso</span>
               <select value={course.id} onChange={(e) => setCid(e.target.value)}>{courses.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}</select>
@@ -114,9 +120,6 @@ export default function Directivo() {
             <label className="field"><span>Ciclo lectivo</span>
               <input type="number" min="2020" max="2100" value={anio} onChange={(e) => setAnio(e.target.value)} />
             </label>
-            <div className="tabs" role="group" aria-label="Qué mirar">
-              {[['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones']].map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{label}</button>)}
-            </div>
             {/^20\d{2}$/.test(anio) && (tab === 'faltas' ? <Faltas key={`f-${course.id}-${anio}`} course={course} anio={anio} /> : <Notas key={`n-${course.id}-${anio}`} course={course} anio={anio} />)}
           </>
         )}
