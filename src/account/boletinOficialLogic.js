@@ -108,3 +108,21 @@ export function avisoPublicar(b) {
   if (b.diasEnBlanco) partes.push('días hábiles sin calendario escolar')
   return partes.length ? `Antes de publicar: ${partes.join('; ')}.` : ''
 }
+
+// Hojas listas para dibujar con BoletinSheet (src/cursos/Boletin.jsx): una por alumno, con una fila por materia.
+// «curso» es el documento de cursos/{id} ({ anio, seccion }); «school» es config/escuela ({ school, district, shift }).
+export function hojasBoletin({ boletin, curso, school = {} }) {
+  return boletin.alumnos.map((a) => ({
+    year: boletin.anio,
+    name: a.nombre,
+    school: school.school || '',
+    district: school.district || '',
+    shift: school.shift || '',
+    level: `${curso.anio}°`,
+    section: curso.seccion || '',
+    rows: a.filas.map((f) => ({ tipo: '', subject: f.asignatura, val1: f.val1, cal1: f.cal1, val2: f.val2, cal2: f.cal2, dic: f.dic, feb: f.feb, final: f.final, obs1: '', obs2: '' })),
+    pending: [],
+    days: a.dias,
+    absences: a.inasistencias,
+  }))
+}

@@ -1,0 +1,107 @@
+// Boletín oficial del curso (preceptor y directivo): vista previa de la hoja de cada alumno con todas sus materias,
+// impresión y publicación por curso y año (publicación del boletín). Solo entra lo que el preceptor aprobó. Esta pantalla no
+// protege nada por sí sola: lo controlan las reglas de Firestore. Alumno y familia todavía no leen el boletín publicado.
+import { useEffect, useMemo, useState } from 'react'
+import Notice from '../shared/Notice'
+import { backend } from './store'
+import { BoletinSheet, usePrint } from '../cursos/Boletin'
+import { courseLabel, currentYear } from './estructuraLogic'
+import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin } from './boletinOficialLogic'
+
+const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
+
+export default function BoletinCurso({ course }) {
+  const [anio, setAnio] = useState(currentYear())
+  const [state, setState] = useState({ data: undefined, error: false })
+  const [version, setVersion] = useState(0)
+  const [open, setOpen] = useState(null)
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [print, portal] = usePrint()
+  const valid = /^20\d{2}$/.test(anio)
+
+  useEffect(() => {
+    let alive = true
+    setState({ data: undefined, error: false }); setOpen(null)
+    if (!valid) return undefined
+    ;(async () => {
+      try {
+        const b = await backend()
+        const plantel = await b.getPlantel(anio, course.id)
+        const alumnos = plantel?.alumnos || []
+        const materias = plantel?.materias || []
+        const [finals, faltas, school, calendar, publicacion] = await Promise.all([
+          alumnos.length && materias.length ? b.getNotasFinalesSeguras(idsBoletin({ anio, cursoId: course.id, materias, alumnos })) : {},
+          b.listFaltasCurso(course.id), b.getSchool(), b.getCalendar(anio), b.getBoletinPublicacion(anio, course.id),
+        ])
+        if (alive) setState({ data: { plantel, alumnos, materias, finals, faltas, school, calendar, publicacion }, error: false })
+      } catch { if (alive) setState({ data: undefined, error: true }) }
+    })()
+    return () => { alive = false }
+  }, [course.id, anio, version]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const boletin = useMemo(() => {
+    const d = state.data
+    return d ? boletinCurso({ anio, cursoId: course.id, alumnos: d.alumnos, materias: d.materias, finals: d.finals, faltas: d.faltas, diasEF: course.diasEF || [], calendar: d.calendar }) : null
+  }, [state.data, anio, course.id, course.diasEF])
+  const hojas = useMemo(() => (boletin ? hojasBoletin({ boletin, curso: course, school: state.data.school }) : []), [boletin, course, state.data])
+
+  const publish = async (value) => {
+    setBusy(true); setNote(null)
+    try {
+      await (await backend()).setBoletinPublicacion(anio, course.id, value)
+      setNote({ tone: 'success', text: value ? 'Boletín publicado.' : 'Boletín despublicado.' })
+      setVersion((v) => v + 1)
+    } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
+    setBusy(false)
+  }
+
+  const field = (
+    <label className="field"><span>Ciclo lectivo</span>
+      <input type="number" min="2020" max="2100" value={anio} onChange={(e) => setAnio(e.target.value)} />
+    </label>
+  )
+  if (state.error) return <>{field}<Notice tone="error">{BAD}</Notice></>
+  if (!valid) return field
+  if (!state.data) return <>{field}<p role="status">Cargando…</p></>
+  const { plantel, publicacion } = state.data
+  if (!plantel) return <>{field}<Notice tone="info">Este curso todavía no tiene listado de alumnos para {anio}. Lo arma el docente en Estructura.</Notice></>
+  const aviso = avisoPublicar(boletin)
+  const publicado = !!publicacion?.publicado
+
+  return (
+    <>
+      {field}
+      <p className="qpts">{courseLabel(course)} · {boletin.alumnos.length} alumnos · {boletin.materias} materias. Solo entra al boletín lo que aprobó el preceptor. Alumnos y familias todavía no leen el boletín publicado.</p>
+      <p className="qpts">Estado: <strong>{publicado ? 'Publicado' : 'No publicado'}</strong>. Notas aprobadas: {boletin.resumen.aprobadas}.</p>
+      {aviso && <Notice tone="warn">{aviso}</Notice>}
+      {(course.diasEF || []).length === 0 && <Notice tone="warn">El curso no tiene cargados los días de Educación Física: se cuenta como si no tuviera.</Notice>}
+      <div className="att-actions">
+        <button type="button" className="btn small" disabled={busy || !hojas.length || !boletin.materias} onClick={() => publish(!publicado)}>{publicado ? 'Despublicar' : 'Publicar boletín'}</button>{' '}
+        <button type="button" className="btn small ghost" disabled={!hojas.length || !boletin.materias} onClick={() => print(`Boletines ${courseLabel(course)} ${anio}`, hojas)}>Imprimir todos ({hojas.length})</button>
+      </div>
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      <ul className="slist att-list">
+        {hojas.map((h, i) => {
+          const a = boletin.alumnos[i]
+          return (
+            <li key={a.uid} className="bol-item">
+              <div className="bol-item-head">
+                <span>{a.nombre}</span>
+                <span className="qpts">{a.conteo.aprobadas} aprobadas{a.conteo.pendientes ? ` · ${a.conteo.pendientes} sin aprobar` : ''}</span>
+                <button type="button" className="btn small ghost" aria-expanded={open === a.uid} onClick={() => setOpen(open === a.uid ? null : a.uid)}>{open === a.uid ? 'Ocultar' : 'Ver boletín'}</button>
+              </div>
+              {open === a.uid && (
+                <>
+                  <div className="bol-scroll" role="region" aria-label={`Boletín de ${a.nombre}`} tabIndex={0}><BoletinSheet b={h} /></div>
+                  <div className="att-actions"><button type="button" className="btn small" onClick={() => print(`Boletín ${a.nombre} ${anio}`, [h])}>Imprimir o guardar como PDF</button></div>
+                </>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {portal}
+    </>
+  )
+}

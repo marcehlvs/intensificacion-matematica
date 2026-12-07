@@ -16,7 +16,8 @@ import { printBoletin } from './printBoletin'
 const Field = ({ label, value }) => <p><b>{label}:</b> {value || <span className="bol-blank" />}</p>
 
 export function BoletinSheet({ b }) {
-  const r = b.row
+  // «rows» trae una fila por materia (boletín oficial del curso); «row» es la de Matemática del boletín de una materia.
+  const rows = b.rows || [{ ...b.row, subject: b.row.subject }]
   const cell = (v) => <td>{v}</td>
   return (
     <section className="bol bol-page" aria-label={`Boletín de ${b.name}, ciclo lectivo ${b.year}`}>
@@ -38,11 +39,13 @@ export function BoletinSheet({ b }) {
           </tr>
         </thead>
         <tbody>
-          <tr>
-            {cell(r.tipo)}<td className="l">{r.subject}</td>{cell(b.level.replace('°', ''))}
-            {cell(r.val1)}{cell(r.cal1)}{cell(r.val2)}{cell(r.cal2)}{cell(r.dic)}{cell(r.feb)}{cell(r.final)}
-            <td className="l obs">1°C: {r.obs1}<br />2°C: {r.obs2}</td>
-          </tr>
+          {rows.map((r) => (
+            <tr key={r.subject}>
+              {cell(r.tipo)}<td className="l">{r.subject}</td>{cell(b.level.replace('°', ''))}
+              {cell(r.val1)}{cell(r.cal1)}{cell(r.val2)}{cell(r.cal2)}{cell(r.dic)}{cell(r.feb)}{cell(r.final)}
+              <td className="l obs">{(r.obs1 || r.obs2 || !b.rows) && <>1°C: {r.obs1}<br />2°C: {r.obs2}</>}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
       <p className="bol-note">NOTAS: 1) TIPO indica «C» (primera vez) o «R» (recursada). 2) VALORACIÓN PRELIMINAR: TEA/TEP/TED. 3) CALIFICACIÓN FINAL: promedio de ambos cuatrimestres cuando los dos son de 7 a 10.</p>
@@ -71,7 +74,7 @@ export function BoletinSheet({ b }) {
 }
 
 // Dibuja las hojas fuera de la app y abre el diálogo de impresión; se ven solo al imprimir.
-function usePrint() {
+export function usePrint() {
   const [job, setJob] = useState(null)
   const ran = useRef(null)
   useEffect(() => {

@@ -1,7 +1,7 @@
 // Boletín oficial por curso: qué entra (solo lo aprobado), faltas del boletín con Educación Física, días hábiles del
 // calendario y avisos antes de publicar. Lógica sin Firebase.
 import { describe, it, expect } from 'vitest'
-import { boletinCurso, idsBoletin, avisoPublicar } from '../src/account/boletinOficialLogic'
+import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin } from '../src/account/boletinOficialLogic'
 import { standardPeriods } from '../src/account/docenteLogic'
 import { noteId } from '../src/account/periodosLogic'
 
@@ -109,5 +109,19 @@ describe('ids y avisos', () => {
     expect(avisoPublicar(boletinCurso({ ...base, finals }))).toMatch(/1 nota\(s\) cargadas sin aprobar.*casillas sin cargar.*días hábiles/)
     expect(avisoPublicar(boletinCurso({ ...base, alumnos: [] }))).toMatch(/no tiene alumnos/)
     expect(avisoPublicar(boletinCurso({ ...base, materias: [] }))).toMatch(/no tiene materias/)
+  })
+})
+
+describe('hojas para BoletinSheet', () => {
+  it('arma una hoja por alumno con una fila por materia y el encabezado de la escuela', () => {
+    const finals = Object.fromEntries([fin(C1, mate, 'ana', { nota: 8, valoracion: 'TEA' })])
+    const b = boletinCurso({ ...base, finals })
+    const hojas = hojasBoletin({ boletin: b, curso: { anio: 1, seccion: 'A' }, school: { school: 'Escuela 1', district: 'Quilmes', shift: 'Mañana' } })
+    expect(hojas.map((h) => h.name)).toEqual(['Ana Pérez', 'Luis Gómez'])
+    const ana1 = hojas[0]
+    expect(ana1).toMatchObject({ year: '2026', school: 'Escuela 1', district: 'Quilmes', shift: 'Mañana', level: '1°', section: 'A', pending: [] })
+    expect(ana1.rows.map((r) => r.subject)).toEqual(['Lengua', 'Matemática'])
+    expect(ana1.rows[1]).toMatchObject({ val1: 'TEA', cal1: '8', obs1: '' })
+    expect(ana1.days).toEqual(b.alumnos[0].dias)
   })
 })

@@ -7,6 +7,7 @@ import { useLoad, Status } from './common'
 import { courseLabel } from './estructuraLogic'
 import { ESTADOS, ESTADOS_EF, DIAS, tieneEF, faltasDelDia, fraccion, checkFalta, dayOfWeek } from './faltasLogic'
 import { cuatrimestres, noteDocId } from './docenteLogic'
+import BoletinCurso from './BoletinCurso'
 import { estadoNota, estadoLabel, aprobable, checkAviso, MAX_AVISO } from './aprobacionNotas'
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -201,7 +202,7 @@ export default function Preceptor() {
               <select value={course.id} onChange={(e) => setCid(e.target.value)}>{courses.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}</select>
             </label>
             <div className="tabs" role="group" aria-label="Qué hacer">
-              {[['asistencia', 'Asistencia'], ['notas', 'Aprobar notas']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
+              {[['asistencia', 'Asistencia'], ['notas', 'Aprobar notas'], ['boletin', 'Boletín del curso']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
             </div>
             {tab === 'asistencia' ? (
               <>
@@ -209,7 +210,7 @@ export default function Preceptor() {
                 {(course.diasEF || []).length === 0 && <Notice tone="warn">Este curso todavía no tiene cargados los días de Educación Física: se cuenta como si no tuviera.</Notice>}
                 <Day key={course.id} course={course} />
               </>
-            ) : <Aprobar key={course.id} course={course} />}
+            ) : tab === 'boletin' ? <BoletinCurso key={course.id} course={course} /> : <Aprobar key={course.id} course={course} />}
           </>
         )}
         <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>

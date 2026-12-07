@@ -217,6 +217,9 @@ export async function getNotasFinales(ids) {
   const docs = await Promise.all(ids.map((id) => getDoc(doc(db, 'notasFinales', id))))
   return Object.fromEntries(docs.filter((d) => d.exists()).map((d) => [d.id, d.data()]))
 }
+// Boletín publicado por curso y año («año_cursoId»): hasta que se publica, alumnos y familias no ven nada.
+export const getBoletinPublicacion = async (anio, cursoId) => (await getDoc(doc(db, 'boletinPublicaciones', `${anio}_${cursoId}`))).data() ?? null
+export const setBoletinPublicacion = (anio, cursoId, publicado) => setDoc(doc(db, 'boletinPublicaciones', `${anio}_${cursoId}`), { anio: String(anio), cursoId, publicado: !!publicado, publicadoPor: auth.currentUser.uid, at: serverTimestamp() })
 export const aprobarNota = (id) => updateDoc(doc(db, 'notasFinales', id), { estado: 'aprobada', aviso: '', revisadoPor: auth.currentUser.uid, revisadoAt: serverTimestamp() })
 export const pedirRevision = (id, aviso) => updateDoc(doc(db, 'notasFinales', id), { estado: 'revisar', aviso, revisadoPor: auth.currentUser.uid, revisadoAt: serverTimestamp() })
 // Mini boletín de una materia: lo autoriza el docente que la dicta.
