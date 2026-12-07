@@ -116,10 +116,11 @@ describe('alumno: reclama su código', () => {
   })
   it('no puede inscribirse en otro curso ni en otro año', async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'cursos/secundaria-2-A-manana'), { nivel: 'secundaria', anio: 2, seccion: 'A', turno: 'manana', activo: true }))
-    const b = writeBatch(as('ana'))
-    b.set(doc(as('ana'), 'users/ana'), { name: 'Ana Pérez', email: 'ana@x.com', course: '1', section: 'A', estado: 'aprobado', codigo: COD_ANA, visits: 1, pdfClicks: 0, createdAt: now(), lastVisitAt: now() })
-    b.set(doc(as('ana'), 'inscripciones/2026_secundaria-2-A-manana_ana'), { anio: '2026', cursoId: 'secundaria-2-A-manana', uid: 'ana', activo: true, at: now() })
-    b.update(doc(as('ana'), `codigos/${COD_ANA}`), { usado: true, usadoPor: 'ana', usadoAt: now() })
+    const db = as('ana') // una sola instancia: cada as() crea un contexto nuevo y no se pueden mezclar referencias
+    const b = writeBatch(db)
+    b.set(doc(db, 'users/ana'), { name: 'Ana Pérez', email: 'ana@x.com', course: '1', section: 'A', estado: 'aprobado', codigo: COD_ANA, visits: 1, pdfClicks: 0, createdAt: now(), lastVisitAt: now() })
+    b.set(doc(db, 'inscripciones/2026_secundaria-2-A-manana_ana'), { anio: '2026', cursoId: 'secundaria-2-A-manana', uid: 'ana', activo: true, at: now() })
+    b.update(doc(db, `codigos/${COD_ANA}`), { usado: true, usadoPor: 'ana', usadoAt: now() })
     await assertFails(b.commit())
   })
   it('no puede marcar el código como usado sin crear su perfil, ni usar el de otro', async () => {
