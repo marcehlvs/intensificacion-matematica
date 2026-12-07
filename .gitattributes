@@ -1,0 +1,2 @@
+# Las reglas de Firestore siempre con LF (los tests cortan bloques por salto de línea).
+*.rules text eol=lf

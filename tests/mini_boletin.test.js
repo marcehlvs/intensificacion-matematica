@@ -6,7 +6,8 @@ import { cuatrimestreDe, faltaDelta, resumenDesdeRegistros, resumenId, idsNotasF
 import { standardPeriods } from '../src/account/docenteLogic'
 import { MIS_NOTAS_ABIERTO, STUDENT_PATHS, sectionsFor, studentRedirect } from '../src/sections'
 
-const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+// En Windows el archivo puede tener saltos de línea CRLF: se normalizan para cortar bien cada bloque.
+const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
 const block = (name) => { const i = rules.indexOf(`match /${name}/{`); return rules.slice(i, rules.indexOf('\n    }\n', i)) }
 
 describe('cuatrimestres y diferencias del resumen de faltas', () => {

@@ -176,9 +176,9 @@ describe('qué ve una familia de sus hijos (isFamilyOf)', () => {
   it('lee la asistencia de su hijo', async () => {
     await assertSucceeds(getDoc(doc(as('madre'), 'asistencia/1-A_2026-03-02_hijo1')))
   })
-  it('no lee consultas ni el perfil del hijo, ni escribe nada de él', async () => {
+  // El perfil del hijo sí lo lee (para el selector); eso se prueba en «perfil de los hijos», más abajo.
+  it('no lee consultas ni escribe nada de su hijo', async () => {
     await assertFails(getDoc(doc(as('madre'), 'consultas/de-hijo1')))
-    await assertFails(getDoc(doc(as('madre'), 'users/hijo1')))
     await assertFails(updateDoc(doc(as('madre'), 'calificaciones/2026_1-A_matematica_hijo1'), { published: false }))
     await assertFails(setDoc(doc(as('madre'), 'asistencia/1-A_2026-03-02_hijo1'), { status: 'P' }))
   })

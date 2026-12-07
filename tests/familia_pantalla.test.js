@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs'
 import { hijoOptions } from '../src/account/familiasLogic'
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8')
-const rules = read('../firestore.rules')
+// En Windows el archivo puede tener saltos de línea CRLF: se normalizan para cortar bien cada bloque.
+const rules = read('../firestore.rules').replace(/\r\n/g, '\n')
 
 describe('selector de hijo', () => {
   it('ordena por nombre y completa con «Hijo N» si no se pudo leer el nombre', () => {
