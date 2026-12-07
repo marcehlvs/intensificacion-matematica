@@ -313,6 +313,55 @@ describe('materias pendientes', () => {
 })
 
 // ---------------------------------------------------------------------------------------------------------------
+describe('lecturas de avisos', () => {
+  const aviso = (extra = {}) => ({ scope: 'all', type: 'aviso', title: 'Hola', text: 'Texto', date: '', active: true, at: day, ...extra })
+  const lectura = (extra = {}) => ({ notice: 'general', uid: 'alu1', group: '1-A', at: serverTimestamp(), ...extra })
+  beforeEach(() => seed(async (db) => {
+    await setDoc(doc(db, 'avisos/general'), aviso())
+    await setDoc(doc(db, 'avisos/de-1a'), aviso({ scope: '1-A' }))
+    await setDoc(doc(db, 'avisos/de-2a'), aviso({ scope: '2-A' }))
+    await setDoc(doc(db, 'avisos/oculto'), aviso({ active: false }))
+  }))
+
+  it('con el candado «lecturas» cerrado, el alumno no marca; la cuenta de prueba sí', async () => {
+    await assertFails(setDoc(doc(as('alu1'), 'lecturas/general_alu1'), lectura()))
+    await assertSucceeds(setDoc(doc(as('prueba'), 'lecturas/general_prueba'), lectura({ uid: 'prueba' })))
+  })
+  describe('con el candado abierto', () => {
+    beforeEach(() => open({ lecturas: true }))
+    it('el alumno marca un aviso general o de su curso, una sola vez', async () => {
+      await assertSucceeds(setDoc(doc(as('alu1'), 'lecturas/general_alu1'), lectura()))
+      await assertSucceeds(setDoc(doc(as('alu1'), 'lecturas/de-1a_alu1'), lectura({ notice: 'de-1a' })))
+      await assertFails(updateDoc(doc(as('alu1'), 'lecturas/general_alu1'), { at: serverTimestamp() }))
+      await assertFails(deleteDoc(doc(as('alu1'), 'lecturas/general_alu1')))
+    })
+    it('no marca avisos de otro curso, ocultos, a nombre de otro, con otro id ni con campos de más', async () => {
+      await assertFails(setDoc(doc(as('alu1'), 'lecturas/de-2a_alu1'), lectura({ notice: 'de-2a' })))
+      await assertFails(setDoc(doc(as('alu1'), 'lecturas/oculto_alu1'), lectura({ notice: 'oculto' })))
+      await assertFails(setDoc(doc(as('alu1'), 'lecturas/general_alu2'), lectura({ uid: 'alu2' })))
+      await assertFails(setDoc(doc(as('alu1'), 'lecturas/cualquiera'), lectura()))
+      await assertFails(setDoc(doc(as('alu1'), 'lecturas/general_alu1'), lectura({ group: '2-A' })))
+      await assertFails(setDoc(doc(as('alu1'), 'lecturas/general_alu1'), lectura({ extra: 1 })))
+      await assertFails(setDoc(doc(as('alu1'), 'lecturas/general_alu1'), lectura({ at: day })))
+      await assertFails(setDoc(doc(unverified('alu1'), 'lecturas/general_alu1'), lectura()))
+      await assertFails(setDoc(doc(anon(), 'lecturas/general_alu1'), lectura()))
+    })
+    it('el alumno lee solo las suyas; el docente lee las de un curso y las borra', async () => {
+      await seed(async (db) => {
+        await setDoc(doc(db, 'lecturas/general_alu1'), lectura({ at: day }))
+        await setDoc(doc(db, 'lecturas/general_alu2'), lectura({ uid: 'alu2', at: day }))
+      })
+      await assertSucceeds(getDocs(query(collection(as('alu1'), 'lecturas'), where('uid', '==', 'alu1'))))
+      await assertFails(getDocs(query(collection(as('alu1'), 'lecturas'), where('group', '==', '1-A'))))
+      await assertFails(getDoc(doc(as('alu1'), 'lecturas/general_alu2')))
+      await assertSucceeds(getDocs(query(collection(as('docente'), 'lecturas'), where('group', '==', '1-A'))))
+      await assertSucceeds(getDocs(query(collection(as('docente'), 'lecturas'), where('notice', '==', 'general'))))
+      await assertSucceeds(deleteDoc(doc(as('docente'), 'lecturas/general_alu1')))
+      await assertFails(setDoc(doc(as('docente'), 'lecturas/general_alu3'), lectura({ uid: 'alu3' })))
+    })
+  })
+})
+
 describe('avisos', () => {
   const aviso = (extra = {}) => ({ scope: 'all', type: 'aviso', title: 'Hola', text: 'Texto', date: '', active: true, at: serverTimestamp(), ...extra })
   beforeEach(() => seed(async (db) => {

@@ -27,3 +27,19 @@ export function arrange(list, today) {
   const rest = list.filter((n) => !upcoming.includes(n)).sort((a, b) => time(b) - time(a))
   return { upcoming, rest }
 }
+
+// ---------- Lecturas ----------
+// Alumno: los ids de los avisos que ya marcó como leídos.
+export const readIds = (reads) => new Set(reads.map((r) => r.notice))
+export const unreadCount = (list, reads) => { const seen = readIds(reads); return list.filter((n) => !seen.has(n.id)).length }
+
+// Docente: de los alumnos del curso, quién leyó el aviso y quién no (los de prueba solo aparecen si leyeron, y no cuentan
+// como faltantes). «roster» = [{uid, name, prueba?}], «reads» = lecturas del curso.
+export function readersOf(noticeId, roster, reads) {
+  const at = new Map(reads.filter((r) => r.notice === noticeId).map((r) => [r.uid, r.at]))
+  const byName = (a, b) => a.name.localeCompare(b.name, 'es')
+  const real = roster.filter((s) => !s.prueba)
+  const read = roster.filter((s) => at.has(s.uid)).map((s) => ({ ...s, at: at.get(s.uid) })).sort(byName)
+  const pending = real.filter((s) => !at.has(s.uid)).sort(byName)
+  return { read, pending, total: real.length, readReal: real.length - pending.length }
+}

@@ -7,15 +7,17 @@ import { useAccount, backend } from '../account/store'
 import { useLoad, Status } from '../account/common'
 import { clean } from './consultasLogic'
 import { fmtDay, todayStr } from './asistenciaLogic'
-import { ALL, TYPES, MAX, typeLabel, validNotice, arrange } from './avisosLogic'
+import { taskGroup } from './entregas'
+import { ALL, TYPES, MAX, typeLabel, validNotice, arrange, readIds, unreadCount, readersOf } from './avisosLogic'
 
 const NEW = { id: null, scope: '', type: 'aviso', title: '', text: '', date: '', active: true }
 
-function NoticeCard({ n, curso, children }) {
+function NoticeCard({ n, curso, isNew, children }) {
   return (
-    <article className={`card av-card av-${n.type}`}>
+    <article className={`card av-card av-${n.type}${isNew ? ' av-new' : ''}`}>
       <p className="av-meta">
         <span className={`av-chip av-chip-${n.type}`}>{typeLabel(n.type)}</span>
+        {isNew && <span className="av-chip av-chip-new">Nuevo</span>}
         <span className="qpts">{n.scope === ALL ? 'Todos los cursos' : curso.title}{n.active ? '' : ' · oculto'}</span>
       </p>
       <h3 className="h3">{n.title}</h3>
@@ -27,28 +29,74 @@ function NoticeCard({ n, curso, children }) {
   )
 }
 
-function List({ list, curso, actions }) {
+function List({ list, curso, actions, isNew }) {
   const { upcoming, rest } = arrange(list, todayStr())
   const block = (title, items) => items.length > 0 && (
     <section aria-label={title}>
       <h2 className="h3">{title}</h2>
-      {items.map((n) => <NoticeCard key={n.id} n={n} curso={curso}>{actions?.(n)}</NoticeCard>)}
+      {items.map((n) => <NoticeCard key={n.id} n={n} curso={curso} isNew={isNew?.(n)}>{actions?.(n)}</NoticeCard>)}
     </section>
   )
   return <>{block('Próximas fechas', upcoming)}{block('Avisos', rest)}</>
 }
 
 // ---------- Alumno ----------
+// «Marcar como leído» guarda una lectura por aviso: el docente ve quién leyó. Si no se puede guardar (sin conexión o con el
+// candado «lecturas» cerrado), el aviso se sigue leyendo igual y se avisa del error.
 function StudentAvisos({ curso }) {
+  const { user } = useAccount()
   const { data, error, reload } = useLoad('listMyNotices', curso.id)
+  const { data: reads, reload: reloadReads } = useLoad('listMyReads', user?.uid)
+  const [busy, setBusy] = useState(null)
+  const [note, setNote] = useState(null)
   if (!data) return <Status error={error} reload={reload} />
   if (!data.length) return <p className="qpts">No hay avisos por ahora.</p>
-  return <List list={data} curso={curso} />
+
+  const seen = readIds(reads || [])
+  const pending = reads ? unreadCount(data, reads) : 0
+  const mark = async (n) => {
+    setBusy(n.id)
+    setNote(null)
+    try { await (await backend()).markNoticeRead(n.id, curso.id); reloadReads() } catch { setNote('No se pudo marcar como leído. Revisá la conexión y probá de nuevo.') } finally { setBusy(null) }
+  }
+  return (
+    <>
+      {reads && <p className="qpts" role="status">{pending === 0 ? 'Leíste todos los avisos.' : `${pending} ${pending === 1 ? 'aviso sin leer' : 'avisos sin leer'}.`}</p>}
+      {note && <Notice tone="error">{note}</Notice>}
+      <List list={data} curso={curso} isNew={(n) => !!reads && !seen.has(n.id)} actions={(n) => reads && (seen.has(n.id)
+        ? <p className="av-read"><span aria-hidden="true">✓</span> Leído</p>
+        : <div className="att-actions"><button type="button" className="btn small" disabled={busy === n.id} onClick={() => mark(n)}>{busy === n.id ? 'Guardando…' : 'Marcar como leído'}</button></div>)} />
+    </>
+  )
+}
+
+// Docente: quién leyó un aviso y quién no (alumnos aprobados del curso). Si no se pueden leer las lecturas, no se muestra.
+function Readers({ n, roster, reads }) {
+  if (!roster || !reads) return null
+  const { read, pending, total, readReal } = readersOf(n.id, roster, reads)
+  const when = (d) => (d ? `${d.toLocaleDateString('es-AR')} ${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}` : '')
+  return (
+    <details className="att-cov av-readers">
+      <summary>Leyeron {readReal} de {total}{n.scope === ALL ? ' (de este curso)' : ''}</summary>
+      {read.length > 0 && (<>
+        <h4 className="h4">Leyeron ({read.length})</h4>
+        <ul className="slist">{read.map((s) => <li key={s.uid}><span>{s.name}{s.prueba ? ' (prueba)' : ''}</span><span className="qpts">{when(s.at)}</span></li>)}</ul>
+      </>)}
+      {pending.length > 0 && (<>
+        <h4 className="h4">Todavía no leyeron ({pending.length})</h4>
+        <ul className="slist">{pending.map((s) => <li key={s.uid}><span>{s.name}</span></li>)}</ul>
+      </>)}
+      {total === 0 && <p className="qpts">Todavía no hay alumnos registrados en este curso.</p>}
+    </details>
+  )
 }
 
 // ---------- Docente ----------
 function TeacherAvisos({ curso }) {
   const { data, error, reload } = useLoad('listCourseNotices', curso.id)
+  const { data: students } = useLoad('listStudents')
+  const { data: reads } = useLoad('listCourseReads', curso.id)
+  const roster = students?.filter((s) => taskGroup(s) === curso.id && (s.estado ?? 'aprobado') === 'aprobado')
   const [form, setForm] = useState({ ...NEW, scope: curso.id })
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -103,11 +151,14 @@ function TeacherAvisos({ curso }) {
       </form>
       {data.length === 0 ? <p className="qpts">Todavía no publicaste avisos para este curso.</p> : (
         <List list={data} curso={curso} actions={(n) => (
-          <div className="att-actions">
-            <button type="button" className="btn small ghost" onClick={() => edit(n)}>Editar</button>
-            <button type="button" className="btn small ghost" disabled={busy} onClick={() => toggle(n)}>{n.active ? 'Ocultar' : 'Mostrar'}</button>
-            <button type="button" className="link" onClick={() => setRemove(n)}>Borrar</button>
-          </div>
+          <>
+            <Readers n={n} roster={roster} reads={reads} />
+            <div className="att-actions">
+              <button type="button" className="btn small ghost" onClick={() => edit(n)}>Editar</button>
+              <button type="button" className="btn small ghost" disabled={busy} onClick={() => toggle(n)}>{n.active ? 'Ocultar' : 'Mostrar'}</button>
+              <button type="button" className="link" onClick={() => setRemove(n)}>Borrar</button>
+            </div>
+          </>
         )} />
       )}
       {remove && (

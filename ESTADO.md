@@ -29,7 +29,7 @@ Circuito del 6/12/2026 (ver docs/ROLES.md): el docente carga valoración, nota f
 | Asistencia | Ve la suya: inasistencias por cuatrimestre, días y motivos | Carga en la grilla del mes o de a un día (presente, ausente, tarde, justificado con motivo), resumen del curso y CSV |
 | Notas | Ve las suyas cuando el docente las publica: notas, calificación de cada cuatrimestre, valoraciones, intensificación y final | Carga por alumno y ciclo lectivo (notas sueltas, valoración, diciembre y febrero), publica u oculta por curso y descarga la planilla CSV |
 | Boletín | Ve el suyo (formato RITE) cuando se publican las notas y lo guarda en PDF | Completa escuela, distrito y turno, ve la hoja de cada alumno e imprime una o todas |
-| Avisos | Ve los activos, generales y de su curso, con «Próximas fechas» | Publica, edita, oculta y borra avisos generales o de un curso (Importante, Calendario, Aviso) |
+| Avisos | Ve los activos, generales y de su curso, con «Próximas fechas»; marca cada uno como leído (chip «Nuevo» y contador de sin leer) | Publica, edita, oculta y borra avisos generales o de un curso (Importante, Calendario, Aviso); en cada aviso ve «Leyeron X de N» con quién leyó (y cuándo) y quién no |
 | Calendario escolar | No lo ve | Fechas de cada cuatrimestre y feriados por año, para los días hábiles del boletín |
 | Material | Ve y abre el de su curso | Publica enlaces para uno o varios cursos, edita, oculta y borra |
 | Actividades | Abre las apps de su curso | Elige cuáles se muestran en cada curso |

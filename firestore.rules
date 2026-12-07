@@ -485,6 +485,26 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
+    // Lecturas de avisos: un documento por alumno y aviso («aviso_alumno») que se crea cuando el alumno toca «Marcar
+    // como leído». No se edita ni lo borra el alumno (leer es un hecho); lo lee el docente (quién leyó) y cada alumno
+    // lee solo los suyos. Solo se puede marcar un aviso activo, general o de su curso. Candado: «lecturas» en
+    // config/herramientas (la cuenta de prueba no lo necesita).
+    match /lecturas/{id} {
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
+      allow create: if isStudent(request.resource.data.uid)
+        && (isTester(request.resource.data.uid) || toolOpen('lecturas'))
+        && id == request.resource.data.notice + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['notice', 'uid', 'group', 'at'])
+        && request.resource.data.keys().hasAll(['notice', 'uid', 'group', 'at'])
+        && request.resource.data.group == taskGroup()
+        && request.resource.data.at == request.time
+        && get(/databases/$(database)/documents/avisos/$(request.resource.data.notice)).data.active == true
+        && (get(/databases/$(database)/documents/avisos/$(request.resource.data.notice)).data.scope == 'all'
+          || get(/databases/$(database)/documents/avisos/$(request.resource.data.notice)).data.scope == taskGroup());
+      allow update: if false;
+      allow delete: if isTeacher();
+    }
+
     // Material del curso: enlaces que publica el docente para uno o varios cursos. «visible» repite los cursos
     // («groups») si está activo y queda vacío si está oculto; el alumno lee solo lo que incluye su curso ahí.
     match /material/{id} {

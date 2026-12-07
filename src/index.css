@@ -1057,6 +1057,10 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .av-chip { padding: 2px var(--s-3); border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; color: var(--text); background: var(--surface-2); }
 .av-chip-importante { color: var(--warn); background: var(--warn-bg); }
 .av-chip-calendario { color: var(--primary); background: var(--primary-soft); }
+.av-chip-new { color: #fff; background: var(--primary); }
+.av-new { border-left-color: var(--primary); }
+.av-read { margin: var(--s-2) 0 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ok); }
+.av-readers .h4 { margin: var(--s-3) 0 var(--s-2); font-size: var(--fs-sm); }
 .av-date { margin: 0 0 var(--s-2); }
 .av-text { margin: 0 0 var(--s-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .att-cov { margin-bottom: var(--s-3); }
@@ -1127,3 +1131,15 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .mini-grid dt { color: var(--text-muted); font-size: var(--fs-xs); font-weight: 700; }
 .mini-grid dd { margin: 0; }
 @media (min-width: 768px) { .mini-grid > div { grid-template-columns: 14rem 1fr; align-items: baseline; } }
+
+/* ---------- Celular: menos scroll en «Mis cursos» ---------- */
+/* Las herramientas del curso van de a dos y más bajas, el título pierde aire y el aviso de la cuenta de prueba se acorta. */
+@media (max-width: 767px) {
+  .hero { padding-top: var(--s-4); }
+  .tiles.compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+  .tiles.compact .tile { padding: var(--s-4); border-radius: var(--r-lg); }
+  .tiles.compact .tile h2, .tiles.compact .tile h3 { margin-top: 0; font-size: var(--fs-md); line-height: 1.2; overflow-wrap: anywhere; }
+  .tiles.compact .tile p { font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tiles.compact .tile .cta { padding-top: var(--s-2); }
+  .hide-sm { display: none; }
+}

@@ -44,6 +44,7 @@ Son las dos herramientas donde el alumno escribe, así que tienen un candado en 
 1. Probala primero con la cuenta de prueba (ver 3 bis): esa cuenta las usa sin este paso.
 2. En `src/cursos/data.js` pasá la herramienta a `open: true` y en `src/sections.js` poné `SOLO_INTENSIFICACION = false` (eso muestra «Mis cursos» a los alumnos: se ve cada herramienta con `open: true`).
 3. **Firestore → Data → colección `config`:** creá el documento `herramientas` (ese ID exacto) con los campos `consultas` y/o `entregas`, tipo **boolean**, en `true`. Un campo en `false` o ausente la deja cerrada.
+3 bis. Para que los alumnos puedan **marcar los avisos como leídos**, agregá también el campo `lecturas` (boolean, `true`) en ese mismo documento. Sin él, el alumno lee los avisos igual pero «Marcar como leído» da error.
 4. `npm run deploy`. Para cerrarla de nuevo, poné el campo en `false` (alcanza con eso: el alumno deja de poder escribir al instante).
 
 ## 3 quáter. Abrir el boletín de la escuela a alumnos y familias (todavía no)

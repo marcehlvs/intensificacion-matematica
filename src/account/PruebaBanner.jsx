@@ -26,7 +26,7 @@ export default function PruebaBanner() {
             {CURSOS.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
         </label>
-        . Se ven también las herramientas todavía cerradas a los alumnos.
+        .<span className="hide-sm"> Se ven también las herramientas todavía cerradas a los alumnos.</span>
         {error && <> No se pudo cambiar de curso: revisá la conexión y que las reglas estén publicadas.</>}
       </p>
     </div>

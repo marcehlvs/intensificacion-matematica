@@ -54,7 +54,7 @@ function Curso({ curso, teacher, tester }) {
         {crumb(curso.title)}
       </nav>
       <Header title={curso.title} sub="Estamos armando el espacio del curso." />
-      <div className="tiles">
+      <div className="tiles compact">
         <a className="tile" href={`#/intensificacion/${curso.course}/${curso.section}`}>
           <h2>Intensificación</h2>
           <p>Práctica y exámenes para recuperar contenidos.</p>

@@ -413,7 +413,20 @@ export async function listMyNotices(group) {
 export async function saveNotice({ id, scope, type, title, text, date, active }) {
   await setDoc(id ? doc(notices(), id) : doc(notices()), { scope, type, title, text, date, active, at: serverTimestamp() })
 }
-export const deleteNotice = (id) => deleteDoc(doc(notices(), id))
+// Al borrar un aviso también se borran sus lecturas (el docente puede leerlas y borrarlas).
+export async function deleteNotice(id) {
+  const marks = await getDocs(query(collection(db, 'lecturas'), where('notice', '==', id)))
+  await Promise.all(marks.docs.map((d) => deleteDoc(d.ref)))
+  await deleteDoc(doc(notices(), id))
+}
+
+// Lecturas: un documento «aviso_alumno» por cada «Marcar como leído». El alumno lee solo las suyas; el docente, las de un curso.
+const reads = () => collection(db, 'lecturas')
+const readsOf = async (...filters) => (await getDocs(query(reads(), ...filters))).docs.map((d) => ({ ...d.data(), at: toDate(d.data().at) }))
+export const listMyReads = (uid) => readsOf(where('uid', '==', uid))
+export const listCourseReads = (group) => readsOf(where('group', '==', group))
+export const markNoticeRead = (notice, group) => setDoc(doc(reads(), `${notice}_${auth.currentUser.uid}`),
+  { notice, uid: auth.currentUser.uid, group, at: serverTimestamp() })
 
 // ---------- Material del curso ----------
 // Enlaces que publica el docente, para uno o varios cursos. El alumno consulta «visible» (vacío si está oculto).
