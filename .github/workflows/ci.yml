@@ -1,0 +1,54 @@
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: Lógica, compilación y reglas de Firestore
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar Java (emulador de Firestore)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Caché del emulador de Firebase
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ runner.os }}-v15
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Verificar configuración de Firebase
+        run: node scripts/check-config.mjs
+
+      - name: Pruebas de lógica y pantallas
+        run: npm test
+
+      - name: Compilar aplicación
+        run: npm run build
+
+      - name: Pruebas de reglas de Firestore con el emulador
+        run: npm run test:reglas

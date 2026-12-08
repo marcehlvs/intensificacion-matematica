@@ -37,7 +37,7 @@ Cómo se traduce el modelo del C# a Firestore:
 | Preceptor por curso, boletín con una fila por materia | `cursos.preceptorUid`, pantallas del preceptor y del docente por materia | 5 |
 
 ## Estado de un vistazo
-Actualizado el 8 de diciembre de 2026, 15:45. Pruebas de reglas del emulador: **304 de 304** pasaron el 8/12 en los 12 archivos; `npm test`: **513**.
+Actualizado el 8 de diciembre de 2026, 15:48. Pruebas de reglas del emulador: **304 de 304** pasaron el 8/12 en los 12 archivos; `npm test`: **515**; integración continua en `.github/workflows/ci.yml`.
 
 | Parte | Estado |
 |---|---|
@@ -181,6 +181,9 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
+
+### 8 de diciembre de 2026 (15:48 — Bloque 2, paso 2)
+- **Pruebas automáticas en GitHub Actions** (`.github/workflows/ci.yml`, `tests/ci.test.js`): cada subida (`push`) o Pull Request instala Node 22 y Java 21 (con caché de `npm` y del emulador de Firebase) y corre `node scripts/check-config.mjs`, `npm test`, `npm run build` y `npm run test:reglas`.
 
 ### 8 de diciembre de 2026 (14:40 — Bloque 2, paso 1)
 - **Retiro de Notas, Asistencia y Boletín viejos de «Mis cursos»:** se quitaron `Notas.jsx`, `Asistencia.jsx`, `AsistenciaGrilla.jsx`, `boletinLogic.js`, sus entradas en `src/cursos/data.js` y `Cursos.jsx`, y las funciones de `calificaciones` y `asistencia` en `backend.js`, dejando un único circuito real de notas, faltas y boletín (`#/materias`, `#/preceptor` y `#/directivo`). Se conservan `BoletinSheet` y `usePrint` en `src/cursos/Boletin.jsx` (con la nota al pie alineada a la regla vigente del 7/12), `notasLogic.js`, `calendarioLogic.js`, los helpers de fecha en `asistenciaLogic.js` y las reglas de `calificaciones`/`asistencia` para el borrado limpio de cuentas anteriores. `VerComo.jsx` se actualizó sin lecturas a las colecciones retiradas.
