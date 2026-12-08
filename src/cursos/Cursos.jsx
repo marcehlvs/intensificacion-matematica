@@ -18,6 +18,7 @@ import { toolsFor, misCursos } from './data'
 const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos, asistencia: Asistencia, notas: Notas, boletin: Boletin, avisos: Avisos, calendario: Calendario, material: Material, pendientes: Pendientes, actividades: Actividades }
 import Empty from '../shared/Empty'
 import { Compass, Arrow } from '../shared/Icons'
+import Novedades from '../video/Novedades'
 
 const BASE = '#/cursos'
 
@@ -80,7 +81,7 @@ function Curso({ curso, teacher, tester }) {
 }
 
 // Rutas: cursos / «curso-sección» / herramienta
-export default function Cursos({ rest = [] }) {
+function CursosContenido({ rest = [] }) {
   const account = useAccount()
   const cursos = misCursos(account, accountsEnabled)
   const [id, tool, extra] = rest
@@ -126,6 +127,16 @@ export default function Cursos({ rest = [] }) {
           </a>
         ))}
       </div>
+    </>
+  )
+}
+
+// El video de novedades acompaña a toda la sección: aparece cada vez que se entra a Mis cursos (lista, curso o herramienta).
+export default function Cursos(props) {
+  return (
+    <>
+      <CursosContenido {...props} />
+      <Novedades />
     </>
   )
 }

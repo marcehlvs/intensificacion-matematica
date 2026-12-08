@@ -1241,3 +1241,65 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .dock-msg.error { color: var(--no); }
 .dock-msg.info { color: var(--text); }
 @media (max-width: 767px) { .att-line { padding: var(--s-2) var(--s-3); } }
+
+/* ---------- Novedades en el sitio (Mis cursos) ----------
+   Video con look propio: el azul, el amarillo y el blanco de la lámina del video. No usa .fab ni .vdialog (los de «Mirá el video»
+   de la portada), así que se ve distinto. Los colores son fijos a propósito: el video es azul en modo claro y oscuro. */
+.nov-card, .nov-mini, .nov-dialog { --nov-blue: #1f44ab; --nov-blue-2: #2b56c9; --nov-ink: #121935; --nov-yellow: #ffe066; --nov-white: #ffffff; }
+.nov-card {
+  position: fixed; z-index: 40; left: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
+  width: min(340px, calc(100vw - 2 * var(--s-4))); display: flex; align-items: stretch;
+  color: var(--nov-white); background: linear-gradient(135deg, var(--nov-blue), var(--nov-blue-2));
+  border-radius: 20px; box-shadow: 0 12px 32px rgba(10, 20, 60, .35);
+}
+.nov-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2); font: inherit; color: inherit; text-align: left; background: none; border: 0; border-radius: 20px; cursor: pointer; }
+.nov-thumb { flex: none; width: 96px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 3px solid var(--nov-white); border-radius: 10px; background: var(--nov-blue); }
+.nov-text { display: grid; gap: var(--s-1); min-width: 0; }
+.nov-title { font-size: var(--fs-md); font-weight: 800; line-height: 1.2; letter-spacing: -.01em; }
+.nov-title mark, .nov-head h2 mark { display: inline-block; padding: 0 6px; color: var(--nov-ink); background: var(--nov-yellow); border-radius: 4px; }
+.nov-meta { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.nov-x { flex: none; align-self: flex-start; display: grid; place-items: center; width: 44px; height: 44px; color: var(--nov-white); background: none; border: 0; border-radius: 50%; cursor: pointer; }
+.nov-x:hover { background: rgba(255, 255, 255, .16); }
+.nov-mini {
+  position: fixed; z-index: 40; left: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
+  display: grid; place-items: center; width: 56px; height: 56px; color: var(--nov-white);
+  background: linear-gradient(135deg, var(--nov-blue), var(--nov-blue-2)); border: 3px solid var(--nov-white); border-radius: 50%; box-shadow: 0 8px 22px rgba(10, 20, 60, .35); cursor: pointer;
+}
+.nov-card button:focus-visible, .nov-mini:focus-visible { outline: 3px solid var(--nov-yellow); outline-offset: -3px; }
+.nov-mini:focus-visible { outline-offset: 3px; }
+
+.nov-overlay { background: rgba(10, 18, 56, .74); }
+.nov-dialog {
+  width: min(100%, 960px); max-height: 100%; overflow-y: auto; padding: var(--s-4); color: var(--nov-white);
+  background: linear-gradient(135deg, var(--nov-blue), var(--nov-blue-2)); border-radius: 28px; box-shadow: 0 24px 60px rgba(5, 10, 40, .5);
+}
+.nov-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
+.nov-head h2 { margin: 0; font-size: clamp(1.3rem, 4.5vw, 1.9rem); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; color: inherit; }
+.nov-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.nov-btn, .nov-cap {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-4);
+  font: inherit; font-size: var(--fs-sm); font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--nov-blue); background: var(--nov-white); border: 2px solid var(--nov-white); border-radius: 999px; cursor: pointer;
+}
+.nov-btn:hover, .nov-cap:hover:not(:disabled) { background: #e8eeff; border-color: #e8eeff; }
+.nov-btn.line { color: var(--nov-white); background: transparent; }
+.nov-btn.line:hover { background: rgba(255, 255, 255, .16); border-color: var(--nov-white); }
+.nov-cap[aria-current='true'] { color: var(--nov-ink); background: var(--nov-yellow); border-color: var(--nov-yellow); }
+.nov-cap:disabled { opacity: .6; cursor: not-allowed; }
+.nov-dialog button:focus-visible, .nov-dialog video:focus-visible { outline: 3px solid var(--nov-yellow); outline-offset: 2px; }
+.nov-video {
+  display: block; width: min(100%, calc((100dvh - 230px) * 16 / 9)); aspect-ratio: 16 / 9; margin-inline: auto;
+  background: #0b1230; border: 4px solid var(--nov-white); border-radius: 18px;
+}
+.nov-video:fullscreen { width: 100vw; height: 100dvh; border: 0; border-radius: 0; background: #000; object-fit: contain; }
+.nov-caps { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); margin: var(--s-3) 0 0; padding: 0; list-style: none; }
+.nov-girar, .nov-error { margin: 0 0 var(--s-3); padding: var(--s-2) var(--s-3); font-size: var(--fs-sm); font-weight: 600; text-align: center; color: var(--nov-ink); background: var(--nov-yellow); border-radius: var(--r-md); }
+.nov-error { margin: 0; padding: var(--s-6) var(--s-4); font-size: var(--fs-md); }
+@media (max-width: 480px) {
+  .nov-dialog { padding: var(--s-3); border-radius: 22px; }
+  .nov-actions { width: 100%; }
+  .nov-actions .nov-btn { flex: 1; }
+  .nov-caps li { flex: 1 1 40%; }
+  .nov-cap { width: 100%; padding: 0 var(--s-3); font-size: var(--fs-xs); }
+}
+@media print { .nov-card, .nov-mini, .nov-overlay { display: none !important; } }

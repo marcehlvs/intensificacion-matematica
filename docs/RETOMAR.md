@@ -1,7 +1,14 @@
 # Retomar el trabajo (nota de sesión)
 
-Última actualización: 8 de diciembre de 2026 (hora de Argentina).
+Última actualización: 8 de diciembre de 2026, 07:08 (hora de Argentina).
 Para retomar, decile a Claude: **«Leé `docs/RETOMAR.md`, `ESTADO.md` y la sección que corresponda de `docs/ROLES.md`, y seguimos desde "Qué sigue"»**. Si el tema es uno solo, usá la tabla «Qué leer según el tema».
+
+## Para la próxima consulta (cómo seguir)
+- **Dónde trabajamos:** repo **`marcehlvs/intensificacion-matematica`**, rama `main`. Es el único que se modifica.
+- **En cuál nos fijamos:** repo **`marcehlvs/proyecto-pagos-administracion`**, rama `notas-boletin` (C#), **solo lectura**: se consulta para copiar el modelo, nunca se cambia. Se clona solo si el tema lo necesita (por ejemplo, cómo resolvía algo el boletín o las notas).
+- **Hora de trabajo:** la última sesión cerró el **8/12/2026 a las 07:08 (Argentina)**. Quedó `main` con los patches 0001 a 0005 de la revisión del 8/12, el arreglo `hookTimeout` de las pruebas de reglas, el PDF de presentación 3 y el video «Novedades en el sitio» de Mis cursos (tarjeta flotante, no arranca solo; falta verla en un navegador y en el celular).
+- **Qué decirle a Claude:** «Estamos en `marcehlvs/intensificacion-matematica` (rama `main`); el de referencia, solo lectura, es `proyecto-pagos-administracion` (`notas-boletin`). Leé `docs/RETOMAR.md`, `ESTADO.md` y la parte que corresponda de `docs/ROLES.md`, y seguimos desde "Qué sigue". Última sesión: 8/12/2026, 07:08.» Si ya hay cambios nuevos en GitHub, avisar: Claude trabaja sobre lo que clona.
+- **Al terminar cada sesión**, Claude anota acá la fecha y la hora (hora de Argentina), qué quedó hecho y qué sigue.
 
 ## Repositorios
 | Repo | Para qué | Cómo se usa |
@@ -20,16 +27,17 @@ Los demás repos del docente (`geometria-app`, `examen-ingreso`, `presentismo-5t
 
 ## Dónde estamos (resumen)
 - **Hecho y en `main`:** estructura de la escuela; roles (familia, preceptor, directivo, docente de materia); **ingreso por QR** (códigos de un solo uso, lista del curso, hoja de QR, copiar enlace, aprobar familias); notas por materia con estados; **boletín oficial por curso** (vista previa, impresión, publicar con una **copia por alumno**); **alumno y familia leen el boletín publicado** (`BoletinPublicado.jsx`); avisos con «leído».
-- **Pruebas:** `npm test` (485, al 8/12) y `npm run build` pasan. Pruebas de reglas: 253 de 254 pasaron el 7/12 por la noche (ver ESTADO.md).
+- **Pruebas:** `npm test` (495, al 8/12) y `npm run build` pasan. **Reglas: 290 de 290 pasaron el 8/12** (la corrida completa dio 268 y las 22 de `directivo.reglas.js` pasaron corridas solas; en Windows la corrida completa a veces cierra el proceso de Node, código 3221226505, y se repite ese archivo solo; ver ESTADO.md). **Publicado el 8/12** (`npm run deploy` correcto).
+- **Guía de presentación (PDF) 3.ª versión:** `Matematica-Intensificacion-guia-de-presentacion3.pdf`, generada con `scripts/guia_presentacion.py` (qué hay, qué se puede y qué no, alta por QR, circuito de calificaciones). Los PDF 1 y 2 quedan como historial.
 - **Cerrado a los alumnos** (decisión del docente): herramientas de Mis cursos, «Mis notas» y el candado `boletinEscuela`, hasta probar con cuentas reales.
 
 ## Qué sigue (en este orden)
-Revisado el 8/12: los pasos de diseño del 7/12 (candados por materia, pedido del preceptor con fecha límite, intensificación y nota final) **están en `main`** y la corrección de `boletinPublicado.reglas.js` ya se aplicó (commit «fix reglas»). `npm test` y `npm run build` pasan. Lo que falta es probarlos.
-1. **Correr `npm run test:reglas` completo** (los commits «pedido calificaciones…» e «intensificacion» cambiaron `firestore.rules` y `tests-reglas/pedidos.reglas.js`) y **repetir `tests-reglas/estructura.reglas.js` solo** (el 7/12 se cerró el proceso en Windows, código 3221226505; si vuelve a pasar, avisar a Claude con el mensaje completo).
-2. **Publicar (`npm run deploy`) y probar con cuentas reales:** QR (paso 15 de `ESTADO.md`), boletín publicado (paso 16), candados por materia, pedido de calificaciones con fecha límite e intensificación y final.
-3. **Confirmar con la escuela** el caso de un cuatrimestre aprobado con 4 en diciembre o febrero (entra en el promedio de la final).
-4. **Patches de la revisión del 8/12** (no tocan reglas), todos hechos: `0001` documentación al día, `0002` Panel docente → Alumnos compacto en el celular, `0003` asistencia compacta del preceptor y del docente de materia (con aviso de feriado), `0004` solapas deslizables en el celular, sesión unificada en los paneles (`BarraSesion.jsx`) y limpieza de CSS (`--space-*`, `.h2`, `.bol-pend`, `.seg` duplicada) y `0005` aviso cuando se abre un QR con una cuenta ya registrada. Falta mirarlos en el celular real (375, 768 y 1280 px) y probar el aviso del QR con cuentas reales (paso 15 de `ESTADO.md`).
-5. A futuro: separar la cuenta administradora de la docente; subida de archivos (plan Blaze); ciclo lectivo y migración de notas viejas; avisos al celular.
+Hecho el 8/12: las pruebas de reglas completas (290 de 290), `npm run deploy` y los patches de la revisión (`0001` documentación al día, `0002` Alumnos compacto, `0003` asistencia compacta, `0004` solapas deslizables, sesión unificada y limpieza de CSS, `0005` aviso al abrir un QR con una cuenta ya registrada).
+1. **Probar con cuentas reales** (nada de esto se pudo ver todavía): QR (paso 15 de `ESTADO.md`), boletín publicado (paso 16), candados por materia, pedido de calificaciones con fecha límite e intensificación y final. **Mirar en un celular real** las pantallas nuevas a 375, 768 y 1280 px.
+2. **Confirmar con la escuela** el caso de un cuatrimestre aprobado con 4 en diciembre o febrero (entra en el promedio de la final), la fecha límite de carga y quién publica el boletín.
+3. **Ciclo lectivo y migración de las notas viejas** (`calificaciones`) a los periodos: es lo que más pesa para empezar 2027.
+4. **Pantalla del pedido de notas parciales del directivo** (las reglas y la lógica ya están hechas).
+5. A futuro: separar la cuenta administradora de la docente; avisos al celular o por correo; subida de archivos (plan Blaze).
 
 ## Qué leer según el tema
 | Tema | Leer |
@@ -38,4 +46,5 @@ Revisado el 8/12: los pasos de diseño del 7/12 (candados por materia, pedido de
 | Boletín oficial del curso y su publicación | `src/account/boletinOficialLogic.js`, `BoletinCurso.jsx`, `BoletinPublicado.jsx`, `tests-reglas/boletinPublicado.reglas.js` |
 | Candados y mini boletín por materia (siguiente paso) | `docs/ROLES.md` («Boletín por materia…»), `src/account/miniBoletinLogic.js`, `MisNotas.jsx`, `tests-reglas/faltas.reglas.js` |
 | Reglas de seguridad | `firestore.rules`, `tests-reglas/`, `docs/FIREBASE.md` |
+| Presentar el proyecto a la escuela | `Matematica-Intensificacion-guia-de-presentacion3.pdf` y `scripts/guia_presentacion.py` (para actualizarla) |
 | Modelo de referencia en C# | repo `proyecto-pagos-administracion`, rama `notas-boletin` |
