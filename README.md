@@ -35,7 +35,7 @@ Cómo se traduce el modelo del C# a Firestore:
 | Preceptor por curso, boletín con una fila por materia | `cursos.preceptorUid`, pantallas del preceptor y del docente por materia | 5 |
 
 ## Estado de un vistazo
-Actualizado el 7 de diciembre de 2026. Las pruebas de reglas del emulador pasaron ese día (confirmado por el docente); falta confirmar que las reglas estén publicadas (`npm run deploy`) y probar todo con cuentas reales.
+Actualizado el 7 de diciembre de 2026. Pruebas de reglas del emulador: 253 de 254 pasaron esa noche; falta repetir `boletinPublicado.reglas.js` (error de la prueba, ya corregido) y `estructura.reglas.js` (se cerró el proceso en Windows); falta confirmar que las reglas estén publicadas (`npm run deploy`) y probar todo con cuentas reales.
 
 | Parte | Estado |
 |---|---|
@@ -117,7 +117,7 @@ La idea es llevar a este proyecto (React + Firebase) lo que ya hace el de pagos 
 - **Periodos jerárquicos**, para primaria y secundaria: parcial (nota suelta), trimestre o cuatrimestre (promedio de sus parciales, o la nota cargada a mano, que gana) y anual (promedio de los dos periodos, solo si todos están entre 7 y 10; si no, queda en blanco y pasa a intensificación).
 - **Publicación del boletín por curso y año**, como en el C#. Familia y alumno ven solo lo suyo y solo lo publicado.
 - **Paso 4 (periodos, notas por materia y boletín publicado):** colecciones nuevas `periodos`, `notasMateria`, `notasFinales`, `solicitudesNotas` y `boletinPublicaciones` (el directivo ve las notas finales de cada cuatrimestre y las parciales solo si el docente de la materia las autoriza) que **conviven con `calificaciones`** (dos cuatrimestres fijos, lo que usa hoy la app) sin tocarla. Alumnos y familias no ven nada hasta abrir el candado `boletinEscuela` (`config/herramientas`) **y** publicar el boletín del curso. Detalle, diferencias con el C# y lo que falta en [docs/ROLES.md](docs/ROLES.md), «Paso 4».
-- Cada paso se hace primero en las **reglas de Firestore, con sus pruebas en el emulador** (`npm run test:reglas`, en tu computadora), y después en la pantalla. Las pruebas de reglas pasaron el 7 de diciembre de 2026.
+- Cada paso se hace primero en las **reglas de Firestore, con sus pruebas en el emulador** (`npm run test:reglas`, en tu computadora), y después en la pantalla. Estado de las pruebas de reglas: ver ESTADO.md.
 
 **Boletín por materia y boletín oficial (diseño acordado el 7/12/2026; detalle en [docs/ROLES.md](docs/ROLES.md)).**
 - **Cada docente arma el boletín de su materia** y lo ven alumno y familia: valoración preliminar y calificación de cada cuatrimestre, la fecha límite de carga y, si el docente lo permite, las notas parciales; en el 2.º cuatrimestre, también la nota final si aprobó los dos. La intensificación de diciembre del 1.er cuatrimestre, si la aprueba, deja aprobado ese cuatrimestre, y para la nota final cuenta la nota de esa intensificación (si aprobó en el año, la del año).

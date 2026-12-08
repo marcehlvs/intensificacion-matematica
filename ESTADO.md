@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 7 de diciembre de 2026 (hora de Argentina). Las pruebas de reglas (`npm run test:reglas`) pasaron ese día; falta confirmar que las reglas estén publicadas (`npm run deploy`) y probar con cuentas reales.
+Última actualización: 7 de diciembre de 2026 (hora de Argentina). Última corrida completa (7/12/2026, 22:14): pasaron 253 de 254 pruebas en 7 de 9 archivos. Falló 1 por un error de la prueba nueva del boletín publicado (corregido) y `estructura.reglas.js` no llegó a correr (se cerró el proceso en Windows, código 3221226505): hay que repetir esos dos archivos; falta confirmar que las reglas estén publicadas (`npm run deploy`) y probar con cuentas reales.
 
 ## Qué es
 El sitio para gestionar los cursos de Matemática: 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B.
@@ -64,7 +64,7 @@ Detalle, decisiones y modelo de datos en [docs/ROLES.md](docs/ROLES.md).
 - **Ver como** es de solo lectura y no prueba los permisos: para eso, la cuenta de prueba.
 - Los roles nuevos cambian quién lee datos de menores: consultar con la escuela antes de dar de alta a familias y directivos. **Un QR sin vencimiento lo reclama el primero que lo escanea**: si se pierde un cuaderno antes de que el alumno ingrese, borrar el código sin usar y emitir otro.
 - **Los alumnos todavía no ven Consultas, Entrega de trabajos, Asistencia, Notas, Boletín, Avisos, Material, Actividades ni Materias pendientes**: están cerradas (`open: false` en `src/cursos/data.js`) y las ve solo el docente. Para abrir una a los alumnos se cambia a `open: true` (y `SOLO_INTENSIFICACION` a `false`) y se publica; Consultas y Entregas piden además el paso 3 ter de docs/FIREBASE.md. Notas, además, no muestra nada hasta que el docente publica las notas del curso.
-- **Reglas probadas con el emulador:** `npm run test:reglas` (8 archivos en `tests-reglas/`) pasó el 7 de diciembre de 2026. Correrlo de nuevo antes de abrir algo a los alumnos y cada vez que cambien las reglas.
+- **Reglas probadas con el emulador:** `npm run test:reglas` (9 archivos en `tests-reglas/`). Última corrida completa (7/12/2026, 22:14): pasaron 253 de 254 pruebas en 7 de 9 archivos. Falló 1 por un error de la prueba nueva del boletín publicado (corregido) y `estructura.reglas.js` no llegó a correr (se cerró el proceso en Windows, código 3221226505): hay que repetir esos dos archivos (por ejemplo `npx firebase-tools@15 emulators:exec --only firestore "vitest run -c vitest.reglas.config.js tests-reglas/estructura.reglas.js"`). Correrlo de nuevo antes de abrir algo a los alumnos y cada vez que cambien las reglas.
 - **Candado en Consultas y Entregas:** las reglas dejan escribir al alumno solo si `config/herramientas` tiene `consultas` o `entregas` en `true` (se crea a mano; ver docs/FIREBASE.md, 3 ter). Hoy no existe: están cerradas. El docente y la cuenta de prueba no lo necesitan.
 - **Política `SOLO_INTENSIFICACION`** (`src/sections.js`, en `true`): el alumno ve solo la intensificación, su cuenta y su progreso, aunque una herramienta tenga `open: true`. Para abrirlas hay que cambiar las dos cosas.
 - Material: son enlaces; la app no controla quién abre el archivo. En Drive hay que compartirlo como «Cualquiera con el enlace».

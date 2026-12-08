@@ -1,6 +1,6 @@
 # Roles: plan y estado
 
-Última actualización: 7 de diciembre de 2026 (hora de Argentina). Las pruebas de reglas (`npm run test:reglas`) se corrieron y pasaron el 7/12/2026 (lo confirmó el docente); falta publicar las reglas (`npm run deploy`) y probar con cuentas reales.
+Última actualización: 7 de diciembre de 2026 (hora de Argentina). Última corrida completa (7/12/2026, 22:14): pasaron 253 de 254 pruebas en 7 de 9 archivos. Falló 1 por un error de la prueba nueva del boletín publicado (corregido) y `estructura.reglas.js` no llegó a correr (se cerró el proceso en Windows, código 3221226505): hay que repetir esos dos archivos; falta publicar las reglas (`npm run deploy`) y probar con cuentas reales.
 
 ## Idea
 Hoy hay dos tipos de cuenta: el **docente** (existe `admins/{UID}`) y los **alumnos** (email verificado y perfil con curso).

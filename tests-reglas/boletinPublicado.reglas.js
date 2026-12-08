@@ -51,8 +51,9 @@ beforeEach(async () => {
 
 describe('escribir las copias', () => {
   it('el preceptor del curso las crea (de a 3 por lote), el directivo y el docente también', async () => {
-    const b = writeBatch(as('preceptor'))
-    ;['ana', 'luis', 'eva'].forEach((u) => b.set(doc(as('preceptor'), `boletinesPublicados/2026_${u}`), copia('preceptor', { uid: u, hoja: hoja(`Alumno ${u}`) })))
+    const db = as('preceptor') // una sola conexión: el lote y los documentos tienen que ser de la misma
+    const b = writeBatch(db)
+    ;['ana', 'luis', 'eva'].forEach((u) => b.set(doc(db, `boletinesPublicados/2026_${u}`), copia('preceptor', { uid: u, hoja: hoja(`Alumno ${u}`) })))
     await assertSucceeds(b.commit())
     await assertSucceeds(setDoc(doc(as('directivo'), 'boletinesPublicados/2026_dani'), copia('directivo', { uid: 'dani' })))
     await assertSucceeds(setDoc(doc(as('docente'), 'boletinesPublicados/2026_fede'), copia('docente', { uid: 'fede' })))
