@@ -204,12 +204,13 @@ export async function getNotasMateria(ids) {
   const docs = await Promise.all(ids.map((id) => getDoc(doc(db, 'notasMateria', id))))
   return Object.fromEntries(docs.filter((d) => d.exists()).map((d) => [d.id, d.data()]))
 }
-// Un alumno: sus dos documentos juntos (las reglas leen otros documentos; un alumno por lote, ver periodosLogic).
-export async function saveNotaAlumno(note, final) {
+// Un alumno: sus tres documentos juntos (las reglas leen otros documentos; un alumno por lote, ver periodosLogic).
+export async function saveNotaAlumno(note, final, partial) {
   const id = `${note.periodoId}_${note.cursoId}_${note.asignaturaId}_${note.uid}`
   const batch = writeBatch(db)
   batch.set(doc(db, 'notasMateria', id), { ...note, por: auth.currentUser.uid, at: serverTimestamp() })
   batch.set(doc(db, 'notasFinales', id), { ...final, por: auth.currentUser.uid, at: serverTimestamp() })
+  batch.set(doc(db, 'notasParciales', id), { ...partial, por: auth.currentUser.uid, at: serverTimestamp() })
   await batch.commit()
 }
 // Estado de las notas finales: el docente las lee; el preceptor las aprueba o pide revisar (solo cambia estado y aviso).
@@ -236,7 +237,7 @@ export const aprobarNota = (id) => updateDoc(doc(db, 'notasFinales', id), { esta
 export const pedirRevision = (id, aviso) => updateDoc(doc(db, 'notasFinales', id), { estado: 'revisar', aviso, revisadoPor: auth.currentUser.uid, revisadoAt: serverTimestamp() })
 // Mini boletín de una materia: lo autoriza el docente que la dicta.
 export const getMiniBoletin = async (anio, cursoId, asignaturaId) => (await getDoc(doc(db, 'miniBoletines', `${anio}_${cursoId}_${asignaturaId}`))).data() ?? null
-export const setMiniBoletin = (anio, cursoId, asignaturaId, visible) => setDoc(doc(db, 'miniBoletines', `${anio}_${cursoId}_${asignaturaId}`), { anio: String(anio), cursoId, asignaturaId, visible: !!visible, por: auth.currentUser.uid, at: serverTimestamp() })
+export const setMiniBoletin = (anio, cursoId, asignaturaId, { visible, parciales, asistencia }) => setDoc(doc(db, 'miniBoletines', `${anio}_${cursoId}_${asignaturaId}`), { anio: String(anio), cursoId, asignaturaId, visible: !!visible, parciales: !!parciales, asistencia: !!asistencia, por: auth.currentUser.uid, at: serverTimestamp() })
 export async function getFaltasMateriaDia(cursoId, asignaturaId, fecha, uids) {
   const docs = await Promise.all(uids.map((uid) => getDoc(doc(db, 'asistenciaMateria', `${cursoId}_${asignaturaId}_${fecha}_${uid}`))))
   return docs.filter((d) => d.exists()).map((d) => d.data())
@@ -618,6 +619,7 @@ export const getMisInscripciones = async (uid, anio) => (await getDocs(query(col
 export const listMinisVisibles = async (anio, cursoId) => (await getDocs(query(collection(db, 'miniBoletines'), where('anio', '==', String(anio)), where('cursoId', '==', cursoId), where('visible', '==', true)))).docs.map((d) => d.data())
 export const getNotasFinalesSeguras = (ids) => getSafe('notasFinales', ids)
 export const getResumenesSeguros = (ids) => getSafe('resumenFaltasMateria', ids)
+export const getParcialesSeguras = (ids) => getSafe('notasParciales', ids)
 
 // Familia: los hijos vinculados (los carga la escuela) y sus nombres (la familia puede leer el perfil de cada hijo).
 export async function getHijosDeFamilia(uid) {

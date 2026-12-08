@@ -6,7 +6,7 @@ import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
 import { currentYear } from './estructuraLogic'
 import { ESTADOS, dayOfWeek } from './faltasLogic'
-import { VALORACIONES, cuatrimestres, parseNota, noteDocs, noteDocId, faltaMateria } from './docenteLogic'
+import { VALORACIONES, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria } from './docenteLogic'
 import { estadoNota, estadoLabel } from './aprobacionNotas'
 import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
 
@@ -50,7 +50,7 @@ function Notas({ link, anio, periods }) {
     if (!data || !periodo) return
     setRows(Object.fromEntries(data.alumnos.map((a) => {
       const prev = data.prev[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
-      return [a.uid, { nota: prev?.manual != null ? fmt(prev.manual) : '', valoracion: prev?.valoracion || '' }]
+      return [a.uid, { sueltas: (prev?.g || []).map(fmt).join(' '), nota: prev?.manual != null ? fmt(prev.manual) : '', valoracion: prev?.valoracion || '' }]
     })))
     setNote(null)
   }, [data, periodo?.id]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -66,15 +66,19 @@ function Notas({ link, anio, periods }) {
       if (!r) continue
       const { value, error: e1 } = parseNota(r.nota)
       if (e1) return setNote({ tone: 'error', text: `${a.nombre}: ${e1}` })
+      const { value: g, error: e2 } = parseSueltas(r.sueltas)
+      if (e2) return setNote({ tone: 'error', text: `${a.nombre}: ${e2}` })
       const prev = data.prev[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
-      const out = noteDocs({ periodo, periods, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid: a.uid, nota: value, valoracion: r.valoracion, prev })
+      const out = noteDocs({ periodo, periods, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid: a.uid, nota: value, valoracion: r.valoracion, g, prev })
       if (out.error) return setNote({ tone: 'error', text: `${a.nombre}: ${out.error}` })
       docs.push(out)
     }
     setBusy(true); setNote(null)
     try {
       const b = await backend()
-      await Promise.all(docs.map((d) => b.saveNotaAlumno(d.note, d.final))) // un lote por alumno
+      await Promise.all(docs.map((d) => b.saveNotaAlumno(d.note, d.final, d.partial))) // un lote por alumno
+      // Lo recién guardado pasa a ser lo «anterior», para que cambiar de cuatrimestre no muestre datos viejos.
+      for (const d of docs) data.prev[noteDocId(periodo, link.cursoId, link.asignaturaId, d.note.uid)] = d.note
       setNote({ tone: 'success', text: 'Notas guardadas.' })
     } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
     setBusy(false)
@@ -84,11 +88,14 @@ function Notas({ link, anio, periods }) {
       <label className="field"><span>Cuatrimestre</span>
         <select value={periodo.id} onChange={(e) => setPid(e.target.value)}>{terms.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select>
       </label>
-      <p className="qpts">Cargá la valoración preliminar y la nota final del cuatrimestre. Las ve el preceptor, que las aprueba para el boletín.</p>
+      <p className="qpts">Cargá las notas parciales, la valoración preliminar y la nota final del cuatrimestre. Si dejás vacía la final, se usa el promedio de las parciales. El preceptor aprueba la final para el boletín.</p>
       {data.alumnos.map((a) => (
         <article key={a.uid} className="card">
           <h3 className="h3">{a.nombre}</h3>
           <div className="fields">
+            <label className="field"><span>Notas parciales (ej.: 7 8,5 6)</span>
+              <input type="text" inputMode="text" value={rows[a.uid]?.sueltas ?? ''} onChange={(e) => set(a.uid, { sueltas: e.target.value })} />
+            </label>
             <label className="field"><span>Valoración preliminar</span>
               <select value={rows[a.uid]?.valoracion || ''} onChange={(e) => set(a.uid, { valoracion: e.target.value })}>{VALORACIONES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
             </label>
@@ -175,29 +182,37 @@ function Faltas({ link, anio }) {
   )
 }
 
-// El docente autoriza que los alumnos y sus familias vean el mini boletín de su materia (notas finales y faltas de la
-// materia). No reemplaza al boletín oficial y se puede volver a ocultar.
+// El docente decide qué ven los alumnos y sus familias de su materia. La primera casilla es la principal: sin ella no se
+// ve nada. Las parciales y la asistencia se marcan aparte. No reemplaza al boletín oficial y se puede volver a ocultar.
+const OCULTO = { visible: false, parciales: false, asistencia: false }
 function Mini({ link, anio }) {
-  const [state, setState] = useState({ loading: true, visible: false, error: false })
+  const [state, setState] = useState({ loading: true, flags: OCULTO, error: false })
+  const [busy, setBusy] = useState(false)
   useEffect(() => {
     let alive = true
-    setState({ loading: true, visible: false, error: false })
+    setState({ loading: true, flags: OCULTO, error: false })
     backend().then((b) => b.getMiniBoletin(anio, link.cursoId, link.asignaturaId))
-      .then((m) => alive && setState({ loading: false, visible: !!m?.visible, error: false }))
-      .catch(() => alive && setState({ loading: false, visible: false, error: true }))
+      .then((m) => alive && setState({ loading: false, flags: { visible: !!m?.visible, parciales: !!m?.parciales, asistencia: !!m?.asistencia }, error: false }))
+      .catch(() => alive && setState({ loading: false, flags: OCULTO, error: true }))
     return () => { alive = false }
   }, [link.id, anio])
-  const toggle = async () => {
-    const next = !state.visible
-    try { await (await backend()).setMiniBoletin(anio, link.cursoId, link.asignaturaId, next); setState({ loading: false, visible: next, error: false }) } catch { setState((s) => ({ ...s, error: true })) }
+  const toggle = async (key) => {
+    const next = { ...state.flags, [key]: !state.flags[key] }
+    setBusy(true)
+    try { await (await backend()).setMiniBoletin(anio, link.cursoId, link.asignaturaId, next); setState({ loading: false, flags: next, error: false }) } catch { setState((s) => ({ ...s, error: true })) }
+    setBusy(false)
   }
   if (state.loading) return null
+  const check = (key, text, disabled) => <p><label><input type="checkbox" checked={state.flags[key]} disabled={busy || disabled} onChange={() => toggle(key)} /> {text}</label></p>
   return (
-    <div className="card">
-      <label><input type="checkbox" checked={state.visible} onChange={toggle} /> Mostrar el mini boletín de esta materia a los alumnos y sus familias</label>
-      <p className="qpts">Ven la nota final, la valoración y las faltas de tu materia. No reemplaza al boletín oficial. Hasta que lo marques no ven nada.</p>
+    <fieldset className="card">
+      <legend>Qué ven los alumnos y sus familias</legend>
+      {check('visible', 'Mostrar el mini boletín de esta materia (nota final y valoración)', false)}
+      {check('parciales', 'Mostrar también las notas parciales', !state.flags.visible)}
+      {check('asistencia', 'Mostrar también la asistencia de mi materia', !state.flags.visible)}
+      <p className="qpts">No reemplaza al boletín oficial. Si la primera casilla está sin marcar, no ven nada.</p>
       {state.error && <Notice tone="error">No se pudo guardar o leer. Revisá la conexión y las reglas publicadas.</Notice>}
-    </div>
+    </fieldset>
   )
 }
 

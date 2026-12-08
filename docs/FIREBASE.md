@@ -54,7 +54,7 @@ Es el candado de las notas por materia y el boletín publicado (paso 4 de docs/R
 3. `npm run deploy` publica las reglas. Para cerrarlo de nuevo, poné el campo en `false`.
 
 ## 3 quinquies. Abrir el mini boletín por materia («Mis notas»)
-Es el candado `miniBoletin`: el alumno y su familia ven la nota final, la valoración y las faltas de una materia **solo si el docente de esa materia lo autoriza** (casilla en su pantalla «Mis materias»). No reemplaza al boletín oficial y **no espera la aprobación del preceptor** (decisión del 6/12/2026): la pantalla marca «Revisada» las notas que el preceptor ya aprobó. La pantalla es `#/mis-notas` y está cerrada a los alumnos hasta que hagas las tres cosas, en este orden:
+Es el candado `miniBoletin`: el alumno y su familia ven la nota final y la valoración de una materia **solo si el docente de esa materia lo autoriza** (casilla en su pantalla «Mis materias»). Las **notas parciales** y la **asistencia** tienen cada una su propia casilla. No reemplaza al boletín oficial y **no espera la aprobación del preceptor** (decisión del 6/12/2026): la pantalla marca «Revisada» las notas que el preceptor ya aprobó. La pantalla es `#/mis-notas` y está cerrada a los alumnos hasta que hagas las tres cosas, en este orden:
 1. Publicá las reglas (`npm run deploy`) y corré antes `npm run test:reglas`.
 2. **Firestore → Data → colección `config` → documento `herramientas`**: agregá el campo `miniBoletin`, tipo **boolean**, en `true`. Ausente o en `false` deja todo cerrado, aunque el docente haya autorizado.
 3. En `src/sections.js` cambiá `MIS_NOTAS_ABIERTO` a `true` y publicá otra vez. Hasta entonces la ve solo la cuenta de prueba.

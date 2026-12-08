@@ -200,47 +200,9 @@ describe('notasMateria: quién lee', () => {
     await assertFails(getDoc(doc(as('docente3'), `notasMateria/${N1}`)))
     await assertFails(getDoc(doc(anon(), `notasMateria/${N1}`)))
   })
-  it('el alumno y la familia no ven nada con el candado cerrado, aunque el boletín esté publicado', async () => {
-    await seedNote(); await seedPublication(true)
-    for (const uid of ['alumno', 'familia']) await assertFails(getDoc(doc(as(uid), `notasMateria/${N1}`)))
-  })
-  it('con el candado abierto pero sin publicar, tampoco', async () => {
-    await seedNote(); await openTool()
-    for (const uid of ['alumno', 'familia']) await assertFails(getDoc(doc(as(uid), `notasMateria/${N1}`)))
-    await seedPublication(false)
-    for (const uid of ['alumno', 'familia']) await assertFails(getDoc(doc(as(uid), `notasMateria/${N1}`)))
-  })
-  it('con el candado abierto y el boletín del curso publicado, el alumno ve las suyas y la familia las de su hijo', async () => {
+  it('el alumno y la familia no la leen, ni con el candado abierto y el boletín publicado', async () => {
     await seedNote(); await openTool(); await seedPublication(true)
-    for (const uid of ['alumno', 'familia']) await assertSucceeds(getDoc(doc(as(uid), `notasMateria/${N1}`)))
-  })
-  it('nadie más las ve: otro alumno, una familia sin vínculo, una cuenta sin verificar', async () => {
-    await seedNote(); await openTool(); await seedPublication(true)
-    await assertFails(getDoc(doc(as('otro'), `notasMateria/${N1}`)))
-    await assertFails(getDoc(doc(unverified('alumno'), `notasMateria/${N1}`)))
-    await env.withSecurityRulesDisabled(async (ctx) => {
-      await setDoc(doc(ctx.firestore(), 'roles/familia2'), { rol: 'familia', hijos: ['otro'] })
-      await setDoc(doc(ctx.firestore(), 'familias/familia2'), { hijos: ['otro'] })
-    })
-    await assertFails(getDoc(doc(as('familia2'), `notasMateria/${N1}`)))
-  })
-  it('a la familia sin el rol «familia» no le sirve el vínculo', async () => {
-    await seedNote(); await openTool(); await seedPublication(true)
-    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'roles/familia'), { rol: 'preceptor' }))
-    await assertFails(getDoc(doc(as('familia'), `notasMateria/${N1}`)))
-  })
-  it('publicar otro curso no habilita este', async () => {
-    await seedNote(); await openTool(); await seedPublication(true, C2)
-    await assertFails(getDoc(doc(as('alumno'), `notasMateria/${N1}`)))
-  })
-  it('despublicar vuelve a ocultarlo', async () => {
-    await seedNote(); await openTool(); await seedPublication(true)
-    await assertSucceeds(getDoc(doc(as('alumno'), `notasMateria/${N1}`)))
-    await assertSucceeds(updateDoc(doc(as('docente'), `boletinPublicaciones/${P1}`), { publicado: false, publicadoPor: 'docente', at: now() }))
-    await assertFails(getDoc(doc(as('alumno'), `notasMateria/${N1}`)))
-  })
-  it('el alumno no puede listar la colección', async () => {
-    await seedNote(); await openTool(); await seedPublication(true)
+    for (const uid of ['alumno', 'familia', 'otro']) await assertFails(getDoc(doc(as(uid), `notasMateria/${N1}`)))
     await assertFails(getDocs(collection(as('alumno'), 'notasMateria')))
   })
 })

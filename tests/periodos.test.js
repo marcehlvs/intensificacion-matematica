@@ -135,15 +135,11 @@ describe('legacyToNotes (t1/t2 → periodos)', () => {
 })
 
 describe('reglas del paso 4 (texto)', () => {
-  it('el alumno y la familia leen solo con el candado abierto y el boletín publicado', () => {
+  it('el alumno y la familia no leen notasMateria (las parciales visibles están en notasParciales)', () => {
     const r = block('notasMateria')
-    expect(r).toContain("toolOpen('boletinEscuela')")
-    expect(r).toContain('boletinPublished(resource.data.anio, resource.data.cursoId)')
-    expect(r).toMatch(/isStudent\(resource\.data\.uid\) \|\| isFamilyOf\(resource\.data\.uid\)/)
-    // ninguna rama deja leer al alumno sin pasar por el candado
-    const lectura = r.slice(r.indexOf('allow read'), r.indexOf('allow create'))
-    expect(lectura.indexOf('isStudent')).toBeGreaterThan(lectura.indexOf("toolOpen('boletinEscuela')"))
+    expect(r).not.toMatch(/isStudent|isFamilyOf|boletinEscuela/)
   })
+
   it('los alumnos y las familias nunca escriben notas, periodos ni publicaciones', () => {
     for (const name of ['notasMateria', 'periodos', 'boletinPublicaciones']) {
       const escritura = block(name).split('\n').filter((l) => /allow (create|update|delete|write)/.test(l)).join('\n')

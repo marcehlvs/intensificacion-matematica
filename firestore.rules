@@ -802,9 +802,10 @@ service cloud.firestore {
     // inscripto. Las reglas no revisan cada nota suelta (solo la cantidad): lo revisa la app.
     // Lectura: el docente (admins), el docente de esa materia y el preceptor del curso; el directivo SOLO si el docente de
     // esa materia aceptó su solicitud (solicitudesNotas): estas notas llevan las sueltas (parciales). Las notas finales
-    // del directivo están en «notasFinales». El alumno y su familia, solo con el candado «boletinEscuela» abierto y el
-    // boletín del curso publicado. Fuera del docente (admins), se leen de a un documento por su id (no por consulta):
-    // las reglas dependen de otros documentos.
+    // del directivo están en «notasFinales». El alumno y su familia NO leen este documento (lleva la observación y Firestore
+    // no oculta campos): las parciales que el docente muestra están en «notasParciales» y el boletín publicado, en
+    // «boletinesPublicados». Fuera del docente (admins), se leen de a un documento por su id (no por consulta): las reglas
+    // dependen de otros documentos.
     match /notasMateria/{id} {
       function validGrade(n) { return n == null || (n is number && n >= 0 && n <= 10); }
       function validNote(d) {
@@ -833,9 +834,7 @@ service cloud.firestore {
       }
       allow read: if isTeacher()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
-        || (resource != null && partialsAllowed(resource.data))
-        || (resource != null && isVerified() && toolOpen('boletinEscuela') && boletinPublished(resource.data.anio, resource.data.cursoId)
-          && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+        || (resource != null && partialsAllowed(resource.data));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validNote(request.resource.data);
       allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
@@ -843,17 +842,24 @@ service cloud.firestore {
 
     // Mini boletín de una materia: el docente que la dicta lo autoriza para sus alumnos y familias («año_curso_materia»,
     // «visible»). Mientras no exista o diga false no se ve nada. NO reemplaza al boletín oficial del preceptor.
+    // «visible» muestra la nota final y la valoración. Además, y solo si «visible» está en true, «parciales» muestra las
+    // notas sueltas (notasParciales) y «asistencia» las faltas de la materia. Si no están, cuentan como false.
     function miniVisible(anio, cursoId, asignaturaId) {
       return exists(/databases/$(database)/documents/miniBoletines/$(anio + '_' + cursoId + '_' + asignaturaId))
         && get(/databases/$(database)/documents/miniBoletines/$(anio + '_' + cursoId + '_' + asignaturaId)).data.visible == true;
     }
+    function miniShows(anio, cursoId, asignaturaId, campo) {
+      return miniVisible(anio, cursoId, asignaturaId)
+        && get(/databases/$(database)/documents/miniBoletines/$(anio + '_' + cursoId + '_' + asignaturaId)).data.get(campo, false) == true;
+    }
     match /miniBoletines/{id} {
       function validMini(d) {
-        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'visible', 'por', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'visible', 'por', 'at'])
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'visible', 'parciales', 'asistencia', 'por', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'visible', 'por', 'at'])
           && d.anio is string && d.anio.matches('^20[0-9]{2}$') && d.cursoId is string && d.asignaturaId is string
           && id == d.anio + '_' + d.cursoId + '_' + d.asignaturaId
           && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
-          && d.visible is bool && d.por == request.auth.uid && d.at == request.time;
+          && d.visible is bool && d.get('parciales', false) is bool && d.get('asistencia', false) is bool
+          && d.por == request.auth.uid && d.at == request.time;
       }
       // Alumnos y familias leen solo los autorizados y con el candado «miniBoletin» abierto: el documento no tiene datos de
       // ningún alumno (solo curso, materia y si se muestra), y sirve para saber qué materias listar.
@@ -861,6 +867,38 @@ service cloud.firestore {
         || (resource != null && isVerified() && toolOpen('miniBoletin') && resource.data.visible == true);
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validMini(request.resource.data);
       allow delete: if isTeacher();
+    }
+
+    // Notas PARCIALES que el docente puede mostrar: copia de las notas sueltas de «notasMateria», con el mismo id y nada
+    // más (sin observación). Se guarda en el mismo lote que «notasMateria». Alumno y familia las leen solo con el candado
+    // «miniBoletin», el mini boletín autorizado y «parciales» marcado. El directivo no las lee acá: sigue pidiendo permiso
+    // para ver «notasMateria».
+    match /notasParciales/{id} {
+      function validPartial(d) {
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'por', 'at'])
+          && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'por', 'at'])
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
+          && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
+          && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid
+          && exists(/databases/$(database)/documents/periodos/$(d.periodoId))
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.activo == true
+          && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
+          && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid))
+          && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid)).data.activo == true
+          && d.g is list && d.g.size() <= 20
+          && d.por == request.auth.uid && d.at == request.time;
+      }
+      allow read: if isTeacher()
+        || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
+        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'parciales')
+          && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+      allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
+        && validPartial(request.resource.data);
+      allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
     }
 
     // Nota FINAL de un alumno en una materia, de un cuatrimestre o del año: es lo que ve el directivo sin pedir permiso.
@@ -1070,8 +1108,8 @@ service cloud.firestore {
 
     // Faltas de una MATERIA: las carga el docente que la dicta, un documento por alumno y día
     // («curso_materia_fecha_alumno»). NO van al boletín: sirven para el mini boletín de esa materia. Estados P, A, T o J.
-    // Las lee el docente de la materia, el preceptor del curso y el directivo; alumnos y familias no las leen todavía
-    // (el mini boletín se les abre en un paso posterior, cuando el docente lo autorice).
+    // Las lee el docente de la materia, el preceptor del curso y el directivo; alumnos y familias solo si el
+    // docente marcó «asistencia» en el mini boletín y el candado «miniBoletin» está abierto.
     match /asistenciaMateria/{id} {
       function validSubjectAbsence(d) {
         return d.keys().hasOnly(['cursoId', 'asignaturaId', 'fecha', 'uid', 'estado', 'reason', 'por', 'at'])
@@ -1091,7 +1129,7 @@ service cloud.firestore {
       }
       allow read: if isStaff()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
-        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniVisible(resource.data.fecha[0:4], resource.data.cursoId, resource.data.asignaturaId)
+        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.fecha[0:4], resource.data.cursoId, resource.data.asignaturaId, 'asistencia')
           && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validSubjectAbsence(request.resource.data);
       allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
@@ -1101,7 +1139,7 @@ service cloud.firestore {
     // del docente al guardar las faltas (suma o resta la diferencia) y tiene un botón para recalcularlo. Existe porque el
     // alumno no puede listar los registros de cada día (las reglas no filtran): lee este único documento por su id.
     // «c1» y «c2» son las faltas del 1.º (marzo a junio) y del 2.º cuatrimestre (julio a diciembre). Alumno y familia lo leen
-    // solo con el mini boletín autorizado por el docente y el candado «miniBoletin» abierto.
+    // solo con el mini boletín autorizado, «asistencia» marcada y el candado «miniBoletin» abierto.
     match /resumenFaltasMateria/{id} {
       function validResumen(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'uid', 'c1', 'c2', 'por', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'uid', 'c1', 'c2', 'por', 'at'])
@@ -1115,7 +1153,7 @@ service cloud.firestore {
       }
       allow read: if isStaff()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
-        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniVisible(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
+        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'asistencia')
           && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validResumen(request.resource.data);
       allow delete: if isTeacher();

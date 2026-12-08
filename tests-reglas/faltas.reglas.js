@@ -291,7 +291,7 @@ describe('estado de las notas y mini boletín', () => {
   const RID = `2026_${C1}_${MAT}_alumno`
   const resumen = (extra = {}) => ({ anio: '2026', cursoId: C1, asignaturaId: MAT, uid: 'alumno', c1: 1, c2: 0.5, por: 'docente2', at: serverTimestamp(), ...extra })
   const abrir = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'config/herramientas'), { miniBoletin: true }))
-  const autorizar = (visible = true) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `miniBoletines/2026_${C1}_${MAT}`), { ...mini(visible), at: new Date() }))
+  const autorizar = (visible = true, extra = { asistencia: true }) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `miniBoletines/2026_${C1}_${MAT}`), { ...mini(visible), ...extra, at: new Date() }))
   it('el docente de la materia guarda el resumen de faltas; nadie más', async () => {
     await assertSucceeds(setDoc(doc(as('docente2'), `resumenFaltasMateria/${RID}`), resumen()))
     for (const uid of ['preceptor', 'directivo', 'familia', 'alumno']) await assertFails(setDoc(doc(as(uid), `resumenFaltasMateria/${RID}`), resumen({ por: uid })))
@@ -318,6 +318,59 @@ describe('estado de las notas y mini boletín', () => {
     await assertFails(getDoc(ref('alumno')))
     await assertSucceeds(getDoc(ref('docente2')))
     await assertSucceeds(getDoc(ref('directivo')))
+  })
+  const parcial = (por, extra = {}) => ({ anio: '2026', cursoId: C1, asignaturaId: MAT, periodoId: PER, uid: 'alumno', g: [7, 8.5], por, at: serverTimestamp(), ...extra })
+  const seedParcial = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `notasParciales/${NID}`), parcial('docente2', { at: new Date() })))
+  it('las parciales las guarda el docente de la materia, sin campos de más', async () => {
+    await assertSucceeds(setDoc(doc(as('docente2'), `notasParciales/${NID}`), parcial('docente2')))
+    await assertFails(setDoc(doc(as('docente2'), `notasParciales/${NID}`), parcial('docente2', { obs: 'x' })))
+    await assertFails(setDoc(doc(as('docente2'), `notasParciales/${NID}`), parcial('docente2', { g: Array(21).fill(7) })))
+    for (const uid of ['preceptor', 'directivo', 'familia', 'alumno']) await assertFails(setDoc(doc(as(uid), `notasParciales/${NID}`), parcial(uid)))
+  })
+  it('notasMateria, notasFinales y notasParciales de un alumno entran en un mismo lote', async () => {
+    const db = as('docente2')
+    const base = { anio: '2026', cursoId: C1, asignaturaId: MAT, periodoId: PER, uid: 'alumno', por: 'docente2', at: serverTimestamp() }
+    const batch = writeBatch(db)
+    batch.set(doc(db, `notasMateria/${NID}`), { ...base, g: [7, 8.5], manual: null, valoracion: 'TEA', dic: null, feb: null, obs: '' })
+    batch.set(doc(db, `notasFinales/${NID}`), { ...base, nota: 7.75, valoracion: 'TEA', dic: null, feb: null, estado: 'cargada' })
+    batch.set(doc(db, `notasParciales/${NID}`), { ...base, g: [7, 8.5] })
+    await assertSucceeds(batch.commit())
+  })
+  it('alumno y familia ven las parciales solo con «parciales», el mini boletín y el candado', async () => {
+    await seedParcial()
+    const ref = (u) => doc(as(u), `notasParciales/${NID}`)
+    await autorizar(true, { parciales: true })
+    await assertFails(getDoc(ref('alumno'))) // candado cerrado
+    await abrir()
+    await assertSucceeds(getDoc(ref('alumno')))
+    await assertSucceeds(getDoc(ref('familia')))
+    await assertFails(getDoc(ref('otroAlumno')))
+    await assertFails(getDoc(ref('directivo'))) // el directivo sigue pidiendo permiso
+    await autorizar(true, { asistencia: true })
+    await assertFails(getDoc(ref('alumno')))
+    await autorizar(false, { parciales: true })
+    await assertFails(getDoc(ref('alumno')))
+  })
+  it('sin «asistencia» no se ven las faltas de la materia, pero sí la nota final', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `resumenFaltasMateria/${RID}`), resumen({ at: new Date() }))
+      await setDoc(doc(ctx.firestore(), `asistenciaMateria/${C1}_${MAT}_2026-12-07_alumno`), { cursoId: C1, asignaturaId: MAT, fecha: '2026-12-07', uid: 'alumno', estado: 'A', reason: '', por: 'docente2', at: new Date() })
+    })
+    await abrir()
+    await autorizar(true, { parciales: true })
+    for (const uid of ['alumno', 'familia']) {
+      await assertFails(getDoc(doc(as(uid), `resumenFaltasMateria/${RID}`)))
+      await assertFails(getDoc(doc(as(uid), `asistenciaMateria/${C1}_${MAT}_2026-12-07_alumno`)))
+      await assertSucceeds(getDoc(doc(as(uid), `notasFinales/${NID}`)))
+    }
+    await autorizar(true, { asistencia: true })
+    await assertSucceeds(getDoc(doc(as('alumno'), `asistenciaMateria/${C1}_${MAT}_2026-12-07_alumno`)))
+  })
+  it('las casillas del mini boletín son verdadero o falso', async () => {
+    const ref = doc(as('docente2'), `miniBoletines/2026_${C1}_${MAT}`)
+    await assertSucceeds(setDoc(ref, { ...mini(true), parciales: true, asistencia: false }))
+    await assertFails(setDoc(ref, { ...mini(true), parciales: 'si' }))
+    await assertFails(setDoc(ref, { ...mini(true), otra: true }))
   })
   it('el alumno lista los mini boletines autorizados de su curso solo con el candado abierto', async () => {
     await autorizar()

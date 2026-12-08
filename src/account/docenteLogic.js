@@ -1,7 +1,8 @@
 // Pantalla del docente de una materia: valoración y nota final de cada cuatrimestre, y faltas de su materia.
-// Lógica sin Firebase: los documentos coinciden con lo que exigen las reglas (notasMateria, notasFinales, asistenciaMateria).
+// Lógica sin Firebase: los documentos coinciden con lo que exigen las reglas (notasMateria, notasFinales, notasParciales, asistenciaMateria).
 import { periodId, emptyNote, checkNote, finalDoc, noteId } from './periodosLogic'
 import { fraccionFalta } from './faltasLogic'
+import { MAX_GRADES } from '../cursos/notasLogic'
 
 export const VALORACIONES = [['', 'Sin valoración'], ['TEA', 'TEA (avanzada)'], ['TEP', 'TEP (en proceso)'], ['TED', 'TED (discontinua)']]
 
@@ -27,16 +28,27 @@ export function parseNota(text) {
   return { value: Math.round(n * 100) / 100, error: '' }
 }
 
+// Notas parciales escritas en un solo campo: «7 8,5 6» (separadas por espacios; la coma o el punto son decimales).
+export function parseSueltas(text) {
+  const parts = String(text ?? '').split(/[\s;]+/).filter(Boolean)
+  if (parts.length > MAX_GRADES) return { value: [], error: `Hasta ${MAX_GRADES} notas parciales.` }
+  const parsed = parts.map(parseNota)
+  if (parsed.some((p) => p.error || p.value == null)) return { value: [], error: 'Notas parciales de 0 a 10, separadas por espacios (por ejemplo 7 8,5 6).' }
+  return { value: parsed.map((p) => p.value), error: '' }
+}
+
 // Los dos documentos de un alumno en un cuatrimestre (se guardan juntos): notasMateria y notasFinales. La nota final se
 // guarda como la calificación «a mano» del cuatrimestre (gana sobre el promedio). Conserva lo que ya tenía (notas
-// sueltas y observación). Devuelve { note, final, error }.
-export function noteDocs({ periodo, periods, cursoId, asignaturaId, uid, nota, valoracion, prev }) {
+// sueltas y observación, salvo que se pasen sueltas nuevas en «g»). «partial» es la copia de las sueltas que puede ver el
+// alumno. Devuelve { note, final, partial, error }.
+export function noteDocs({ periodo, periods, cursoId, asignaturaId, uid, nota, valoracion, g, prev }) {
   const base = { ...emptyNote({ anio: periodo.anio, cursoId, asignaturaId, periodoId: periodo.id, uid }), ...(prev ? { g: prev.g || [], obs: prev.obs || '', dic: prev.dic ?? null, feb: prev.feb ?? null } : {}) }
-  const note = { ...base, manual: nota ?? null, valoracion: valoracion || null }
+  const note = { ...base, g: g ?? base.g, manual: nota ?? null, valoracion: valoracion || null }
   const error = checkNote(note, periodo)
   if (error) return { error }
   const final = { ...finalDoc({ periodo, periods, notes: { [periodo.id]: note }, cursoId, asignaturaId, uid }), estado: 'cargada' } // lo que carga el docente vuelve a «cargada»
-  return { note, final, error: '' }
+  const partial = { anio: note.anio, cursoId, asignaturaId, periodoId: periodo.id, uid, g: note.g }
+  return { note, final, partial, error: '' }
 }
 export const noteDocId = (periodo, cursoId, asignaturaId, uid) => noteId({ periodoId: periodo.id, cursoId, asignaturaId, uid })
 

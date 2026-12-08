@@ -1,4 +1,5 @@
-// Mini boletín del alumno y la familia: nota final, valoración y faltas de cada materia que el docente autorizó.
+// Mini boletín del alumno y la familia: nota final y valoración de cada materia que el docente autorizó y, si además lo
+// marcó, las notas parciales y las faltas.
 // Informativo: no reemplaza al boletín oficial. Lógica sin Firebase (la prueban los tests); los documentos coinciden con
 // lo que exigen las reglas (miniBoletines, notasFinales y resumenFaltasMateria).
 import { noteId } from './periodosLogic'
@@ -37,21 +38,27 @@ export const idsNotasFinales = (anio, cursoId, asignaturas, uid) => standardPeri
 const valoracionLabel = (v) => (VALORACIONES.find(([id]) => id === v)?.[1] || '').replace(/ \(.*\)$/, '')
 const fmtNota = (n) => (n == null ? '' : String(Math.round(n * 100) / 100).replace('.', ','))
 
+// Ids de las notas parciales a leer: los dos cuatrimestres de las materias que las muestran.
+export const idsParciales = (anio, cursoId, asignaturas, uid) => standardPeriods(anio).slice(1)
+  .flatMap((p) => asignaturas.map((asignaturaId) => noteId({ periodoId: p.id, cursoId, asignaturaId, uid })))
+
 // Filas para mostrar: una por materia autorizada, con sus dos cuatrimestres, el año y las faltas.
-//   minis: [{ asignaturaId }] autorizados; nombres: { asignaturaId: 'Matemática' };
+//   minis: [{ asignaturaId, parciales, asistencia }] autorizados; parciales: { idDeNota: documento }; nombres: { asignaturaId: 'Matemática' };
 //   finals: { idDeNotaFinal: documento }; resumenes: { idDeResumen: documento }.
-export function miniRows({ anio, cursoId, uid, minis, nombres = {}, finals = {}, resumenes = {} }) {
+export function miniRows({ anio, cursoId, uid, minis, nombres = {}, finals = {}, resumenes = {}, parciales = {} }) {
   const [anual, c1, c2] = standardPeriods(anio)
-  return minis.map(({ asignaturaId }) => {
+  return minis.map(({ asignaturaId, parciales: verParciales, asistencia: verAsistencia }) => {
     const get = (p) => finals[noteId({ periodoId: p.id, cursoId, asignaturaId, uid })] || null
     const term = (p) => {
       const f = get(p)
-      return { nombre: p.nombre, nota: f ? fmtNota(f.nota) : '', valoracion: f?.valoracion ? valoracionLabel(f.valoracion) : '', aprobada: !!f && estadoNota(f) === 'aprobada', cargada: !!f && (f.nota != null || !!f.valoracion) }
+      const g = verParciales ? parciales[noteId({ periodoId: p.id, cursoId, asignaturaId, uid })]?.g || [] : []
+      return { parciales: g.map(fmtNota).join(' · '), nombre: p.nombre, nota: f ? fmtNota(f.nota) : '', valoracion: f?.valoracion ? valoracionLabel(f.valoracion) : '', aprobada: !!f && estadoNota(f) === 'aprobada', cargada: !!f && (f.nota != null || !!f.valoracion) }
     }
     const year = get(anual)
-    const r = resumenes[resumenId(anio, cursoId, asignaturaId, uid)] || null
+    const r = verAsistencia ? resumenes[resumenId(anio, cursoId, asignaturaId, uid)] || null : null
     return {
       asignaturaId,
+      verAsistencia: !!verAsistencia,
       nombre: nombres[asignaturaId] || asignaturaId,
       cuatrimestres: [term(c1), term(c2)],
       anual: year && year.nota != null ? fmtNota(year.nota) : '',
@@ -61,4 +68,4 @@ export function miniRows({ anio, cursoId, uid, minis, nombres = {}, finals = {},
 }
 
 // ¿Hay algo para mostrar en esa fila?
-export const rowHasData = (row) => row.cuatrimestres.some((t) => t.cargada) || !!row.anual || !!row.faltas
+export const rowHasData = (row) => row.cuatrimestres.some((t) => t.cargada || t.parciales) || !!row.anual || !!row.faltas

@@ -46,7 +46,7 @@ describe('filas del mini boletín', () => {
     [fid(anual, 'mate')]: { nota: 8, valoracion: null },
   }
   const resumenes = { [resumenId(2026, 'C1', 'mate', 'u1')]: { c1: 2.25, c2: 0.5 } }
-  const rows = miniRows({ anio: 2026, cursoId: 'C1', uid: 'u1', minis: [{ asignaturaId: 'mate' }, { asignaturaId: 'lengua' }], nombres: { mate: 'Matemática', lengua: 'Lengua' }, finals, resumenes })
+  const rows = miniRows({ anio: 2026, cursoId: 'C1', uid: 'u1', minis: [{ asignaturaId: 'mate', asistencia: true }, { asignaturaId: 'lengua' }], nombres: { mate: 'Matemática', lengua: 'Lengua' }, finals, resumenes })
 
   it('arma las ids de las notas finales de los tres periodos de cada materia autorizada', () => {
     const ids = idsNotasFinales(2026, 'C1', ['mate', 'lengua'], 'u1')
@@ -71,6 +71,35 @@ describe('filas del mini boletín', () => {
   })
 })
 
+describe('candados por materia: parciales y asistencia', () => {
+  const [, c1] = standardPeriods(2026)
+  const nid = `${c1.id}_C1_mate_u1`
+  const args = {
+    anio: 2026, cursoId: 'C1', uid: 'u1',
+    parciales: { [nid]: { g: [7, 8.5] } },
+    resumenes: { [resumenId(2026, 'C1', 'mate', 'u1')]: { c1: 1, c2: 0 } },
+  }
+  const row = (flags) => miniRows({ ...args, minis: [{ asignaturaId: 'mate', ...flags }] })[0]
+  it('sin marcar no muestra parciales ni faltas, aunque lleguen los datos', () => {
+    const r = row({})
+    expect(r.cuatrimestres[0].parciales).toBe('')
+    expect(r.faltas).toBeNull()
+    expect(r.verAsistencia).toBe(false)
+    expect(rowHasData(r)).toBe(false)
+  })
+  it('cada casilla va por separado', () => {
+    expect(row({ parciales: true }).cuatrimestres[0].parciales).toBe('7 · 8,5')
+    expect(row({ parciales: true }).faltas).toBeNull()
+    expect(row({ asistencia: true }).faltas.total).toBe('1')
+    expect(row({ asistencia: true }).cuatrimestres[0].parciales).toBe('')
+  })
+  it('las reglas: parciales con su candado, y alumno y familia ya no leen notasMateria', () => {
+    expect(block('notasParciales')).toContain("'parciales')")
+    expect(block('notasParciales')).not.toContain('isDirective')
+    expect(block('notasMateria')).not.toMatch(/isStudent|isFamilyOf/)
+  })
+})
+
 describe('«Mis notas» está cerrada a los alumnos', () => {
   const alumno = { profile: { course: '1', section: 'A' } }
   it('no figura en el menú ni en las direcciones permitidas del alumno', () => {
@@ -90,7 +119,8 @@ describe('reglas del mini boletín (texto)', () => {
   })
   it('el resumen de faltas lo escribe el docente de la materia y lo leen alumno y familia con candado y autorización', () => {
     const b = block('resumenFaltasMateria')
-    expect(b).toContain("toolOpen('miniBoletin') && miniVisible(")
+    expect(b).toContain("toolOpen('miniBoletin') && miniShows(")
+    expect(b).toContain("'asistencia')")
     expect(b).toContain('isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)')
     expect(b).toContain('teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)')
     expect(b).toContain("id == d.anio + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid")

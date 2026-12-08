@@ -1,7 +1,7 @@
 // Docente de una materia: periodos estándar, nota final y valoración, y faltas de su materia (no van al boletín).
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { standardPeriods, missingPeriods, cuatrimestres, parseNota, noteDocs, noteDocId, faltaMateria, totalFaltasMateria, subjectAbsenceId } from '../src/account/docenteLogic'
+import { standardPeriods, missingPeriods, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria, totalFaltasMateria, subjectAbsenceId } from '../src/account/docenteLogic'
 import { docentesDelCurso } from '../src/account/estructuraLogic'
 import { checkPeriod } from '../src/account/periodosLogic'
 
@@ -52,6 +52,23 @@ describe('nota final y valoración', () => {
   })
 })
 
+describe('notas parciales', () => {
+  it('separadas por espacios, con coma decimal; vacío es ninguna', () => {
+    expect(parseSueltas(' 7  8,5 6 ').value).toEqual([7, 8.5, 6])
+    expect(parseSueltas('').value).toEqual([])
+    expect(parseSueltas('7 11').error).not.toBe('')
+    expect(parseSueltas('siete').error).not.toBe('')
+    expect(parseSueltas(Array(21).fill('7').join(' ')).error).not.toBe('')
+  })
+  it('reemplazan a las anteriores y la copia para el alumno no lleva la observación', () => {
+    const periods = standardPeriods('2026')
+    const out = noteDocs({ periodo: periods[1], periods, cursoId: 'c', asignaturaId: 'm', uid: 'u', nota: null, valoracion: '', g: [9], prev: { g: [4], obs: 'privada' } })
+    expect(out.note.g).toEqual([9])
+    expect(out.final.nota).toBe(9)
+    expect(out.partial).toEqual({ anio: '2026', cursoId: 'c', asignaturaId: 'm', periodoId: periods[1].id, uid: 'u', g: [9] })
+  })
+})
+
 describe('faltas de la materia', () => {
   it('ausente 1, tarde 1/4, presente y justificado 0', () => {
     expect([faltaMateria('A'), faltaMateria('T'), faltaMateria('P'), faltaMateria('J')]).toEqual([1, 0.25, 0, 0])
@@ -76,7 +93,7 @@ describe('reglas (texto)', () => {
     const b = rules.slice(rules.indexOf('match /asistenciaMateria/{id}'), rules.indexOf('// ---- Faltas del boletín'))
     expect(b).toContain('allow create, update: if (isTeacher() || teachesSubject(')
     // el alumno y la familia las leen solo con el mini boletín autorizado por el docente y el candado «miniBoletin» abierto
-    expect(b).toContain("toolOpen('miniBoletin') && miniVisible(")
+    expect(b).toContain("toolOpen('miniBoletin') && miniShows(")
     expect(b).not.toMatch(/allow (create|update|delete)[^;]*(isDirective|isPreceptorOf|isStaff)/)
   })
   it('el docente de una materia lee el plantel solo si figura en «docentes»', () => {

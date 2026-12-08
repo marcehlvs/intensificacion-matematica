@@ -142,7 +142,7 @@ Es lo que hay que gestionar bien. Parte de lo ya hecho (mini boletín, estados d
 **Orden propuesto para hacerlo**
 1. **Hecho (7/12):** reglas y pruebas (`tests-reglas/boletinPublicado.reglas.js`): alumno y familia aprobada leen su copia del boletín publicado.
 2. **Hecho (7/12):** pantalla de lectura (`BoletinPublicado.jsx`) en la familia y en Mis notas, con estados cargando, sin publicar, error e impresión.
-3. Candados por materia: parciales y asistencia por separado, que el docente elige.
+3. **Hecho (7/12), falta correr las pruebas con el emulador:** candados por materia. `miniBoletines` suma `parciales` y `asistencia` (apagados si no están; `visible` sigue siendo la casilla principal). Las parciales se cargan en «Mis materias» y se copian sin observación a `notasParciales`. Alumno y familia **ya no leen `notasMateria`** (antes podían con el boletín publicado). Sin nota final a mano, la del cuatrimestre es el promedio de las parciales.
 4. Pedido de calificaciones del preceptor con aviso y «leído» para el docente.
 5. Fecha límite de carga y cálculo de la nota final con la intensificación de diciembre.
 
