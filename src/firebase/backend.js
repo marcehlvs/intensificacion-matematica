@@ -1,5 +1,6 @@
 // Único archivo que habla con Firebase. Se carga aparte y solo si hay configuración.
 import { initializeApp } from 'firebase/app'
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 import {
   getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut,
@@ -8,7 +9,8 @@ import {
   getFirestore, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch,
   query, where, orderBy, limit, increment, arrayUnion, serverTimestamp, collectionGroup, runTransaction, onSnapshot,
 } from 'firebase/firestore'
-import { firebaseConfig } from './config'
+import { firebaseConfig, recaptchaSiteKey } from './config'
+import { appCheckOptions } from './appCheckLogic'
 import { toDoc, fromDoc, legacyOf } from '../account/backup'
 import { scoreOf } from '../intensificacion/engine/check'
 import { emptyCalendar } from '../cursos/calendarioLogic'
@@ -17,6 +19,19 @@ import { autor } from '../account/historialLogic'
 import { DE_ALUMNO, SUBCOLECCIONES, sinAlumno, sinUid } from '../account/borrarCuentaLogic'
 
 const app = initializeApp(firebaseConfig)
+// App Check (reCAPTCHA v3): queda apagado hasta cargar la clave pública en config.js (ver docs/FIREBASE.md, sección 7).
+if (typeof window !== 'undefined') {
+  const ac = appCheckOptions({
+    siteKey: recaptchaSiteKey,
+    envKey: import.meta.env?.VITE_RECAPTCHA_SITE_KEY,
+    hostname: window.location?.hostname,
+    isDev: !!import.meta.env?.DEV,
+  })
+  if (ac.enabled) {
+    if (ac.debug && !globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN) globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = true
+    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(ac.siteKey), isTokenAutoRefreshEnabled: true })
+  }
+}
 const auth = getAuth(app)
 auth.languageCode = 'es'
 const db = getFirestore(app)

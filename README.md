@@ -37,7 +37,7 @@ Cómo se traduce el modelo del C# a Firestore:
 | Preceptor por curso, boletín con una fila por materia | `cursos.preceptorUid`, pantallas del preceptor y del docente por materia | 5 |
 
 ## Estado de un vistazo
-Actualizado el 8 de diciembre de 2026, 15:58. Pruebas de reglas del emulador: **304 de 304** pasaron el 8/12 en los 12 archivos; `npm test`: **520**; integración continua en `.github/workflows/ci.yml`.
+Actualizado el 8 de diciembre de 2026, 16:10. Pruebas de reglas del emulador: **304 de 304** pasaron el 8/12 en los 12 archivos; `npm test`: **524**; integración continua en `.github/workflows/ci.yml`.
 
 | Parte | Estado |
 |---|---|
@@ -181,6 +181,9 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
+
+### 8 de diciembre de 2026 (16:10 — Bloque 2, paso 4)
+- **Soporte de Firebase App Check (reCAPTCHA v3)** (`src/firebase/appCheckLogic.js`, `recaptchaSiteKey` en `src/firebase/config.js`, `initializeAppCheck` en `src/firebase/backend.js`, pruebas en `tests/app_check.test.js` y guía en `docs/FIREBASE.md`, sección 7): queda inactivo mientras `recaptchaSiteKey` esté vacío; al cargar la clave pública activa `ReCaptchaV3Provider` con renovación automática de tokens y modo debug en `localhost`, listo para encender primero en monitoreo en la consola de Firebase.
 
 ### 8 de diciembre de 2026 (15:58 — Bloque 2, paso 3)
 - **Copia de seguridad y exportación de notas y faltas** (`src/account/respaldoEscolarLogic.js`, `src/account/RespaldoPanel.jsx`, `exportarRespaldoEscolar` en `src/firebase/backend.js`, `downloadJson` en `src/account/common.jsx`; pruebas en `tests/respaldo_escolar.test.js`): nueva solapa **Copia de seguridad** en Panel docente → Ajustes y en `#/directivo`. Reúne los registros del ciclo lectivo elegido (con filtro opcional por curso) y descarga con un clic: (1) **Copia completa en JSON** (estructura, planteles, notas finales, asistencias del boletín y por materia, boletines publicados y, en la cuenta administradora, también las notas parciales de `notasMateria`), (2) **Planilla de notas en CSV**, (3) **Resumen de asistencia en CSV** (con la regla de Educación Física) y (4) **Asistencia día por día en CSV** (con fechas y motivos). Solo lectura: no requiere cambios en `firestore.rules`.

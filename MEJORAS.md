@@ -22,8 +22,10 @@ Estado de las mejoras surgidas de la revisión del **08/12/2026**.
 | 08/12/2026 | Quitar botón flotante «Mirá el video» de la portada y ubicar la tarjeta flotante de video (Mis cursos e Intensificación) a la derecha | ✅ | 08/12/2026 |
 | 08/12/2026 | Pruebas automáticas en GitHub (`npm test`, `npm run test:reglas`, `npm run build`) | ✅ | 08/12/2026 |
 | 08/12/2026 | Exportar notas y faltas como copia de seguridad al cierre de cuatrimestre | ✅ | 08/12/2026 |
-| 08/12/2026 | Activar App Check de Firebase (primero en monitoreo) | ⬜ | — |
+| 08/12/2026 | Activar App Check de Firebase (primero en monitoreo) | ⚠️ | 08/12/2026 |
 | 08/12/2026 | Alumno recursante en materias puntuales a contraturno (un solo boletín RITE con las materias adeudadas del año anterior) | ⬜ | — |
+
+⚠️ App Check: soporte en código (`src/firebase/config.js`, `appCheckLogic.js`, `backend.js`) y guía paso a paso (`docs/FIREBASE.md`, sección 7) listos el 08/12/2026; queda pegar tu Site Key de reCAPTCHA v3 cuando la registres en la consola de Firebase.
 
 ## Bloque 3: orden y mantenimiento
 
