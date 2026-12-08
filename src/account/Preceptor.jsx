@@ -7,7 +7,8 @@ import Notice from '../shared/Notice'
 import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
 import { courseLabel } from './estructuraLogic'
-import { ESTADOS, ESTADOS_EF, DIAS, tieneEF, faltasDelDia, fraccion, checkFalta, dayOfWeek } from './faltasLogic'
+import { ESTADOS, ESTADOS_EF, DIAS, tieneEF, faltasDelDia, fraccion, checkFalta, dayOfWeek, resumenEstados } from './faltasLogic'
+import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { cuatrimestres, noteDocId } from './docenteLogic'
 import BoletinCurso from './BoletinCurso'
 import { estadoNota, estadoLabel, aprobable, checkAviso, MAX_AVISO } from './aprobacionNotas'
@@ -45,7 +46,7 @@ function Day({ course }) {
     return () => { alive = false }
   }, [course.id, fecha]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const change = (uid, patch) => setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } }))
+  const change = (uid, patch) => { setNote(null); setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } })) }
   const record = (uid) => ({ fecha, uid, clase: rows[uid].clase, ef: ef ? rows[uid].ef : null, reason: rows[uid].reason.trim() })
   const save = async () => {
     const list = plantel.alumnos
@@ -59,44 +60,36 @@ function Day({ course }) {
     setBusy(false)
   }
 
+  const todosPresentes = () => { setNote(null); return setRows((r) => Object.fromEntries(Object.keys(r).map((uid) => [uid, { clase: 'P', ef: ef ? 'P' : null, reason: '' }]))) }
+  const lista = plantel?.alumnos?.filter((a) => rows[a.uid]) || []
+
   return (
     <>
-      <label className="field"><span>Día</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
-      {!validDate ? <Notice tone="warn">Elegí un día de lunes a sábado.</Notice>
-        : <p className="qpts">{ef ? 'Este día el curso tiene Educación Física: la falta se reparte mitad clase y mitad Educación Física.' : 'Este día el curso no tiene Educación Física: ausente vale 1 falta y tarde ¼.'}</p>}
+      <div className="card fields">
+        <label className="field"><span>Día</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+        {!validDate ? <Notice tone="warn">Elegí un día de lunes a sábado.</Notice> : <AvisoDia fecha={fecha} />}
+        {validDate && <p className="qpts">{ef ? 'Día con Educación Física: la falta se reparte mitad clase y mitad Educación Física (tarde en EF no suma).' : 'Día sin Educación Física: ausente vale 1 falta y tarde ¼.'} Todos arrancan presentes: tocá solo a quien falta.</p>}
+        {lista.length > 0 && <div><button type="button" className="btn small ghost" onClick={todosPresentes}>Todos presentes</button></div>}
+      </div>
       {validDate && plantel === undefined && <p role="status">Cargando…</p>}
       {validDate && plantel === null && !note && <Notice tone="info">Todavía no hay listado de alumnos para este curso y año. Lo arma el docente en Panel docente → Ajustes → Estructura.</Notice>}
+      {validDate && plantel === null && note && <Notice tone={note.tone}>{note.text}</Notice>}
       {validDate && plantel?.alumnos?.length === 0 && <Notice tone="info">El listado está vacío: no hay alumnos inscriptos.</Notice>}
-      {validDate && plantel?.alumnos?.length > 0 && (
+      {validDate && lista.length > 0 && (
         <>
-          {plantel.alumnos.map((a) => {
-            const r = rows[a.uid]
-            if (!r) return null
-            return (
-              <article key={a.uid} className="card">
-                <h3 className="h3">{a.nombre} <span className="status-chip">{fraccion(faltasDelDia(record(a.uid), course.diasEF || []))}</span></h3>
-                <div className="fields">
-                  <label className="field"><span>Clase</span>
-                    <select value={r.clase} onChange={(e) => change(a.uid, { clase: e.target.value })}>{ESTADOS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-                  </label>
-                  {ef && (
-                    <label className="field"><span>Educación Física</span>
-                      <select value={r.ef || 'P'} onChange={(e) => change(a.uid, { ef: e.target.value })}>{ESTADOS_EF.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-                    </label>
-                  )}
-                  {(r.clase === 'J' || (ef && r.ef === 'J')) && (
-                    <label className="field"><span>Motivo (obligatorio en justificado)</span>
-                      <input type="text" maxLength={200} value={r.reason} onChange={(e) => change(a.uid, { reason: e.target.value })} />
-                    </label>
-                  )}
-                </div>
-              </article>
-            )
-          })}
-          <button type="button" className="btn" disabled={busy} onClick={save}>Guardar asistencia</button>
+          <ul className="card att-compact" aria-label="Asistencia del día">
+            {lista.map((a) => {
+              const r = rows[a.uid]
+              const n = faltasDelDia(record(a.uid), course.diasEF || [])
+              const grupos = [{ id: 'clase', rotulo: 'Clase', opciones: ESTADOS, value: r.clase, onChange: (v) => change(a.uid, { clase: v }) }]
+              if (ef) grupos.push({ id: 'ef', rotulo: 'EF', opciones: ESTADOS_EF, value: r.ef || 'P', onChange: (v) => change(a.uid, { ef: v }) })
+              const pideMotivo = r.clase === 'J' || (ef && r.ef === 'J')
+              return <FilaAsistencia key={a.uid} nombre={a.nombre} falta={n > 0 ? fraccion(n) : null} grupos={grupos} motivo={pideMotivo ? { value: r.reason, onChange: (v) => change(a.uid, { reason: v }) } : null} />
+            })}
+          </ul>
+          <BarraGuardar resumen={resumenEstados(lista.map((a) => rows[a.uid].clase))} note={note} busy={busy} onSave={save} />
         </>
       )}
-      {note && <Notice tone={note.tone}>{note.text}</Notice>}
     </>
   )
 }

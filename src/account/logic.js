@@ -22,6 +22,22 @@ export const toCsv = (rows) => rows.map((r) => r.map(cell).join(';')).join('\r\n
 
 export const fmtDate = (d) => (d ? d.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—')
 
+// Fecha corta (dd/mm) para las filas compactas de la lista de alumnos. Se arma a mano: toLocaleDateString no da el
+// mismo formato en todos los navegadores («3/12» o «03/12»).
+const two = (n) => String(n).padStart(2, '0')
+export const fmtShortDate = (d) => (d ? `${two(d.getDate())}/${two(d.getMonth() + 1)}` : '')
+
+// Segundo renglón de cada alumno en Panel docente → Alumnos: curso, ingresos y último ingreso.
+export function studentMeta(s, curso) {
+  const n = Number(s.visits) || 0
+  const parts = [curso, `${n} ${n === 1 ? 'ingreso' : 'ingresos'}`]
+  if (s.lastVisitAt) parts.push(`últ. ${fmtShortDate(s.lastVisitAt)}`)
+  return parts.join(' · ')
+}
+
+// Cuántos filtros de la lista de alumnos no están en su valor inicial (para el botón «Filtros (n)» del celular).
+export const activeFilters = ({ group = '', sort = 'nombre', since = '' }) => [group !== '', sort !== 'nombre', since !== ''].filter(Boolean).length
+
 // Lista de alumnos del panel docente: orden y filtro por actividad (con cientos de alumnos hace falta).
 export const STUDENT_SORTS = [['nombre', 'Nombre'], ['reciente', 'Último ingreso: más reciente'], ['antiguo', 'Último ingreso: más antiguo'], ['ingresos', 'Menos ingresos']]
 export const INACTIVITY_FILTERS = [['', 'Todos'], ['7', 'Sin ingresar hace 7 días o más'], ['30', 'Sin ingresar hace 30 días o más']]

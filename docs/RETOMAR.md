@@ -1,6 +1,6 @@
 # Retomar el trabajo (nota de sesión)
 
-Última actualización: 7 de diciembre de 2026, 22:30 (hora de Argentina).
+Última actualización: 8 de diciembre de 2026 (hora de Argentina).
 Para retomar, decile a Claude: **«Leé `docs/RETOMAR.md`, `ESTADO.md` y la sección que corresponda de `docs/ROLES.md`, y seguimos desde "Qué sigue"»**. Si el tema es uno solo, usá la tabla «Qué leer según el tema».
 
 ## Repositorios
@@ -20,17 +20,16 @@ Los demás repos del docente (`geometria-app`, `examen-ingreso`, `presentismo-5t
 
 ## Dónde estamos (resumen)
 - **Hecho y en `main`:** estructura de la escuela; roles (familia, preceptor, directivo, docente de materia); **ingreso por QR** (códigos de un solo uso, lista del curso, hoja de QR, copiar enlace, aprobar familias); notas por materia con estados; **boletín oficial por curso** (vista previa, impresión, publicar con una **copia por alumno**); **alumno y familia leen el boletín publicado** (`BoletinPublicado.jsx`); avisos con «leído».
-- **Pruebas:** `npm test` (464) y `npm run build` pasan. Pruebas de reglas: 253 de 254 pasaron el 7/12 por la noche (ver ESTADO.md).
+- **Pruebas:** `npm test` (472, al 8/12) y `npm run build` pasan. Pruebas de reglas: 253 de 254 pasaron el 7/12 por la noche (ver ESTADO.md).
 - **Cerrado a los alumnos** (decisión del docente): herramientas de Mis cursos, «Mis notas» y el candado `boletinEscuela`, hasta probar con cuentas reales.
 
 ## Qué sigue (en este orden)
-1. **Aplicar el patch de esta nota** (corrige `tests-reglas/boletinPublicado.reglas.js`: el lote usaba dos conexiones distintas) y volver a correr `npm run test:reglas`.
-2. **Repetir `tests-reglas/estructura.reglas.js` solo** (en la corrida del 7/12 el proceso se cerró en Windows, código 3221226505; no fue una falla de reglas). Si se vuelve a cerrar, avisar a Claude con el mensaje completo.
-3. **Publicar las reglas (`npm run deploy`) y probar con cuentas reales:** QR (paso 15 de `ESTADO.md`) y boletín publicado (paso 16).
-4. **Hecho (7/12), falta probar:** candados por materia (parciales y asistencia por separado) y carga de notas parciales en «Mis materias». Aplicar el patch, correr `npm run test:reglas` y recién entonces `npm run deploy`.
-5. **Hecho (7/12), falta probar:** pedido del preceptor a los docentes con «leído» y fecha límite informativa que pone el directivo. Aplicar el patch, `npm run test:reglas` y `npm run deploy`.
-6. **Hecho (7/12), falta probar** (la regla vigente está en `docs/ROLES.md`). Texto anterior: si el 1.er cuatrimestre se aprobó en el año cuenta esa nota; si no, la de la **intensificación de diciembre**; la final pide aprobar los dos cuatrimestres. Hoy la app promedia solo con ambos entre 7 y 10.
-7. A futuro: separar la cuenta administradora de la docente; subida de archivos (plan Blaze); ciclo lectivo y migración de notas viejas; avisos al celular.
+Revisado el 8/12: los pasos de diseño del 7/12 (candados por materia, pedido del preceptor con fecha límite, intensificación y nota final) **están en `main`** y la corrección de `boletinPublicado.reglas.js` ya se aplicó (commit «fix reglas»). `npm test` y `npm run build` pasan. Lo que falta es probarlos.
+1. **Correr `npm run test:reglas` completo** (los commits «pedido calificaciones…» e «intensificacion» cambiaron `firestore.rules` y `tests-reglas/pedidos.reglas.js`) y **repetir `tests-reglas/estructura.reglas.js` solo** (el 7/12 se cerró el proceso en Windows, código 3221226505; si vuelve a pasar, avisar a Claude con el mensaje completo).
+2. **Publicar (`npm run deploy`) y probar con cuentas reales:** QR (paso 15 de `ESTADO.md`), boletín publicado (paso 16), candados por materia, pedido de calificaciones con fecha límite e intensificación y final.
+3. **Confirmar con la escuela** el caso de un cuatrimestre aprobado con 4 en diciembre o febrero (entra en el promedio de la final).
+4. **Patches de la revisión del 8/12** (no tocan reglas): `0001` documentación al día, `0002` Panel docente → Alumnos compacto en el celular, `0003` asistencia compacta del preceptor y del docente de materia (con aviso de feriado). Pendientes de OK: `0004` solapas deslizables en el celular, sesión unificada en los paneles y limpieza de CSS (`--space-*`, `.h2`, `.bol-pend`); `0005` aviso cuando se abre un QR con una cuenta ya registrada (hoy el código se descarta sin avisar). Para `0004`: `.seg` está definida dos veces en `src/index.css` (un botón de otro control y el grupo de radios de Asistencia), y por eso la Asistencia de Mis cursos dibuja un marco alrededor de sus botones; `.seg-mini` ya lo anula.
+5. A futuro: separar la cuenta administradora de la docente; subida de archivos (plan Blaze); ciclo lectivo y migración de notas viejas; avisos al celular.
 
 ## Qué leer según el tema
 | Tema | Leer |

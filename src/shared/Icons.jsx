@@ -7,3 +7,4 @@ export const Compass = () => <svg {...base}><circle cx="12" cy="12" r="9" /><pat
 export const Party = () => <svg {...base}><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.5 2.5L16 9.5" /></svg>
 export const Arrow = () => <svg {...base}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
 export const Grid = () => <svg {...base}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></svg>
+export const Chevron = () => <svg {...base}><path d="M6 9l6 6 6-6" /></svg>

@@ -1,14 +1,15 @@
-// Panel docente. Cuatro solapas: Progreso, Notas, Alumnos (registro de ingresos) y Ajustes (Ejercicios, Material, Roles, Estructura y Familias).
+// Panel docente. Cuatro solapas: Progreso, Notas, Alumnos (registro de ingresos; la lista de alumnos esperados por email,
+// anterior al QR, va al final) y Ajustes (Ejercicios, Material, Roles, Estructura, Familias, Códigos y Aprobar familias).
 // Esta pantalla no protege nada por sí sola: el acceso a los datos lo controlan las reglas de Firestore.
 import { useState } from 'react'
 import Notice from '../shared/Notice'
 import Empty from '../shared/Empty'
 import Dialog from '../shared/Dialog'
-import { Chart } from '../shared/Icons'
+import { Chart, Chevron } from '../shared/Icons'
 import Activity from '../intensificacion/engine/Activity'
 import { unpack } from '../firebase/privateMaterial'
 import { useAccount, backend } from './store'
-import { fmtDate, readPrivateFile, matchesSearch, sortStudents, inactiveSince, STUDENT_SORTS, INACTIVITY_FILTERS } from './logic'
+import { fmtDate, readPrivateFile, matchesSearch, sortStudents, inactiveSince, studentMeta, activeFilters, STUDENT_SORTS, INACTIVITY_FILTERS } from './logic'
 import { ClassProgress, Roster } from './ClassProgress'
 import { GROUPS } from './groups'
 import { cleanIntensifica, groupId } from './access'
@@ -22,14 +23,22 @@ import FamiliasPorAprobar from './FamiliasPorAprobar'
 import { isPending, pendingStudents } from './aprobacion'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 
+const HISTORY_SHORT = 5 // en el detalle de cada alumno: los últimos movimientos, y el resto a pedido
+
 function History({ uid }) {
   const { data, error, reload } = useLoad('listEvents', uid)
+  const [all, setAll] = useState(false)
   if (!data) return <Status error={error} reload={reload} />
+  if (!data.length) return <p className="qpts">Todavía no hay ingresos registrados.</p>
+  const shown = all ? data : data.slice(0, HISTORY_SHORT)
   return (
-    <ul className="slist">
-      {data.map((e) => <li key={e.id}><span>{e.type === 'pdf' ? `PDF · ${e.label}` : 'Ingreso'}</span><strong>{fmtDate(e.at)}</strong></li>)}
-      {data.length === 100 && <li><span>Se muestran los últimos 100 movimientos.</span></li>}
-    </ul>
+    <>
+      <ul className="slist">
+        {shown.map((e) => <li key={e.id}><span>{e.type === 'pdf' ? `PDF · ${e.label}` : 'Ingreso'}</span><strong>{fmtDate(e.at)}</strong></li>)}
+        {all && data.length === 100 && <li><span>Se muestran los últimos 100 movimientos.</span></li>}
+      </ul>
+      {data.length > HISTORY_SHORT && <button type="button" className="link" onClick={() => setAll(!all)}>{all ? 'Ver menos' : `Ver los ${data.length} movimientos`}</button>}
+    </>
   )
 }
 
@@ -61,18 +70,21 @@ function GroupsEditor({ s, onSaved }) {
         </select>
       </label>
       <p className="qpts">Materias de otros años que puede abrir (incluido su Examen 2, si lo habilitaste para ese curso):</p>
-      {GROUPS.filter((g) => g.id !== current).map((g) => (
-        <label key={g.id} className="check"><input type="checkbox" checked={extra.includes(g.id)} onChange={() => toggle(g.id)} /> {g.label}</label>
-      ))}
+      <div className="check-grid">
+        {GROUPS.filter((g) => g.id !== current).map((g) => (
+          <label key={g.id} className="check"><input type="checkbox" checked={extra.includes(g.id)} onChange={() => toggle(g.id)} /> {g.label}</label>
+        ))}
+      </div>
       <button type="button" className="btn small" onClick={save}>Guardar curso y materias</button>
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
     </fieldset>
   )
 }
 
-const PAGE = 25 // tarjetas que se muestran de a tandas: con cientos de alumnos, una lista infinita no se puede usar
+const PAGE = 25 // filas que se muestran de a tandas: con cientos de alumnos, una lista infinita no se puede usar
 
 // Alumnos registrados que esperan el visto bueno: hasta que el docente los aprueba no ven nada.
+// Una fila por alumno con el botón en línea; «Aprobar a los N» queda arriba para no tener que bajar.
 function Approvals({ students, onDone }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -84,27 +96,37 @@ function Approvals({ students, onDone }) {
     setBusy(false)
   }
   return (
-    <section aria-labelledby="aprobar-titulo">
-      <h2 className="h3" id="aprobar-titulo">Esperan tu aprobación ({waiting.length})</h2>
+    <section className="card approvals" aria-labelledby="aprobar-titulo">
+      <div className="section-head">
+        <h2 className="h3" id="aprobar-titulo">Esperan tu aprobación ({waiting.length})</h2>
+        {waiting.length > 1 && <button type="button" className="btn small" disabled={busy} onClick={() => approve(waiting)}>Aprobar a los {waiting.length}</button>}
+      </div>
       {failed && <Notice tone="error">No se pudo aprobar. Volvé a intentar.</Notice>}
-      {waiting.map((s) => (
-        <article key={s.uid} className="card">
-          <h3 className="h3">{s.name}</h3>
-          <p className="qpts">{s.email} · {groupName(s)}</p>
-          <button type="button" className="btn" disabled={busy} onClick={() => approve([s])}>Aprobar como alumno</button>
-        </article>
-      ))}
-      {waiting.length > 1 && <button type="button" className="btn ghost" disabled={busy} onClick={() => approve(waiting)}>Aprobar a los {waiting.length}</button>}
+      <ul className="people">
+        {waiting.map((s) => (
+          <li key={s.uid} className="person-row">
+            <span className="person-text">
+              <strong>{s.name}</strong>
+              <span className="person-meta">{groupName(s)} · {s.email}</span>
+            </span>
+            <button type="button" className="btn small ghost" disabled={busy} aria-label={`Aprobar a ${s.name} como alumno`} onClick={() => approve([s])}>Aprobar</button>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
 
+// Lista de alumnos. En el celular (375 px) cada alumno es una fila de dos renglones (nombre y «curso · ingresos ·
+// último ingreso») y los filtros se pliegan detrás de un botón; el email, los clics en PDF y la edición quedan en el
+// detalle, que se abre tocando la fila. Mismo criterio que «Mis cursos»: menos aire y lo secundario a un toque.
 function Students() {
   const { data, error, reload } = useLoad('listStudents')
   const [group, setGroup] = useState('')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('nombre')
   const [since, setSince] = useState('')
+  const [filters, setFilters] = useState(false)
   const [shown, setShown] = useState(PAGE)
   const [open, setOpen] = useState(null)
   const [remove, setRemove] = useState(null)
@@ -115,17 +137,24 @@ function Students() {
   const groups = [...new Set(data.map(groupName))].sort()
   const list = sortStudents(data.filter((s) => (!group || groupName(s) === group) && matchesSearch(s, search) && inactiveSince(s, since)), sort)
   const visible = list.slice(0, shown)
+  const active = activeFilters({ group, sort, since })
   const change = (set) => (e) => { set(e.target.value); setShown(PAGE) }
+  const clear = () => { setGroup(''); setSort('nombre'); setSince(''); setShown(PAGE) }
   const download = () => downloadCsv('registro-alumnos.csv', [['Alumno', 'Email', 'Curso', 'Ingresos', 'Último ingreso', 'Clics en PDF'],
     ...list.map((s) => [s.name, s.email, groupName(s), s.visits, fmtDate(s.lastVisitAt), s.pdfClicks])])
 
   return (
     <>
       <Approvals students={data} onDone={reload} />
-      <div className="fields">
-        <label className="field"><span>Buscar alumno</span>
-          <input type="search" placeholder="Nombre o email" value={search} onChange={change(setSearch)} />
+      <div className="toolbar">
+        <label className="field grow"><span className="sr-only">Buscar alumno</span>
+          <input type="search" placeholder="Buscar por nombre o email" value={search} onChange={change(setSearch)} />
         </label>
+        <button type="button" className={`btn small ghost show-sm${active ? ' on' : ''}`} aria-expanded={filters} aria-controls="alumnos-filtros" onClick={() => setFilters(!filters)}>
+          Filtros{active ? ` (${active})` : ''}
+        </button>
+      </div>
+      <div id="alumnos-filtros" className={`fields filters${filters ? ' open' : ''}`}>
         <label className="field"><span>Curso</span>
           <select value={group} onChange={change(setGroup)}>
             <option value="">Todos</option>
@@ -139,34 +168,59 @@ function Students() {
           <select value={since} onChange={change(setSince)}>{INACTIVITY_FILTERS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
         </label>
       </div>
-      <p className="qpts" role="status">{list.length > visible.length ? `Mostrando ${visible.length} de ${list.length} alumnos` : `${list.length} ${list.length === 1 ? 'alumno' : 'alumnos'}`}</p>
+      <div className="list-head">
+        <p className="qpts" role="status">{list.length > visible.length ? `Mostrando ${visible.length} de ${list.length} alumnos` : `${list.length} ${list.length === 1 ? 'alumno' : 'alumnos'}`}</p>
+        {active > 0 && <button type="button" className="link" onClick={clear}>Quitar filtros</button>}
+      </div>
       {failed && <Notice tone="error">No se pudo borrar el registro. Volvé a intentar.</Notice>}
-      {list.length === 0 && <Notice tone="info">No hay alumnos que coincidan. Probá con otro nombre o elegí «Todos» los cursos.</Notice>}
-      {visible.map((s) => (
-        <article key={s.uid} className="card">
-          <h3 className="h3">{s.name}{s.prueba && <> <span className="status-chip">Cuenta de prueba</span></>}{isPending(s) && <> <span className="status-chip">Pendiente</span></>}</h3>
-          <p className="qpts">{s.email} · {groupName(s)}</p>
-          {s.intensifica?.length > 0 && <p className="qpts">Intensifica: {s.intensifica.map((id) => GROUPS.find((g) => g.id === id)?.label || id).join(', ')}</p>}
-          <dl className="counts">
-            <div><dt>Ingresos</dt><dd>{s.visits}</dd></div>
-            <div><dt>Clics en PDF</dt><dd>{s.pdfClicks}</dd></div>
-            <div><dt>Último ingreso</dt><dd>{fmtDate(s.lastVisitAt)}</dd></div>
-          </dl>
-          <button type="button" className="link" aria-expanded={open === s.uid} onClick={() => setOpen(open === s.uid ? null : s.uid)}>{open === s.uid ? 'Ocultar detalle' : 'Ver detalle'}</button>
-          {open === s.uid && <><GroupsEditor key={`${s.uid}-${groupId(s)}`} s={s} onSaved={reload} /><History uid={s.uid} /><button type="button" className="link" onClick={() => setRemove(s)}>Borrar su registro</button></>}
-        </article>
-      ))}
-      {list.length > visible.length && <button type="button" className="btn ghost" onClick={() => setShown((n) => n + PAGE)}>Mostrar {Math.min(PAGE, list.length - visible.length)} más</button>}
-      <div className="footer">
-        <button type="button" className="btn" disabled={!list.length} onClick={download}>Descargar planilla (CSV)</button>
-        <button type="button" className="btn ghost" onClick={reload}>Actualizar</button>
+      {list.length === 0 && <Notice tone="info">No hay alumnos que coincidan. Probá con otro nombre o quitá los filtros.</Notice>}
+      {visible.length > 0 && (
+        <ul className="card people">
+          {visible.map((s) => {
+            const isOpen = open === s.uid
+            return (
+              <li key={s.uid} className={isOpen ? 'open' : ''}>
+                <button type="button" className="person" aria-expanded={isOpen} aria-controls={`detalle-${s.uid}`} onClick={() => setOpen(isOpen ? null : s.uid)}>
+                  <span className="person-text">
+                    <span className="person-name">
+                      <strong>{s.name}</strong>
+                      {isPending(s) && <span className="status-chip warn">Pendiente</span>}
+                      {s.prueba && <span className="status-chip">Prueba</span>}
+                    </span>
+                    <span className="person-meta">{studentMeta(s, groupName(s))}<span className="hide-sm"> · {s.email}</span></span>
+                  </span>
+                  <Chevron />
+                </button>
+                {isOpen && (
+                  <div className="person-detail" id={`detalle-${s.uid}`}>
+                    <p className="qpts">{s.email}</p>
+                    {s.intensifica?.length > 0 && <p className="qpts">Intensifica: {s.intensifica.map((id) => GROUPS.find((g) => g.id === id)?.label || id).join(', ')}</p>}
+                    <dl className="counts">
+                      <div><dt>Ingresos</dt><dd>{s.visits}</dd></div>
+                      <div><dt>Clics en PDF</dt><dd>{s.pdfClicks}</dd></div>
+                      <div><dt>Último ingreso</dt><dd>{fmtDate(s.lastVisitAt)}</dd></div>
+                    </dl>
+                    <GroupsEditor key={`${s.uid}-${groupId(s)}`} s={s} onSaved={reload} />
+                    <History uid={s.uid} />
+                    <button type="button" className="link danger" onClick={() => setRemove(s)}>Borrar su registro</button>
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {list.length > visible.length && <button type="button" className="btn ghost block" onClick={() => setShown((n) => n + PAGE)}>Mostrar {Math.min(PAGE, list.length - visible.length)} más</button>}
+      <div className="footer tight">
+        <button type="button" className="btn small" disabled={!list.length} onClick={download}>Descargar planilla (CSV)</button>
+        <button type="button" className="btn small ghost" onClick={reload}>Actualizar</button>
       </div>
       {remove && (
         <Dialog title="¿Borrar el registro?" confirmLabel="Sí, borrar" onCancel={() => setRemove(null)}
           onConfirm={async () => {
             const { uid } = remove
             setRemove(null)
-            try { await (await backend()).deleteStudent(uid); setFailed(false); reload() } catch { setFailed(true) }
+            try { await (await backend()).deleteStudent(uid); setFailed(false); setOpen(null); reload() } catch { setFailed(true) }
           }}>
           Se borran los datos y el historial de {remove.name}. No se puede deshacer. Su cuenta de ingreso se elimina aparte, desde Firebase.
         </Dialog>
@@ -289,7 +343,7 @@ export default function Teacher() {
             <button key={id} type="button" aria-pressed={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
-        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'alumnos' ? <><Roster /><Students /></> : <Settings />}
+        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'alumnos' ? <><Students /><Roster /></> : <Settings />}
       </div>
     </>
   )

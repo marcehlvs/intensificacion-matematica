@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 7 de diciembre de 2026 (hora de Argentina). Última corrida completa (7/12/2026, 22:14): pasaron 253 de 254 pruebas en 7 de 9 archivos. Falló 1 por un error de la prueba nueva del boletín publicado (corregido) y `estructura.reglas.js` no llegó a correr (se cerró el proceso en Windows, código 3221226505): hay que repetir esos dos archivos; falta confirmar que las reglas estén publicadas (`npm run deploy`) y probar con cuentas reales.
+Última actualización: 8 de diciembre de 2026 (hora de Argentina). Última corrida completa (7/12/2026, 22:14): pasaron 253 de 254 pruebas en 7 de 9 archivos. Falló 1 por un error de la prueba nueva del boletín publicado (corregido) y `estructura.reglas.js` no llegó a correr (se cerró el proceso en Windows, código 3221226505): hay que repetir esos dos archivos; falta confirmar que las reglas estén publicadas (`npm run deploy`) y probar con cuentas reales.
 
 ## Qué es
 El sitio para gestionar los cursos de Matemática: 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B.
@@ -10,7 +10,7 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 | Parte | Qué hace |
 |---|---|
 | Intensificación | Práctica, Examen 1 y Examen 2 por curso y cuatrimestre, con PDF y puntaje |
-| Panel docente | Progreso, puntajes, ingresos, ocultar ejercicios y Examen 2 |
+| Panel docente | Progreso, puntajes, ingresos, ocultar ejercicios y Examen 2. Alumnos: lista compacta (una fila por alumno, filtros plegados en el celular) |
 | Avatar | Personaje que recupera el color con los aciertos |
 | Mis cursos | El alumno ve su curso; el docente, los seis |
 
@@ -73,7 +73,7 @@ Detalle, decisiones y modelo de datos en [docs/ROLES.md](docs/ROLES.md).
 - Con ingreso abierto, cada alumno elige su curso al registrarse: revisar la lista de cada curso.
 - Datos de menores: guardar lo mínimo y consultar con la escuela antes de cargar asistencia y notas.
 - Asistencia: ausente y justificado valen 1 falta y tarde 1/4. El motivo es obligatorio en justificado y opcional en ausente. 1.º cuatrimestre = marzo a junio; 2.º = julio a diciembre (igual que la planilla de calificaciones). Los alumnos de prueba no se usan para tomar asistencia porque no se guardan.
-- Notas: la calificación de cada cuatrimestre es el promedio de las notas sueltas, salvo que se cargue a mano. La final se promedia sola solo si los dos cuatrimestres están entre 7 y 10 (regla del RITE del proyecto de boletines); la planilla de Excel promedia siempre, así que pueden dar distinto. Las reglas no revisan cada nota suelta (solo la cantidad y el tipo): lo revisa la app, y solo el docente escribe. Los alumnos no ven nada hasta que se publica.
+- Notas **de Mis cursos** (las viejas de Matemática, colección `calificaciones`; las de la escuela siguen la regla del 7/12, ver docs/ROLES.md): la calificación de cada cuatrimestre es el promedio de las notas sueltas, salvo que se cargue a mano. La final se promedia sola solo si los dos cuatrimestres están entre 7 y 10 (regla del RITE del proyecto de boletines); la planilla de Excel promedia siempre, así que pueden dar distinto. Las reglas no revisan cada nota suelta (solo la cantidad y el tipo): lo revisa la app, y solo el docente escribe. Los alumnos no ven nada hasta que se publica.
 - Boletín: es una hoja por alumno con la materia Matemática (una fila). «Días hábiles» son los del calendario escolar (lunes a viernes entre el inicio y el fin de cada cuatrimestre, sin feriados): **hay que cargar las fechas y los feriados en Calendario escolar**; sin eso quedan en blanco. Si la asistencia se toma solo los días de clase de Matemática, el resumen del curso va a marcar como «faltan» los demás días hábiles. Incluye las observaciones y, si hay, las materias pendientes. Se publica junto con las notas. El DNI no se guarda. Escuela, distrito y turno se guardan en `config/escuela`; las reglas nuevas hay que publicarlas con `npm run deploy`.
 - «Fuera de término» se marca comparando con las 23:59 de la fecha límite; la entrega igual se recibe.
 

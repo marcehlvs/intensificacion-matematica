@@ -78,6 +78,9 @@ export function checkNote(n, periodo) {
   return ''
 }
 
+// REGLA ANTERIOR (referencia del C#): ninguna pantalla usa esta función ni `yearStatus`. La nota final vigente de la
+// escuela es `finalCalculada` (src/account/docenteLogic.js, decidida el 7/12/2026). Se dejan como port fiel y probado de
+// NotaCalculadora por si hace falta comparar con el proyecto en C#; no usarlas para el boletín.
 // Nota consolidada de un periodo (port de NotaCalculadora.CalcularAsync del proyecto en C#):
 //  - la calificación cargada a mano en ese periodo gana siempre;
 //  - si tiene subperiodos, promedia sus notas consolidadas (recursivo). En un periodo anual solo se promedia si TODOS
@@ -98,7 +101,7 @@ export function consolidated(periodoId, periods, notes) {
   return own?.g?.length ? average(own.g) : null
 }
 
-// aprobada: nota anual de 7 o más. intensifica: todos los periodos tienen nota y no alcanza la anual. curso: falta cargar.
+// REGLA ANTERIOR (ver `consolidated`). aprobada: nota anual de 7 o más. intensifica: todos los periodos tienen nota y no alcanza la anual. curso: falta cargar.
 export function yearStatus(anualId, periods, notes) {
   const f = consolidated(anualId, periods, notes)
   if (f != null) return f >= PASS ? 'aprobada' : 'intensifica'

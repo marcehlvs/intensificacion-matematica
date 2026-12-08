@@ -1152,3 +1152,88 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 @media (max-width: 480px) { .qr-hoja { grid-template-columns: 1fr; } }
 @media print { html.print-panel .qr-hojas { margin: 0; } html.print-panel .qr-card { border-color: #666; } }
 .codigos-estado { margin-top: var(--space-5, 24px); }
+
+/* ---------- Panel docente → Alumnos: lista compacta ---------- */
+/* Una fila de dos renglones por alumno (nombre; curso · ingresos · último ingreso) dentro de una sola tarjeta, el detalle
+   a un toque y, en el celular, los filtros plegados detrás de «Filtros (n)». Mismo criterio que «Mis cursos». */
+.toolbar { display: flex; align-items: center; gap: var(--s-2); }
+.toolbar .grow { flex: 1; min-width: 0; }
+.toolbar input {
+  width: 100%; font-size: var(--fs-md); min-height: var(--tap); padding: var(--s-2) var(--s-3);
+  border: var(--bw-2) solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text);
+  transition: border-color var(--ease);
+}
+.toolbar input:hover { border-color: var(--primary); }
+.toolbar input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.toolbar .btn { flex: none; min-height: var(--tap); }
+.btn.ghost.on { border-color: var(--primary); background: var(--primary-soft); }
+.filters { margin-top: var(--s-3); }
+.list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); margin: var(--s-3) 0 var(--s-2); }
+.list-head .qpts { margin: 0; }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
+.section-head .h3 { margin: 0; }
+.status-chip.warn { color: var(--warn); background: var(--warn-bg); }
+.link.danger { color: var(--no); }
+
+.people { list-style: none; margin: 0 0 var(--s-3); padding: 0; }
+.card.people { padding: 0; overflow: hidden; }
+.people > li { border-bottom: var(--bw) solid var(--border); }
+.people > li:last-child { border-bottom: 0; }
+.person {
+  display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 56px; padding: var(--s-2) var(--s-4);
+  background: none; border: 0; text-align: left; font: inherit; color: var(--text); cursor: pointer; transition: background var(--ease);
+}
+.person:hover, .people > li.open > .person { background: var(--surface-2); }
+.person:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.person .svg-ico { flex: none; width: 18px; height: 18px; color: var(--text-muted); transition: transform var(--ease); }
+.people > li.open > .person .svg-ico { transform: rotate(180deg); }
+.person-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.person-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
+.person-name strong, .person-text > strong { overflow-wrap: anywhere; }
+.person-meta { color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; overflow-wrap: anywhere; }
+.person-detail { display: grid; gap: var(--s-3); padding: var(--s-3) var(--s-4) var(--s-4); border-top: var(--bw) dashed var(--border); }
+.person-detail .qpts, .person-detail .counts { margin: 0; }
+.person-detail .link { justify-self: start; }
+.person-row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; }
+.approvals .people { margin: 0; }
+.check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-3); }
+.check-grid .check { margin-bottom: 0; }
+.footer.tight { margin-top: var(--s-5); }
+.footer.tight .btn { flex: 1 1 140px; }
+.show-sm { display: none; }
+@media (max-width: 767px) {
+  .show-sm { display: inline-flex; }
+  .filters:not(.open) { display: none; }
+  .filters.open { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters.open > .field:first-child { grid-column: 1 / -1; }
+  .person { padding: var(--s-2) var(--s-3); }
+  .person-detail { padding: var(--s-3); }
+}
+
+/* ---------- Asistencia compacta (preceptor y docente de materia) ---------- */
+/* Un alumno por renglón con botones P · A · T · J del mismo control `.seg` de Mis cursos, en tamaño chico. El renglón con
+   falta se tiñe apenas, y el botón marcado toma el color de su estado (igual que los chips de asistencia). */
+.card.att-compact { list-style: none; margin: var(--s-3) 0; padding: 0; overflow: hidden; }
+.att-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); padding: var(--s-2) var(--s-4); border-bottom: var(--bw) solid var(--border); }
+.att-line:last-child { border-bottom: 0; }
+.att-line.falta { background: color-mix(in srgb, var(--no-bg) 45%, transparent); }
+.att-name { flex: 1 1 6rem; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); font-size: var(--fs-sm); font-weight: 700; overflow-wrap: anywhere; }
+.att-opts { display: grid; gap: var(--s-1); justify-items: end; }
+.att-sub { display: flex; align-items: center; gap: var(--s-2); }
+.att-sub-label { min-width: 2.6rem; text-align: right; font-size: var(--fs-xs); font-weight: 700; color: var(--text-muted); }
+.att-line .att-why { flex-basis: 100%; margin: 0; display: grid; gap: var(--s-1); font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
+.att-why input { font: inherit; font-size: var(--fs-md); font-weight: 400; color: var(--text); min-height: var(--tap); padding: var(--s-2) var(--s-3); border: var(--bw-2) solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); }
+.att-why input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.seg.seg-mini { gap: 6px; flex-wrap: nowrap; min-height: 0; padding: 0; border: 0; background: none; border-radius: 0; } /* `.seg` también es el botón de otro control (más arriba): se le quita el marco */
+.seg.seg-mini span { min-width: var(--tap); padding: 0; }
+.seg-mini .st-P input:checked + span { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
+.seg-mini .st-A input:checked + span { color: var(--no); background: var(--no-bg); border-color: var(--no); }
+.seg-mini .st-T input:checked + span { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
+.seg-mini .st-J input:checked + span { color: var(--primary); background: var(--primary-soft); border-color: var(--primary); }
+.att-more summary { cursor: pointer; font-weight: 700; min-height: var(--tap); display: flex; align-items: center; }
+.att-more .btn { margin-top: var(--s-2); }
+.dock-msg { font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); }
+.dock-msg.success { color: var(--ok); }
+.dock-msg.error { color: var(--no); }
+.dock-msg.info { color: var(--text); }
+@media (max-width: 767px) { .att-line { padding: var(--s-2) var(--s-3); } }

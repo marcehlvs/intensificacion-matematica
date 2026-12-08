@@ -5,7 +5,8 @@ import Notice from '../shared/Notice'
 import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
 import { currentYear } from './estructuraLogic'
-import { ESTADOS, dayOfWeek } from './faltasLogic'
+import { ESTADOS, dayOfWeek, resumenEstados, fraccion } from './faltasLogic'
+import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { VALORACIONES, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria, anualDocs, finalCalculada, debe1, debe2, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import { estadoNota, estadoLabel } from './aprobacionNotas'
 import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
@@ -246,7 +247,8 @@ function Faltas({ link, anio }) {
   if (error) return <Notice tone="error">{BAD}</Notice>
   if (!data) return <p role="status">Cargando…</p>
   if (!data.hasPlantel || !data.alumnos.length) return <Notice tone="info">Todavía no hay alumnos en el listado de este curso para {anio}.</Notice>
-  const set = (uid, patch) => setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } }))
+  const set = (uid, patch) => { setNote(null); setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } })) }
+  const todosPresentes = () => { setNote(null); setRows((r) => Object.fromEntries(Object.keys(r).map((uid) => [uid, { estado: 'P', reason: '' }]))) }
   const save = async () => {
     for (const a of data.alumnos) { const r = rows[a.uid]; if (r?.estado === 'J' && !r.reason.trim()) return setNote({ tone: 'error', text: `${a.nombre}: un justificado necesita el motivo.` }) }
     setBusy(true); setNote(null)
@@ -269,29 +271,35 @@ function Faltas({ link, anio }) {
     } catch { setNote({ tone: 'error', text: 'No se pudo recalcular. Revisá la conexión y las reglas publicadas.' }) }
     setBusy(false)
   }
+  const lista = data.alumnos.filter((a) => rows[a.uid])
   return (
     <>
-      <label className="field"><span>Día</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
-      <p className="qpts">Son las faltas de tu materia: no van al boletín. Ausente vale 1 y tarde ¼.</p>
-      {!validDate ? <Notice tone="warn">Elegí un día de lunes a sábado de {anio}.</Notice> : (
+      <div className="card fields">
+        <label className="field"><span>Día</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+        {!validDate ? <Notice tone="warn">Elegí un día de lunes a sábado de {anio}.</Notice> : <AvisoDia fecha={fecha} />}
+        <p className="qpts">Son las faltas de tu materia: no van al boletín. Ausente vale 1 y tarde ¼. Todos arrancan presentes: tocá solo a quien falta.</p>
+        {validDate && lista.length > 0 && <div><button type="button" className="btn small ghost" onClick={todosPresentes}>Todos presentes</button></div>}
+      </div>
+      {validDate && lista.length > 0 && (
         <>
-          {data.alumnos.map((a) => (
-            <article key={a.uid} className="card">
-              <h3 className="h3">{a.nombre} <span className="status-chip">{fmt(faltaMateria(rows[a.uid]?.estado))}</span></h3>
-              <div className="fields">
-                <label className="field"><span>Estado</span>
-                  <select value={rows[a.uid]?.estado || 'P'} onChange={(e) => set(a.uid, { estado: e.target.value })}>{ESTADOS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-                </label>
-                {rows[a.uid]?.estado === 'J' && <label className="field"><span>Motivo</span><input type="text" maxLength={200} value={rows[a.uid].reason} onChange={(e) => set(a.uid, { reason: e.target.value })} /></label>}
-              </div>
-            </article>
-          ))}
-          <button type="button" className="btn" disabled={busy} onClick={save}>Guardar asistencia</button>
-          <button type="button" className="btn ghost" disabled={busy} onClick={recalc}>Recalcular el resumen que ven los alumnos</button>
-          <p className="qpts">Usalo una vez para los días que cargaste antes de que existiera el mini boletín, o si el resumen no coincide con tus registros.</p>
+          <ul className="card att-compact" aria-label="Faltas de la materia">
+            {lista.map((a) => {
+              const r = rows[a.uid]
+              const n = faltaMateria(r.estado)
+              return <FilaAsistencia key={a.uid} nombre={a.nombre} falta={n > 0 ? fraccion(n) : null}
+                grupos={[{ id: 'estado', rotulo: 'Estado', opciones: ESTADOS, value: r.estado, onChange: (v) => set(a.uid, { estado: v }) }]}
+                motivo={r.estado === 'J' ? { value: r.reason, onChange: (v) => set(a.uid, { reason: v }) } : null} />
+            })}
+          </ul>
+          <details className="card att-more">
+            <summary>Resumen que ven los alumnos</summary>
+            <p className="qpts">Usalo una vez para los días que cargaste antes de que existiera el mini boletín, o si el resumen no coincide con tus registros.</p>
+            <button type="button" className="btn small ghost" disabled={busy} onClick={recalc}>Recalcular el resumen</button>
+          </details>
+          <BarraGuardar resumen={resumenEstados(lista.map((a) => rows[a.uid].estado))} note={note} busy={busy} onSave={save} />
         </>
       )}
-      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      {(!validDate || !lista.length) && note && <Notice tone={note.tone}>{note.text}</Notice>}
     </>
   )
 }

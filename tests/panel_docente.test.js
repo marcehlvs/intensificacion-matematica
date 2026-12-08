@@ -1,7 +1,7 @@
 // Panel docente: lista de alumnos con orden y filtro por actividad (para cientos de alumnos) y solapas ordenadas.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { sortStudents, inactiveSince, STUDENT_SORTS, INACTIVITY_FILTERS } from '../src/account/logic'
+import { sortStudents, inactiveSince, studentMeta, activeFilters, STUDENT_SORTS, INACTIVITY_FILTERS } from '../src/account/logic'
 
 const dia = 86400000
 const ahora = new Date('2026-12-06T12:00:00').getTime()
@@ -59,5 +59,26 @@ describe('solapas del panel', () => {
   })
   it('Ejercicios, Material, Roles, Estructura, Familias, Códigos de ingreso y Aprobar familias viven dentro de Ajustes', () => {
     expect(fuente).toContain("const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias']]")
+  })
+})
+
+describe('Alumnos compacto (celular)', () => {
+  const fuente = readFileSync(new URL('../src/account/Teacher.jsx', import.meta.url), 'utf8')
+  it('el segundo renglón muestra curso, ingresos y último ingreso', () => {
+    expect(studentMeta({ visits: 1, lastVisitAt: new Date(2026, 11, 3) }, '1.º «A»')).toBe('1.º «A» · 1 ingreso · últ. 03/12')
+    expect(studentMeta({ visits: 12 }, '5.º «B»')).toBe('5.º «B» · 12 ingresos')
+    expect(studentMeta({}, '2.º «A»')).toBe('2.º «A» · 0 ingresos')
+  })
+  it('cuenta los filtros que no están en su valor inicial', () => {
+    expect(activeFilters({ group: '', sort: 'nombre', since: '' })).toBe(0)
+    expect(activeFilters({ group: '1.º «A»', sort: 'ingresos', since: '7' })).toBe(3)
+    expect(activeFilters({ sort: 'reciente' })).toBe(1)
+  })
+  it('la lista de alumnos esperados (por email) va después de la lista', () => {
+    expect(fuente).toContain("tab === 'alumnos' ? <><Students /><Roster /></>")
+  })
+  it('cada alumno es una fila que abre su detalle', () => {
+    expect(fuente).toContain('className="person" aria-expanded={isOpen}')
+    expect(fuente).toContain('className={`fields filters${filters ? \' open\' : \'\'}`}')
   })
 })

@@ -68,3 +68,12 @@ export function checkFalta(r) {
   if (String(r.reason || '').length > 200) return 'El motivo es demasiado largo (máximo 200).'
   return ''
 }
+
+// Resumen del día para la barra de «Guardar»: «2 ausentes · 1 tarde» (solo lo que no es presente).
+const NOMBRES_ESTADO = { A: ['ausente', 'ausentes'], T: ['tarde', 'tardes'], J: ['justificado', 'justificados'] }
+export function resumenEstados(estados) {
+  const n = { A: 0, T: 0, J: 0 }
+  estados.forEach((e) => { if (e in n) n[e] += 1 })
+  const partes = Object.entries(n).filter(([, c]) => c).map(([k, c]) => `${c} ${NOMBRES_ESTADO[k][c === 1 ? 0 : 1]}`)
+  return partes.length ? partes.join(' · ') : 'Todos presentes'
+}
