@@ -20,10 +20,10 @@ describe('tarjeta de novedades', () => {
   })
   it('el video no se carga ni arranca solo: no hay <video> hasta que se abre', () => {
     expect(html).not.toContain('<video')
-    expect(read('src/video/Novedades.jsx')).toMatch(/useState\(false\)/)
+    expect(read('src/video/TarjetaVideo.jsx')).toMatch(/useState\(false\)/)
   })
   it('tiene estilo propio: no usa las clases del botón flotante ni de la ventana de la portada', () => {
-    const src = read('src/video/Novedades.jsx')
+    const src = read('src/video/TarjetaVideo.jsx')
     expect(src).not.toMatch(/className="[^"]*\b(fab|vdialog)/)
     const css = read('src/index.css')
     for (const c of ['.nov-card', '.nov-mini', '.nov-dialog', '.nov-cap', '.nov-video']) expect(css).toContain(c)

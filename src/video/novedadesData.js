@@ -1,5 +1,8 @@
+import { capituloActivo as activo } from './capitulos'
+
 // Video «Novedades en el sitio» de Mis cursos (41 s). Para cambiarlo: reemplazar los archivos de public/novedades/
 // (novedades-720.mp4, novedades-1080.mp4, novedades-poster.webp y novedades-thumb.webp) y ajustar acá la duración y los capítulos.
+export { mmss } from './capitulos'
 export const DURACION = 41
 
 // Segundo en que empieza cada tema del video (los mismos seis botones de su portada).
@@ -12,11 +15,7 @@ export const CAPITULOS = [
   { id: 'detalles', t: 28.2, label: '06 Detalles', nombre: 'Detalles' },
 ]
 
-// Índice del capítulo que se está viendo (-1 mientras suena la portada).
-export const capituloActivo = (t) => CAPITULOS.reduce((a, c, i) => (t >= c.t ? i : a), -1)
-
-// 0:03, 0:41…
-export const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`
+export const capituloActivo = (t) => activo(t, CAPITULOS)
 
 // Alternativa en texto del video, para lectores de pantalla.
 export const TRANSCRIPCION = 'Novedades en el sitio, diciembre de 2026. '

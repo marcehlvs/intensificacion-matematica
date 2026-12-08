@@ -8,6 +8,8 @@ import Notice from '../shared/Notice'
 import { loadPrefs, savePrefs } from '../avatar/rewards'
 import { activityProgress, courseProgress, resetAllProgress } from '../shared/progress'
 import Dialog from '../shared/Dialog'
+import { DockSpace } from '../shared/Dock'
+import ComoFuncionaTarjeta from '../video/ComoFuncionaTarjeta'
 import { useLoad, Status as LoadStatus } from '../account/common'
 import { useAccount, wipeBackups } from '../account/store'
 import { examen2Id } from '../account/progressData'
@@ -67,6 +69,10 @@ function ResetProgress({ onDone }) {
     </>
   )
 }
+
+// Tarjeta del video: en la lista de cursos y en la página del curso. No va dentro de las actividades, para no tapar
+// los ejercicios ni la barra de abajo. El espacio de más evita que cubra lo último de la página.
+const Video = () => <><DockSpace /><ComoFuncionaTarjeta /></>
 
 function Crumbs({ trail }) {
   return (
@@ -207,6 +213,7 @@ export default function Intensificacion({ rest = [] }) {
           </section>
         ))}
         {teacher && <ResetProgress onDone={() => refresh((n) => n + 1)} />}
+        <Video />
       </>
     )
   }
@@ -241,6 +248,7 @@ export default function Intensificacion({ rest = [] }) {
         })}
       </div>
       {teacher && <ResetProgress onDone={() => refresh((n) => n + 1)} />}
+      <Video />
     </>
   )
 }

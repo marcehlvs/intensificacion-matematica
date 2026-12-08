@@ -1,13 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { PantallaCompleta, GiraElCelular } from './PantallaCompleta'
+import { ARCHIVOS as SRC, TEXTO } from './comoFuncionaData'
 
-const base = import.meta.env.BASE_URL
-const SRC = {
-  mp4: `${base}video/como-funciona.mp4`,
-  webm: `${base}video/como-funciona.webm`,
-  poster: `${base}video/como-funciona-poster.webp`,
-}
-const TEXTO = 'Esta plataforma no reemplaza la intensificación en el aula: es una herramienta de ayuda para llevarla a cabo de la mejor manera. Ingresás con tu email, elegís tu curso, sección y cuatrimestre, resolvés ejercicios con corrección y paso a paso, ves tu avance (y tu avatar recupera el color con cada acierto), descargás los exámenes y podés seguir desde otro dispositivo, en modo claro u oscuro.'
 const svg = { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' }
 
 // Ventana con el video de 60 s. Se abre con un toque (así el navegador deja reproducir con sonido) y no se

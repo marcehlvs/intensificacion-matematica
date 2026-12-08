@@ -9,7 +9,7 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 ## Qué funciona
 | Parte | Qué hace |
 |---|---|
-| Intensificación | Práctica, Examen 1 y Examen 2 por curso y cuatrimestre, con PDF y puntaje |
+| Intensificación | Práctica, Examen 1 y Examen 2 por curso y cuatrimestre, con PDF y puntaje. Tarjeta flotante «Mirá el video» al entrar |
 | Panel docente | Progreso, puntajes, ingresos, ocultar ejercicios y Examen 2. Alumnos: lista compacta (una fila por alumno, filtros plegados en el celular). En el celular, las solapas de los paneles se deslizan en una sola fila y la sesión (email y «Cerrar sesión») va arriba en todos |
 | Avatar | Personaje que recupera el color con los aciertos |
 | Mis cursos | El alumno ve su curso; el docente, los seis. Con la tarjeta flotante «Novedades en el sitio» (video de 41 s) cada vez que se entra a la sección |
