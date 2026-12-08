@@ -25,7 +25,7 @@ export function roleRows(docs, accounts = []) {
   const byUid = Object.fromEntries(accounts.map((a) => [a.uid, a]))
   return docs.map((d) => {
     const role = ROLES.find((r) => r.id === d.rol)
-    return { uid: d.uid, name: byUid[d.uid]?.name || '', email: byUid[d.uid]?.email || '', rol: d.rol || '', label: role?.label || '', known: !!role, active: !!role?.enabled }
+    return { uid: d.uid, name: byUid[d.uid]?.name || '', email: byUid[d.uid]?.email || '', rol: d.rol || '', label: role?.label || '', known: !!role, active: !!role?.enabled, baja: d.activo === false }
   }).sort((a, b) => a.label.localeCompare(b.label, 'es') || a.name.localeCompare(b.name, 'es') || a.uid.localeCompare(b.uid))
 }
 

@@ -72,7 +72,7 @@ describe('reglas y registro', () => {
     const e = read('src/account/EstructuraPanel.jsx')
     for (const a of ['curso.creado', 'curso.config', 'curso.borrado', 'materia.creada', 'materia.docente', 'materia.quitada', 'materia.sumada']) expect(e).toContain(`'${a}'`)
     expect(read('src/account/RolesPanel.jsx')).toContain("registrar('rol.asignado'")
-    expect(read('src/account/RolesPanel.jsx')).toContain("registrar('rol.quitado'")
+    expect(read('src/account/RolesPanel.jsx')).toContain("registrar(activo ? 'rol.alta' : 'rol.baja'")
     expect(read('src/account/BoletinCurso.jsx')).toContain("'boletin.publicado' : 'boletin.despublicado'")
     expect(read('src/account/Teacher.jsx')).toContain("['historial', 'Historial']")
   })

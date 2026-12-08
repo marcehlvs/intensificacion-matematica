@@ -27,6 +27,7 @@ service cloud.firestore {
     // Alumno aprobado por el docente. Las cuentas anteriores a la aprobación no tienen el campo «estado» y cuentan
     // como aprobadas; las nuevas nacen «pendiente» (ver reglas de users) y solo el docente las pasa a «aprobado».
     function approved() { return profile().get('estado', 'aprobado') == 'aprobado'; }
+    // Cuenta con rol dada de baja (roles/{uid}.activo == false): conserva sus datos pero no entra a nada.
     function validProfile(d) {
       return d.name is string && d.name.size() > 0 && d.name.size() <= 80
         && d.course in ['1', '2', '3', '5', '6'] && d.section in ['A', 'B'];
@@ -42,7 +43,8 @@ service cloud.firestore {
     // los alumnos vinculados a una familia (UID de cada uno).
     match /roles/{uid} {
       function validRole(d) {
-        return d.keys().hasOnly(['rol', 'hijos', 'at']) && d.keys().hasAll(['rol', 'at'])
+        return d.keys().hasOnly(['rol', 'hijos', 'codigo', 'activo', 'at']) && d.keys().hasAll(['rol', 'at'])
+          && d.get('activo', true) is bool
           && d.rol in ['familia', 'directivo', 'preceptor', 'docente']
           && (!('hijos' in d) || (d.hijos is list && d.hijos.size() <= 20))
           && d.at == request.time;
@@ -79,6 +81,7 @@ service cloud.firestore {
       return isVerified()
         && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
         && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('rol', '') == 'familia'
+        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('activo', true) == true
         && exists(/databases/$(database)/documents/familias/$(request.auth.uid))
         && get(/databases/$(database)/documents/familias/$(request.auth.uid)).data.get('estado', 'aprobada') == 'aprobada'
         && alumnoUid in get(/databases/$(database)/documents/familias/$(request.auth.uid)).data.get('hijos', []);
@@ -151,7 +154,8 @@ service cloud.firestore {
             || (resource.data.tipo == 'familia' && existsAfter(/databases/$(database)/documents/familias/$(request.auth.uid))
               && getAfter(/databases/$(database)/documents/familias/$(request.auth.uid)).data.get('codigo', '') == codigo)));
       // Un código sin usar se puede borrar (por ejemplo si se perdió el cuaderno); uno usado queda de registro.
-      allow delete: if isStaff() && resource.data.usado == false;
+      // Uno usado lo borra solo el administrador, al borrar definitivamente a esa persona (lleva su nombre).
+      allow delete: if isTeacher() || (isStaff() && resource.data.usado == false);
     }
 
     // Invitación: la crea solo el docente, con el email (en minúscula) como id. «hijos» (UID de cada alumno) es
@@ -193,6 +197,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['hijos', 'estado', 'codigo', 'at']) && d.keys().hasAll(['hijos', 'estado', 'codigo', 'at'])
           && d.estado == 'pendiente' && codeFree(d.codigo, 'familia')
           && d.hijos == familyKids(d.codigo) && !('' in d.hijos)
+          && getAfter(/databases/$(database)/documents/codigos/$(d.codigo)).data.get('usadoPor', '') == request.auth.uid
           && existsAfter(/databases/$(database)/documents/roles/$(request.auth.uid))
           && getAfter(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('codigo', '') == d.codigo
           && d.at == request.time;
@@ -204,6 +209,9 @@ service cloud.firestore {
           && request.resource.data.hijos == get(inviteRef()).data.hijos)
         || (isOwner(uid) && isVerified() && validFamilyByCode(request.resource.data));
       allow update: if (isTeacher() && validFamily(request.resource.data))
+        // Al borrar un alumno: el administrador lo saca de la lista de hijos sin tocar el estado de la familia.
+        || (isTeacher() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hijos', 'at'])
+          && request.resource.data.hijos is list && request.resource.data.hijos.size() >= 1 && request.resource.data.at == request.time)
         // Aprobar una familia pendiente: el directivo o el docente cambian solo el estado.
         || (isStaff() && resource.data.get('estado', 'aprobada') == 'pendiente'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'aprobadoPor', 'aprobadoAt'])
@@ -251,6 +259,8 @@ service cloud.firestore {
         && validProfile(request.resource.data)
         && codeFree(request.resource.data.codigo, 'alumno')
         && request.resource.data.estado == 'aprobado'
+        // El código tiene que quedar usado por esta cuenta en la MISMA operación: así no sirve para otra.
+        && getAfter(/databases/$(database)/documents/codigos/$(request.resource.data.codigo)).data.get('usadoPor', '') == uid
         && request.resource.data.name == codeDoc(request.resource.data.codigo).nombre
         && request.resource.data.course == codeDoc(request.resource.data.codigo).course
         && request.resource.data.section == codeDoc(request.resource.data.codigo).section
@@ -260,7 +270,7 @@ service cloud.firestore {
       // El alumno no puede borrar ni reiniciar contadores: solo sumar de a uno. Tampoco cambia su curso ni las
       // materias que intensifica: eso lo hace el docente (segunda regla).
       allow update: if isStudent(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'visits', 'pdfClicks', 'lastVisitAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visits', 'pdfClicks', 'lastVisitAt'])
         && validProfile(request.resource.data)
         && ((request.resource.data.visits == resource.data.visits && request.resource.data.lastVisitAt == resource.data.lastVisitAt)
           || (request.resource.data.visits == resource.data.visits + 1 && request.resource.data.lastVisitAt == request.time))
@@ -268,9 +278,12 @@ service cloud.firestore {
       allow update: if isTeacher()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'course', 'section', 'intensifica', 'estado'])
         && validProfile(request.resource.data)
-        && request.resource.data.get('estado', 'aprobado') in ['pendiente', 'aprobado']
+        && request.resource.data.get('estado', 'aprobado') in ['pendiente', 'aprobado', 'baja']
         && (!('intensifica' in request.resource.data) || validIntensifica(request.resource.data));
-      allow delete: if isTeacher();
+      // Borrado definitivo en dos pasos: primero la baja (del alumno o de su rol) y recién después se borra.
+      allow delete: if isTeacher() && (resource.data.get('estado', '') == 'baja'
+        || (exists(/databases/$(database)/documents/roles/$(uid))
+          && get(/databases/$(database)/documents/roles/$(uid)).data.get('activo', true) == false));
       // Cuenta de prueba: puede cambiar solo su curso y sección (el resto de los campos, como cualquier alumno).
       allow update: if isTester(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['course', 'section'])
@@ -403,7 +416,7 @@ service cloud.firestore {
     match /consultas/{id} {
       allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
       allow create: if isStudent(request.resource.data.uid)
-        && (isTester(request.resource.data.uid) || toolOpen('consultas'))
+        && (isTester(request.resource.data.uid) || toolOpen('consultas')) && approved()
         && request.resource.data.keys().hasOnly(['uid', 'name', 'group', 'subject', 'text', 'answer', 'answeredAt', 'at'])
         && request.resource.data.keys().hasAll(['uid', 'name', 'group', 'subject', 'text', 'answer', 'answeredAt', 'at'])
         && request.resource.data.name == profile().name
@@ -428,7 +441,7 @@ service cloud.firestore {
     match /trabajos/{id} {
       allow read: if isTeacher()
         || (request.auth != null && request.auth.token.email_verified == true
-          && resource != null && resource.data.group == taskGroup());
+          && resource != null && resource.data.group == taskGroup() && approved());
       allow create: if isTeacher()
         && request.resource.data.keys().hasOnly(['group', 'title', 'text', 'due', 'at'])
         && request.resource.data.title is string && request.resource.data.title.size() <= 120
@@ -448,7 +461,7 @@ service cloud.firestore {
       }
       allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
       allow create: if isStudent(request.resource.data.uid)
-        && (isTester(request.resource.data.uid) || toolOpen('entregas'))
+        && (isTester(request.resource.data.uid) || toolOpen('entregas')) && approved()
         && id == request.resource.data.task + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['task', 'group', 'uid', 'name', 'text', 'link', 'at', 'feedback', 'feedbackAt'])
         && request.resource.data.keys().hasAll(['task', 'group', 'uid', 'name', 'text', 'link', 'at', 'feedback', 'feedbackAt'])
@@ -457,7 +470,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/trabajos/$(request.resource.data.task)).data.group == taskGroup()
         && validWork(request.resource.data)
         && request.resource.data.feedback == null && request.resource.data.feedbackAt == null;
-      allow update: if isStudent(resource.data.uid) && (isTester(resource.data.uid) || toolOpen('entregas')) && resource.data.feedback == null
+      allow update: if isStudent(resource.data.uid) && (isTester(resource.data.uid) || toolOpen('entregas')) && approved() && resource.data.feedback == null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'link', 'at'])
         && validWork(request.resource.data);
       allow update: if isTeacher()
@@ -584,7 +597,7 @@ service cloud.firestore {
       allow read: if isTeacher()
         || (request.auth != null && request.auth.token.email_verified == true
           && resource != null && resource.data.active == true
-          && (resource.data.scope == 'all' || resource.data.scope == taskGroup()));
+          && (resource.data.scope == 'all' || resource.data.scope == taskGroup()) && approved());
       allow create: if isTeacher() && validNotice(request.resource.data);
       allow update: if isTeacher() && validNotice(request.resource.data);
       allow delete: if isTeacher();
@@ -597,7 +610,7 @@ service cloud.firestore {
     match /lecturas/{id} {
       allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
       allow create: if isStudent(request.resource.data.uid)
-        && (isTester(request.resource.data.uid) || toolOpen('lecturas'))
+        && (isTester(request.resource.data.uid) || toolOpen('lecturas')) && approved()
         && id == request.resource.data.notice + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['notice', 'uid', 'group', 'at'])
         && request.resource.data.keys().hasAll(['notice', 'uid', 'group', 'at'])
@@ -628,7 +641,7 @@ service cloud.firestore {
       }
       allow read: if isTeacher()
         || (request.auth != null && request.auth.token.email_verified == true
-          && resource != null && taskGroup() in resource.data.visible);
+          && resource != null && taskGroup() in resource.data.visible && approved());
       allow create, update: if isTeacher() && validMaterial(request.resource.data);
       allow delete: if isTeacher();
     }
@@ -640,7 +653,8 @@ service cloud.firestore {
     function isDirective() {
       return request.auth != null && request.auth.token.email_verified == true
         && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
-        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('rol', '') == 'directivo';
+        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('rol', '') == 'directivo'
+        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('activo', true) == true;
     }
     function isStaff() { return isTeacher() || isDirective(); }
     function isVerified() { return request.auth != null && request.auth.token.email_verified == true; }
@@ -742,7 +756,8 @@ service cloud.firestore {
     function hasRole(rol) {
       return isVerified()
         && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
-        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('rol', '') == rol;
+        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('rol', '') == rol
+        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.get('activo', true) == true;
     }
     // Docente de esa materia en ese curso: tiene el rol «docente» y figura como docenteUid del vínculo (activo).
     function teachesSubject(cursoId, asignaturaId) {
@@ -1258,7 +1273,7 @@ service cloud.firestore {
           && d.keys().hasAll(['accion', 'objeto', 'por', 'nombre', 'at'])
           && d.accion in ['curso.creado', 'curso.baja', 'curso.alta', 'curso.config', 'curso.borrado',
             'materia.creada', 'materia.baja', 'materia.alta', 'materia.sumada', 'materia.quitada', 'materia.docente',
-            'rol.asignado', 'rol.quitado', 'boletin.publicado', 'boletin.despublicado']
+            'rol.asignado', 'rol.quitado', 'rol.baja', 'rol.alta', 'rol.borrado', 'boletin.publicado', 'boletin.despublicado']
           && d.objeto is string && d.objeto.size() > 0 && d.objeto.size() <= 120
           && (!('detalle' in d) || (d.detalle is string && d.detalle.size() <= 200))
           && d.por == request.auth.uid

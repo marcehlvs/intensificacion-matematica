@@ -328,7 +328,7 @@ export async function loadAccount(user) {
       writeCode(null)
       ingreso = { ok: false, message: YA_TIENE_CUENTA }
     }
-    const role = rol && rol !== 'alumno' && isEnabled(rol) ? rol : null
+    const role = rol && rol !== 'alumno' && (rol === 'baja' || isEnabled(rol)) ? rol : null
     if (stale()) return
     await refreshHidden()
     if (stale()) return
@@ -347,7 +347,7 @@ export async function loadAccount(user) {
 export async function saveProfile(data) {
   const b = await backend()
   const { user, profile } = state
-  if (profile) await b.updateProfile(user.uid, { name: data.name }) // el curso lo cambia el docente
+  if (profile) return // nombre y curso los cambia el docente
   else {
     await b.createProfile(user.uid, { ...data, email: user.email })
     writeLast(user.uid)

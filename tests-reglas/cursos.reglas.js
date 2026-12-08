@@ -537,7 +537,7 @@ describe('perfil del alumno (users)', () => {
     await assertSucceeds(getDoc(doc(as('pend'), 'privado/e2-pend')))
   })
   it('el alumno cambia su nombre y suma una visita o un clic, pero no baja ni salta contadores', async () => {
-    await assertSucceeds(updateDoc(doc(as('alu1'), 'users/alu1'), { name: 'Alumno Renombrado' }))
+    await assertFails(updateDoc(doc(as('alu1'), 'users/alu1'), { name: 'Alumno Renombrado' }))
     await assertSucceeds(updateDoc(doc(as('alu1'), 'users/alu1'), { visits: 2, lastVisitAt: serverTimestamp() }))
     await assertSucceeds(updateDoc(doc(as('alu1'), 'users/alu1'), { pdfClicks: 1 }))
     await assertFails(updateDoc(doc(as('alu1'), 'users/alu1'), { visits: 9, lastVisitAt: serverTimestamp() }))
@@ -556,6 +556,8 @@ describe('perfil del alumno (users)', () => {
     await assertSucceeds(updateDoc(doc(as('docente'), 'users/alu1'), { intensifica: ['2-A', '3-A'] }))
     await assertFails(updateDoc(doc(as('docente'), 'users/alu1'), { intensifica: ['9-Z'] }))
     await assertFails(updateDoc(doc(as('docente'), 'users/alu1'), { visits: 500 }))
+    await assertFails(deleteDoc(doc(as('docente'), 'users/alu3'))) // primero la baja
+    await assertSucceeds(updateDoc(doc(as('docente'), 'users/alu3'), { estado: 'baja' }))
     await assertSucceeds(deleteDoc(doc(as('docente'), 'users/alu3')))
   })
 })
@@ -635,4 +637,15 @@ describe('sin sesión y sin email verificado no se lee nada', () => {
   it('con el email sin verificar no lee ninguna', async () => {
     for (const ruta of rutas) await assertFails(getDoc(doc(unverified('alu1'), ruta)))
   })
+})
+
+// ---------------------------------------------------------------------------------------------------------------
+describe('pendientes y bajas no leen lo del curso (8/12/2026)', () => {
+  beforeEach(() => seed((db) => setDoc(doc(db, 'trabajos/t1'), { group: '1-A', title: 'TP', text: 'Resolvé', due: day, at: day })))
+  for (const estado of ['pendiente', 'baja']) {
+    it(`un alumno «${estado}» no abre los trabajos`, async () => {
+      await seed((db) => updateDoc(doc(db, 'users/alu1'), { estado }))
+      await assertFails(getDoc(doc(as('alu1'), 'trabajos/t1')))
+    })
+  }
 })

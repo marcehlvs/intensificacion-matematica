@@ -64,8 +64,8 @@ describe('reglas y pantalla', () => {
   it('solo el administrador borra, y solo un curso de baja', () => {
     expect(cursos).toContain('allow delete: if isTeacher() && resource.data.activo == false;')
   })
-  it('un código QR usado sigue sin poder borrarse', () => {
-    expect(rules).toContain('allow delete: if isStaff() && resource.data.usado == false;')
+  it('un código QR usado lo borra solo el administrador (al borrar a esa persona)', () => {
+    expect(rules).toContain('allow delete: if isTeacher() || (isStaff() && resource.data.usado == false);')
   })
   it('el botón aparece solo para el administrador y con el curso de baja, y pide la frase', () => {
     const jsx = readFileSync('src/account/EstructuraPanel.jsx', 'utf8')

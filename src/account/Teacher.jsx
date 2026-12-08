@@ -22,7 +22,8 @@ import FamiliasPanel from './FamiliasPanel'
 import CodigosPanel from './CodigosPanel'
 import FamiliasPorAprobar from './FamiliasPorAprobar'
 import BarraSesion from './BarraSesion'
-import { isPending, pendingStudents } from './aprobacion'
+import { isPending, isBaja, pendingStudents } from './aprobacion'
+import BorrarCuenta from './BorrarCuenta'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 
 const HISTORY_SHORT = 5 // en el detalle de cada alumno: los últimos movimientos, y el resto a pedido
@@ -48,6 +49,7 @@ function History({ uid }) {
 // además, el material de los cursos que se marquen acá.
 function GroupsEditor({ s, onSaved }) {
   const own = groupId(s)
+  const [name, setName] = useState(s.name)
   const [current, setCurrent] = useState(own)
   const [extra, setExtra] = useState(cleanIntensifica(s.intensifica || [], own))
   const [note, setNote] = useState(null)
@@ -56,7 +58,7 @@ function GroupsEditor({ s, onSaved }) {
     const [course, section] = current.split('-')
     setNote({ tone: 'info', text: 'Guardando…' })
     try {
-      await (await backend()).setStudentGroups(s.uid, { course, section, intensifica: cleanIntensifica(extra, current) })
+      await (await backend()).setStudentGroups(s.uid, { name: name.trim(), course, section, intensifica: cleanIntensifica(extra, current) })
       setNote({ tone: 'success', text: 'Guardado. El alumno lo ve al abrir o recargar la página.' })
       onSaved()
     } catch {
@@ -65,7 +67,8 @@ function GroupsEditor({ s, onSaved }) {
   }
   return (
     <fieldset className="fields">
-      <legend>Curso y materias que intensifica</legend>
+      <legend>Nombre, curso y materias que intensifica</legend>
+      <label className="field"><span>Nombre y apellido</span><input type="text" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
       <label className="field"><span>Curso actual</span>
         <select value={current} onChange={(e) => { setCurrent(e.target.value); setExtra((l) => l.filter((x) => x !== e.target.value)) }}>
           {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
@@ -77,7 +80,7 @@ function GroupsEditor({ s, onSaved }) {
           <label key={g.id} className="check"><input type="checkbox" checked={extra.includes(g.id)} onChange={() => toggle(g.id)} /> {g.label}</label>
         ))}
       </div>
-      <button type="button" className="btn small" onClick={save}>Guardar curso y materias</button>
+      <button type="button" className="btn small" onClick={save}>Guardar cambios</button>
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
     </fieldset>
   )
@@ -142,6 +145,9 @@ function Students() {
   const active = activeFilters({ group, sort, since })
   const change = (set) => (e) => { set(e.target.value); setShown(PAGE) }
   const clear = () => { setGroup(''); setSort('nombre'); setSince(''); setShown(PAGE) }
+  const toggle = async (s) => {
+    try { await (await backend()).setStudentEstado(s.uid, isBaja(s) ? 'aprobado' : 'baja'); setFailed(false); reload() } catch { setFailed(true) }
+  }
   const download = () => downloadCsv('registro-alumnos.csv', [['Alumno', 'Email', 'Curso', 'Ingresos', 'Último ingreso', 'Clics en PDF'],
     ...list.map((s) => [s.name, s.email, groupName(s), s.visits, fmtDate(s.lastVisitAt), s.pdfClicks])])
 
@@ -174,7 +180,7 @@ function Students() {
         <p className="qpts" role="status">{list.length > visible.length ? `Mostrando ${visible.length} de ${list.length} alumnos` : `${list.length} ${list.length === 1 ? 'alumno' : 'alumnos'}`}</p>
         {active > 0 && <button type="button" className="link" onClick={clear}>Quitar filtros</button>}
       </div>
-      {failed && <Notice tone="error">No se pudo borrar el registro. Volvé a intentar.</Notice>}
+      {failed && <Notice tone="error">No se pudo cambiar. Revisá la conexión y que las reglas estén publicadas (npm run deploy).</Notice>}
       {list.length === 0 && <Notice tone="info">No hay alumnos que coincidan. Probá con otro nombre o quitá los filtros.</Notice>}
       {visible.length > 0 && (
         <ul className="card people">
@@ -187,6 +193,7 @@ function Students() {
                     <span className="person-name">
                       <strong>{s.name}</strong>
                       {isPending(s) && <span className="status-chip warn">Pendiente</span>}
+                      {isBaja(s) && <span className="status-chip warn">De baja</span>}
                       {s.prueba && <span className="status-chip">Prueba</span>}
                     </span>
                     <span className="person-meta">{studentMeta(s, groupName(s))}<span className="hide-sm"> · {s.email}</span></span>
@@ -204,7 +211,10 @@ function Students() {
                     </dl>
                     <GroupsEditor key={`${s.uid}-${groupId(s)}`} s={s} onSaved={reload} />
                     <History uid={s.uid} />
-                    <button type="button" className="link danger" onClick={() => setRemove(s)}>Borrar su registro</button>
+                    <div className="row-actions">
+                      <button type="button" className="link" onClick={() => toggle(s)}>{isBaja(s) ? 'Dar de alta' : 'Dar de baja'}</button>
+                      {isBaja(s) && <button type="button" className="link danger" onClick={() => setRemove(s)}>Borrar definitivamente</button>}
+                    </div>
                   </div>
                 )}
               </li>
@@ -218,14 +228,8 @@ function Students() {
         <button type="button" className="btn small ghost" onClick={reload}>Actualizar</button>
       </div>
       {remove && (
-        <Dialog title="¿Borrar el registro?" confirmLabel="Sí, borrar" onCancel={() => setRemove(null)}
-          onConfirm={async () => {
-            const { uid } = remove
-            setRemove(null)
-            try { await (await backend()).deleteStudent(uid); setFailed(false); setOpen(null); reload() } catch { setFailed(true) }
-          }}>
-          Se borran los datos y el historial de {remove.name}. No se puede deshacer. Su cuenta de ingreso se elimina aparte, desde Firebase.
-        </Dialog>
+        <BorrarCuenta alumno uid={remove.uid} nombre={remove.name} onCancel={() => setRemove(null)}
+          onDone={() => { setRemove(null); setOpen(null); reload() }} />
       )}
     </>
   )

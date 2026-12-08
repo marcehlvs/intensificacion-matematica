@@ -9,6 +9,7 @@ import { backend } from './store'
 import { ROLES, ASSIGNABLE, roleRows, validUid, findAccounts } from './roles'
 import { registrar } from './historial'
 import { rolObjeto } from './historialLogic'
+import BorrarCuenta from './BorrarCuenta'
 
 function Assign({ accounts, roles, onDone }) {
   const [query, setQuery] = useState('')
@@ -89,42 +90,49 @@ export default function RolesPanel() {
   const roles = useLoad('listRoles')
   const students = useLoad('listStudents')
   const [remove, setRemove] = useState(null)
+  const [erase, setErase] = useState(null)
   const [failed, setFailed] = useState(false)
   const bad = [roles, students].find((r) => !r.data)
   const reload = () => { roles.reload(); students.reload() }
   if (bad) return <Status error={bad.error} reload={reload} />
   const rows = roleRows(roles.data, students.data)
+  const setActive = async (r, activo) => {
+    try {
+      await (await backend()).setRolActivo(r.uid, activo)
+      registrar(activo ? 'rol.alta' : 'rol.baja', rolObjeto(r.rol, r.name), `Rol: ${r.label || r.rol}`)
+      setFailed(false)
+      reload()
+    } catch { setFailed(true) }
+  }
   const names = (on) => ROLES.filter((r) => r.enabled === on).map((r) => r.label).join(', ')
   return (
     <>
       <p className="qpts"><strong>Habilitado:</strong> {names(true)}. <strong>Apagados:</strong> {names(false)}. Asignar un rol apagado deja todo preparado, pero todavía no da ningún acceso.</p>
       <Assign accounts={students.data} roles={roles.data} onDone={reload} />
       <h2 className="h3">Cuentas con rol asignado</h2>
-      {failed && <Notice tone="error">No se pudo quitar el rol. Volvé a intentar.</Notice>}
+      {failed && <Notice tone="error">No se pudo cambiar. Revisá la conexión y que las reglas estén publicadas (npm run deploy).</Notice>}
       {rows.length === 0 ? <p className="qpts">Todavía no asignaste ninguno. Los alumnos no necesitan un documento: son alumnos por defecto.</p> : (
         <ul className="slist">
           {rows.map((r) => (
             <li key={r.uid}>
               <span>{r.name || 'Sin perfil de alumno'}{r.email ? ` · ${r.email}` : ''}<br /><span className="qpts">{r.uid}</span></span>
-              <span className="qpts">{r.known ? `${r.label}${r.active ? '' : ' (apagado)'}` : `Rol desconocido: «${r.rol}»`}<br /><button type="button" className="link" onClick={() => setRemove(r)}>Quitar</button></span>
+              <span className="qpts">{r.known ? `${r.label}${r.active ? '' : ' (apagado)'}` : `Rol desconocido: «${r.rol}»`}{r.baja ? ' · De baja' : ''}<br />
+                <button type="button" className="link" onClick={() => (r.baja ? setActive(r, true) : setRemove(r))}>{r.baja ? 'Dar de alta' : 'Dar de baja'}</button>
+                {r.baja && <><br /><button type="button" className="link danger" onClick={() => setErase(r)}>Borrar definitivamente</button></>}
+              </span>
             </li>
           ))}
         </ul>
       )}
       {remove && (
-        <Dialog title="¿Quitar el rol?" confirmLabel="Sí, quitar" onCancel={() => setRemove(null)}
-          onConfirm={async () => {
-            const { uid } = remove
-            setRemove(null)
-            try {
-              await (await backend()).removeRole(uid)
-              registrar('rol.quitado', rolObjeto(remove.rol, remove.name), `Rol: ${remove.label || remove.rol}`)
-              setFailed(false)
-              reload()
-            } catch { setFailed(true) }
-          }}>
-          {remove.name || remove.uid} deja de tener el rol {remove.label || remove.rol}.
+        <Dialog title="¿Dar de baja?" confirmLabel="Sí, dar de baja" onCancel={() => setRemove(null)}
+          onConfirm={() => { const r = remove; setRemove(null); setActive(r, false) }}>
+          {remove.name || remove.uid} deja de entrar como {remove.label || remove.rol}. No se borra nada y podés darle de alta de nuevo.
         </Dialog>
+      )}
+      {erase && (
+        <BorrarCuenta uid={erase.uid} nombre={erase.name} onCancel={() => setErase(null)}
+          onDone={() => { registrar('rol.borrado', rolObjeto(erase.rol, erase.name), `Rol: ${erase.label || erase.rol}`); setErase(null); reload() }} />
       )}
     </>
   )

@@ -19,6 +19,9 @@ export const ACCIONES = {
   'materia.docente': 'Cambió el docente de una materia',
   'rol.asignado': 'Asignó un rol',
   'rol.quitado': 'Quitó un rol',
+  'rol.baja': 'Dio de baja una cuenta con rol',
+  'rol.alta': 'Dio de alta una cuenta con rol',
+  'rol.borrado': 'Borró definitivamente una cuenta con rol',
   'boletin.publicado': 'Publicó el boletín',
   'boletin.despublicado': 'Despublicó el boletín',
 }

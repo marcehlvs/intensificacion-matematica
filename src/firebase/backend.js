@@ -14,6 +14,7 @@ import { scoreOf } from '../intensificacion/engine/check'
 import { emptyCalendar } from '../cursos/calendarioLogic'
 import { toDocData } from '../cursos/materialLogic'
 import { autor } from '../account/historialLogic'
+import { DE_ALUMNO, SUBCOLECCIONES, sinAlumno, sinUid } from '../account/borrarCuentaLogic'
 
 const app = initializeApp(firebaseConfig)
 const auth = getAuth(app)
@@ -44,7 +45,10 @@ export const resetPassword = (email) => sendPasswordResetEmail(auth, email)
 export const logout = () => signOut(auth)
 
 // Rol de la cuenta (documento roles/{su UID}); null si no tiene. El dueño puede leer el suyo.
-export const getMyRole = async (uid) => (await getDoc(doc(db, 'roles', uid))).data()?.rol ?? null
+export const getMyRole = async (uid) => {
+  const data = (await getDoc(doc(db, 'roles', uid))).data()
+  return data?.activo === false ? 'baja' : data?.rol ?? null
+}
 export const isTeacher = async (uid) => (await getDoc(doc(db, 'admins', uid))).exists()
 // Cuenta de prueba: existe pruebas/{su UID} (se crea a mano desde la consola). Se comporta como un alumno.
 export const isTester = async (uid) => (await getDoc(doc(db, 'pruebas', uid))).exists()
@@ -66,7 +70,7 @@ export async function syncDirectorio(list) {
 }
 export const listRoles = async () => (await getDocs(collection(db, 'roles'))).docs.map((d) => ({ uid: d.id, ...d.data() }))
 // Asignar o quitar un rol (las reglas solo se lo permiten al docente). «merge» conserva «hijos» si ya los tenía.
-export const assignRole = (uid, rol) => setDoc(doc(db, 'roles', uid), { rol, at: serverTimestamp() }, { merge: true })
+export const assignRole = (uid, rol) => setDoc(doc(db, 'roles', uid), { rol, activo: true, at: serverTimestamp() }, { merge: true })
 // Quitar el rol también quita el vínculo con los hijos: sin rol la familia no ve nada, y así no queda un vínculo suelto.
 export async function removeRole(uid) {
   const batch = writeBatch(db)
@@ -327,7 +331,7 @@ export const updateProfile = (uid, { name }) => updateDoc(userRef(uid), { name }
 export const setTestGroup = (uid, { course, section }) => updateDoc(userRef(uid), { course, section })
 // Docente: aprueba a un alumno que se registró (o lo vuelve a dejar pendiente).
 export const setStudentEstado = (uid, estado) => updateDoc(userRef(uid), { estado })
-export const setStudentGroups = (uid, { course, section, intensifica }) => updateDoc(userRef(uid), { course, section, intensifica })
+export const setStudentGroups = (uid, { name, course, section, intensifica }) => updateDoc(userRef(uid), { ...(name ? { name } : {}), course, section, intensifica })
 
 export async function recordVisit(uid) {
   const batch = writeBatch(db)
@@ -601,20 +605,53 @@ export async function listEvents(uid) {
   const snap = await getDocs(query(collection(db, 'users', uid, 'events'), orderBy('at', 'desc'), limit(100)))
   return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
 }
-export async function deleteStudent(uid) {
-  const parts = await Promise.all(['events', 'progreso', 'ajustes', 'respaldo', 'notas'].map((name) => getDocs(collection(db, 'users', uid, name))))
-  const events = [...parts.flatMap((p) => p.docs), ...(await getDocs(query(questions(), where('uid', '==', uid)))).docs,
-    ...(await getDocs(query(works(), where('uid', '==', uid)))).docs,
-    ...(await getDocs(query(attendance(), where('uid', '==', uid)))).docs,
-    ...(await getDocs(query(grades(), where('uid', '==', uid)))).docs,
-    ...(await getDocs(query(pendings(), where('uid', '==', uid)))).docs]
-  for (let i = 0; i < events.length; i += 400) {
+// Borrado definitivo (solo el administrador y con la baja hecha). Ver src/account/borrarCuentaLogic.js.
+const where_ = async (col, field, value, op = '==') => (await getDocs(query(collection(db, col), where(field, op, value)))).docs
+async function deleteRefs(refs) {
+  for (let i = 0; i < refs.length; i += 400) {
     const batch = writeBatch(db)
-    events.slice(i, i + 400).forEach((d) => batch.delete(d.ref))
+    refs.slice(i, i + 400).forEach((r) => batch.delete(r))
     await batch.commit()
   }
-  await deleteDoc(userRef(uid))
-  try { await deleteDoc(doc(db, 'directorio', uid)) } catch { /* sin las reglas nuevas publicadas no hay permiso: no frena el borrado */ }
+}
+async function profileRefs(uid) {
+  const parts = await Promise.all(SUBCOLECCIONES.map((name) => getDocs(collection(db, 'users', uid, name))))
+  return parts.flatMap((p) => p.docs.map((d) => d.ref))
+}
+export async function revisarBorradoAlumno(uid) {
+  const pairs = await Promise.all(DE_ALUMNO.map(async ([col]) => [col, (await where_(col, 'uid', uid)).length]))
+  return Object.fromEntries(pairs)
+}
+export async function deleteStudent(uid) {
+  const user = await getDoc(userRef(uid))
+  for (const [col] of DE_ALUMNO) await deleteRefs((await where_(col, 'uid', uid)).map((d) => d.ref))
+  // Fuera de los planteles y de la lista de hijos de cada familia.
+  for (const d of (await getDocs(collection(db, 'planteles'))).docs) {
+    const alumnos = d.data().alumnos || []
+    if (alumnos.some((a) => a.uid === uid)) await updateDoc(d.ref, { alumnos: sinAlumno(alumnos, uid), at: serverTimestamp() })
+  }
+  for (const d of await where_('familias', 'hijos', uid, 'array-contains')) {
+    const hijos = sinUid(d.data().hijos, uid)
+    await (hijos.length ? updateDoc(d.ref, { hijos, at: serverTimestamp() }) : deleteDoc(d.ref))
+  }
+  for (const d of await where_('invitaciones', 'hijos', uid, 'array-contains')) await deleteDoc(d.ref)
+  await deleteRefs((await where_('codigos', 'usadoPor', uid)).map((d) => d.ref))
+  if (user.data()?.email) await deleteDoc(doc(db, 'padron', user.data().email.toLowerCase()))
+  await deleteRefs(await profileRefs(uid))
+  await deleteDoc(doc(db, 'directorio', uid))
+  await deleteDoc(userRef(uid)) // al final: si algo falla antes, el alumno sigue en la lista y se puede reintentar
+}
+export const setRolActivo = (uid, activo) => updateDoc(doc(db, 'roles', uid), { activo, at: serverTimestamp() })
+// Cuenta con rol: se quita de cursos, materias y planteles. Las notas y faltas que cargó quedan (son de los alumnos).
+export async function borrarCuentaConRol(uid) {
+  for (const d of await where_('cursos', 'preceptorUid', uid)) await updateDoc(d.ref, { preceptorUid: null, at: serverTimestamp() })
+  for (const d of await where_('cursoAsignaturas', 'docenteUid', uid)) await updateDoc(d.ref, { docenteUid: null, at: serverTimestamp() })
+  for (const d of await where_('planteles', 'docentes', uid, 'array-contains')) await updateDoc(d.ref, { docentes: sinUid(d.data().docentes, uid), at: serverTimestamp() })
+  await deleteRefs([...await where_('solicitudesNotas', 'directivoUid', uid), ...await where_('solicitudesNotas', 'docenteUid', uid)].map((d) => d.ref))
+  await deleteRefs([...await where_('invitaciones', 'usadaPor', uid), ...await where_('codigos', 'usadoPor', uid)].map((d) => d.ref))
+  // Si además tenía un perfil de alumno, también se borra (las reglas lo permiten mientras el rol esté de baja).
+  if ((await getDoc(userRef(uid))).exists()) await deleteStudent(uid)
+  await removeRole(uid)
 }
 // { uid: { idDeActividad: datos } }
 export async function listProgress() {

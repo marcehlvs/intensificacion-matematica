@@ -177,3 +177,6 @@ Hoy el curso del alumno está en `users/{UID}` (`course`, `section`) y las notas
 | `inscripciones/{año_curso_alumno}` | Alumno en un curso en un año lectivo | Directivo |
 | `periodos/{año_id}` | Nombre, tipo, `padreId`, fechas, año lectivo | Directivo |
 | `calificaciones/{año_curso_materia_uid}` (ya existe, **no se toca**) | Lo que usan hoy Notas y Boletín: dos cuatrimestres fijos (`t1`,
+## Baja de cuentas (8/12/2026)
+
+Alumnos: `users.estado = "baja"`. Roles: `roles.activo = false`. En los dos casos no entran. El borrado definitivo lo hace solo el administrador y solo después de la baja.

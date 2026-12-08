@@ -104,16 +104,16 @@ function ProfileForm({ user, profile }) {
       const [course, section] = (profile ? `${profile.course}-${profile.section}` : group).split('-')
       run(() => saveProfile({ name: name.trim(), course, section }), 'Datos guardados.')
     }}>
-      <label className="field"><span>Nombre y apellido</span><input type="text" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="field"><span>Nombre y apellido</span><input type="text" required maxLength={80} value={name} readOnly={!!profile} onChange={(e) => setName(e.target.value)} /></label>
       <label className="field"><span>Curso y sección</span>
         <select required value={group} disabled={!!profile} onChange={(e) => setGroup(e.target.value)}>
           <option value="">Elegí una opción…</option>
           {groups.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
         </select>
       </label>
-      {profile && <p className="qpts">Tu curso lo cambia tu docente: si te equivocaste, avisale.</p>}
+      {profile && <p className="qpts">Tu nombre y tu curso los cambia tu docente: si hay un error, avisale.</p>}
       {extra.length > 0 && <p className="qpts">Materias que intensificás (las habilitó tu docente): {extra.map((id) => groups.find(([v]) => v === id)?.[1] || id).join(', ')}.</p>}
-      <button type="submit" className="btn" disabled={busy || !name.trim() || !group}>{profile ? 'Guardar cambios' : 'Guardar y empezar'}</button>
+      {!profile && <button type="submit" className="btn" disabled={busy || !name.trim() || !group}>Guardar y empezar</button>}
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
     </form>
   )

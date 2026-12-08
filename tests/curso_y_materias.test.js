@@ -37,7 +37,7 @@ describe('reglas de Firestore (lectura del texto de las reglas)', () => {
   const teacherUpdate = users.slice(users.indexOf('allow update: if isTeacher()'), users.indexOf('allow delete'))
 
   it('el alumno ya no puede cambiar su curso ni sus materias', () => {
-    expect(studentUpdate).toContain("hasOnly(['name', 'visits', 'pdfClicks', 'lastVisitAt'])")
+    expect(studentUpdate).toContain("hasOnly(['visits', 'pdfClicks', 'lastVisitAt'])")
     expect(studentUpdate).not.toMatch(/course|section|intensifica/)
   })
   it('el alumno no puede crear su perfil con materias ya habilitadas', () => {

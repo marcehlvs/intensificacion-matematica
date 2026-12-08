@@ -132,7 +132,7 @@ export default function App() {
           <Suspense fallback={<p role="status">Cargando…</p>}>
             {unconfigured ? <Notice tone="warn">Falta configurar Firebase (ver docs/FIREBASE.md).</Notice>
               : !allowed ? <Account />
-                : roleOnly && !rolePath ? <><Notice tone="info">Tu rol todavía no tiene pantalla en la aplicación.</Notice><button type="button" className="btn ghost" onClick={async () => (await backend()).logout()}>Cerrar sesión</button></>
+                : roleOnly && !rolePath ? <><Notice tone="info">{account.role === 'baja' ? 'Tu cuenta está dada de baja. Si es un error, avisá a la escuela.' : 'Tu rol todavía no tiene pantalla en la aplicación.'}</Notice><button type="button" className="btn ghost" onClick={async () => (await backend()).logout()}>Cerrar sesión</button></>
                 : roleRedirect ? <p role="status">Cargando…</p>
                 : pending ? <Pending />
                 : redirect ? <p role="status">Cargando…</p>

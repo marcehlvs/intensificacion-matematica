@@ -4,6 +4,8 @@
 
 App React + Vite + Firebase (KaTeX para las fórmulas) para un docente de Matemática de secundaria: la **intensificación** que usan los alumnos, y **Mis cursos**, que se está extendiendo a la escuela completa (roles, familias, materias por curso, periodos y boletín). **Este es el único README**: el estado, el plan y la referencia al proyecto en C# están resumidos acá y detallados en los documentos enlazados.
 
+Mejoras pendientes y hechas: [MEJORAS.md](MEJORAS.md).
+
 ## Contenido
 1. [Los dos repositorios](#los-dos-repositorios)
 2. [Estado de un vistazo](#estado-de-un-vistazo)

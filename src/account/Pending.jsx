@@ -15,15 +15,17 @@ export default function Pending() {
   }
   return (
     <>
-      <header className="hero"><h1>Esperando aprobación</h1></header>
+      <header className="hero"><h1>{profile?.estado === 'baja' ? 'Cuenta dada de baja' : 'Esperando aprobación'}</h1></header>
       <BarraSesion email={user?.email} />
       <div className="narrow">
+        {profile?.estado === 'baja' ? <div className="card fields"><p className="prompt">Tu docente dio de baja esta cuenta. Si es un error, avisale.</p></div> : (
         <div className="card fields">
           <p className="prompt">Tu cuenta quedó registrada{profile?.name ? `, ${profile.name}` : ''}. Tu docente tiene que aprobarla antes de que puedas practicar.</p>
           <p className="qpts">Cuando te aprueben, tocá «Ya me aprobaron» (o volvé a entrar) y vas a ver el material de tu curso.</p>
           <button type="button" className="btn" disabled={busy} onClick={check}>Ya me aprobaron</button>
           {failed && <Notice tone="error">No se pudo comprobar. Revisá la conexión.</Notice>}
         </div>
+        )}
       </div>
     </>
   )

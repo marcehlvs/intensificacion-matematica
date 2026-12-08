@@ -100,6 +100,9 @@ describe('alumno: reclama su código', () => {
   it('no sirve con el email sin verificar', async () => {
     await assertFails(claimAlumno(ctx('ana', 'ana@x.com', false), 'ana'))
   })
+  it('no puede crear su perfil con el código sin marcarlo como usado', async () => {
+    await assertFails(setDoc(doc(as('ana'), 'users/ana'), { name: 'Ana Pérez', email: 'ana@x.com', course: '1', section: 'A', estado: 'aprobado', codigo: COD_ANA, visits: 1, pdfClicks: 0, createdAt: now(), lastVisitAt: now() }))
+  })
   it('un código no se usa dos veces', async () => {
     await claimAlumno(as('ana'), 'ana')
     await assertFails(claimAlumno(as('otro'), 'otro'))

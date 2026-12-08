@@ -285,7 +285,7 @@ function PerCourse({ data, reload }) {
   const [note, setNote] = useState(null)
   const course = active.find((c) => c.id === cid)
   const nameOf = (uid) => accounts.find((a) => a.uid === uid)?.name || ''
-  const teachers = roles.filter((r) => r.rol === 'docente').map((r) => ({ uid: r.uid, name: nameOf(r.uid) || r.uid }))
+  const teachers = roles.filter((r) => r.rol === 'docente' && r.activo !== false).map((r) => ({ uid: r.uid, name: nameOf(r.uid) || r.uid }))
   const validYear = /^20[0-9]{2}$/.test(anio)
   const run = async (fn, ok) => {
     setNote(null)
@@ -408,7 +408,7 @@ export default function EstructuraPanel({ directivo = false }) {
       <div className="tabs" role="group" aria-label="Estructura">
         {SECTIONS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>
-      {section === 'cursos' ? <Courses admin={!directivo} courses={data.courses} preceptors={data.roles.filter((r) => r.rol === 'preceptor').map((r) => ({ uid: r.uid, name: data.accounts.find((a) => a.uid === r.uid)?.name || '' }))} reload={reload} />
+      {section === 'cursos' ? <Courses admin={!directivo} courses={data.courses} preceptors={data.roles.filter((r) => r.rol === 'preceptor' && r.activo !== false).map((r) => ({ uid: r.uid, name: data.accounts.find((a) => a.uid === r.uid)?.name || '' }))} reload={reload} />
         : section === 'materias' ? <Subjects subjects={data.subjects} reload={reload} />
         : <PerCourse data={data} reload={reload} />}
     </>
