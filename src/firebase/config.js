@@ -10,4 +10,4 @@ export const firebaseConfig = {
 
 // Clave del sitio de reCAPTCHA Enterprise (tipo Web, basada en puntuación) para Firebase App Check. Es pública: no hay clave secreta que cargar.
 // Mientras quede vacía (''), App Check está apagado. Paso a paso en docs/FIREBASE.md (sección 7).
-export const recaptchaSiteKey = '';
+export const recaptchaSiteKey = '6LfCy0IuAAAAAGGqD4D_m_6UTECUkM-aY3-mu9ew';
