@@ -27,6 +27,9 @@ describe('tarjeta de novedades', () => {
     expect(src).not.toMatch(/className="[^"]*\b(fab|vdialog)/)
     const css = read('src/index.css')
     for (const c of ['.nov-card', '.nov-mini', '.nov-dialog', '.nov-cap', '.nov-video']) expect(css).toContain(c)
+    expect(css).toMatch(/\.nov-card\s*\{[^}]*right:\s*var\(--s-4\)/)
+    expect(css).toMatch(/\.nov-mini\s*\{[^}]*right:\s*var\(--s-4\)/)
+    expect(read('src/Home.jsx')).not.toContain('ComoFunciona')
   })
 })
 

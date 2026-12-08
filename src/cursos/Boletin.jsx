@@ -1,22 +1,13 @@
-// Boletín de un curso en el formato del RITE. El docente completa los datos de la escuela, ve la hoja de cada alumno e
-// imprime una o todas («Guardar como PDF»). El alumno ve la suya cuando el docente publica las notas.
-// Esta pantalla no protege nada por sí sola: el acceso lo controlan las reglas de Firestore.
-import { useEffect, useMemo, useRef, useState } from 'react'
+// Hoja de boletín en el formato del RITE (Registro Institucional de Trayectorias Educativas, nivel secundario) e
+// impresión en portal fuera de la app. La usan el boletín oficial del curso (BoletinCurso) y la copia publicada que ven
+// alumno y familia (BoletinPublicado).
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import Notice from '../shared/Notice'
-import { useAccount, backend } from '../account/store'
-import { useLoad, Status } from '../account/common'
-import { clean } from './consultasLogic'
-import { taskGroup, byName } from './entregas'
-import { status, STATUS_LABEL } from './notasLogic'
-import { boletinOf } from './boletinLogic'
-import { termRange } from './calendarioLogic'
 import { printBoletin } from './printBoletin'
 
 const Field = ({ label, value }) => <p><b>{label}:</b> {value || <span className="bol-blank" />}</p>
 
 export function BoletinSheet({ b }) {
-  // «rows» trae una fila por materia (boletín oficial del curso); «row» es la de Matemática del boletín de una materia.
   const rows = b.rows || [{ ...b.row, subject: b.row.subject }]
   const cell = (v) => <td>{v}</td>
   return (
@@ -48,7 +39,7 @@ export function BoletinSheet({ b }) {
           ))}
         </tbody>
       </table>
-      <p className="bol-note">NOTAS: 1) TIPO indica «C» (primera vez) o «R» (recursada). 2) VALORACIÓN PRELIMINAR: TEA/TEP/TED. 3) CALIFICACIÓN FINAL: promedio de ambos cuatrimestres cuando los dos son de 7 a 10.</p>
+      <p className="bol-note">NOTAS: 1) TIPO indica «C» (primera vez) o «R» (recursada). 2) VALORACIÓN PRELIMINAR: TEA/TEP/TED. 3) CALIFICACIÓN FINAL: cursada con 7; intensificación de diciembre y febrero con 4.</p>
       {b.pending.length > 0 && (
         <>
           <h3>MATERIAS PENDIENTES DE APROBACIÓN</h3>
@@ -84,111 +75,4 @@ export function usePrint() {
   }, [job])
   const portal = job && createPortal(<div className="boletin-print">{job.items.map((b, i) => <BoletinSheet key={i} b={b} />)}</div>, document.body)
   return [(title, items) => setJob({ title, items }), portal]
-}
-
-// ---------- Alumno ----------
-function StudentBoletin({ curso }) {
-  const { user, profile } = useAccount()
-  const grades = useLoad('listMyGrades', user.uid)
-  const records = useLoad('listMyAttendance', user.uid)
-  const school = useLoad('getSchool')
-  const pending = useLoad('listMyPending', user.uid)
-  const doc = grades.data ? [...grades.data].sort((a, b) => b.year.localeCompare(a.year))[0] : null
-  const calendar = useLoad('getCalendar', doc?.year || String(new Date().getFullYear()))
-  const [print, portal] = usePrint()
-  const loading = !grades.data || !records.data || !school.data || !pending.data || !calendar.data || (doc && calendar.data.year !== doc.year)
-  if (loading) return <Status error={grades.error || records.error || school.error || pending.error || calendar.error} reload={() => { grades.reload(); records.reload(); school.reload(); pending.reload(); calendar.reload() }} />
-  if (!doc) return <p className="qpts">Todavía no hay boletín publicado.</p>
-  const b = boletinOf({ year: doc.year, student: { name: profile.name }, curso, doc, records: records.data, school: school.data, calendar: calendar.data, pending: pending.data })
-  return (
-    <>
-      <div className="bol-scroll" role="region" aria-label="Mi boletín" tabIndex={0}><BoletinSheet b={b} /></div>
-      <div className="att-actions"><button type="button" className="btn" onClick={() => print(`Boletín ${profile.name} ${doc.year}`, [b])}>Descargar PDF</button></div>
-      {portal}
-    </>
-  )
-}
-
-// ---------- Docente ----------
-function SchoolData({ school, onSaved }) {
-  const [form, setForm] = useState(school)
-  const [note, setNote] = useState(null)
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const save = async (e) => {
-    e.preventDefault()
-    try {
-      await (await backend()).saveSchool({ school: clean(form.school), district: clean(form.district), shift: clean(form.shift) })
-      setNote({ tone: 'success', text: 'Datos de la escuela guardados.' })
-      onSaved()
-    } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas.' }) }
-  }
-  return (
-    <form className="card fields" onSubmit={save}>
-      <label className="field"><span>Escuela</span><input type="text" maxLength={80} value={form.school} onChange={set('school')} /></label>
-      <label className="field"><span>Distrito</span><input type="text" maxLength={80} value={form.district} onChange={set('district')} /></label>
-      <label className="field"><span>Turno</span><input type="text" maxLength={80} value={form.shift} onChange={set('shift')} /></label>
-      <p className="qpts">Salen en el encabezado de todos los boletines. El DNI no se guarda: queda una línea para completar a mano.</p>
-      <button type="submit" className="btn small">Guardar datos de la escuela</button>
-      {note && <Notice tone={note.tone}>{note.text}</Notice>}
-    </form>
-  )
-}
-
-function TeacherBoletin({ curso }) {
-  const students = useLoad('listStudents')
-  const grades = useLoad('listGrades', curso.id)
-  const records = useLoad('listAttendance', curso.id)
-  const school = useLoad('getSchool')
-  const pending = useLoad('listPending')
-  const [year, setYear] = useState(String(new Date().getFullYear()))
-  const calendar = useLoad('getCalendar', year)
-  const [open, setOpen] = useState(null)
-  const [print, portal] = usePrint()
-  const list = useMemo(() => (students.data || []).filter((s) => taskGroup(s) === curso.id).sort(byName), [students.data, curso.id])
-  const saved = useMemo(() => Object.fromEntries((grades.data || []).filter((g) => g.year === year).map((g) => [g.uid, g])), [grades.data, year])
-  if (!students.data || !grades.data || !records.data || !school.data || !pending.data || !calendar.data || calendar.data.year !== year) {
-    return <Status error={students.error || grades.error || records.error || school.error || pending.error || calendar.error} reload={() => { students.reload(); grades.reload(); records.reload(); school.reload(); pending.reload(); calendar.reload() }} />
-  }
-  if (!list.length) return <p className="qpts">Todavía no hay alumnos registrados en este curso. Los alumnos de prueba no se pueden usar para el boletín porque no se guardan.</p>
-
-  const sheetOf = (s) => boletinOf({ year, student: s, curso, doc: saved[s.uid], records: records.data.filter((r) => r.uid === s.uid), school: school.data, calendar: calendar.data, pending: pending.data.filter((p) => p.uid === s.uid) })
-  const withNotes = list.filter((s) => saved[s.uid])
-  const published = Object.values(saved).some((g) => g.published)
-  const years = [-1, 0, 1].map((d) => String(new Date().getFullYear() + d))
-  return (
-    <>
-      <SchoolData school={school.data} onSaved={school.reload} />
-      <div className="card fields">
-        <label className="field"><span>Ciclo lectivo</span>
-          <select value={year} onChange={(e) => { setOpen(null); setYear(e.target.value) }}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
-        </label>
-        <p className="qpts">{withNotes.length} de {list.length} con notas cargadas. Los alumnos {published ? 'ya ven' : 'todavía no ven'} su boletín: se publica junto con las notas, desde la herramienta Notas.</p>
-        {!termRange(calendar.data, 1) && !termRange(calendar.data, 2) && <p className="qpts"><b>Faltan las fechas de los cuatrimestres de {year}:</b> cargalas en Calendario escolar para completar los días hábiles.</p>}
-        <div><button type="button" className="btn small" disabled={!withNotes.length} onClick={() => print(`Boletines ${curso.title} ${year}`, withNotes.map(sheetOf))}>Imprimir todos ({withNotes.length})</button></div>
-      </div>
-      <ul className="slist att-list">
-        {list.map((s) => (
-          <li key={s.uid} className="bol-item">
-            <div className="bol-item-head">
-              <span>{s.name}</span>
-              {saved[s.uid] ? <span className={`nt-chip nt-${status(saved[s.uid])}`}>{STATUS_LABEL[status(saved[s.uid])]}</span> : <span className="qpts">Sin notas</span>}
-              <button type="button" className="btn small ghost" disabled={!saved[s.uid]} aria-expanded={open === s.uid} onClick={() => setOpen(open === s.uid ? null : s.uid)}>{open === s.uid ? 'Ocultar' : 'Ver boletín'}</button>
-            </div>
-            {open === s.uid && saved[s.uid] && (
-              <>
-                <div className="bol-scroll" role="region" aria-label={`Boletín de ${s.name}`} tabIndex={0}><BoletinSheet b={sheetOf(s)} /></div>
-                <div className="att-actions"><button type="button" className="btn small" onClick={() => print(`Boletín ${s.name} ${year}`, [sheetOf(s)])}>Imprimir o guardar como PDF</button></div>
-              </>
-            )}
-          </li>
-        ))}
-      </ul>
-      {portal}
-    </>
-  )
-}
-
-export default function Boletin({ curso }) {
-  const { teacher } = useAccount()
-  return <div className="narrow">{teacher ? <TeacherBoletin curso={curso} /> : <StudentBoletin curso={curso} />}</div>
 }

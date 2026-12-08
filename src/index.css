@@ -967,24 +967,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .intro-bar .btn { flex: 1 1 160px; }
 .intro-cta { min-height: 52px; font-size: var(--fs-lg); }
 
-/* ---------- Video «¿Cómo funciona?» (botón flotante en la portada y ventana) ---------- */
-.fab {
-  position: fixed; z-index: 40; right: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
-  display: inline-flex; align-items: center; gap: var(--s-2); min-height: 48px; padding: 0 var(--s-5);
-  font: inherit; font-weight: 700; font-size: var(--fs-md); color: var(--on-primary); background: var(--primary);
-  border: var(--bw) solid var(--primary); border-radius: var(--r-pill); box-shadow: var(--sh-2); cursor: pointer;
-  transition: background var(--ease), transform var(--ease);
-}
-.fab:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
-.fab:active { transform: translateY(1px); }
-.vdialog { width: min(100%, 960px); max-height: 100%; overflow-y: auto; background: var(--surface); color: var(--text); border: var(--bw) solid var(--border); border-radius: var(--r-xl); padding: var(--s-4); box-shadow: var(--sh-3); }
-.vdialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
-.vdialog-head h2 { margin: 0; font-size: var(--fs-lg); }
-.vdialog-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: var(--r-lg); background: var(--surface-2); }
-.vdialog-note { margin: var(--s-3) 0 0; font-size: var(--fs-sm); color: var(--text-muted); }
-
-/* ---------- Asistencia ---------- */
-.att-tabs { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-4); }
+/* ---------- Controles de asistencia y grupos de campos ---------- */
 .att-row { margin: 0 0 var(--s-3); padding: var(--s-3); background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-md); min-width: 0; }
 .att-row legend { padding: 0 var(--s-1); font-size: var(--fs-sm); font-weight: 700; }
 .seg { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -996,36 +979,16 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .seg input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 .att-why { margin-top: var(--s-3); }
 .att-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-4) 0; }
-.att-total { margin: 0 0 var(--s-1); font-size: var(--fs-lg); }
 .att-chip { flex: none; padding: 2px var(--s-3); border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; }
 .att-P { color: var(--ok); background: var(--ok-bg); }
 .att-A { color: var(--no); background: var(--no-bg); }
 .att-T { color: var(--warn); background: var(--warn-bg); }
 .att-J { color: var(--primary); background: var(--primary-soft); }
-.att-reason { display: block; }
 .att-list { margin-top: var(--s-4); }
-.att-sum summary { display: flex; justify-content: space-between; gap: var(--s-2); min-height: var(--tap); align-items: center; cursor: pointer; }
-.att-sum summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.att-sum li { padding-bottom: var(--s-1); }
-.att-sum details { flex: 1; min-width: 0; }
-
-/* ---------- Notas ---------- */
 .nt-term { margin: 0 0 var(--s-3); padding: var(--s-3); border: var(--bw) solid var(--border); border-radius: var(--r-md); min-width: 0; }
 .nt-term legend { padding: 0 var(--s-1); font-size: var(--fs-sm); font-weight: 700; }
-.nt-student { margin-bottom: var(--s-3); }
-.nt-student > summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-height: var(--tap); cursor: pointer; font-weight: 700; }
-.nt-student > summary > span:first-child { flex: 1 1 12rem; }
-.nt-student > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.nt-student[open] > summary { margin-bottom: var(--s-3); }
-.nt-chip { flex: none; padding: 2px var(--s-3); border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; }
-.nt-aprobada { color: var(--ok); background: var(--ok-bg); }
-.nt-intensifica { color: var(--warn); background: var(--warn-bg); }
-.nt-curso { color: var(--text-muted); background: var(--surface-2); }
-.nt-view { margin: var(--s-3) 0; padding-left: var(--s-3); border-left: 3px solid var(--primary); }
-.nt-view p { margin: var(--s-1) 0; }
 
 /* ---------- Boletín (formato del RITE: blanco y negro, no cambia con el modo oscuro) ---------- */
-.nt-tipo { max-width: 22rem; margin-bottom: var(--s-3); }
 .bol-item { display: block; }
 .bol-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
 .bol-item-head > span:first-child { flex: 1 1 12rem; font-weight: 700; }
@@ -1080,25 +1043,6 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .att-cov > summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; font-weight: 700; }
 .att-cov > summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-/* ---------- Grilla de asistencia ---------- */
-.gr-month { display: flex; align-items: center; justify-content: center; gap: var(--s-3); }
-.gr-month h2 { min-width: 12em; margin: 0; text-align: center; }
-.gr-month h2::first-letter { text-transform: uppercase; }
-.gr-page { max-width: 1100px; margin: 0 auto; }
-.gr-wrap { overflow: auto; max-height: 70vh; margin-bottom: var(--s-4); background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-md); }
-.gr { border-collapse: separate; border-spacing: 0; margin: 0 auto; }
-.gr th, .gr td { padding: 2px; text-align: center; }
-.gr thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); }
-.gr .gr-name { position: sticky; left: 0; z-index: 1; max-width: 11em; padding: 0 var(--s-2); overflow: hidden; font-size: var(--fs-sm); text-align: left; text-overflow: ellipsis; white-space: nowrap; background: var(--surface); }
-.gr thead .gr-name { z-index: 3; }
-.gr-day, .gr-cell { display: inline-flex; align-items: center; justify-content: center; width: 38px; min-height: 38px; padding: 0; font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer; border: var(--bw) solid var(--border); border-radius: var(--r-md); }
-.gr-day { flex-direction: column; line-height: 1.1; color: var(--text); background: var(--surface); }
-.gr-day small { font-size: var(--fs-xs); font-weight: 400; color: var(--text-muted); }
-.gr-cell:not([class*='att-']) { color: var(--text-muted); background: var(--surface); }
-.gr-new { border: var(--bw-2) dashed currentColor; }
-.gr-day:focus-visible, .gr-cell:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-.gr-save { position: sticky; bottom: 0; z-index: 4; padding: var(--s-2) 0; background: var(--bg); }
-
 /* Selector dentro de un texto (barra de la cuenta de prueba). */
 .inline-field select { min-height: var(--tap); max-width: 100%; }
 
@@ -1111,30 +1055,15 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 
 /* Videos: aviso para girar el celular, pantalla completa y mejor uso del espacio */
 .girar { display: flex; align-items: center; justify-content: center; gap: var(--s-2); margin: 0; padding: var(--s-2) var(--s-3); font-size: var(--fs-sm); color: var(--text); background: var(--primary-soft); border-radius: var(--r-pill); text-align: center; }
-.vdialog-actions { display: flex; align-items: center; gap: var(--s-2); }
-.vdialog-actions .btn { display: inline-flex; align-items: center; gap: var(--s-2); }
-.vdialog .girar { margin-bottom: var(--s-3); }
-.vdialog-video { width: min(100%, calc((100dvh - 150px) * 16 / 9)); margin-inline: auto; }
 .intro-bar .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); }
 .intro-stage:fullscreen { width: 100vw; height: 100dvh; border: 0; border-radius: 0; background: #000; }
 .intro-stage:fullscreen video { object-fit: contain; }
 .intro-stage:-webkit-full-screen { width: 100vw; height: 100dvh; border: 0; border-radius: 0; background: #000; }
 .intro-stage:-webkit-full-screen video { object-fit: contain; }
-.vdialog-video:fullscreen { width: 100vw; height: 100dvh; border-radius: 0; background: #000; object-fit: contain; }
-@media (max-width: 600px) {
-  .overlay:has(> .vdialog) { padding: var(--s-2); }
-  .vdialog { padding: var(--s-3); }
-}
 @media (orientation: landscape) and (max-height: 520px) {
   .intro { padding: var(--s-2); gap: var(--s-2); }
   .intro-stage { width: min(100%, 1280px, calc((100dvh - 80px) * 16 / 9)); }
 }
-
-/* Asistencia: la grilla se ajusta a la cantidad de alumnos y de días (pisa los valores de arriba) */
-.gr-wrap { max-height: calc(100dvh - 240px); }
-@media (max-height: 760px) { .gr-wrap { max-height: none; } } /* ventana baja: que scrollee la página, no la grilla */
-.gr-day, .gr-cell { width: var(--gr-w, 38px); }
-@media (pointer: fine) { .gr { --gr-w: clamp(30px, calc((min(100vw, 1100px) - 240px) / var(--dias, 22) - 4px), 38px); } } /* con mouse caben todos los días sin scroll lateral */
 
 /* Mini boletín (Mis notas): una fila por cuatrimestre, año y faltas. */
 .mini-grid { display: grid; gap: var(--s-3); margin: var(--s-3) 0 0; }
@@ -1262,12 +1191,12 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .dock-msg.info { color: var(--text); }
 @media (max-width: 767px) { .att-line { padding: var(--s-2) var(--s-3); } }
 
-/* ---------- Novedades en el sitio (Mis cursos) ----------
-   Video con look propio: el azul, el amarillo y el blanco de la lámina del video. No usa .fab ni .vdialog (los de «Mirá el video»
-   de la portada), así que se ve distinto. Los colores son fijos a propósito: el video es azul en modo claro y oscuro. */
+/* ---------- Tarjeta flotante de video (Mis cursos e Intensificación) ----------
+   Video con look propio: el azul, el amarillo y el blanco de la lámina del video. Se ubica abajo a la derecha.
+   Los colores son fijos a propósito: el video es azul en modo claro y oscuro. */
 .nov-card, .nov-mini, .nov-dialog { --nov-blue: #1f44ab; --nov-blue-2: #2b56c9; --nov-ink: #121935; --nov-yellow: #ffe066; --nov-white: #ffffff; }
 .nov-card {
-  position: fixed; z-index: 40; left: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
+  position: fixed; z-index: 40; right: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
   width: min(340px, calc(100vw - 2 * var(--s-4))); display: flex; align-items: stretch;
   color: var(--nov-white); background: linear-gradient(135deg, var(--nov-blue), var(--nov-blue-2));
   border-radius: 20px; box-shadow: 0 12px 32px rgba(10, 20, 60, .35);
@@ -1281,7 +1210,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .nov-x { flex: none; align-self: flex-start; display: grid; place-items: center; width: 44px; height: 44px; color: var(--nov-white); background: none; border: 0; border-radius: 50%; cursor: pointer; }
 .nov-x:hover { background: rgba(255, 255, 255, .16); }
 .nov-mini {
-  position: fixed; z-index: 40; left: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
+  position: fixed; z-index: 40; right: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
   display: grid; place-items: center; width: 56px; height: 56px; color: var(--nov-white);
   background: linear-gradient(135deg, var(--nov-blue), var(--nov-blue-2)); border: 3px solid var(--nov-white); border-radius: 50%; box-shadow: 0 8px 22px rgba(10, 20, 60, .35); cursor: pointer;
 }

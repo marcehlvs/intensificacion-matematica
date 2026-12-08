@@ -457,66 +457,6 @@ export function submitWork({ task, group, uid, name, text, link }, exists) {
 }
 export const giveFeedback = (id, feedback) => updateDoc(doc(works(), id), { feedback, feedbackAt: serverTimestamp() })
 
-// ---------- Asistencia ----------
-// Un documento por alumno y día: el identificador es «curso_fecha_alumno». La toma el docente; cada alumno lee la suya.
-const attendance = () => collection(db, 'asistencia')
-const readAttendance = async (...filters) => (await getDocs(query(attendance(), ...filters))).docs
-  .map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
-export const listMyAttendance = (uid) => readAttendance(where('uid', '==', uid))
-export const listAttendance = (group) => readAttendance(where('group', '==', group))
-export async function saveAttendance({ group, date, entries }) {
-  for (let i = 0; i < entries.length; i += 400) {
-    const batch = writeBatch(db)
-    entries.slice(i, i + 400).forEach(({ uid, name, status, reason }) => batch.set(doc(attendance(), `${group}_${date}_${uid}`),
-      { group, date, uid, name, status, reason, at: serverTimestamp() }))
-    await batch.commit()
-  }
-}
-// Grilla del mes: guarda solo los casilleros cambiados, que pueden ser de varios días.
-export async function saveAttendanceCells(group, entries) {
-  for (let i = 0; i < entries.length; i += 400) {
-    const batch = writeBatch(db)
-    entries.slice(i, i + 400).forEach(({ date, uid, name, status, reason }) => batch.set(doc(attendance(), `${group}_${date}_${uid}`),
-      { group, date, uid, name, status, reason, at: serverTimestamp() }))
-    await batch.commit()
-  }
-}
-export async function deleteAttendanceDay(group, date) {
-  const list = (await getDocs(query(attendance(), where('group', '==', group), where('date', '==', date)))).docs
-  for (let i = 0; i < list.length; i += 400) {
-    const batch = writeBatch(db)
-    list.slice(i, i + 400).forEach((d) => batch.delete(d.ref))
-    await batch.commit()
-  }
-}
-
-// ---------- Notas del curso ----------
-// Un documento por alumno, ciclo lectivo y materia: el identificador es «año_curso_materia_alumno». Lo escribe el
-// docente; el alumno lee solo el suyo y solo cuando está publicado.
-const grades = () => collection(db, 'calificaciones')
-const readGrades = async (...filters) => (await getDocs(query(grades(), ...filters))).docs
-  .map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
-export const listGrades = (group) => readGrades(where('group', '==', group))
-// Todas las notas de un alumno, publicadas o no (solo el docente: «Ver como»).
-export const listGradesOf = (uid) => readGrades(where('uid', '==', uid))
-export const listMyGrades = (uid) => readGrades(where('uid', '==', uid), where('published', '==', true))
-export async function saveGrades({ year, group, subject, entries }) {
-  for (let i = 0; i < entries.length; i += 400) {
-    const batch = writeBatch(db)
-    entries.slice(i, i + 400).forEach(({ uid, name, tipo, t1, t2, dic, feb, finalManual, obs1 = '', obs2 = '', published }) => batch.set(doc(grades(), `${year}_${group}_${subject}_${uid}`),
-      { year, group, subject, uid, name, tipo, t1, t2, dic, feb, finalManual, obs1, obs2, published, at: serverTimestamp() }))
-    await batch.commit()
-  }
-}
-export async function setGradesPublished(group, year, published) {
-  const list = (await getDocs(query(grades(), where('group', '==', group), where('year', '==', year)))).docs
-  for (let i = 0; i < list.length; i += 400) {
-    const batch = writeBatch(db)
-    list.slice(i, i + 400).forEach((d) => batch.update(d.ref, { published, at: serverTimestamp() }))
-    await batch.commit()
-  }
-}
-
 // ---------- Calendario escolar ----------
 // Un documento por ciclo lectivo con las fechas de los cuatrimestres y los feriados. Lo carga el docente; lo lee cualquier
 // cuenta con email verificado (el boletín del alumno cuenta los días hábiles con esto).

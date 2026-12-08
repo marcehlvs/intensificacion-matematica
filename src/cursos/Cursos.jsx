@@ -3,9 +3,6 @@ import { accountsEnabled, useAccount, backend } from '../account/store'
 import Consultas from './Consultas'
 import Trabajos from './Trabajos'
 import Alumnos from './Alumnos'
-import Asistencia from './Asistencia'
-import Notas from './Notas'
-import Boletin from './Boletin'
 import Avisos from './Avisos'
 import Calendario from './Calendario'
 import Material from './Material'
@@ -15,7 +12,7 @@ import Actividades from './Actividades'
 import { pendingByGroup } from './consultasLogic'
 import { toolsFor, misCursos } from './data'
 
-const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos, asistencia: Asistencia, notas: Notas, boletin: Boletin, avisos: Avisos, calendario: Calendario, material: Material, pendientes: Pendientes, actividades: Actividades }
+const SCREENS = { consultas: Consultas, trabajos: Trabajos, alumnos: Alumnos, avisos: Avisos, calendario: Calendario, material: Material, pendientes: Pendientes, actividades: Actividades }
 import Empty from '../shared/Empty'
 import { Compass, Arrow } from '../shared/Icons'
 import Novedades from '../video/Novedades'

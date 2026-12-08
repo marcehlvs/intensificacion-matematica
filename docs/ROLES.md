@@ -180,3 +180,10 @@ Hoy el curso del alumno está en `users/{UID}` (`course`, `section`) y las notas
 ## Baja de cuentas (8/12/2026)
 
 Alumnos: `users.estado = "baja"`. Roles: `roles.activo = false`. En los dos casos no entran. El borrado definitivo lo hace solo el administrador y solo después de la baja.
+
+## Unificación del circuito de notas y datos de la escuela (8/12/2026)
+
+- Se retiraron las pantallas viejas de Notas, Asistencia y Boletín de «Mis cursos» (`calificaciones` y `asistencia` quedan solo en las reglas para permitir limpiar cuentas anteriores). Todo el circuito pasa por `#/materias`, `#/preceptor` y `#/directivo`.
+- El encabezado de escuela, distrito y turno (`config/escuela`) se edita en **Estructura** tanto por el administrador como por el directivo (`isStaff()`). Si el turno general queda vacío, cada boletín toma el turno del propio curso.
+- El mini boletín conserva la visualización de la nota final de la materia sin exigir la aprobación previa del preceptor (mostrando el chip «Revisada» cuando ya está aprobada).
+- Pendiente acordado (08/12/2026): soportar alumnos que recursan materias puntuales a contraturno en un curso inferior, emitiendo un único boletín RITE del curso principal con las materias adeudadas.
