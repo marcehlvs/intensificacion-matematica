@@ -742,13 +742,28 @@ service cloud.firestore {
     // la familia las leerán en las fases siguientes.
     match /inscripciones/{id} {
       function validEnrollment(d) {
-        return d.keys().hasOnly(['anio', 'cursoId', 'uid', 'activo', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'uid', 'activo', 'at'])
+        return d.keys().hasOnly(['anio', 'cursoId', 'uid', 'activo', 'at', 'soloMaterias', 'principalId']) && d.keys().hasAll(['anio', 'cursoId', 'uid', 'activo', 'at'])
           && d.anio is string && d.anio.matches('^20[0-9]{2}$')
           && d.cursoId is string && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
           && id == d.anio + '_' + d.cursoId + '_' + d.uid
           && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
           && d.activo is bool
+          && validSoloMaterias(d)
           && d.at == request.time;
+      }
+      // Alumno recursante: cursa solo algunas materias de un curso inferior (a contraturno) mientras su curso principal es otro.
+      // «soloMaterias» (ids de materia, de 1 a 10) y «principalId» van juntos; el alumno ya tiene que estar inscripto, y activo,
+      // en el curso principal, que a su vez no puede ser una inscripción de materia suelta. Qué ids son materias del curso lo
+      // controla la pantalla (las reglas no pueden recorrer la lista).
+      function validSoloMaterias(d) {
+        return (!('soloMaterias' in d) && !('principalId' in d))
+          || ('soloMaterias' in d && 'principalId' in d
+            && d.soloMaterias is list && d.soloMaterias.size() >= 1 && d.soloMaterias.size() <= 10
+            && d.principalId is string && d.principalId != d.cursoId
+            && exists(/databases/$(database)/documents/cursos/$(d.principalId))
+            && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.principalId + '_' + d.uid))
+            && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.principalId + '_' + d.uid)).data.activo == true
+            && !('soloMaterias' in get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.principalId + '_' + d.uid)).data));
       }
       allow read: if isStaff() || (resource != null && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
       allow create, update: if isStaff() && validEnrollment(request.resource.data);
@@ -757,7 +772,8 @@ service cloud.firestore {
         && studentClaim(request.auth.uid)
         && request.resource.data.anio == codeDoc(claimCodeAfter(request.auth.uid)).anio
         && request.resource.data.cursoId == codeDoc(claimCodeAfter(request.auth.uid)).cursoId
-        && request.resource.data.activo == true;
+        && request.resource.data.activo == true
+        && !('soloMaterias' in request.resource.data) && !('principalId' in request.resource.data);
       allow delete: if isStaff();
     }
 
@@ -783,6 +799,22 @@ service cloud.firestore {
       return hasRole('preceptor')
         && exists(/databases/$(database)/documents/cursos/$(cursoId))
         && get(/databases/$(database)/documents/cursos/$(cursoId)).data.get('preceptorUid', null) == request.auth.uid;
+    }
+
+    // Alumno recursante: la inscripción en el curso inferior (anio_curso_uid) guarda su curso principal. El preceptor de ese
+    // curso principal lee y aprueba las notas finales que el alumno tiene en el curso inferior (para el boletín único).
+    function principalDe(anio, cursoId, uid) {
+      return exists(/databases/$(database)/documents/inscripciones/$(anio + '_' + cursoId + '_' + uid))
+        ? get(/databases/$(database)/documents/inscripciones/$(anio + '_' + cursoId + '_' + uid)).data.get('principalId', '')
+        : '';
+    }
+    function isPreceptorPrincipal(anio, cursoId, uid) {
+      return principalDe(anio, cursoId, uid) != '' && isPreceptorOf(principalDe(anio, cursoId, uid));
+    }
+    // Si la inscripción es de materia suelta, solo se cargan notas de esas materias (sin la lista, cursa todas las del curso).
+    function cursaMateria(anio, cursoId, uid, asignaturaId) {
+      return get(/databases/$(database)/documents/inscripciones/$(anio + '_' + cursoId + '_' + uid)).data.get('soloMaterias', null) == null
+        || asignaturaId in get(/databases/$(database)/documents/inscripciones/$(anio + '_' + cursoId + '_' + uid)).data.soloMaterias;
     }
     // El boletín de ese curso y año está publicado.
     function boletinPublished(anio, cursoId) {
@@ -892,6 +924,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
           && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid))
           && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid)).data.activo == true
+          && cursaMateria(d.anio, d.cursoId, d.uid, d.asignaturaId)
           && d.g is list && d.g.size() <= 20
           && validGrade(d.manual) && validGrade(d.dic) && validGrade(d.feb)
           && (d.valoracion == null || (d.valoracion in ['TEA', 'TEP', 'TED']
@@ -963,6 +996,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
           && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid))
           && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid)).data.activo == true
+          && cursaMateria(d.anio, d.cursoId, d.uid, d.asignaturaId)
           && d.g is list && d.g.size() <= 20
           && d.por == request.auth.uid && d.at == request.time;
       }
@@ -1001,6 +1035,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
           && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid))
           && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid)).data.activo == true
+          && cursaMateria(d.anio, d.cursoId, d.uid, d.asignaturaId)
           && validGrade(d.nota) && validGrade(d.dic) && validGrade(d.feb)
           && (d.valoracion == null || (d.valoracion in ['TEA', 'TEP', 'TED']
             && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'cuatrimestre'))
@@ -1016,13 +1051,15 @@ service cloud.firestore {
       // Mini boletín: el alumno y su familia leen la nota final de una materia solo si el docente la autorizó
       // (miniBoletines) y el candado «miniBoletin» de config/herramientas está abierto.
       allow read: if isTeacher() || isDirective()
-        || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
+        || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)
+          || isPreceptorPrincipal(resource.data.anio, resource.data.cursoId, resource.data.uid)))
         || (resource != null && isVerified() && toolOpen('miniBoletin') && miniVisible(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
           && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validFinal(request.resource.data);
       // El preceptor del curso APRUEBA o pide revisar: cambia solo el estado y el aviso, nunca la nota ni la valoración.
-      allow update: if resource != null && isPreceptorOf(resource.data.cursoId)
+      // También lo puede hacer el preceptor del curso principal de un alumno recursante (ver «principalDe»).
+      allow update: if resource != null && (isPreceptorOf(resource.data.cursoId) || isPreceptorPrincipal(resource.data.anio, resource.data.cursoId, resource.data.uid))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'aviso', 'revisadoPor', 'revisadoAt'])
         && request.resource.data.estado in ['aprobada', 'revisar']
         && request.resource.data.revisadoPor == request.auth.uid && request.resource.data.revisadoAt == request.time

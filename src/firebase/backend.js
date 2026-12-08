@@ -11,6 +11,7 @@ import {
 } from 'firebase/firestore'
 import { firebaseConfig, recaptchaSiteKey } from './config'
 import { appCheckOptions } from './appCheckLogic'
+import { enrollmentDoc } from '../account/estructuraLogic'
 import { toDoc, fromDoc, legacyOf } from '../account/backup'
 import { scoreOf } from '../intensificacion/engine/check'
 import { emptyCalendar } from '../cursos/calendarioLogic'
@@ -353,7 +354,8 @@ export const setAsignaturaActiva = (id, activo) => updateDoc(doc(db, 'asignatura
 export const saveCursoAsignatura = (id, { cursoId, asignaturaId, anio, docenteUid = null, activo = true }) => setDoc(doc(db, 'cursoAsignaturas', id),
   { cursoId, asignaturaId, anio, docenteUid, activo, at: serverTimestamp() })
 export const removeCursoAsignatura = (id) => deleteDoc(doc(db, 'cursoAsignaturas', id))
-export const saveInscripcion = (id, { anio, cursoId, uid }) => setDoc(doc(db, 'inscripciones', id), { anio, cursoId, uid, activo: true, at: serverTimestamp() })
+// «soloMaterias» y «principalId» solo van para el alumno recursante (ver estructuraLogic.js).
+export const saveInscripcion = (id, { anio, cursoId, uid, soloMaterias, principalId }) => setDoc(doc(db, 'inscripciones', id), { ...enrollmentDoc({ anio, cursoId, uid, soloMaterias, principalId }), at: serverTimestamp() })
 export const removeInscripcion = (id) => deleteDoc(doc(db, 'inscripciones', id))
 export const getProfile = async (uid) => (await getDoc(userRef(uid))).data() ?? null
 

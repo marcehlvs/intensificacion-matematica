@@ -14,6 +14,42 @@ export const subjectId = (nombre, nivel) => `${String(nombre).normalize('NFD').r
 export const courseSubjectId = (cursoId, asignaturaId) => `${cursoId}_${asignaturaId}`
 export const enrollmentId = (anio, cursoId, uid) => `${anio}_${cursoId}_${uid}`
 
+// ---------- Alumno recursante: materias sueltas de un curso inferior ----------
+// La inscripción en el curso inferior lleva «soloMaterias» (ids de materia) y «principalId» (el curso donde está inscripto
+// el alumno y donde sale su boletín). Sin esos campos, cursa todas las materias del curso, como siempre.
+export const MAX_SOLO_MATERIAS = 10
+export const isPartial = (e) => Array.isArray(e?.soloMaterias) && e.soloMaterias.length > 0
+// ¿Cursa esta materia? (una inscripción común cursa todas las del curso)
+export const cursaMateria = (e, asignaturaId) => !isPartial(e) || e.soloMaterias.includes(asignaturaId)
+
+// Documento de inscripción tal como lo esperan las reglas (sin los campos de materia suelta si no corresponden).
+export const enrollmentDoc = ({ anio, cursoId, uid, soloMaterias, principalId }) => ({
+  anio: String(anio), cursoId, uid, activo: true,
+  ...(soloMaterias?.length ? { soloMaterias: [...new Set(soloMaterias)], principalId } : {}),
+})
+
+// Devuelve el texto del problema o '' si se puede inscribir a «uid» solo en esas materias de «curso» (el curso inferior),
+// con «principalId» como curso principal. «courses» son los cursos de la escuela, «links» las materias de cada curso y
+// «enrollments» las inscripciones del año.
+export function checkSoloMaterias({ anio, curso, uid, principalId, soloMaterias, courses = [], links = [], enrollments = [] }) {
+  const ids = [...new Set(soloMaterias || [])]
+  if (!ids.length) return 'Elegí al menos una materia.'
+  if (ids.length > MAX_SOLO_MATERIAS) return `Como máximo ${MAX_SOLO_MATERIAS} materias.`
+  const principal = courses.find((c) => c.id === principalId)
+  if (!principal) return 'Elegí el curso principal del alumno.'
+  if (principal.id === curso.id) return 'El curso principal tiene que ser otro curso.'
+  if (principal.nivel !== curso.nivel) return 'El curso principal tiene que ser del mismo nivel.'
+  if (Number(principal.anio) <= Number(curso.anio)) return 'El curso principal tiene que ser de un año superior al del curso donde recursa.'
+  const mine = enrollments.filter((e) => e.uid === uid && e.anio === String(anio) && e.activo !== false)
+  const main = mine.find((e) => e.cursoId === principalId && !isPartial(e))
+  if (!main) return 'El alumno tiene que estar inscripto en el curso principal ese año.'
+  if (mine.some((e) => e.cursoId === curso.id)) return 'El alumno ya está inscripto en este curso.'
+  const dictadas = new Set(links.filter((l) => l.cursoId === curso.id && l.activo !== false).map((l) => l.asignaturaId))
+  const fuera = ids.filter((id) => !dictadas.has(id))
+  if (fuera.length) return 'Alguna materia no se dicta en este curso.'
+  return ''
+}
+
 // Devuelve el texto del problema o '' si el curso es válido.
 export function checkCourse(c, existing = []) {
   if (!NIVELES.some((n) => n.id === c.nivel)) return 'Elegí el nivel.'
@@ -54,13 +90,17 @@ export function courseSubjects(course, subjects, links, teacherName = () => '') 
 export function enrolled(courseIdValue, anio, enrollments, accounts) {
   return enrollments
     .filter((e) => e.cursoId === courseIdValue && e.anio === String(anio) && e.activo !== false)
-    .map((e) => ({ id: e.id, uid: e.uid, name: accounts.find((a) => a.uid === e.uid)?.name || '', email: accounts.find((a) => a.uid === e.uid)?.email || '' }))
+    .map((e) => ({ id: e.id, uid: e.uid, name: accounts.find((a) => a.uid === e.uid)?.name || '', email: accounts.find((a) => a.uid === e.uid)?.email || '', ...(isPartial(e) ? { soloMaterias: e.soloMaterias, principalId: e.principalId } : {}) }))
     .sort((a, b) => (a.name || a.uid).localeCompare(b.name || b.uid, 'es'))
 }
 
-// Un alumno en dos cursos el mismo año: las reglas no lo impiden, lo controla la pantalla.
-export const otherEnrollment = (uid, anio, cursoIdValue, enrollments) => enrollments
-  .find((e) => e.uid === uid && e.anio === String(anio) && e.cursoId !== cursoIdValue && e.activo !== false) || null
+// Un alumno en dos cursos el mismo año: las reglas no lo impiden, lo controla la pantalla. La inscripción de materia suelta
+// (alumno recursante) no cuenta: ese alumno tiene a propósito un curso principal y algunas materias en otro.
+export function otherEnrollment(uid, anio, cursoIdValue, enrollments) {
+  const activas = enrollments.filter((e) => e.uid === uid && e.anio === String(anio) && e.activo !== false)
+  if (isPartial(activas.find((e) => e.cursoId === cursoIdValue))) return null // aquí cursa solo algunas materias
+  return activas.find((e) => e.cursoId !== cursoIdValue && !isPartial(e)) || null
+}
 
 // Alumnos para inscribir: sin inscripción activa en ese año, y que coincidan con el texto (nombre, email o curso).
 export function candidates(accounts, anio, enrollments, text, match, limit = 8) {
@@ -90,7 +130,8 @@ export function buildDirectorio(accounts, roles = []) {
 export const currentYear = (now = new Date()) => String(now.getFullYear())
 
 // Plantel que lee el preceptor: UID y nombre de cada alumno del curso, ordenado por nombre.
-export const plantelAlumnos = (list) => list.map((e) => ({ uid: e.uid, nombre: String(e.name || e.nombre || 'Sin nombre').slice(0, 80) }))
+// Si el alumno cursa solo algunas materias del curso (recursante), el plantel las lleva en «materias».
+export const plantelAlumnos = (list) => list.map((e) => ({ uid: e.uid, nombre: String(e.name || e.nombre || 'Sin nombre').slice(0, 80), ...(isPartial(e) ? { materias: [...e.soloMaterias] } : {}) }))
   .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.uid.localeCompare(b.uid))
 
 // UID de los docentes que dictan alguna materia del curso (para que cada uno lea el plantel). «change» aplica un cambio

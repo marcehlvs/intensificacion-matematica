@@ -186,4 +186,17 @@ Alumnos: `users.estado = "baja"`. Roles: `roles.activo = false`. En los dos caso
 - Se retiraron las pantallas viejas de Notas, Asistencia y Boletín de «Mis cursos» (`calificaciones` y `asistencia` quedan solo en las reglas para permitir limpiar cuentas anteriores). Todo el circuito pasa por `#/materias`, `#/preceptor` y `#/directivo`.
 - El encabezado de escuela, distrito y turno (`config/escuela`) se edita en **Estructura** tanto por el administrador como por el directivo (`isStaff()`). Si el turno general queda vacío, cada boletín toma el turno del propio curso.
 - El mini boletín conserva la visualización de la nota final de la materia sin exigir la aprobación previa del preceptor (mostrando el chip «Revisada» cuando ya está aprobada).
-- Pendiente acordado (08/12/2026): soportar alumnos que recursan materias puntuales a contraturno en un curso inferior, emitiendo un único boletín RITE del curso principal con las materias adeudadas.
+- Acordado (08/12/2026): soportar alumnos que recursan materias puntuales a contraturno en un curso inferior, emitiendo un único boletín RITE del curso principal con las materias adeudadas. Se hace en tres tandas.
+
+### Alumno recursante (materias sueltas)
+**Modelo.** El alumno está inscripto en su **curso principal** (por ejemplo 3.º A) y, además, en el **curso inferior** donde recursa (por ejemplo 2.º A) con una inscripción de **materia suelta**: `inscripciones/{año_curso_alumno}` lleva `soloMaterias` (de 1 a 10 ids de materia) y `principalId` (el curso principal). Sin esos campos la inscripción es la de siempre y cursa todas las materias del curso. Las notas siguen guardándose con el curso inferior en el id (`periodo_curso_materia_alumno`), así que el docente de esa materia las carga como hoy.
+
+**Reglas (tanda 1, 8/12/2026; pruebas en `tests-reglas/recursante.reglas.js`, falta correrlas con el emulador):**
+- Crean la inscripción de materia suelta solo el docente y el directivo (`isStaff()`), y solo si el alumno ya está inscripto y activo en el curso principal, que a su vez no puede ser otra materia suelta. El alta por código del alumno no puede traer esos campos.
+- `notasMateria`, `notasParciales` y `notasFinales` exigen que el alumno **curse esa materia** (`cursaMateria`): con `soloMaterias`, solo las de la lista.
+- El **preceptor del curso principal** lee y aprueba (o pide revisar) las notas finales del alumno en el curso inferior (`isPreceptorPrincipal`), igual que el preceptor del curso inferior. Solo cambia el estado y el aviso, nunca la nota, y queda anotado quién aprobó (`revisadoPor`). No gana ningún otro acceso al curso inferior.
+- El plantel del curso inferior lleva `materias` en la fila del recursante (no hace falta cambiar las reglas del plantel).
+
+**Lógica** (`src/account/estructuraLogic.js`): `isPartial`, `cursaMateria`, `enrollmentDoc`, `checkSoloMaterias` (curso principal de un año superior y del mismo nivel, alumno inscripto ahí, materias que se dictan en el curso), y `enrolled`, `otherEnrollment` y `plantelAlumnos` ya la tienen en cuenta.
+
+**Falta:** tanda 2 (pantalla en Estructura para cargar la materia suelta, y que el docente del curso inferior vea solo a quienes cursan su materia) y tanda 3 (filas de tipo «R» en el boletín del curso principal; el boletín del curso inferior no debe listar al recursante).
