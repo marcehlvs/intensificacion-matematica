@@ -453,6 +453,14 @@ main:focus, main:focus-visible { outline: none; }
 .dialog { background: var(--surface); color: var(--text); border: var(--bw) solid var(--border); border-radius: var(--r-lg); padding: var(--s-6); max-width: 420px; width: 100%; box-shadow: var(--sh-3); }
 .dialog h2 { margin: 0 0 var(--s-2); font-size: var(--fs-lg); }
 .dialog p { margin: 0 0 var(--s-5); color: var(--text-muted); }
+.dialog-body { margin: 0 0 var(--s-5); color: var(--text-muted); }
+.dialog-body > p:last-child, .dialog-body > ul:last-child { margin-bottom: 0; }
+.dialog-body ul { margin: var(--s-2) 0 var(--s-3); padding-left: var(--s-5); }
+.dialog-phrase { margin-bottom: var(--s-5); }
+.dialog-phrase .phrase { color: var(--no); letter-spacing: .02em; }
+.dialog-phrase input { font: inherit; font-size: var(--fs-md); font-weight: 400; min-height: var(--tap); padding: var(--s-2) var(--s-3); border: var(--bw-2) solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text); width: 100%; box-sizing: border-box; }
+.dialog-phrase input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.btn.danger { background: var(--no); border-color: var(--no); color: #fff; }
 .drow { display: flex; gap: var(--s-3); justify-content: flex-end; flex-wrap: wrap; }
 .drow .btn { flex: 1 1 120px; }
 @keyframes fade { from { opacity: 0; } }
@@ -1202,6 +1210,18 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .approvals .people { margin: 0; }
 .check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s-3); }
 .check-grid .check { margin-bottom: 0; }
+/* Estructura → Cursos: casillas dentro de un formulario (.fields pisaba su tamaño) y configuración del curso a lo ancho. */
+.fields .check input { width: 22px; height: 22px; min-height: 0; padding: 0; flex: none; }
+.fields .att-row { margin: 0; }
+.slist li.wrap { flex-wrap: wrap; }
+.slist li > .end { text-align: right; }
+.slist li > .course-config { flex: 1 0 100%; padding-top: var(--s-2); }
+.course-config { align-items: start; }
+.course-config > .btn { justify-self: start; }
+@media (min-width: 768px) {
+  .course-config { grid-template-columns: minmax(200px, 1fr) minmax(280px, 2fr); }
+  .course-config > .btn, .course-config > .notice { grid-column: 1 / -1; }
+}
 .footer.tight { margin-top: var(--s-5); }
 .footer.tight .btn { flex: 1 1 140px; }
 .show-sm { display: none; }

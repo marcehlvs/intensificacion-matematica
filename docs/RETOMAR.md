@@ -32,6 +32,7 @@ Los demás repos del docente (`geometria-app`, `examen-ingreso`, `presentismo-5t
 - **Cerrado a los alumnos** (decisión del docente): herramientas de Mis cursos, «Mis notas» y el candado `boletinEscuela`, hasta probar con cuentas reales.
 
 ## Qué sigue (en este orden)
+**Sesión del 8/12/2026 (tarde):** patches `0001` estética de Estructura → Cursos, `0002` borrado definitivo de cursos (regla nueva en `cursos`) y `0003` historial de cambios (colección nueva `historial`). Después de `git am`: `npm run test:reglas` (archivo nuevo `historial.reglas.js`) y `npm run deploy`. Probar: borrar el curso «Prueba» (darlo de baja, «Borrar definitivamente», escribir «BORRAR PRUEBA») y ver la línea en Ajustes → Historial.
 Hecho el 8/12: las pruebas de reglas completas (290 de 290), `npm run deploy` y los patches de la revisión (`0001` documentación al día, `0002` Alumnos compacto, `0003` asistencia compacta, `0004` solapas deslizables, sesión unificada y limpieza de CSS, `0005` aviso al abrir un QR con una cuenta ya registrada).
 1. **Probar con cuentas reales** (nada de esto se pudo ver todavía): QR (paso 15 de `ESTADO.md`), boletín publicado (paso 16), candados por materia, pedido de calificaciones con fecha límite e intensificación y final. **Mirar en un celular real** las pantallas nuevas a 375, 768 y 1280 px.
 2. **Confirmar con la escuela** el caso de un cuatrimestre aprobado con 4 en diciembre o febrero (entra en el promedio de la final), la fecha límite de carga y quién publica el boletín.

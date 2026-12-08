@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest'
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing'
-import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, serverTimestamp } from 'firebase/firestore'
+import { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, serverTimestamp, writeBatch } from 'firebase/firestore'
 
 let env
 const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@x.com`, email_verified: true }).firestore()
@@ -71,10 +71,27 @@ describe('cursos', () => {
     await assertFails(setDoc(doc(as('directivo'), 'cursos/secundaria-1-C-manana'), course({ seccion: 'C', admin: true })))
     await assertFails(setDoc(doc(as('directivo'), 'cursos/secundaria-1-D-manana'), { ...course({ seccion: 'D' }), at: new Date() })) // sin hora del servidor
   })
-  it('un curso no se borra (se da de baja)', async () => {
+  it('un curso activo no se borra (se da de baja)', async () => {
     await assertFails(deleteDoc(doc(as('docente'), `cursos/${C1}`)))
     await assertFails(deleteDoc(doc(as('directivo'), `cursos/${C1}`)))
     await assertSucceeds(updateDoc(doc(as('directivo'), `cursos/${C1}`), { activo: false, at: now() }))
+  })
+  // Borrado definitivo (8/12/2026): solo el administrador y solo un curso dado de baja. Que no tenga notas, faltas ni
+  // boletín lo revisa la app antes de borrar (las reglas no pueden buscar en otras colecciones).
+  it('el administrador borra definitivamente un curso dado de baja; el directivo y los demás, no', async () => {
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), `cursos/${C1}`), { activo: false }))
+    for (const uid of ['directivo', 'preceptor', 'docente2', 'alumno', 'familia']) await assertFails(deleteDoc(doc(as(uid), `cursos/${C1}`)))
+    await assertFails(deleteDoc(doc(unverified('directivo'), `cursos/${C1}`)))
+    await assertSucceeds(deleteDoc(doc(as('docente'), `cursos/${C1}`)))
+  })
+  it('el administrador borra en un lote el curso de baja con sus materias e inscripciones', async () => {
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), `cursos/${C1}`), { activo: false }))
+    const db = as('docente')
+    const batch = writeBatch(db)
+    batch.delete(doc(db, `cursoAsignaturas/${CS1}`))
+    batch.delete(doc(db, `inscripciones/${E1}`))
+    batch.delete(doc(db, `cursos/${C1}`))
+    await assertSucceeds(batch.commit())
   })
   it('alumno, familia, preceptor y docente por rol no escriben', async () => {
     for (const uid of ['alumno', 'familia', 'preceptor', 'docente2']) {

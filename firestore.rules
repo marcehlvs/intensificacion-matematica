@@ -666,7 +666,10 @@ service cloud.firestore {
       }
       allow read: if isStaff() || isVerified();
       allow create, update: if isStaff() && validCourse(request.resource.data);
-      allow delete: if false; // se da de baja con «activo: false»: un curso con notas o asistencia no se borra
+      // Se da de baja con «activo: false». Borrado definitivo (8/12/2026): solo el administrador y solo un curso ya dado
+      // de baja. Que no tenga notas, faltas ni boletín lo revisa la app antes (src/account/borrarCursoLogic.js): las
+      // reglas no pueden buscar en otras colecciones.
+      allow delete: if isTeacher() && resource.data.activo == false;
     }
 
     // Catálogo de materias («Matemática», «Lengua»…), una fila por nivel.
@@ -1244,6 +1247,28 @@ service cloud.firestore {
     // Lista de alumnos esperados.
     match /padron/{email} {
       allow read, write: if isTeacher();
+    }
+
+    // Historial de cambios (8/12/2026, src/account/historialLogic.js): una línea por cambio en la estructura, los roles del
+    // personal o el boletín. Lo escribe quien hizo el cambio, a su nombre y con la hora del servidor; nadie lo edita ni lo
+    // borra. Lo lee solo el administrador. No lleva notas, faltas ni nombres de alumnos o familias.
+    match /historial/{id} {
+      function validEntry(d) {
+        return d.keys().hasOnly(['accion', 'objeto', 'detalle', 'por', 'nombre', 'at'])
+          && d.keys().hasAll(['accion', 'objeto', 'por', 'nombre', 'at'])
+          && d.accion in ['curso.creado', 'curso.baja', 'curso.alta', 'curso.config', 'curso.borrado',
+            'materia.creada', 'materia.baja', 'materia.alta', 'materia.sumada', 'materia.quitada', 'materia.docente',
+            'rol.asignado', 'rol.quitado', 'boletin.publicado', 'boletin.despublicado']
+          && d.objeto is string && d.objeto.size() > 0 && d.objeto.size() <= 120
+          && (!('detalle' in d) || (d.detalle is string && d.detalle.size() <= 200))
+          && d.por == request.auth.uid
+          && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
+          && d.at == request.time;
+      }
+      allow read: if isTeacher();
+      allow create: if (isStaff() || (hasRole('preceptor') && request.resource.data.accion in ['boletin.publicado', 'boletin.despublicado']))
+        && validEntry(request.resource.data);
+      allow update, delete: if false;
     }
   }
 }

@@ -7,6 +7,8 @@ import Dialog from '../shared/Dialog'
 import { useLoad, Status, groupName } from './common'
 import { backend } from './store'
 import { ROLES, ASSIGNABLE, roleRows, validUid, findAccounts } from './roles'
+import { registrar } from './historial'
+import { rolObjeto } from './historialLogic'
 
 function Assign({ accounts, roles, onDone }) {
   const [query, setQuery] = useState('')
@@ -23,6 +25,7 @@ function Assign({ accounts, roles, onDone }) {
     if (!validUid(target)) return setNote({ tone: 'error', text: 'Buscá una cuenta y elegila, o pegá su UID (sin espacios ni barras).' })
     try {
       await (await backend()).assignRole(target, rol)
+      registrar('rol.asignado', rolObjeto(rol, picked?.uid === target ? picked.name : accounts.find((a) => a.uid === target)?.name), `Rol: ${ROLES.find((r) => r.id === rol)?.label || rol}`)
       setNote({ tone: 'success', text: 'Rol guardado.' })
       setTyped('')
       setPicked(null)
@@ -113,7 +116,12 @@ export default function RolesPanel() {
           onConfirm={async () => {
             const { uid } = remove
             setRemove(null)
-            try { await (await backend()).removeRole(uid); setFailed(false); reload() } catch { setFailed(true) }
+            try {
+              await (await backend()).removeRole(uid)
+              registrar('rol.quitado', rolObjeto(remove.rol, remove.name), `Rol: ${remove.label || remove.rol}`)
+              setFailed(false)
+              reload()
+            } catch { setFailed(true) }
           }}>
           {remove.name || remove.uid} deja de tener el rol {remove.label || remove.rol}.
         </Dialog>

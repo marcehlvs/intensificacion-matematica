@@ -30,6 +30,8 @@ Detalle, decisiones y modelo de datos en [docs/ROLES.md](docs/ROLES.md).
 | Estado de las notas (cargada, a revisar, aprobada) y mini boletín autorizado por materia | Hechos. |
 | «Mis notas» del alumno (`#/mis-notas`) | Hecha y **cerrada** (`MIS_NOTAS_ABIERTO` y candado `miniBoletin`). Antes de abrirla, cada docente toca «Recalcular el resumen» en sus faltas. |
 | Boletín oficial por curso (vista previa por alumno, impresión, publicar y despublicar) | Hecho. Solo entra lo que el preceptor aprobó. Si los días hábiles quedan vacíos, cargar el Calendario escolar. **Al publicar se guarda una copia por alumno** que leen el alumno y la familia aprobada cuando el curso está publicado y el candado `boletinEscuela` está abierto (`config/herramientas`). Para ver cambios hay que **publicar de nuevo**. |
+| Historial de cambios (8/12) | Hecho, falta probar: Ajustes → Historial (solo el administrador). Registra estructura, roles del personal y boletín; no guarda notas, faltas ni nombres de alumnos o familias. Empieza vacío: lo anterior no figura. **Regla nueva** `historial`. |
+| Borrado definitivo de un curso (8/12) | Hecho, falta probar: Estructura → Cursos → «Borrar definitivamente» en un curso de baja (solo el administrador; no se puede si tiene notas, faltas o boletín; pide escribir «BORRAR …»). **Regla nueva:** publicar con `npm run deploy` después de `npm run test:reglas`. |
 | Cuentas de prueba | `node scripts/sembrar-pruebas.mjs` crea alumno, docente, preceptor y directivo de prueba con 1.º A armado. |
 
 ## En esta etapa (falta publicar y probar con cuentas reales)

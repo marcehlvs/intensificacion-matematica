@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Notice from '../shared/Notice'
 import { backend } from './store'
+import { registrar } from './historial'
 import { BoletinSheet, usePrint } from '../cursos/Boletin'
 import { courseLabel, currentYear } from './estructuraLogic'
 import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin, copiasPublicables } from './boletinOficialLogic'
@@ -53,6 +54,7 @@ export default function BoletinCurso({ course }) {
       const b = await backend()
       if (value) await b.publicarBoletinCurso(anio, course.id, copiasPublicables({ boletin, curso: course, school: state.data.school }))
       else await b.setBoletinPublicacion(anio, course.id, false)
+      registrar(value ? 'boletin.publicado' : 'boletin.despublicado', `${courseLabel(course)} · ${anio}`, value ? `${boletin.alumnos.length} copias` : '')
       setNote({ tone: 'success', text: value ? `Boletín publicado: ${boletin.alumnos.length} copias guardadas.` : 'Boletín despublicado: alumnos y familias dejan de verlo.' })
       setVersion((v) => v + 1)
     } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }

@@ -170,6 +170,7 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 |---|---|---|---|
 | Reiniciar todo el progreso (prueba) | Intensificación: lista de cursos y página de cada curso | Docente | Sus respuestas, el avance de todas las actividades y lo ganado por el avatar, en el navegador y en la cuenta (no el personaje elegido ni su lugar). Necesita conexión. |
 | Empezar de nuevo | Al final de cada actividad | Todos | Las respuestas de esa actividad, en todos los dispositivos. No borra lo ganado por el avatar. |
+| Borrar definitivamente (curso) | Ajustes → Estructura → Cursos, en un curso **de baja** | Administrador | El curso de la base de datos con sus materias, inscripciones, planteles, códigos QR sin usar (y los de familia que solo apuntan a ese curso), permisos de mini boletín, pedidos y resúmenes de faltas. **Pide escribir una frase** («BORRAR PRUEBA», o «BORRAR 1A MAÑANA» si el curso no tiene nombre). **No se puede** si el curso tiene notas, faltas o boletín: queda de baja. Los QR ya usados quedan como registro. Lógica en `src/account/borrarCursoLogic.js`. |
 
 ## Sistema de diseño
 - `src/index.css` arranca con los **tokens** (color, tipografía, espaciado, bordes, sombras, tamaño mínimo de toque). Todo el CSS usa `var(--...)`: para cambiar la identidad visual se tocan solo los tokens.
@@ -181,6 +182,11 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
+
+### 8 de diciembre de 2026 (tarde)
+- **Ajustes → Historial** (`src/account/historialLogic.js`, `historial.js`, `HistorialPanel.jsx`; `registrarCambio` y `listHistorial` en `backend.js`): una línea por cambio con quién, qué, sobre qué y cuándo. Registra cursos (crear, baja, alta, preceptor y Educación Física, borrado definitivo), materias (crear, baja, alta, sumar o quitar de un curso, docente), roles del personal y publicación del boletín (también el preceptor). **No guarda** notas, faltas, inscripciones ni nombres de alumnos o familias (un rol de familia figura como «una familia»). Lo lee solo el administrador, con buscador y «Ver más»; nadie lo edita ni lo borra. Lo escribe la app después de cada cambio: si falla, el cambio queda hecho y solo se pierde esa línea. **Regla nueva** `historial` (pruebas en `tests-reglas/historial.reglas.js` y `tests/historial.test.js`).
+- **Borrado definitivo de un curso** (`src/account/borrarCursoLogic.js`, `DeleteCourse` en `EstructuraPanel.jsx`, `revisarBorradoCurso` y `borrarCursoDefinitivo` en `src/firebase/backend.js`): solo el administrador, solo con el curso de baja y solo si no tiene notas, faltas ni boletín (lo revisa la app dos veces: al abrir la ventana y al confirmar). La ventana lista qué se borra y pide escribir la frase; borra en lotes y el curso va en el último. `Dialog.jsx` admite ahora una frase de confirmación (`phrase`), un botón de peligro (`danger`) y contenido con listas. **Regla nueva:** `cursos` → `allow delete: if isTeacher() && resource.data.activo == false` (pruebas en `tests-reglas/estructura.reglas.js` y `tests/borrar_curso.test.js`).
+- **Estructura → Cursos en el celular** (`src/account/EstructuraPanel.jsx`, `src/index.css`): los días de Educación Física eran casillas del tamaño de un campo de texto (la regla `.fields input` las agrandaba) con el día debajo. Ahora son casillas de 22 px en dos columnas dentro de un recuadro, y la configuración del curso (preceptor, días y Guardar) ocupa todo el ancho del renglón, debajo del curso. Pruebas en `tests/estructura_estetica.test.js`.
 
 ### 8 de diciembre de 2026 (última actualización a las 07:08)
 - **Video «Novedades en el sitio» en Mis cursos:** tarjeta flotante con estilo propio que aparece cada vez que se entra a la sección y abre el video de 41 s con saltos por tema (detalle en «Mis cursos»). No arranca solo.

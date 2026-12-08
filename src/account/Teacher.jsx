@@ -1,5 +1,5 @@
 // Panel docente. Cuatro solapas: Progreso, Notas, Alumnos (registro de ingresos; la lista de alumnos esperados por email,
-// anterior al QR, va al final) y Ajustes (Ejercicios, Material, Roles, Estructura, Familias, Códigos y Aprobar familias).
+// anterior al QR, va al final) y Ajustes (Ejercicios, Material, Roles, Estructura, Familias, Códigos, Aprobar familias e Historial).
 // Esta pantalla no protege nada por sí sola: el acceso a los datos lo controlan las reglas de Firestore.
 import { useState } from 'react'
 import Notice from '../shared/Notice'
@@ -17,6 +17,7 @@ import Exercises from './Exercises'
 import Scores, { unreadOf } from './Scores'
 import RolesPanel from './RolesPanel'
 import EstructuraPanel from './EstructuraPanel'
+import HistorialPanel from './HistorialPanel'
 import FamiliasPanel from './FamiliasPanel'
 import CodigosPanel from './CodigosPanel'
 import FamiliasPorAprobar from './FamiliasPorAprobar'
@@ -300,7 +301,7 @@ function PrivateExams() {
 }
 
 // Ajustes: lo que se toca de vez en cuando (ejercicios, material de examen y roles), junto en una sola solapa.
-const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias']]
+const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias'], ['historial', 'Historial']]
 
 function Settings() {
   const [section, setSection] = useState('ejercicios')
@@ -309,7 +310,7 @@ function Settings() {
       <div className="tabs" role="group" aria-label="Ajustes">
         {SETTINGS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>
-      {section === 'ejercicios' ? <Exercises /> : section === 'roles' ? <RolesPanel /> : section === 'estructura' ? <EstructuraPanel /> : section === 'familias' ? <FamiliasPanel /> : section === 'codigos' ? <CodigosPanel /> : section === 'aprobar' ? <FamiliasPorAprobar /> : <PrivateExams />}
+      {section === 'ejercicios' ? <Exercises /> : section === 'roles' ? <RolesPanel /> : section === 'estructura' ? <EstructuraPanel /> : section === 'familias' ? <FamiliasPanel /> : section === 'codigos' ? <CodigosPanel /> : section === 'aprobar' ? <FamiliasPorAprobar /> : section === 'historial' ? <HistorialPanel /> : <PrivateExams />}
     </>
   )
 }
