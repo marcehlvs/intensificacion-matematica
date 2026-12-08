@@ -37,7 +37,7 @@ Cómo se traduce el modelo del C# a Firestore:
 | Preceptor por curso, boletín con una fila por materia | `cursos.preceptorUid`, pantallas del preceptor y del docente por materia | 5 |
 
 ## Estado de un vistazo
-Actualizado el 8 de diciembre de 2026, 15:48. Pruebas de reglas del emulador: **304 de 304** pasaron el 8/12 en los 12 archivos; `npm test`: **515**; integración continua en `.github/workflows/ci.yml`.
+Actualizado el 8 de diciembre de 2026, 15:58. Pruebas de reglas del emulador: **304 de 304** pasaron el 8/12 en los 12 archivos; `npm test`: **520**; integración continua en `.github/workflows/ci.yml`.
 
 | Parte | Estado |
 |---|---|
@@ -181,6 +181,9 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
+
+### 8 de diciembre de 2026 (15:58 — Bloque 2, paso 3)
+- **Copia de seguridad y exportación de notas y faltas** (`src/account/respaldoEscolarLogic.js`, `src/account/RespaldoPanel.jsx`, `exportarRespaldoEscolar` en `src/firebase/backend.js`, `downloadJson` en `src/account/common.jsx`; pruebas en `tests/respaldo_escolar.test.js`): nueva solapa **Copia de seguridad** en Panel docente → Ajustes y en `#/directivo`. Reúne los registros del ciclo lectivo elegido (con filtro opcional por curso) y descarga con un clic: (1) **Copia completa en JSON** (estructura, planteles, notas finales, asistencias del boletín y por materia, boletines publicados y, en la cuenta administradora, también las notas parciales de `notasMateria`), (2) **Planilla de notas en CSV**, (3) **Resumen de asistencia en CSV** (con la regla de Educación Física) y (4) **Asistencia día por día en CSV** (con fechas y motivos). Solo lectura: no requiere cambios en `firestore.rules`.
 
 ### 8 de diciembre de 2026 (15:48 — Bloque 2, paso 2)
 - **Pruebas automáticas en GitHub Actions** (`.github/workflows/ci.yml`, `tests/ci.test.js`): cada subida (`push`) o Pull Request instala Node 22 y Java 21 (con caché de `npm` y del emulador de Firebase) y corre `node scripts/check-config.mjs`, `npm test`, `npm run build` y `npm run test:reglas`.

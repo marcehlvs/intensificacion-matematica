@@ -270,6 +270,31 @@ export async function recalcularResumenFaltas(anio, cursoId, asignaturaId, resum
 // Directivo (solo lectura): todas las faltas del boletín y las notas finales de un curso. Las reglas le permiten listarlas.
 export const listFaltasCurso = async (cursoId) => (await getDocs(query(collection(db, 'asistenciaBoletin'), where('cursoId', '==', cursoId)))).docs.map((d) => d.data())
 export const listNotasFinalesCurso = async (cursoId) => (await getDocs(query(collection(db, 'notasFinales'), where('cursoId', '==', cursoId)))).docs.map((d) => d.data())
+// Copia de seguridad de notas, faltas y boletines de un ciclo lectivo (administrador y directivo; ver respaldoEscolarLogic.js).
+// Convierte marcas de tiempo de Firestore a texto ISO para que el JSON descargado sea limpio y legible.
+const plainDoc = (d) => {
+  const raw = d.data()
+  const out = { id: d.id }
+  for (const [k, v] of Object.entries(raw)) out[k] = typeof v?.toDate === 'function' ? v.toDate().toISOString() : v
+  return out
+}
+export async function exportarRespaldoEscolar(anio, { incluirParciales = false } = {}) {
+  const s = String(anio)
+  const byAnio = (col) => getDocs(query(collection(db, col), where('anio', '==', s))).then((q) => q.docs.map(plainDoc))
+  const byFecha = (col) => getDocs(query(collection(db, col), where('fecha', '>=', `${s}-01-01`), where('fecha', '<=', `${s}-12-31`))).then((q) => q.docs.map(plainDoc))
+  const [cursos, asignaturas, periodos, planteles, notasFinales, parciales, asistenciaBoletin, asistenciaMateria, boletinesPublicados] = await Promise.all([
+    getDocs(collection(db, 'cursos')).then((q) => q.docs.map(plainDoc)),
+    getDocs(collection(db, 'asignaturas')).then((q) => q.docs.map(plainDoc)),
+    byAnio('periodos'),
+    byAnio('planteles'),
+    byAnio('notasFinales'),
+    incluirParciales ? byAnio('notasMateria') : Promise.resolve([]),
+    byFecha('asistenciaBoletin'),
+    byFecha('asistenciaMateria'),
+    byAnio('boletinesPublicados'),
+  ])
+  return { anio: s, incluyeParciales: !!incluirParciales, cursos, asignaturas, periodos, planteles, notasFinales, parciales, asistenciaBoletin, asistenciaMateria, boletinesPublicados }
+}
 // Borrado definitivo de un curso (solo el administrador y con el curso de baja; ver borrarCursoLogic.js).
 // Revisa qué registros tiene (alcanza con uno para bloquear) y junta lo que depende del curso.
 export async function revisarBorradoCurso(cursoId, { BLOQUEAN, CASCADA }) {
