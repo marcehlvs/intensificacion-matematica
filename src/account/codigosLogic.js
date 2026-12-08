@@ -87,6 +87,9 @@ export function codeFromHash(hash) {
   return m && validCode(m[1]) ? m[1] : null
 }
 
+// Aviso cuando alguien abre un QR con una cuenta que ya tiene perfil, rol o es docente: el código no se usa ni se reclama.
+export const YA_TIENE_CUENTA = 'Esta cuenta ya está registrada, por eso no se usó el código. Pedile a la escuela que revise.'
+
 // Qué hace la app con un código ya leído de Firestore: tipo, y si se puede reclamar ahora.
 export function claimStatus(code, kidCodes = []) {
   if (!code) return { ok: false, reason: 'no-existe', message: 'Ese código no existe. Revisá el QR del cuaderno o pedí uno nuevo a la escuela.' }

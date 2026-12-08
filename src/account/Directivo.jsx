@@ -10,6 +10,7 @@ import EstructuraPanel from './EstructuraPanel'
 import FamiliasPorAprobar from './FamiliasPorAprobar'
 import CodigosPanel from './CodigosPanel'
 import BoletinCurso from './BoletinCurso'
+import BarraSesion from './BarraSesion'
 import { courseLabel, currentYear } from './estructuraLogic'
 import { fraccion } from './faltasLogic'
 import { faltasPorAlumno, resumenFaltas, notasMatriz, conteoValoraciones } from './directivoLogic'
@@ -105,13 +106,13 @@ export default function Directivo() {
   const [anio, setAnio] = useState(currentYear())
   const [tab, setTab] = useState('faltas')
   if (role !== 'directivo') return <Notice tone="info">Esta pantalla es para directivos habilitados por la escuela.</Notice>
-  const logout = async () => (await backend()).logout()
   if (!data) return <Status error={error} reload={reload} />
   const courses = data.filter((c) => c.activo !== false).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion))
   const course = courses.find((c) => c.id === cid) || courses[0]
   return (
     <>
-      <header className="hero"><h1>Directivo</h1><p className="sub">{user.email}</p></header>
+      <header className="hero"><h1>Directivo</h1></header>
+      <BarraSesion email={user.email} />
       <div className="narrow">
         <div className="tabs" role="group" aria-label="Qué mirar">
           {TABS.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => { if (tab === 'estructura') reload(); setTab(id) }}>{label}</button>)}
@@ -129,7 +130,6 @@ export default function Directivo() {
             {tab === 'boletin' ? <BoletinCurso key={`b-${course.id}`} course={course} /> : /^20\d{2}$/.test(anio) && (tab === 'faltas' ? <Faltas key={`f-${course.id}-${anio}`} course={course} anio={anio} /> : <Notas key={`n-${course.id}-${anio}`} course={course} anio={anio} />)}
           </>
         )}
-        <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>
       </div>
     </>
   )

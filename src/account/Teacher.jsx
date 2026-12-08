@@ -20,6 +20,7 @@ import EstructuraPanel from './EstructuraPanel'
 import FamiliasPanel from './FamiliasPanel'
 import CodigosPanel from './CodigosPanel'
 import FamiliasPorAprobar from './FamiliasPorAprobar'
+import BarraSesion from './BarraSesion'
 import { isPending, pendingStudents } from './aprobacion'
 import { useLoad, Status, downloadCsv, groupName } from './common'
 
@@ -315,10 +316,6 @@ function Settings() {
 
 export default function Teacher() {
   const { status, user, teacher, scores } = useAccount()
-  const logout = async () => {
-    await (await backend()).logout()
-    window.location.hash = '#/'
-  }
   const [tab, setTab] = useState('progreso')
   const unread = unreadOf(scores).length
   if (status === 'loading') return <p className="narrow" role="status">Cargando…</p>
@@ -328,10 +325,7 @@ export default function Teacher() {
   return (
     <>
       <header className="hero"><h1>Panel docente</h1></header>
-      <div className="session">
-        <span>{user.email}</span>
-        <button type="button" className="btn small ghost" onClick={logout}>Cerrar sesión</button>
-      </div>
+      <BarraSesion email={user.email} onLogout={() => { window.location.hash = '#/' }} />
       {unread > 0 && tab !== 'notas' && (
         <div className="narrow">
           <Notice tone="info">Tenés {unread} {unread === 1 ? 'examen corregido nuevo' : 'exámenes corregidos nuevos'}. <button type="button" className="link" onClick={() => setTab('notas')}>Ver notas</button></Notice>

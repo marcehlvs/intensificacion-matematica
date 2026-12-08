@@ -11,6 +11,7 @@ import { ESTADOS, ESTADOS_EF, DIAS, tieneEF, faltasDelDia, fraccion, checkFalta,
 import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { cuatrimestres, noteDocId } from './docenteLogic'
 import BoletinCurso from './BoletinCurso'
+import BarraSesion from './BarraSesion'
 import { estadoNota, estadoLabel, aprobable, checkAviso, MAX_AVISO } from './aprobacionNotas'
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -188,13 +189,13 @@ export default function Preceptor() {
   const [cid, setCid] = useState('')
   const [tab, setTab] = useState('asistencia')
   if (role !== 'preceptor') return <Notice tone="info">Esta pantalla es para preceptores habilitados por la escuela.</Notice>
-  const logout = async () => (await backend()).logout()
   if (!data) return <Status error={error} reload={reload} />
   const courses = data.filter((c) => c.activo !== false).sort((a, b) => a.anio - b.anio || a.seccion.localeCompare(b.seccion))
   const course = courses.find((c) => c.id === cid) || courses[0]
   return (
     <>
-      <header className="hero"><h1>Preceptor</h1><p className="sub">{user.email}</p></header>
+      <header className="hero"><h1>Preceptor</h1></header>
+      <BarraSesion email={user.email} />
       <div className="narrow">
         {courses.length === 0 ? <Notice tone="info">Todavía no tenés cursos a cargo. La escuela te los asigna.</Notice> : (
           <>
@@ -213,7 +214,6 @@ export default function Preceptor() {
             ) : tab === 'boletin' ? <BoletinCurso key={course.id} course={course} /> : <Aprobar key={course.id} course={course} />}
           </>
         )}
-        <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>
       </div>
     </>
   )

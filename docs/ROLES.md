@@ -54,7 +54,7 @@ Reemplaza, para **alumnos y familias**, el registro libre y la carga de familias
 
 **Aprobación de familias:** solapa **Aprobar familias** en `#/directivo` (`FamiliasPorAprobar.jsx`); el docente también puede aprobar según las reglas. Una familia pendiente ve «Esperando aprobación». Rechazar borra el vínculo (`familias/{uid}`); el rol queda y se quita desde Roles.
 
-**Ruta:** `#/ingreso/CÓDIGO` guarda el código en el dispositivo; al iniciar sesión, `loadAccount` lo reclama solo si la cuenta es nueva (sin perfil ni rol).
+**Ruta:** `#/ingreso/CÓDIGO` guarda el código en el dispositivo; al iniciar sesión, `loadAccount` lo reclama solo si la cuenta es nueva (sin perfil ni rol). **Si la cuenta ya tiene perfil o rol, o es docente, el código se descarta y la app avisa «Esta cuenta ya está registrada…» (8/12/2026); con la sesión abierta se vuelve a cargar la cuenta al abrir el enlace, así que el aviso sale enseguida.**
 
 ## Qué ve y qué puede cambiar cada rol (propuesta)
 | Rol | Ve | Puede cambiar |

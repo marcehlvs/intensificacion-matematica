@@ -45,7 +45,7 @@ export function Plane({ value, onChange, disabled, mark, names, marks: results }
       {names && (
         <div className="segmented" role="group" aria-label="Recta que estás graficando">
           {names.map((n, i) => (
-            <button key={n} type="button" className="seg" aria-pressed={active === i} onClick={() => setActive(i)}>
+            <button key={n} type="button" className="seg-btn" aria-pressed={active === i} onClick={() => setActive(i)}>
               <span className="swatch" style={{ background: LINE_COLORS[i] }} />{n}{results ? (results[i] ? ' ✓' : ' ✗') : ''}
             </button>
           ))}
@@ -111,7 +111,7 @@ export function NumberLine({ field, value, onChange, disabled, mark }) {
   const color = mark === false ? '#c0392b' : mark ? '#1e8e4e' : '#2c5282'
   const ints = Array.from({ length: MAX - MIN + 1 }, (_, i) => MIN + i)
   const toggle = (key, v, label) => (
-    <button type="button" className="seg" aria-pressed={state[key] === v} onClick={() => emit({ [key]: v })}>{label}</button>
+    <button type="button" className="seg-btn" aria-pressed={state[key] === v} onClick={() => emit({ [key]: v })}>{label}</button>
   )
   return (
     <div>

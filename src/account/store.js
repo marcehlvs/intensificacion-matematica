@@ -7,7 +7,7 @@ import { setStorageScope, userKey } from '../shared/storage'
 import { loadPrefs, savePrefs, replacePrefs, cleanPref, defaultPref, setPrefListener } from '../avatar/rewards'
 import { syncOne, localActivities, versionOf, readLocal, wiped, cleanKey } from './backup'
 import { isEnabled } from './roles'
-import { codeFromHash, claimStatus } from './codigosLogic'
+import { codeFromHash, claimStatus, YA_TIENE_CUENTA } from './codigosLogic'
 import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/data/hidden'
 
 export const accountsEnabled = !!firebaseConfig
@@ -271,6 +271,9 @@ export function captureIngresoCode(hash) {
   if (!c) return false
   writeCode(c)
   set({ codigoPendiente: true, ingreso: null })
+  // Con la sesión ya abierta no hay un ingreso nuevo que lo procese: se vuelve a cargar la cuenta para reclamarlo (cuenta nueva)
+  // o para avisar que la cuenta ya está registrada, en vez de dejar el código guardado hasta la próxima visita.
+  if (state.user) loadAccount(state.user)
   return true
 }
 export const clearIngreso = () => set({ ingreso: null })
@@ -278,7 +281,7 @@ const ingresoMessage = (e) => ({
   'no-existe': claimStatus(null).message,
   usado: claimStatus({ usado: true }).message,
   'hijos-pendientes': claimStatus({ tipo: 'familia', hijosCodigos: [''] }, [{}]).message,
-  'ya-tiene-cuenta': 'Esta cuenta ya está registrada. Para vincular un código nuevo, pedí ayuda a la escuela.',
+  'ya-tiene-cuenta': YA_TIENE_CUENTA,
 }[e?.reason] || 'No se pudo usar el código. Revisá la conexión y volvé a abrir el QR.')
 
 // Cada ingreso o cierre de sesión tiene su número: si mientras carga una cuenta se cierra sesión o entra otra,
@@ -320,7 +323,11 @@ export async function loadAccount(user) {
         if (e?.reason && e.reason !== 'hijos-pendientes') writeCode(null) // un código inexistente o usado no se reintenta
         ingreso = { ok: false, message: ingresoMessage(e) }
       }
-    } else if (code && (teacher || profile || rol)) writeCode(null)
+    } else if (code && (teacher || profile || rol)) {
+      // La cuenta ya existe: el código se descarta, pero se avisa en vez de dejar a la persona sin saber qué pasó.
+      writeCode(null)
+      ingreso = { ok: false, message: YA_TIENE_CUENTA }
+    }
     const role = rol && rol !== 'alumno' && isEnabled(rol) ? rol : null
     if (stale()) return
     await refreshHidden()

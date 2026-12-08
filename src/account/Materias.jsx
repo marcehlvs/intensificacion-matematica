@@ -11,6 +11,7 @@ import { VALORACIONES, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDoc
 import { estadoNota, estadoLabel } from './aprobacionNotas'
 import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
 import { PedidosDocente } from './Pedidos'
+import BarraSesion from './BarraSesion'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -348,7 +349,6 @@ export default function Materias() {
   const [anio, setAnio] = useState(currentYear())
   const [tab, setTab] = useState('notas')
   if (role !== 'docente') return <Notice tone="info">Esta pantalla es para docentes de materia habilitados por la escuela.</Notice>
-  const logout = async () => (await backend()).logout()
   const all = [mine, periods, subjects, courses]
   const bad = all.find((r) => !r.data)
   if (bad) return <Status error={bad.error} reload={() => all.forEach((r) => r.reload())} />
@@ -357,7 +357,8 @@ export default function Materias() {
   const label = (l) => `${courses.data.find((c) => c.id === l.cursoId)?.nombre || l.cursoId} · ${subjects.data.find((s) => s.id === l.asignaturaId)?.nombre || l.asignaturaId}`
   return (
     <>
-      <header className="hero"><h1>Mis materias</h1><p className="sub">{user.email}</p></header>
+      <header className="hero"><h1>Mis materias</h1></header>
+      <BarraSesion email={user.email} />
       <div className="narrow">
         <label className="field"><span>Ciclo lectivo</span><input type="text" inputMode="numeric" maxLength={4} value={anio} onChange={(e) => setAnio(e.target.value)} /></label>
         {!/^20\d{2}$/.test(anio) ? <Notice tone="error">Escribí un año de cuatro cifras.</Notice>
@@ -374,7 +375,6 @@ export default function Materias() {
               {tab === 'intensificacion' ? <Intensificacion key={`i-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : tab === 'notas' ? <Notas key={`n-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : <Faltas key={`f-${link.id}-${anio}`} link={link} anio={anio} />}
             </>
           )}
-        <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>
       </div>
     </>
   )

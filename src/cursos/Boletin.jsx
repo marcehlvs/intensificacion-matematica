@@ -52,7 +52,7 @@ export function BoletinSheet({ b }) {
       {b.pending.length > 0 && (
         <>
           <h3>MATERIAS PENDIENTES DE APROBACIÓN</h3>
-          <table className="bol-pend">
+          <table>
             <colgroup>{[28, 15, 17, 40].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
             <thead><tr><th scope="col" className="l">MATERIA</th><th scope="col">ESTADO</th><th scope="col">FECHA DE APROBACIÓN</th><th scope="col" className="l">OBSERVACIÓN</th></tr></thead>
             <tbody>{b.pending.map((p) => <tr key={p.subject}><td className="l">{p.subject}</td><td>{p.state}</td><td>{p.date}</td><td className="l obs">{p.note}</td></tr>)}</tbody>

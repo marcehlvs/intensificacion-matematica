@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 8 de diciembre de 2026 (hora de Argentina). Última corrida completa (7/12/2026, 22:14): pasaron 253 de 254 pruebas en 7 de 9 archivos. Falló 1 por un error de la prueba nueva del boletín publicado (corregido) y `estructura.reglas.js` no llegó a correr (se cerró el proceso en Windows, código 3221226505): hay que repetir esos dos archivos; falta confirmar que las reglas estén publicadas (`npm run deploy`) y probar con cuentas reales.
+Última actualización: 8 de diciembre de 2026 (hora de Argentina; patches 0004 y 0005 de la revisión, sin tocar reglas). Última corrida completa (7/12/2026, 22:14): pasaron 253 de 254 pruebas en 7 de 9 archivos. Falló 1 por un error de la prueba nueva del boletín publicado (corregido) y `estructura.reglas.js` no llegó a correr (se cerró el proceso en Windows, código 3221226505): hay que repetir esos dos archivos; falta confirmar que las reglas estén publicadas (`npm run deploy`) y probar con cuentas reales.
 
 ## Qué es
 El sitio para gestionar los cursos de Matemática: 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B.
@@ -10,7 +10,7 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 | Parte | Qué hace |
 |---|---|
 | Intensificación | Práctica, Examen 1 y Examen 2 por curso y cuatrimestre, con PDF y puntaje |
-| Panel docente | Progreso, puntajes, ingresos, ocultar ejercicios y Examen 2. Alumnos: lista compacta (una fila por alumno, filtros plegados en el celular) |
+| Panel docente | Progreso, puntajes, ingresos, ocultar ejercicios y Examen 2. Alumnos: lista compacta (una fila por alumno, filtros plegados en el celular). En el celular, las solapas de los paneles se deslizan en una sola fila y la sesión (email y «Cerrar sesión») va arriba en todos |
 | Avatar | Personaje que recupera el color con los aciertos |
 | Mis cursos | El alumno ve su curso; el docente, los seis |
 
@@ -99,6 +99,6 @@ npm run deploy      # publica la app y las reglas
 12. Como docente, publicar un material para dos cursos. Con un alumno de uno de ellos (después de abrir Material), comprobar que lo ve y abre; con uno de otro curso, que no. Ocultarlo y comprobar que desaparece.
 13. En Actividades de cada curso, abrir cada enlace. Quitar una, recargar y comprobar que sigue quitada.
 14. En Materias pendientes, cargar una a un alumno de prueba, marcarla aprobada y volverla a pendiente. Escribir una observación en Notas, abrir el boletín e imprimirlo: comprobar que entra en una hoja A4. Con otro alumno, comprobar que no ve nada ajeno.
-15. **Probar el ingreso por QR** (con un curso de prueba para no ensuciar uno real): en Estructura crear «1.º B» de prueba; en Códigos de ingreso elegirlo y cargar `Alumno Prueba; prueba` (más un hermano con la misma clave, si querés). Con **otra cuenta de Google** (no la docente ni las cuentas sembradas, que ya tienen perfil o rol), abrir el enlace de «Copiar enlace» del alumno: debe entrar aprobado, con su nombre y su curso. Después abrir el enlace de la familia con una tercera cuenta: si el hijo todavía no ingresó, avisa que ingrese primero; si ya ingresó, queda «Esperando aprobación». Aprobarla en Aprobar familias y comprobar que la familia ve a su hijo. Al terminar, borrar al alumno de prueba en Panel docente → Alumnos y desactivar el curso.
+15. **Probar el ingreso por QR** (con un curso de prueba para no ensuciar uno real): en Estructura crear «1.º B» de prueba; en Códigos de ingreso elegirlo y cargar `Alumno Prueba; prueba` (más un hermano con la misma clave, si querés). Con **otra cuenta de Google** (no la docente ni las cuentas sembradas, que ya tienen perfil o rol: con una de esas la app avisa «Esta cuenta ya está registrada…» y no usa el código), abrir el enlace de «Copiar enlace» del alumno: debe entrar aprobado, con su nombre y su curso. Después abrir el enlace de la familia con una tercera cuenta: si el hijo todavía no ingresó, avisa que ingrese primero; si ya ingresó, queda «Esperando aprobación». Aprobarla en Aprobar familias y comprobar que la familia ve a su hijo. Al terminar, borrar al alumno de prueba en Panel docente → Alumnos y desactivar el curso.
 16. **Probar el boletín publicado:** abrir el candado `boletinEscuela` en `config/herramientas` (docs/FIREBASE.md, el paso del candado). Como preceptor, aprobar notas de un curso y, en Boletín del curso, **Publicar boletín**. Con la cuenta del alumno (habilitar «Mis notas» o usar la cuenta de prueba) y con la familia aprobada de ese alumno, comprobar que ven **solo su hoja** y que la pueden imprimir. **Despublicar** y comprobar que dejan de verla. Con un alumno o una familia de otro curso, comprobar que no ven nada ajeno.
 

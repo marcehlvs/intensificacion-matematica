@@ -562,12 +562,12 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .sketch.no { border-color: var(--no); background: var(--no-bg); }
 .sketch:disabled { cursor: default; }
 .segmented { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: center; margin: var(--s-2) 0; }
-.seg {
+.seg-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: var(--tap); padding: 0 var(--s-3);
   border: var(--bw-2) solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--text);
   font: inherit; font-size: var(--fs-sm); font-weight: 700; cursor: pointer;
 }
-.seg[aria-pressed='true'] { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.seg-btn[aria-pressed='true'] { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
 .swatch { width: 12px; height: 12px; border-radius: 50%; }
 .axis-move { display: flex; align-items: center; justify-content: center; gap: var(--s-3); margin-top: var(--s-2); }
 .axis-move output { min-width: 11ch; text-align: center; font-size: var(--fs-sm); font-weight: 700; }
@@ -722,6 +722,11 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .tabs { display: flex; flex-wrap: wrap; gap: var(--s-1); }
 .tabs button { min-height: var(--tap); padding: 0 var(--s-4); border-radius: var(--r-pill); border: var(--bw) solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 .tabs button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+/* En el celular las solapas van en una sola fila que se desliza hacia los costados (Directivo, Ajustes, Preceptor, Materias y Estructura). */
+@media (max-width: 767px) {
+  .tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: var(--s-1); }
+  .tabs button { flex: none; white-space: nowrap; scroll-snap-align: start; }
+}
 .ptable-wrap { overflow-x: auto; background: var(--surface); border: var(--bw) solid var(--border); border-radius: 12px; }
 .ptable { border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); min-width: 100%; }
 .ptable th, .ptable td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: var(--s-2); text-align: center; vertical-align: middle; }
@@ -1072,7 +1077,6 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .gr-month h2 { min-width: 12em; margin: 0; text-align: center; }
 .gr-month h2::first-letter { text-transform: uppercase; }
 .gr-page { max-width: 1100px; margin: 0 auto; }
-.att-row .seg { padding: 0; border: 0; background: none; }
 .gr-wrap { overflow: auto; max-height: 70vh; margin-bottom: var(--s-4); background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-md); }
 .gr { border-collapse: separate; border-spacing: 0; margin: 0 auto; }
 .gr th, .gr td { padding: 2px; text-align: center; }
@@ -1144,14 +1148,14 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
   .hide-sm { display: none; }
 }
 /* ---------- Hoja de QR del cuaderno de comunicaciones (Códigos de ingreso) ---------- */
-.qr-hojas { display: grid; gap: var(--space-4, 16px); margin-top: var(--space-4, 16px); }
+.qr-hojas { display: grid; gap: var(--s-4); margin-top: var(--s-4); }
 .qr-hoja { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; break-after: page; }
 .qr-card { display: flex; gap: 10px; align-items: center; margin: 0; padding: 10px; border: 1px dashed var(--border, #999); border-radius: 8px; break-inside: avoid; background: #fff; color: #111; }
 .qr-card img { flex: none; }
 .qr-card figcaption { display: grid; gap: 2px; font-size: 0.8rem; }
 @media (max-width: 480px) { .qr-hoja { grid-template-columns: 1fr; } }
 @media print { html.print-panel .qr-hojas { margin: 0; } html.print-panel .qr-card { border-color: #666; } }
-.codigos-estado { margin-top: var(--space-5, 24px); }
+.codigos-estado { margin-top: var(--s-6); }
 
 /* ---------- Panel docente → Alumnos: lista compacta ---------- */
 /* Una fila de dos renglones por alumno (nombre; curso · ingresos · último ingreso) dentro de una sola tarjeta, el detalle
@@ -1224,7 +1228,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .att-line .att-why { flex-basis: 100%; margin: 0; display: grid; gap: var(--s-1); font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
 .att-why input { font: inherit; font-size: var(--fs-md); font-weight: 400; color: var(--text); min-height: var(--tap); padding: var(--s-2) var(--s-3); border: var(--bw-2) solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); }
 .att-why input:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
-.seg.seg-mini { gap: 6px; flex-wrap: nowrap; min-height: 0; padding: 0; border: 0; background: none; border-radius: 0; } /* `.seg` también es el botón de otro control (más arriba): se le quita el marco */
+.seg.seg-mini { gap: 6px; flex-wrap: nowrap; }
 .seg.seg-mini span { min-width: var(--tap); padding: 0; }
 .seg-mini .st-P input:checked + span { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
 .seg-mini .st-A input:checked + span { color: var(--no); background: var(--no-bg); border-color: var(--no); }

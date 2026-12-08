@@ -20,7 +20,7 @@ Los demás repos del docente (`geometria-app`, `examen-ingreso`, `presentismo-5t
 
 ## Dónde estamos (resumen)
 - **Hecho y en `main`:** estructura de la escuela; roles (familia, preceptor, directivo, docente de materia); **ingreso por QR** (códigos de un solo uso, lista del curso, hoja de QR, copiar enlace, aprobar familias); notas por materia con estados; **boletín oficial por curso** (vista previa, impresión, publicar con una **copia por alumno**); **alumno y familia leen el boletín publicado** (`BoletinPublicado.jsx`); avisos con «leído».
-- **Pruebas:** `npm test` (472, al 8/12) y `npm run build` pasan. Pruebas de reglas: 253 de 254 pasaron el 7/12 por la noche (ver ESTADO.md).
+- **Pruebas:** `npm test` (485, al 8/12) y `npm run build` pasan. Pruebas de reglas: 253 de 254 pasaron el 7/12 por la noche (ver ESTADO.md).
 - **Cerrado a los alumnos** (decisión del docente): herramientas de Mis cursos, «Mis notas» y el candado `boletinEscuela`, hasta probar con cuentas reales.
 
 ## Qué sigue (en este orden)
@@ -28,7 +28,7 @@ Revisado el 8/12: los pasos de diseño del 7/12 (candados por materia, pedido de
 1. **Correr `npm run test:reglas` completo** (los commits «pedido calificaciones…» e «intensificacion» cambiaron `firestore.rules` y `tests-reglas/pedidos.reglas.js`) y **repetir `tests-reglas/estructura.reglas.js` solo** (el 7/12 se cerró el proceso en Windows, código 3221226505; si vuelve a pasar, avisar a Claude con el mensaje completo).
 2. **Publicar (`npm run deploy`) y probar con cuentas reales:** QR (paso 15 de `ESTADO.md`), boletín publicado (paso 16), candados por materia, pedido de calificaciones con fecha límite e intensificación y final.
 3. **Confirmar con la escuela** el caso de un cuatrimestre aprobado con 4 en diciembre o febrero (entra en el promedio de la final).
-4. **Patches de la revisión del 8/12** (no tocan reglas): `0001` documentación al día, `0002` Panel docente → Alumnos compacto en el celular, `0003` asistencia compacta del preceptor y del docente de materia (con aviso de feriado). Pendientes de OK: `0004` solapas deslizables en el celular, sesión unificada en los paneles y limpieza de CSS (`--space-*`, `.h2`, `.bol-pend`); `0005` aviso cuando se abre un QR con una cuenta ya registrada (hoy el código se descarta sin avisar). Para `0004`: `.seg` está definida dos veces en `src/index.css` (un botón de otro control y el grupo de radios de Asistencia), y por eso la Asistencia de Mis cursos dibuja un marco alrededor de sus botones; `.seg-mini` ya lo anula.
+4. **Patches de la revisión del 8/12** (no tocan reglas), todos hechos: `0001` documentación al día, `0002` Panel docente → Alumnos compacto en el celular, `0003` asistencia compacta del preceptor y del docente de materia (con aviso de feriado), `0004` solapas deslizables en el celular, sesión unificada en los paneles (`BarraSesion.jsx`) y limpieza de CSS (`--space-*`, `.h2`, `.bol-pend`, `.seg` duplicada) y `0005` aviso cuando se abre un QR con una cuenta ya registrada. Falta mirarlos en el celular real (375, 768 y 1280 px) y probar el aviso del QR con cuentas reales (paso 15 de `ESTADO.md`).
 5. A futuro: separar la cuenta administradora de la docente; subida de archivos (plan Blaze); ciclo lectivo y migración de notas viejas; avisos al celular.
 
 ## Qué leer según el tema
