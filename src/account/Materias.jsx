@@ -9,6 +9,7 @@ import { ESTADOS, dayOfWeek } from './faltasLogic'
 import { VALORACIONES, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria } from './docenteLogic'
 import { estadoNota, estadoLabel } from './aprobacionNotas'
 import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
+import { PedidosDocente } from './Pedidos'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -241,6 +242,7 @@ export default function Materias() {
         {!/^20\d{2}$/.test(anio) ? <Notice tone="error">Escribí un año de cuatro cifras.</Notice>
           : !link ? <Notice tone="info">No tenés materias asignadas en {anio}. La escuela te las asigna.</Notice> : (
             <>
+              <PedidosDocente key={`p-${anio}`} links={links} periods={periods.data} anio={anio} label={label} />
               <label className="field"><span>Curso y materia</span>
                 <select value={link.id} onChange={(e) => setLid(e.target.value)}>{links.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}</select>
               </label>

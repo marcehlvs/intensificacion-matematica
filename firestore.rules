@@ -768,6 +768,45 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/solicitudesNotas/$(d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + request.auth.uid)).data.estado == 'aceptada';
     }
 
+    // Fecha límite de carga de un cuatrimestre (una para toda la escuela). La pone el directivo (o el administrador) y
+    // la ven preceptores y docentes. Es informativa: no bloquea la carga de notas.
+    match /fechasCarga/{id} {
+      allow read: if isStaff() || hasRole('preceptor') || hasRole('docente');
+      allow create, update: if isStaff()
+        && request.resource.data.keys().hasOnly(['anio', 'periodoId', 'fecha', 'por', 'at'])
+        && request.resource.data.keys().hasAll(['anio', 'periodoId', 'fecha', 'por', 'at'])
+        && id == request.resource.data.periodoId
+        && get(/databases/$(database)/documents/periodos/$(id)).data.tipo == 'cuatrimestre'
+        && get(/databases/$(database)/documents/periodos/$(id)).data.anio == request.resource.data.anio
+        && request.resource.data.fecha is string && request.resource.data.fecha.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.por == request.auth.uid && request.resource.data.at == request.time;
+      allow delete: if isStaff();
+    }
+
+    // Pedido de calificaciones del preceptor a la materia («periodo_curso_materia»). Volver a pedir reemplaza el
+    // documento y queda sin leer. El docente de la materia solo puede marcarlo como leído, una vez.
+    match /pedidosCarga/{id} {
+      function validRequest(d) {
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'mensaje', 'por', 'at'])
+          && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'mensaje', 'por', 'at'])
+          && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'cuatrimestre'
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
+          && d.mensaje is string && d.mensaje.size() <= 200
+          && d.por == request.auth.uid && d.at == request.time;
+      }
+      allow read: if isStaff()
+        || (resource != null && (isPreceptorOf(resource.data.cursoId) || teachesSubject(resource.data.cursoId, resource.data.asignaturaId)));
+      allow create, update: if (isTeacher() || isPreceptorOf(request.resource.data.cursoId)) && validRequest(request.resource.data);
+      allow update: if resource != null && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId))
+        && !('leidoPor' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leidoPor', 'leidoAt'])
+        && request.resource.data.leidoPor == request.auth.uid && request.resource.data.leidoAt == request.time;
+      allow delete: if isTeacher() || (resource != null && isPreceptorOf(resource.data.cursoId));
+    }
+
     // Periodo de evaluación, jerárquico: trimestre → cuatrimestre → anual (una nota suelta es el «parcial»). «padreId» es
     // otro periodo del mismo año y de nivel superior (o null). Fechas «AAAA-MM-DD» o null. No se borran: «activo: false».
     // Lo arma el docente o el directivo.

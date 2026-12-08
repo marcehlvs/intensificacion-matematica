@@ -20,7 +20,7 @@ Los demás repos del docente (`geometria-app`, `examen-ingreso`, `presentismo-5t
 
 ## Dónde estamos (resumen)
 - **Hecho y en `main`:** estructura de la escuela; roles (familia, preceptor, directivo, docente de materia); **ingreso por QR** (códigos de un solo uso, lista del curso, hoja de QR, copiar enlace, aprobar familias); notas por materia con estados; **boletín oficial por curso** (vista previa, impresión, publicar con una **copia por alumno**); **alumno y familia leen el boletín publicado** (`BoletinPublicado.jsx`); avisos con «leído».
-- **Pruebas:** `npm test` (453) y `npm run build` pasan. Pruebas de reglas: 253 de 254 pasaron el 7/12 por la noche (ver ESTADO.md).
+- **Pruebas:** `npm test` (456) y `npm run build` pasan. Pruebas de reglas: 253 de 254 pasaron el 7/12 por la noche (ver ESTADO.md).
 - **Cerrado a los alumnos** (decisión del docente): herramientas de Mis cursos, «Mis notas» y el candado `boletinEscuela`, hasta probar con cuentas reales.
 
 ## Qué sigue (en este orden)
@@ -28,8 +28,8 @@ Los demás repos del docente (`geometria-app`, `examen-ingreso`, `presentismo-5t
 2. **Repetir `tests-reglas/estructura.reglas.js` solo** (en la corrida del 7/12 el proceso se cerró en Windows, código 3221226505; no fue una falla de reglas). Si se vuelve a cerrar, avisar a Claude con el mensaje completo.
 3. **Publicar las reglas (`npm run deploy`) y probar con cuentas reales:** QR (paso 15 de `ESTADO.md`) y boletín publicado (paso 16).
 4. **Hecho (7/12), falta probar:** candados por materia (parciales y asistencia por separado) y carga de notas parciales en «Mis materias». Aplicar el patch, correr `npm run test:reglas` y recién entonces `npm run deploy`.
-5. **Pedido del preceptor a los docentes** desde la app, con aviso y «leído» (reutilizar los avisos con «Leyeron X de N»).
-6. **Fecha límite de carga y nota final:** si el 1.er cuatrimestre se aprobó en el año cuenta esa nota; si no, la de la **intensificación de diciembre**; la final pide aprobar los dos cuatrimestres. Hoy la app promedia solo con ambos entre 7 y 10.
+5. **Hecho (7/12), falta probar:** pedido del preceptor a los docentes con «leído» y fecha límite informativa que pone el directivo. Aplicar el patch, `npm run test:reglas` y `npm run deploy`.
+6. **Nota final:** si el 1.er cuatrimestre se aprobó en el año cuenta esa nota; si no, la de la **intensificación de diciembre**; la final pide aprobar los dos cuatrimestres. Hoy la app promedia solo con ambos entre 7 y 10.
 7. A futuro: separar la cuenta administradora de la docente; subida de archivos (plan Blaze); ciclo lectivo y migración de notas viejas; avisos al celular.
 
 ## Qué leer según el tema

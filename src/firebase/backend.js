@@ -187,12 +187,21 @@ export const getPlantel = async (anio, cursoId) => (await getDoc(doc(db, 'plante
 // Preceptor: cursos a su cargo, y las faltas del boletín de un día (se leen de a un documento por su id).
 export const listMisCursos = async (uid) => (await getDocs(query(collection(db, 'cursos'), where('preceptorUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
 export async function getFaltasDelDia(cursoId, fecha, uids) {
-  const docs = await Promise.all(uids.map((uid) => getDoc(doc(db, 'asistenciaBoletin', `${cursoId}_${fecha}_${uid}`))))
-  return docs.filter((d) => d.exists()).map((d) => d.data())
+  return (await getExisting('asistenciaBoletin', uids.map((uid) => `${cursoId}_${fecha}_${uid}`))).map((d) => d.data())
 }
 // Un documento por alumno (no en lote: las reglas leen otros documentos y un lote tiene tope de lecturas).
 export const saveFaltaDia = (cursoId, { fecha, uid, clase, ef, reason }) => setDoc(doc(db, 'asistenciaBoletin', `${cursoId}_${fecha}_${uid}`),
   { cursoId, fecha, uid, clase, ef: ef ?? null, reason: reason || '', por: auth.currentUser.uid, at: serverTimestamp() })
+// Lee varios documentos por su id. Para preceptores y docentes, uno que todavía no existe responde «permiso denegado»
+// (las reglas miran sus datos): eso cuenta como «no hay». Cualquier otro error se informa.
+async function getExisting(col, ids) {
+  const done = await Promise.allSettled(ids.map((id) => getDoc(doc(db, col, id))))
+  const bad = done.find((r) => r.status === 'rejected' && r.reason?.code !== 'permission-denied')
+  if (bad) throw bad.reason
+  return done.filter((r) => r.status === 'fulfilled' && r.value.exists()).map((r) => r.value)
+}
+const byId = (docs) => Object.fromEntries(docs.map((d) => [d.id, d.data()]))
+
 export const listPeriodos = () => listAll('periodos')
 // Crea periodos del ciclo (docente o directivo). Se guardan de a uno y en orden: el padre tiene que existir antes.
 export async function savePeriodos(list) {
@@ -200,10 +209,7 @@ export async function savePeriodos(list) {
 }
 // Docente de una materia: sus materias, las notas de sus alumnos y las faltas de su materia.
 export const listMisMaterias = async (uid) => (await getDocs(query(collection(db, 'cursoAsignaturas'), where('docenteUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
-export async function getNotasMateria(ids) {
-  const docs = await Promise.all(ids.map((id) => getDoc(doc(db, 'notasMateria', id))))
-  return Object.fromEntries(docs.filter((d) => d.exists()).map((d) => [d.id, d.data()]))
-}
+export const getNotasMateria = async (ids) => byId(await getExisting('notasMateria', ids))
 // Un alumno: sus tres documentos juntos (las reglas leen otros documentos; un alumno por lote, ver periodosLogic).
 export async function saveNotaAlumno(note, final, partial) {
   const id = `${note.periodoId}_${note.cursoId}_${note.asignaturaId}_${note.uid}`
@@ -214,10 +220,7 @@ export async function saveNotaAlumno(note, final, partial) {
   await batch.commit()
 }
 // Estado de las notas finales: el docente las lee; el preceptor las aprueba o pide revisar (solo cambia estado y aviso).
-export async function getNotasFinales(ids) {
-  const docs = await Promise.all(ids.map((id) => getDoc(doc(db, 'notasFinales', id))))
-  return Object.fromEntries(docs.filter((d) => d.exists()).map((d) => [d.id, d.data()]))
-}
+export const getNotasFinales = async (ids) => byId(await getExisting('notasFinales', ids))
 // Boletín publicado por curso y año («año_cursoId»): hasta que se publica, alumnos y familias no ven nada.
 export const getBoletinPublicacion = async (anio, cursoId) => (await getDoc(doc(db, 'boletinPublicaciones', `${anio}_${cursoId}`))).data() ?? null
 // Publica el boletín del curso: primero las copias por alumno (de a 3: cada una consulta varios documentos en las reglas)
@@ -239,8 +242,7 @@ export const pedirRevision = (id, aviso) => updateDoc(doc(db, 'notasFinales', id
 export const getMiniBoletin = async (anio, cursoId, asignaturaId) => (await getDoc(doc(db, 'miniBoletines', `${anio}_${cursoId}_${asignaturaId}`))).data() ?? null
 export const setMiniBoletin = (anio, cursoId, asignaturaId, { visible, parciales, asistencia }) => setDoc(doc(db, 'miniBoletines', `${anio}_${cursoId}_${asignaturaId}`), { anio: String(anio), cursoId, asignaturaId, visible: !!visible, parciales: !!parciales, asistencia: !!asistencia, por: auth.currentUser.uid, at: serverTimestamp() })
 export async function getFaltasMateriaDia(cursoId, asignaturaId, fecha, uids) {
-  const docs = await Promise.all(uids.map((uid) => getDoc(doc(db, 'asistenciaMateria', `${cursoId}_${asignaturaId}_${fecha}_${uid}`))))
-  return docs.filter((d) => d.exists()).map((d) => d.data())
+  return (await getExisting('asistenciaMateria', uids.map((uid) => `${cursoId}_${asignaturaId}_${fecha}_${uid}`))).map((d) => d.data())
 }
 // Guarda la falta de un día y suma la diferencia al resumen que ve el alumno (un lote por alumno). «delta» es { c1, c2 }.
 export async function saveFaltaMateria(cursoId, asignaturaId, { fecha, uid, estado, reason }, delta = { c1: 0, c2: 0 }) {
@@ -630,3 +632,11 @@ export async function getHijosDeFamilia(uid) {
   const done = await Promise.allSettled(hijos.map((u) => getDoc(doc(db, 'users', u))))
   return { hijos, estado: fam?.estado || 'aprobada', nombres: Object.fromEntries(done.map((r, i) => [hijos[i], r.status === 'fulfilled' ? r.value.data()?.name || '' : ''])) }
 }
+
+// Fecha límite de carga (directivo) y pedido de calificaciones (preceptor) con «leído» del docente.
+export const getFechasCarga = async (ids) => byId(await getExisting('fechasCarga', ids))
+export const setFechaCarga = (periodo, fecha) => setDoc(doc(db, 'fechasCarga', periodo.id), { anio: periodo.anio, periodoId: periodo.id, fecha, por: auth.currentUser.uid, at: serverTimestamp() })
+export const deleteFechaCarga = (id) => deleteDoc(doc(db, 'fechasCarga', id))
+export const getPedidos = async (ids) => byId(await getExisting('pedidosCarga', ids))
+export const pedirCarga = (p) => setDoc(doc(db, 'pedidosCarga', `${p.periodoId}_${p.cursoId}_${p.asignaturaId}`), { ...p, por: auth.currentUser.uid, at: serverTimestamp() })
+export const marcarPedidoLeido = (id) => updateDoc(doc(db, 'pedidosCarga', id), { leidoPor: auth.currentUser.uid, leidoAt: serverTimestamp() })

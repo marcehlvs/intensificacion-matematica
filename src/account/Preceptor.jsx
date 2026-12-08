@@ -1,5 +1,6 @@
 // Pantalla del preceptor: asistencia del boletín de los cursos a su cargo, con la regla de Educación Física
 // (src/account/faltasLogic.js). Esta pantalla no protege nada por sí sola: lo controlan las reglas de Firestore.
+import { PedidoCarga } from './Pedidos'
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import { backend, useAccount } from './store'
@@ -148,6 +149,7 @@ function Aprobar({ course }) {
           <>
             <label className="field"><span>Cuatrimestre</span><select value={periodo.id} onChange={(e) => setPid(e.target.value)}>{terms.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
             <label className="field"><span>Materia</span><select value={materia.id} onChange={(e) => setMid(e.target.value)}>{materias.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>
+            {alumnos.length > 0 && <PedidoCarga course={course} periodo={periodo} materias={materias} alumnos={alumnos} />}
             <p className="qpts">Aprobá lo que cargó el docente para que entre al boletín. No podés cambiar una nota: si algo no está bien, pedile que lo revise.</p>
             {alumnos.map((a) => {
               const f = state.finals[idOf(a)]
