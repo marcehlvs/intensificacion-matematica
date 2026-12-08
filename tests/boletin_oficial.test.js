@@ -1,7 +1,7 @@
 // Boletín oficial por curso: qué entra (solo lo aprobado), faltas del boletín con Educación Física, días hábiles del
 // calendario y avisos antes de publicar. Lógica sin Firebase.
 import { describe, it, expect } from 'vitest'
-import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin } from '../src/account/boletinOficialLogic'
+import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin, copiasPublicables } from '../src/account/boletinOficialLogic'
 import { standardPeriods } from '../src/account/docenteLogic'
 import { noteId } from '../src/account/periodosLogic'
 
@@ -134,5 +134,19 @@ describe('hojas para BoletinSheet', () => {
     expect(hoja.absences.t1).not.toBe('') // la hoja tiene datos: antes salían vacíos
     expect(hoja.days.c1).toBeUndefined()
     expect(hoja.absences.c1).toBeUndefined()
+  })
+})
+
+describe('copias del boletín publicado', () => {
+  it('una por alumno con id año_uid, el curso y la hoja ya armada', () => {
+    const alumnos = [{ uid: 'u2', nombre: 'Luis' }, { uid: 'u1', nombre: 'Ana' }]
+    const materias = [{ id: 'mat', nombre: 'Matemática' }]
+    const boletin = boletinCurso({ anio: '2026', cursoId: CURSO, alumnos, materias, finals: {}, faltas: [], diasEF: [], calendar: null })
+    const copias = copiasPublicables({ boletin, curso: { anio: 1, seccion: 'A' }, school: { school: 'Escuela 1' } })
+    expect(copias.map((c) => c.id)).toEqual(['2026_u1', '2026_u2'])
+    expect(copias.map((c) => c.hoja.name)).toEqual(['Ana', 'Luis'])
+    expect(copias[0]).toMatchObject({ uid: 'u1', anio: '2026', cursoId: CURSO })
+    expect(copias[0].hoja.school).toBe('Escuela 1')
+    expect(JSON.parse(JSON.stringify(copias[0].hoja))).toEqual(copias[0].hoja) // solo datos simples: se guardan tal cual en Firestore
   })
 })

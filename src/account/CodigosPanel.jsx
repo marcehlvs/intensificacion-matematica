@@ -81,6 +81,12 @@ export default function CodigosPanel() {
     } catch { setNote({ tone: 'error', text: 'No se pudieron guardar los códigos. Revisá la conexión y que las reglas estén publicadas.' }) }
     setBusy(false)
   }
+  // Copia el enlace que lleva el QR: sirve para probar con otra cuenta sin imprimir. Es lo mismo que entregar el código.
+  const copy = async (c) => {
+    const url = ingresoUrl(base(), c.id)
+    try { await navigator.clipboard.writeText(url); setNote({ tone: 'success', text: `Se copió el enlace de ${c.nombre}. Abrilo con la cuenta que va a ingresar (no con la tuya).` }) }
+    catch { setNote({ tone: 'info', text: `No se pudo copiar solo. Copialo a mano: ${url}` }) }
+  }
   const remove = async () => {
     const { id } = del; setDel(null)
     try { await (await backend()).deleteCodigo(id); setNote({ tone: 'success', text: 'Se borró el código.' }); codigos.reload() } catch { setNote({ tone: 'error', text: 'No se pudo borrar.' }) }
@@ -103,7 +109,7 @@ export default function CodigosPanel() {
         {parsed.rows.length > nuevos.length && <Notice tone="info">{parsed.rows.length - nuevos.length} de la lista ya tienen código en este curso y se omiten.</Notice>}
         <button type="button" className="btn" disabled={busy || !yearOk || nuevos.length === 0} onClick={create}>{busy ? 'Creando…' : `Crear códigos (${nuevos.length} ${nuevos.length === 1 ? 'alumno' : 'alumnos'})`}</button>
         {note && <Notice tone={note.tone}>{note.text}</Notice>}
-        <h2 className="h3">Estado del curso</h2>
+        <h2 className="h3 codigos-estado">Estado del curso</h2>
         {resumen.alumnos.length === 0 ? <p className="qpts">Todavía no hay códigos para este curso y ciclo.</p> : (
           <>
             <p className="qpts">Alumnos que ya ingresaron: {resumen.alumnosIngresaron} de {resumen.alumnos.length}. Familias: {resumen.familiasIngresaron} de {resumen.familias.length}.</p>
@@ -111,7 +117,16 @@ export default function CodigosPanel() {
               {[...resumen.alumnos].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((a) => (
                 <li key={a.id}>
                   <span>{a.nombre}</span>
-                  <span className="qpts">{a.usado ? 'Ya ingresó' : <>Sin usar · <button type="button" className="link" onClick={() => setDel(a)} aria-label={`Borrar el código de ${a.nombre}`}>Borrar</button></>}</span>
+                  <span className="qpts">{a.usado ? 'Ya ingresó' : <>Sin usar · <button type="button" className="link" onClick={() => copy(a)} aria-label={`Copiar el enlace de ${a.nombre}`}>Copiar enlace</button> · <button type="button" className="link" onClick={() => setDel(a)} aria-label={`Borrar el código de ${a.nombre}`}>Borrar</button></>}</span>
+                </li>
+              ))}
+            </ul>
+            <h3 className="h3">Familias</h3>
+            <ul className="slist">
+              {[...resumen.familias].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((f) => (
+                <li key={f.id}>
+                  <span>{f.nombre}</span>
+                  <span className="qpts">{f.usado ? 'Ya ingresó (ver Aprobar familias)' : <>Sin usar · <button type="button" className="link" onClick={() => copy(f)} aria-label={`Copiar el enlace de ${f.nombre}`}>Copiar enlace</button></>}</span>
                 </li>
               ))}
             </ul>

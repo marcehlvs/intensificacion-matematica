@@ -127,3 +127,10 @@ export function hojasBoletin({ boletin, curso, school = {} }) {
     absences: { t1: a.inasistencias.c1, t2: a.inasistencias.c2, total: a.inasistencias.total },
   }))
 }
+
+// Copias que se guardan al publicar: una por alumno, con la hoja ya armada (solo textos). Así el boletín oficial queda
+// congelado como lo publicó el preceptor y el alumno y la familia lo leen sin tocar notas ni asistencia crudas.
+export function copiasPublicables({ boletin, curso, school = {} }) {
+  const hojas = hojasBoletin({ boletin, curso, school })
+  return boletin.alumnos.map((a, i) => ({ id: `${boletin.anio}_${a.uid}`, uid: a.uid, anio: boletin.anio, cursoId: boletin.cursoId, hoja: hojas[i] }))
+}

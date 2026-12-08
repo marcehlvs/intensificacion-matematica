@@ -7,6 +7,7 @@ import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
 import { hijoOptions } from './familiasLogic'
 import { MiniBoletinView } from './MisNotas'
+import BoletinPublicado from './BoletinPublicado'
 
 export default function Familia() {
   const { user, role } = useAccount()
@@ -41,6 +42,7 @@ export default function Familia() {
             )}
             <h2 className="h2">Notas de {hijo.nombre}</h2>
             <MiniBoletinView key={hijo.uid} uid={hijo.uid} />
+            <BoletinPublicado key={`b-${hijo.uid}`} uid={hijo.uid} nombre={hijo.nombre} />
           </>
         )}
         <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>

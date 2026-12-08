@@ -219,6 +219,18 @@ export async function getNotasFinales(ids) {
 }
 // Boletín publicado por curso y año («año_cursoId»): hasta que se publica, alumnos y familias no ven nada.
 export const getBoletinPublicacion = async (anio, cursoId) => (await getDoc(doc(db, 'boletinPublicaciones', `${anio}_${cursoId}`))).data() ?? null
+// Publica el boletín del curso: primero las copias por alumno (de a 3: cada una consulta varios documentos en las reglas)
+// y al final la marca «publicado», así si algo falla a mitad de camino el boletín no queda a medio publicar.
+export async function publicarBoletinCurso(anio, cursoId, copias) {
+  for (let i = 0; i < copias.length; i += 3) {
+    const batch = writeBatch(db)
+    copias.slice(i, i + 3).forEach((c) => batch.set(doc(db, 'boletinesPublicados', c.id), { anio: String(c.anio), cursoId: c.cursoId, uid: c.uid, hoja: c.hoja, publicadoPor: auth.currentUser.uid, at: serverTimestamp() }))
+    await batch.commit()
+  }
+  await setBoletinPublicacion(anio, cursoId, true)
+}
+// Boletín oficial publicado de un alumno en un año (null si no hay o todavía no se puede ver).
+export const getBoletinPublicado = async (uid, anio) => (await getDoc(doc(db, 'boletinesPublicados', `${anio}_${uid}`))).data()?.hoja ?? null
 export const setBoletinPublicacion = (anio, cursoId, publicado) => setDoc(doc(db, 'boletinPublicaciones', `${anio}_${cursoId}`), { anio: String(anio), cursoId, publicado: !!publicado, publicadoPor: auth.currentUser.uid, at: serverTimestamp() })
 export const aprobarNota = (id) => updateDoc(doc(db, 'notasFinales', id), { estado: 'aprobada', aviso: '', revisadoPor: auth.currentUser.uid, revisadoAt: serverTimestamp() })
 export const pedirRevision = (id, aviso) => updateDoc(doc(db, 'notasFinales', id), { estado: 'revisar', aviso, revisadoPor: auth.currentUser.uid, revisadoAt: serverTimestamp() })

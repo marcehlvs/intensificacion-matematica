@@ -981,6 +981,36 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Copia del boletín que publican el preceptor o el directivo, una por alumno y año: «año_uid». Lleva la hoja ya armada
+    // (solo textos para dibujar), así el boletín oficial queda congelado como se publicó y el alumno y la familia no
+    // necesitan leer la asistencia ni las notas de las demás materias. La lee el alumno (la suya) o la familia aprobada
+    // de ese alumno solo si el boletín del curso está publicado y el candado «boletinEscuela» está abierto; despublicar
+    // el curso la oculta. Se lee de a una por su id (una consulta por lista no puede evaluar estas reglas). La escribe el
+    // preceptor del curso o el personal; el preceptor no pisa la copia de otro curso.
+    match /boletinesPublicados/{id} {
+      function validCopy(d) {
+        return d.keys().hasOnly(['anio', 'cursoId', 'uid', 'hoja', 'publicadoPor', 'at'])
+          && d.keys().hasAll(['anio', 'cursoId', 'uid', 'hoja', 'publicadoPor', 'at'])
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.cursoId is string && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
+          && id == d.anio + '_' + d.uid
+          && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
+          && d.hoja is map
+          && d.hoja.keys().hasOnly(['year', 'name', 'school', 'district', 'shift', 'level', 'section', 'rows', 'pending', 'days', 'absences'])
+          && d.hoja.keys().hasAll(['name', 'rows', 'days', 'absences'])
+          && d.hoja.name is string && d.hoja.name.size() > 0 && d.hoja.name.size() <= 80
+          && d.hoja.rows is list && d.hoja.rows.size() <= 40
+          && d.publicadoPor == request.auth.uid && d.at == request.time;
+      }
+      allow read: if isStaff() || (resource != null && isPreceptorOf(resource.data.cursoId))
+        || (resource != null && toolOpen('boletinEscuela') && boletinPublished(resource.data.anio, resource.data.cursoId)
+          && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+      allow create: if (isStaff() || isPreceptorOf(request.resource.data.cursoId)) && validCopy(request.resource.data);
+      allow update: if (isStaff() || (isPreceptorOf(request.resource.data.cursoId) && resource.data.cursoId == request.resource.data.cursoId))
+        && validCopy(request.resource.data);
+      allow delete: if isStaff() || isPreceptorOf(resource.data.cursoId);
+    }
+
     // Plantel: lista de alumnos (UID y nombre) de un curso en un año, «año_curso». La arma el docente (o el directivo) al
     // inscribir, porque el preceptor no lee los perfiles de los alumnos. La lee el preceptor de ese curso, de a un
     // documento por su id. Solo lleva nombres para tomar asistencia: nada de notas ni datos de contacto.

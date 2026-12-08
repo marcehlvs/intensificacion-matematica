@@ -1,12 +1,13 @@
 // Boletín oficial del curso (preceptor y directivo): vista previa de la hoja de cada alumno con todas sus materias,
 // impresión y publicación por curso y año (publicación del boletín). Solo entra lo que el preceptor aprobó. Esta pantalla no
-// protege nada por sí sola: lo controlan las reglas de Firestore. Alumno y familia todavía no leen el boletín publicado.
+// protege nada por sí sola: lo controlan las reglas de Firestore. Al publicar se guarda una copia por alumno (`boletinesPublicados`): la leen el alumno y su familia
+// cuando el candado «boletinEscuela» está abierto, y quedan congeladas hasta que se publique de nuevo.
 import { useEffect, useMemo, useState } from 'react'
 import Notice from '../shared/Notice'
 import { backend } from './store'
 import { BoletinSheet, usePrint } from '../cursos/Boletin'
 import { courseLabel, currentYear } from './estructuraLogic'
-import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin } from './boletinOficialLogic'
+import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin, copiasPublicables } from './boletinOficialLogic'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 
@@ -49,8 +50,10 @@ export default function BoletinCurso({ course }) {
   const publish = async (value) => {
     setBusy(true); setNote(null)
     try {
-      await (await backend()).setBoletinPublicacion(anio, course.id, value)
-      setNote({ tone: 'success', text: value ? 'Boletín publicado.' : 'Boletín despublicado.' })
+      const b = await backend()
+      if (value) await b.publicarBoletinCurso(anio, course.id, copiasPublicables({ boletin, curso: course, school: state.data.school }))
+      else await b.setBoletinPublicacion(anio, course.id, false)
+      setNote({ tone: 'success', text: value ? `Boletín publicado: ${boletin.alumnos.length} copias guardadas.` : 'Boletín despublicado: alumnos y familias dejan de verlo.' })
       setVersion((v) => v + 1)
     } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
     setBusy(false)
@@ -72,12 +75,13 @@ export default function BoletinCurso({ course }) {
   return (
     <>
       {field}
-      <p className="qpts">{courseLabel(course)} · {boletin.alumnos.length} alumnos · {boletin.materias} materias. Solo entra al boletín lo que aprobó el preceptor. Alumnos y familias todavía no leen el boletín publicado.</p>
+      <p className="qpts">{courseLabel(course)} · {boletin.alumnos.length} alumnos · {boletin.materias} materias. Solo entra al boletín lo que aprobó el preceptor. Al publicar, cada alumno y su familia ven su copia (cuando el candado «boletinEscuela» esté abierto); si cambian notas, publicá de nuevo para actualizarla.</p>
       <p className="qpts">Estado: <strong>{publicado ? 'Publicado' : 'No publicado'}</strong>. Notas aprobadas: {boletin.resumen.aprobadas}.</p>
       {aviso && <Notice tone="warn">{aviso}</Notice>}
       {(course.diasEF || []).length === 0 && <Notice tone="warn">El curso no tiene cargados los días de Educación Física: se cuenta como si no tuviera.</Notice>}
       <div className="att-actions">
-        <button type="button" className="btn small" disabled={busy || !hojas.length || !boletin.materias} onClick={() => publish(!publicado)}>{publicado ? 'Despublicar' : 'Publicar boletín'}</button>{' '}
+        <button type="button" className="btn small" disabled={busy || !hojas.length || !boletin.materias} onClick={() => publish(true)}>{busy ? 'Guardando…' : publicado ? 'Publicar de nuevo con lo último' : 'Publicar boletín'}</button>{' '}
+        {publicado && <><button type="button" className="btn small ghost" disabled={busy} onClick={() => publish(false)}>Despublicar</button>{' '}</>}
         <button type="button" className="btn small ghost" disabled={!hojas.length || !boletin.materias} onClick={() => print(`Boletines ${courseLabel(course)} ${anio}`, hojas)}>Imprimir todos ({hojas.length})</button>
       </div>
       {note && <Notice tone={note.tone}>{note.text}</Notice>}

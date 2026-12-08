@@ -7,6 +7,7 @@ import Empty from '../shared/Empty'
 import { backend, useAccount } from './store'
 import { currentYear } from './estructuraLogic'
 import { idsNotasFinales, resumenId, miniRows, rowHasData } from './miniBoletinLogic'
+import BoletinPublicado from './BoletinPublicado'
 
 const denied = (e) => e?.code === 'permission-denied'
 
@@ -82,6 +83,7 @@ export default function MisNotas() {
     <>
       <header className="hero"><h1>Mis notas</h1></header>
       <MiniBoletinView uid={user.uid} />
+      <BoletinPublicado uid={user.uid} />
     </>
   )
 }

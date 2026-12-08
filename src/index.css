@@ -1151,3 +1151,4 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .qr-card figcaption { display: grid; gap: 2px; font-size: 0.8rem; }
 @media (max-width: 480px) { .qr-hoja { grid-template-columns: 1fr; } }
 @media print { html.print-panel .qr-hojas { margin: 0; } html.print-panel .qr-card { border-color: #666; } }
+.codigos-estado { margin-top: var(--space-5, 24px); }
