@@ -74,3 +74,17 @@ describe('fechasCarga', () => {
     for (const uid of ['familia', 'alumno']) await assertFails(getDoc(doc(as(uid), `fechasCarga/${P}`)))
   })
 })
+
+describe('campos de intensificación en la nota del año', () => {
+  const nota = (periodoId, extra) => ({ anio: '2026', cursoId: C1, asignaturaId: M, periodoId, uid: 'alumno', nota: 4, valoracion: null, dic: null, feb: null, por: 'docente2', at: serverTimestamp(), ...extra })
+  const w = (periodoId, extra) => setDoc(doc(as('docente2'), `notasFinales/${periodoId}_${C1}_${M}_alumno`), nota(periodoId, extra))
+  beforeEach(() => env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'periodos/2026_anual'), { nombre: 'Anual', tipo: 'anual', anio: '2026', padreId: null, activo: true })
+    await setDoc(doc(ctx.firestore(), `inscripciones/2026_${C1}_alumno`), { anio: '2026', cursoId: C1, uid: 'alumno', activo: true })
+  }))
+  it('van solo en el año y de 0 a 10', async () => {
+    await assertSucceeds(w('2026_anual', { int1: 8, dic1: null, dic2: 4, feb1: null, feb2: null }))
+    await assertFails(w('2026_anual', { dic2: 11 }))
+    await assertFails(w(P, { dic1: 4 }))
+  })
+})

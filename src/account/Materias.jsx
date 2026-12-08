@@ -6,7 +6,7 @@ import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
 import { currentYear } from './estructuraLogic'
 import { ESTADOS, dayOfWeek } from './faltasLogic'
-import { VALORACIONES, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria } from './docenteLogic'
+import { VALORACIONES, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria, anualDocs, finalCalculada, debe1, debe2, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import { estadoNota, estadoLabel } from './aprobacionNotas'
 import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
 import { PedidosDocente } from './Pedidos'
@@ -43,7 +43,8 @@ function Notas({ link, anio, periods }) {
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
   const { data, error } = useRoster(link, anio, async (b, alumnos) => {
-    const ids = terms.flatMap((p) => alumnos.map((a) => noteDocId(p, link.cursoId, link.asignaturaId, a.uid)))
+    const anual = periods.find((p) => p.anio === anio && p.tipo === 'anual' && p.activo !== false)
+    const ids = [...terms, ...(anual ? [anual] : [])].flatMap((p) => alumnos.map((a) => noteDocId(p, link.cursoId, link.asignaturaId, a.uid)))
     const [prev, finals] = terms.length ? await Promise.all([b.getNotasMateria(ids), b.getNotasFinales(ids)]) : [{}, {}]
     return { prev, finals }
   })
@@ -79,7 +80,25 @@ function Notas({ link, anio, periods }) {
       const b = await backend()
       await Promise.all(docs.map((d) => b.saveNotaAlumno(d.note, d.final, d.partial))) // un lote por alumno
       // Lo recién guardado pasa a ser lo «anterior», para que cambiar de cuatrimestre no muestre datos viejos.
-      for (const d of docs) data.prev[noteDocId(periodo, link.cursoId, link.asignaturaId, d.note.uid)] = d.note
+      for (const d of docs) {
+        const id = noteDocId(periodo, link.cursoId, link.asignaturaId, d.note.uid)
+        data.prev[id] = d.note
+        data.finals[id] = d.final
+      }
+      // Si el alumno ya tenía nota del año, se recalcula con la calificación nueva.
+      const anual = periods.find((p) => p.anio === anio && p.tipo === 'anual' && p.activo !== false)
+      if (anual) {
+        const nuevos = docs.map((d) => {
+          const uid = d.note.uid
+          const id = noteDocId(anual, link.cursoId, link.asignaturaId, uid)
+          if (!data.prev[id]) return null
+          const [c1, c2] = terms.map((p) => data.finals[noteDocId(p, link.cursoId, link.asignaturaId, uid)]?.nota ?? null)
+          const out = anualDocs({ periodo: anual, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid, c1, c2, values: data.prev[id], manual: data.prev[id].manual ?? null, prev: data.prev[id], prevFinal: data.finals[id] })
+          return out.changed ? { id, ...out } : null
+        }).filter(Boolean)
+        await Promise.all(nuevos.map((d) => b.saveNotaAlumno(d.note, d.final, d.partial)))
+        for (const d of nuevos) { data.prev[d.id] = d.note; data.finals[d.id] = d.final }
+      }
       setNote({ tone: 'success', text: 'Notas guardadas.' })
     } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
     setBusy(false)
@@ -112,6 +131,100 @@ function Notas({ link, anio, periods }) {
         </article>
       ))}
       <button type="button" className="btn" disabled={busy} onClick={save}>Guardar notas</button>
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </>
+  )
+}
+
+const ETIQUETAS = {
+  int1: '1.ª intensificación, 1.er cuatrimestre (aprueba con 7)',
+  dic: 'Diciembre, materia completa (aprueba con 4)', dic1: 'Diciembre, 1.er cuatrimestre', dic2: 'Diciembre, 2.º cuatrimestre',
+  feb: 'Febrero, materia completa (aprueba con 4)', feb1: 'Febrero, 1.er cuatrimestre', feb2: 'Febrero, 2.º cuatrimestre',
+}
+
+// Intensificaciones y nota final del año. Cada alumno muestra solo los casilleros de lo que debe.
+function Intensificacion({ link, anio, periods }) {
+  const terms = cuatrimestres(periods, anio)
+  const anual = periods.find((p) => p.anio === anio && p.tipo === 'anual' && p.activo !== false)
+  const [rows, setRows] = useState({})
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const idDe = (p, uid) => noteDocId(p, link.cursoId, link.asignaturaId, uid)
+  const { data, error } = useRoster(link, anio, async (b, alumnos) => {
+    if (!anual) return { prev: {}, finals: {} }
+    const [prev, finals] = await Promise.all([
+      b.getNotasMateria(alumnos.map((a) => idDe(anual, a.uid))),
+      b.getNotasFinales([...terms, anual].flatMap((p) => alumnos.map((a) => idDe(p, a.uid)))),
+    ])
+    return { prev, finals }
+  })
+  useEffect(() => {
+    if (!data || !anual) return
+    setRows(Object.fromEntries(data.alumnos.map((a) => {
+      const prev = data.prev?.[idDe(anual, a.uid)]
+      const text = (n) => (n == null ? '' : fmt(n))
+      return [a.uid, Object.fromEntries([...CAMPOS_INTENSIFICACION, 'manual'].map((k) => [k, text(prev?.[k])]))]
+    })))
+  }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (error) return <Notice tone="error">{BAD}</Notice>
+  if (!anual || terms.length < 2) return <Notice tone="info">Todavía no están creados el año y los cuatrimestres de {anio}.</Notice>
+  if (!data) return <p role="status">Cargando…</p>
+  if (!data.hasPlantel || !data.alumnos.length) return <Notice tone="info">Todavía no hay alumnos en el listado de este curso para {anio}.</Notice>
+  const set = (uid, patch) => setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } }))
+  const cursada = (uid) => terms.map((p) => data.finals[idDe(p, uid)]?.nota ?? null)
+  const leer = (uid) => {
+    const parsed = Object.entries(rows[uid] || {}).map(([k, t]) => [k, parseNota(t)])
+    return { error: parsed.find(([, p]) => p.error)?.[1].error || '', values: Object.fromEntries(parsed.map(([k, p]) => [k, p.value])) }
+  }
+  const save = async () => {
+    const docs = []
+    for (const a of data.alumnos) {
+      const { values, error: e } = leer(a.uid)
+      if (e) return setNote({ tone: 'error', text: `${a.nombre}: ${e}` })
+      const [c1, c2] = cursada(a.uid)
+      const id = idDe(anual, a.uid)
+      const out = anualDocs({ periodo: anual, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid: a.uid, c1, c2, values, manual: values.manual ?? null, prev: data.prev[id], prevFinal: data.finals[id] })
+      if (out.changed) docs.push({ id, ...out })
+    }
+    if (!docs.length) return setNote({ tone: 'info', text: 'No hay cambios para guardar.' })
+    setBusy(true); setNote(null)
+    try {
+      const b = await backend()
+      await Promise.all(docs.map((d) => b.saveNotaAlumno(d.note, d.final, d.partial)))
+      for (const d of docs) { data.prev[d.id] = d.note; data.finals[d.id] = d.final }
+      setNote({ tone: 'success', text: `Guardado (${docs.length}).` })
+    } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
+    setBusy(false)
+  }
+  return (
+    <>
+      <p className="qpts">Cargá las intensificaciones de quien debe algo. La nota final se calcula sola; el preceptor la aprueba para el boletín.</p>
+      {data.alumnos.map((a) => {
+        const r = rows[a.uid] || {}
+        const [c1, c2] = cursada(a.uid)
+        const { values } = leer(a.uid)
+        const d1 = debe1(c1, values)
+        const d2 = debe2(c2)
+        const ver = {
+          int1: !(c1 >= 7), dic1: d1, feb1: d1, dic2: d2, feb2: d2, dic: d1 && d2, feb: d1 && d2,
+        }
+        const final = values.manual ?? finalCalculada(c1, c2, values)
+        const f = data.finals[idDe(anual, a.uid)]
+        return (
+          <article key={a.uid} className="card">
+            <h3 className="h3">{a.nombre} {f && <span className="status-chip">{estadoLabel(estadoNota(f))}</span>}</h3>
+            <p className="qpts">Cursada: 1.º {c1 == null ? 'sin nota' : fmt(c1)} · 2.º {c2 == null ? 'sin nota' : fmt(c2)}. Nota final: <strong>{final == null ? '—' : fmt(final)}</strong></p>
+            {f && estadoNota(f) === 'revisar' && f.aviso && <p className="qpts">El preceptor pide revisar: {f.aviso}</p>}
+            <div className="fields">
+              {CAMPOS_INTENSIFICACION.filter((k) => ver[k] || r[k]).map((k) => (
+                <label key={k} className="field"><span>{ETIQUETAS[k]}</span><input type="text" inputMode="decimal" value={r[k] ?? ''} onChange={(e) => set(a.uid, { [k]: e.target.value })} /></label>
+              ))}
+              <label className="field"><span>Final a mano (solo casos especiales)</span><input type="text" inputMode="decimal" value={r.manual ?? ''} onChange={(e) => set(a.uid, { manual: e.target.value })} /></label>
+            </div>
+          </article>
+        )
+      })}
+      <button type="button" className="btn" disabled={busy} onClick={save}>Guardar intensificación y final</button>
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
     </>
   )
@@ -248,9 +361,9 @@ export default function Materias() {
               </label>
               <Mini key={`m-${link.id}-${anio}`} link={link} anio={anio} />
               <div className="tabs" role="group" aria-label="Qué cargar">
-                {[['notas', 'Valoración y nota final'], ['faltas', 'Faltas de mi materia']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
+                {[['notas', 'Valoración y nota final'], ['intensificacion', 'Intensificación y final'], ['faltas', 'Faltas de mi materia']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
               </div>
-              {tab === 'notas' ? <Notas key={`n-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : <Faltas key={`f-${link.id}-${anio}`} link={link} anio={anio} />}
+              {tab === 'intensificacion' ? <Intensificacion key={`i-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : tab === 'notas' ? <Notas key={`n-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : <Faltas key={`f-${link.id}-${anio}`} link={link} anio={anio} />}
             </>
           )}
         <button type="button" className="btn ghost" onClick={logout}>Cerrar sesión</button>

@@ -1,5 +1,6 @@
 // Pantalla del preceptor: asistencia del boletín de los cursos a su cargo, con la regla de Educación Física
 // (src/account/faltasLogic.js). Esta pantalla no protege nada por sí sola: lo controlan las reglas de Firestore.
+import { textoIntensificacion } from './docenteLogic'
 import { PedidoCarga } from './Pedidos'
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
@@ -114,7 +115,9 @@ function Aprobar({ course }) {
   const [busy, setBusy] = useState(false)
   const [version, setVersion] = useState(0)
   const terms = periods.data ? cuatrimestres(periods.data, anio) : []
-  const periodo = terms.find((p) => p.id === pid) || terms[0]
+  const anual = periods.data?.find((p) => p.anio === anio && p.tipo === 'anual' && p.activo !== false)
+  const opciones = anual ? [...terms, { ...anual, nombre: 'Nota final e intensificación' }] : terms
+  const periodo = opciones.find((p) => p.id === pid) || terms[0]
   const materias = state.plantel?.materias || []
   const materia = materias.find((m) => m.id === mid) || materias[0]
   const alumnos = state.plantel?.alumnos || []
@@ -147,9 +150,9 @@ function Aprobar({ course }) {
       {!terms.length ? <Notice tone="info">Todavía no están creados los cuatrimestres de {anio}. Los crea el docente principal.</Notice>
         : !materias.length ? <Notice tone="info">El curso todavía no tiene materias en el listado. Lo actualiza el docente principal en Estructura.</Notice> : (
           <>
-            <label className="field"><span>Cuatrimestre</span><select value={periodo.id} onChange={(e) => setPid(e.target.value)}>{terms.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
+            <label className="field"><span>Periodo</span><select value={periodo.id} onChange={(e) => setPid(e.target.value)}>{opciones.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
             <label className="field"><span>Materia</span><select value={materia.id} onChange={(e) => setMid(e.target.value)}>{materias.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>
-            {alumnos.length > 0 && <PedidoCarga course={course} periodo={periodo} materias={materias} alumnos={alumnos} />}
+            {alumnos.length > 0 && periodo.tipo === 'cuatrimestre' && <PedidoCarga course={course} periodo={periodo} materias={materias} alumnos={alumnos} />}
             <p className="qpts">Aprobá lo que cargó el docente para que entre al boletín. No podés cambiar una nota: si algo no está bien, pedile que lo revise.</p>
             {alumnos.map((a) => {
               const f = state.finals[idOf(a)]
@@ -157,7 +160,9 @@ function Aprobar({ course }) {
               return (
                 <article key={a.uid} className="card">
                   <h3 className="h3">{a.nombre} <span className="status-chip">{estadoLabel(e)}</span></h3>
-                  <p className="qpts">Nota final: <strong>{f?.nota ?? '—'}</strong> · Valoración: <strong>{f?.valoracion || '—'}</strong></p>
+                  {periodo.tipo === 'anual'
+                    ? <p className="qpts">Nota final: <strong>{f?.nota ?? '—'}</strong> · Diciembre: <strong>{textoIntensificacion(f, 'dic') || '—'}</strong> · Febrero: <strong>{textoIntensificacion(f, 'feb') || '—'}</strong></p>
+                    : <p className="qpts">Nota final: <strong>{f?.nota ?? '—'}</strong> · Valoración: <strong>{f?.valoracion || '—'}</strong></p>}
                   {e === 'revisar' && f.aviso && <p className="qpts">Aviso al docente: {f.aviso}</p>}
                   {aprobable(f) && (
                     <>

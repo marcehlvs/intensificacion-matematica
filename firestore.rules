@@ -848,7 +848,7 @@ service cloud.firestore {
     match /notasMateria/{id} {
       function validGrade(n) { return n == null || (n is number && n >= 0 && n <= 10); }
       function validNote(d) {
-        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'manual', 'valoracion', 'dic', 'feb', 'obs', 'por', 'at'])
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'manual', 'valoracion', 'dic', 'feb', 'obs', 'por', 'at', 'int1', 'dic1', 'dic2', 'feb1', 'feb2'])
           && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'manual', 'valoracion', 'dic', 'feb', 'por', 'at'])
           && d.anio is string && d.anio.matches('^20[0-9]{2}$')
           && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
@@ -867,6 +867,11 @@ service cloud.firestore {
           && (d.valoracion == null || (d.valoracion in ['TEA', 'TEP', 'TED']
             && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'cuatrimestre'))
           && ((d.dic == null && d.feb == null) || get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'anual')
+          && validGrade(d.get('int1', null)) && validGrade(d.get('dic1', null)) && validGrade(d.get('dic2', null))
+          && validGrade(d.get('feb1', null)) && validGrade(d.get('feb2', null))
+          && ((d.get('int1', null) == null && d.get('dic1', null) == null && d.get('dic2', null) == null
+              && d.get('feb1', null) == null && d.get('feb2', null) == null)
+            || get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'anual')
           && d.get('obs', '') is string && d.get('obs', '').size() <= 150
           && d.por == request.auth.uid
           && d.at == request.time;
@@ -949,7 +954,7 @@ service cloud.firestore {
     match /notasFinales/{id} {
       function validGrade(n) { return n == null || (n is number && n >= 0 && n <= 10); }
       function validFinal(d) {
-        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'nota', 'valoracion', 'dic', 'feb', 'estado', 'por', 'at'])
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'nota', 'valoracion', 'dic', 'feb', 'estado', 'por', 'at', 'int1', 'dic1', 'dic2', 'feb1', 'feb2'])
           && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'nota', 'valoracion', 'dic', 'feb', 'por', 'at'])
           // Lo que carga el docente siempre vuelve a «cargada»: si cambia algo ya aprobado, el preceptor lo aprueba de nuevo.
           && d.get('estado', 'cargada') == 'cargada'
@@ -970,6 +975,11 @@ service cloud.firestore {
           && (d.valoracion == null || (d.valoracion in ['TEA', 'TEP', 'TED']
             && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'cuatrimestre'))
           && ((d.dic == null && d.feb == null) || get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'anual')
+          && validGrade(d.get('int1', null)) && validGrade(d.get('dic1', null)) && validGrade(d.get('dic2', null))
+          && validGrade(d.get('feb1', null)) && validGrade(d.get('feb2', null))
+          && ((d.get('int1', null) == null && d.get('dic1', null) == null && d.get('dic2', null) == null
+              && d.get('feb1', null) == null && d.get('feb2', null) == null)
+            || get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'anual')
           && d.por == request.auth.uid
           && d.at == request.time;
       }

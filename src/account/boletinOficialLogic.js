@@ -8,7 +8,7 @@
 //   - las faltas son las del boletín (asistenciaBoletin, con la regla de Educación Física), no las de cada materia;
 //   - los días hábiles salen del calendario escolar; sin fechas cargadas quedan en blanco.
 import { noteId } from './periodosLogic'
-import { standardPeriods, VALORACIONES } from './docenteLogic'
+import { standardPeriods, VALORACIONES, textoIntensificacion, tieneIntensificacion } from './docenteLogic'
 import { estadoNota } from './aprobacionNotas'
 import { totalFaltas, fraccion } from './faltasLogic'
 import { termOf } from './directivoLogic'
@@ -21,7 +21,7 @@ const valoracionLabel = (v) => (VALORACIONES.find(([id]) => id === v)?.[1] || ''
 // informa para que el preceptor sepa qué falta antes de publicar.
 function celda(f) {
   const estado = estadoNota(f) // 'sin' | 'cargada' | 'revisar' | 'aprobada'
-  const tieneDatos = !!f && (f.nota != null || !!f.valoracion || f.dic != null || f.feb != null)
+  const tieneDatos = !!f && (f.nota != null || !!f.valoracion || tieneIntensificacion(f))
   return { estado, tieneDatos, aprobada: estado === 'aprobada' && tieneDatos }
 }
 
@@ -63,8 +63,8 @@ export function boletinCurso({ anio, cursoId, alumnos, materias, finals = {}, fa
         val2: k2.aprobada ? valoracionLabel(f2.valoracion) : '',
         cal2: k2.aprobada ? fmtNota(f2.nota) : '',
         final: ka.aprobada ? fmtNota(fa.nota) : '',
-        dic: ka.aprobada ? fmtNota(fa.dic) : '',
-        feb: ka.aprobada ? fmtNota(fa.feb) : '',
+        dic: ka.aprobada ? textoIntensificacion(fa, 'dic') : '',
+        feb: ka.aprobada ? textoIntensificacion(fa, 'feb') : '',
         estados: { c1: k1.estado, c2: k2.estado, anual: ka.estado },
       }
     })

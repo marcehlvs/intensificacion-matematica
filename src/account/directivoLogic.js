@@ -1,5 +1,6 @@
 // Vistas del directivo (solo lectura): faltas del boletín de un curso y notas finales con valoraciones.
 // Lógica sin Firebase. Las faltas se calculan con faltasLogic.js (regla de Educación Física del C#).
+import { textoIntensificacion } from './docenteLogic'
 import { totalFaltas, diasRegistrados, presentismo } from './faltasLogic'
 
 // Cuatrimestre de una fecha, igual que en la planilla de la app: 1.º marzo a junio, 2.º julio a diciembre.
@@ -39,7 +40,7 @@ export function notasMatriz(finals, periods, subjects, alumnos, anio) {
   for (const f of finals.filter((x) => x.anio === anio && ids.has(x.periodoId))) {
     const key = `${f.uid}|${f.asignaturaId}`
     if (!byKey.has(key)) byKey.set(key, { uid: f.uid, nombre: names[f.uid] || 'Sin nombre', asignaturaId: f.asignaturaId, asignatura: subj[f.asignaturaId] || f.asignaturaId, cells: {} })
-    byKey.get(key).cells[f.periodoId] = { nota: f.nota ?? null, valoracion: f.valoracion ?? null, dic: f.dic ?? null, feb: f.feb ?? null }
+    byKey.get(key).cells[f.periodoId] = { nota: f.nota ?? null, valoracion: f.valoracion ?? null, dic: f.dic ?? (textoIntensificacion(f, 'dic') || null), feb: f.feb ?? (textoIntensificacion(f, 'feb') || null) }
   }
   const rows = [...byKey.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.asignatura.localeCompare(b.asignatura, 'es'))
   return { columns, rows }

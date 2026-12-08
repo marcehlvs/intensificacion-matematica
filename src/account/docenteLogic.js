@@ -1,6 +1,6 @@
 // Pantalla del docente de una materia: valoración y nota final de cada cuatrimestre, y faltas de su materia.
 // Lógica sin Firebase: los documentos coinciden con lo que exigen las reglas (notasMateria, notasFinales, notasParciales, asistenciaMateria).
-import { periodId, emptyNote, checkNote, finalDoc, noteId } from './periodosLogic'
+import { periodId, emptyNote, checkNote, finalDoc, noteId, average, round2 } from './periodosLogic'
 import { fraccionFalta } from './faltasLogic'
 import { MAX_GRADES } from '../cursos/notasLogic'
 
@@ -56,3 +56,49 @@ export const noteDocId = (periodo, cursoId, asignaturaId, uid) => noteId({ perio
 export const subjectAbsenceId = (cursoId, asignaturaId, fecha, uid) => `${cursoId}_${asignaturaId}_${fecha}_${uid}`
 export const faltaMateria = (estado) => fraccionFalta('clase', estado, false)
 export const totalFaltasMateria = (registros) => registros.reduce((s, r) => s + faltaMateria(r.estado), 0)
+
+// ---- Intensificación y nota final (decidido el 7/12) ----
+// Durante el ciclo (cursada y 1.ª intensificación, que es solo del 1.er cuatrimestre) se aprueba con 7. En diciembre y
+// febrero, con 4. Quien debe los dos cuatrimestres puede rendir toda la materia junta («dic» o «feb», esa es la final) o
+// aprobar uno solo («dic1», «dic2», «feb1», «feb2»). La final es el promedio de la nota con que aprobó cada cuatrimestre.
+export const APRUEBA_CURSADA = 7
+export const APRUEBA_INTENSIFICACION = 4
+export const CAMPOS_INTENSIFICACION = ['int1', 'dic', 'dic1', 'dic2', 'feb', 'feb1', 'feb2']
+
+const desde = (n, min) => n != null && n >= min
+export const debe1 = (c1, v = {}) => !desde(c1, APRUEBA_CURSADA) && !desde(v.int1, APRUEBA_CURSADA)
+export const debe2 = (c2) => !desde(c2, APRUEBA_CURSADA)
+
+// Nota final calculada (null si le queda algo sin aprobar). «c1» y «c2» son las calificaciones de la cursada.
+export function finalCalculada(c1, c2, v = {}) {
+  if (debe1(c1, v) && debe2(c2)) {
+    const entera = [v.dic, v.feb].find((n) => desde(n, APRUEBA_INTENSIFICACION))
+    if (entera != null) return entera
+  }
+  const n1 = desde(c1, APRUEBA_CURSADA) ? c1 : desde(v.int1, APRUEBA_CURSADA) ? v.int1 : [v.dic1, v.feb1].find((n) => desde(n, APRUEBA_INTENSIFICACION))
+  const n2 = desde(c2, APRUEBA_CURSADA) ? c2 : [v.dic2, v.feb2].find((n) => desde(n, APRUEBA_INTENSIFICACION))
+  return n1 == null || n2 == null ? null : round2(average([n1, n2]))
+}
+
+// Los tres documentos del periodo anual de un alumno. «changed» evita volver a guardar (y quitarle la aprobación del
+// preceptor) lo que no cambió.
+export function anualDocs({ periodo, cursoId, asignaturaId, uid, c1, c2, values = {}, manual = null, prev, prevFinal }) {
+  const extra = Object.fromEntries(CAMPOS_INTENSIFICACION.map((k) => [k, values[k] ?? null]))
+  const note = { ...emptyNote({ anio: periodo.anio, cursoId, asignaturaId, periodoId: periodo.id, uid }), g: prev?.g || [], obs: prev?.obs || '', ...extra, manual }
+  const nota = manual ?? finalCalculada(c1, c2, extra)
+  const final = { anio: periodo.anio, cursoId, asignaturaId, periodoId: periodo.id, uid, nota, valoracion: null, ...extra, estado: 'cargada' }
+  const partial = { anio: periodo.anio, cursoId, asignaturaId, periodoId: periodo.id, uid, g: note.g }
+  const vacio = nota == null && manual == null && CAMPOS_INTENSIFICACION.every((k) => extra[k] == null)
+  const changed = !prev && !prevFinal ? !vacio
+    : (prev?.manual ?? null) !== manual || (prevFinal?.nota ?? null) !== nota || CAMPOS_INTENSIFICACION.some((k) => (prevFinal?.[k] ?? null) !== extra[k])
+  return { note, final, partial, changed }
+}
+
+// Texto de la columna Diciembre o Febrero del boletín: la nota de toda la materia, o la de cada cuatrimestre rendido.
+export function textoIntensificacion(doc, mes) {
+  const fmt = (n) => String(n).replace('.', ',')
+  if (doc?.[mes] != null) return fmt(doc[mes])
+  const uno = doc?.[`${mes}1`] ?? (mes === 'dic' && desde(doc?.int1, APRUEBA_CURSADA) ? doc.int1 : null)
+  return [[uno, '1.º'], [doc?.[`${mes}2`], '2.º']].filter(([n]) => n != null).map(([n, c]) => `${c}: ${fmt(n)}`).join(' · ')
+}
+export const tieneIntensificacion = (doc) => CAMPOS_INTENSIFICACION.some((k) => doc?.[k] != null)
