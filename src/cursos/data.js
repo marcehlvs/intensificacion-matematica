@@ -16,11 +16,8 @@ export const HERRAMIENTAS = [
   { id: 'material', title: 'Material', description: 'Programa, apuntes y trabajos prácticos.', ready: true, open: false },
   { id: 'trabajos', title: 'Entrega de trabajos', description: 'Consignas, entregas y devoluciones.', ready: true, open: false },
   { id: 'actividades', title: 'Actividades', description: 'Ejercicios y juegos para practicar y participar.', ready: true, open: false },
-  { id: 'asistencia', title: 'Asistencia', description: 'Presentes, ausentes, tardes y justificadas.', ready: true, open: false },
-  { id: 'notas', title: 'Notas', description: 'Tus calificaciones de la materia.', ready: true, open: false },
   { id: 'calendario', title: 'Calendario escolar', description: 'Feriados y fechas de cada cuatrimestre: es el mismo para todos los cursos.', ready: true, teacherOnly: true },
   { id: 'pendientes', title: 'Materias pendientes', description: 'Matemática de años anteriores que falta aprobar.', ready: true, open: false },
-  { id: 'boletin', title: 'Boletín', description: 'Tu informe de la materia en el formato del RITE, para guardar en PDF.', ready: true, open: false },
 ]
 
 // El docente ve todos. El alumno, solo su curso actual (no los que intensifica). La cuenta de prueba es un alumno.

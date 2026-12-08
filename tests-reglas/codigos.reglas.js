@@ -83,10 +83,13 @@ describe('códigos: los cargan el docente y el directivo', () => {
     await assertFails(getDoc(doc(ctx('ana', 'ana@x.com', false), `codigos/${COD_ANA}`)))
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), `codigos/${COD_ANA}`)))
   })
-  it('un código sin usar se borra; uno usado no', async () => {
+  it('un código sin usar se borra; uno usado solo lo borra el administrador cuando la cuenta está de baja', async () => {
     await assertSucceeds(deleteDoc(doc(as('docente'), `codigos/${COD_LUIS}`)))
     await claimAlumno(as('ana'), 'ana')
     await assertFails(deleteDoc(doc(as('docente'), `codigos/${COD_ANA}`)))
+    await assertSucceeds(updateDoc(doc(as('docente'), 'users/ana'), { estado: 'baja' }))
+    await assertFails(deleteDoc(doc(as('directivo'), `codigos/${COD_ANA}`)))
+    await assertSucceeds(deleteDoc(doc(as('docente'), `codigos/${COD_ANA}`)))
   })
 })
 

@@ -171,7 +171,8 @@ describe('reglas del paso 4 (texto)', () => {
     // El mini boletín (solo lógica; su pantalla no nombra estas colecciones) arma los ids de las notas finales con periodosLogic.
     // El boletín oficial por curso (solo lógica, para preceptor y directivo) también arma ids con periodosLogic.
     // El borrado definitivo de un curso (solo el administrador) las nombra para comprobar que el curso no tenga registros.
-    expect(usos.sort()).toEqual(['account/boletinOficialLogic.js', 'account/borrarCuentaLogic.js', 'account/borrarCursoLogic.js', 'account/docenteLogic.js', 'account/miniBoletinLogic.js', 'account/periodosLogic.js', 'firebase/backend.js'])
+    // La copia de seguridad escolar (solo administrador y directivo) arma el respaldo JSON con estas colecciones.
+    expect(usos.sort()).toEqual(['account/boletinOficialLogic.js', 'account/borrarCuentaLogic.js', 'account/borrarCursoLogic.js', 'account/docenteLogic.js', 'account/miniBoletinLogic.js', 'account/periodosLogic.js', 'account/respaldoEscolarLogic.js', 'firebase/backend.js'])
   })
 })
 

@@ -122,6 +122,17 @@ service cloud.firestore {
         : [kidUid(codeDoc(c).hijosCodigos[0]), kidUid(codeDoc(c).hijosCodigos[1]), kidUid(codeDoc(c).hijosCodigos[2]), kidUid(codeDoc(c).hijosCodigos[3])];
     }
 
+    // Cuenta dada de baja (alumno o rol) o ya eliminada: habilita al administrador a limpiar también su código QR usado.
+    function isBajaOrGone(u) {
+      return u is string && u.size() > 0 && u.size() <= 128
+        && ((exists(/databases/$(database)/documents/users/$(u))
+            && get(/databases/$(database)/documents/users/$(u)).data.get('estado', '') == 'baja')
+          || (exists(/databases/$(database)/documents/roles/$(u))
+            && get(/databases/$(database)/documents/roles/$(u)).data.get('activo', true) == false)
+          || (!exists(/databases/$(database)/documents/users/$(u))
+            && !exists(/databases/$(database)/documents/roles/$(u))));
+    }
+
     match /codigos/{codigo} {
       function validCodeDoc(d) {
         return codigo.matches('^[A-Za-z0-9_-]{32,64}$')
@@ -153,9 +164,10 @@ service cloud.firestore {
           && ((resource.data.tipo == 'alumno' && claimCodeAfter(request.auth.uid) == codigo)
             || (resource.data.tipo == 'familia' && existsAfter(/databases/$(database)/documents/familias/$(request.auth.uid))
               && getAfter(/databases/$(database)/documents/familias/$(request.auth.uid)).data.get('codigo', '') == codigo)));
-      // Un código sin usar se puede borrar (por ejemplo si se perdió el cuaderno); uno usado queda de registro.
-      // Uno usado lo borra solo el administrador, al borrar definitivamente a esa persona (lleva su nombre).
-      allow delete: if isTeacher() || (isStaff() && resource.data.usado == false);
+      // Un código sin usar se puede borrar (por ejemplo si se perdió el cuaderno); uno usado queda de registro mientras la
+      // cuenta esté activa. Si la persona fue dada de baja, solo el administrador lo borra al eliminar su cuenta.
+      allow delete: if (isStaff() && resource.data.usado == false)
+        || (isTeacher() && isBajaOrGone(resource.data.get('usadoPor', '')));
     }
 
     // Invitación: la crea solo el docente, con el email (en minúscula) como id. «hijos» (UID de cada alumno) es
@@ -402,8 +414,8 @@ service cloud.firestore {
         && request.resource.data.get('entregas', false) is bool
         && request.resource.data.get('boletinEscuela', false) is bool
         && request.resource.data.updatedAt == request.time;
-      // Datos de la escuela para el encabezado del boletín.
-      allow write: if isTeacher() && id == 'escuela'
+      // Datos de la escuela para el encabezado del boletín (los completan el administrador o el directivo).
+      allow write: if isStaff() && id == 'escuela'
         && request.resource.data.keys().hasOnly(['school', 'district', 'shift', 'updatedAt'])
         && request.resource.data.school is string && request.resource.data.school.size() <= 80
         && request.resource.data.district is string && request.resource.data.district.size() <= 80

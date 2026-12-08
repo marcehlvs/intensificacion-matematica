@@ -121,3 +121,22 @@ Después borrá el registro de prueba desde el panel.
 - La práctica y el Examen 1 viajan con la página. El Examen 2 solo se entrega a tu cuenta, o a los alumnos del curso donde lo habilitaste. Una vez habilitado, un alumno con conocimientos técnicos podría ver su contenido (incluidas las respuestas) desde las herramientas del navegador, igual que en el Examen 1.
 - El curso lo elige el alumno **al crear su cuenta**; después solo lo cambia el docente (las reglas no se lo permiten). Aun así, la práctica y el Examen 1 de **todos** los cursos viajan con la página: la separación por curso ordena lo que ve cada alumno, pero no esconde el contenido a quien sepa mirar el código. Solo el Examen 2 se entrega únicamente a quien corresponde.
 - Se puede registrar cualquier persona con un email verificado y elegir cualquier curso. No hay control de que sea alumno de la escuela.
+
+## 7. Activar Firebase App Check (reCAPTCHA v3)
+Dificulta que un script externo (fuera de tu página) consuma tu cuota gratuita de Firestore o Authentication. El código ya está preparado en `src/firebase/backend.js` y **queda apagado** mientras `recaptchaSiteKey` en `src/firebase/config.js` esté vacío (`''`).
+
+Hacelo en **dos etapas** (primero monitoreo, después bloqueo) para no dejar afuera a ningún celular:
+
+1. **Crear las claves gratuitas de reCAPTCHA v3:**
+   - Entrá a https://www.google.com/recaptcha/admin/create con tu cuenta de Google.
+   - Elegí **reCAPTCHA basado en puntuación (v3)** y en **Dominios** agregá `intensificacion-matematica.web.app` y `intensificacion-matematica.firebaseapp.com` (y tu dominio propio si algún día sumás uno).
+   - Te entrega dos claves: **Clave del sitio** (*Site Key*, pública) y **Clave secreta** (*Secret Key*, privada).
+2. **Registrar la clave secreta en Firebase:**
+   - En https://console.firebase.google.com → **Build / Compilación → App Check → Pestaña Apps**: abrí tu app Web, elegí **reCAPTCHA v3**, pegá la **Clave secreta** (*Secret Key*) y guardá. (**Nunca** pegues la clave secreta en el código del repositorio).
+3. **Encender el cliente en modo monitoreo (sin bloquear todavía):**
+   - En `src/firebase/config.js`, pegá la **Clave del sitio** (*Site Key*) dentro de `export const recaptchaSiteKey = '6Lc...'`.
+   - Publicá con `npm run deploy`.
+   - En **Firebase → App Check → Pestaña APIs → Cloud Firestore**, **todavía NO toques «Enforce / Aplicar»**: dejalo unos días midiendo tráfico real (alumnos y familias entrando con QR desde distintos celulares).
+4. **Activar el bloqueo («Enforce»):**
+   - Cuando veas en el gráfico de **App Check → APIs → Cloud Firestore** que casi el 100 % de las solicitudes aparecen como *Verified* (verificadas), tocá **Enforce / Aplicar**. Si alguna vez necesitás apagarlo al instante, tocás **Unenforce** desde esa misma pantalla sin republicar la app.
+   - **Para probar desde tu PC (`localhost`) con Enforce activo:** al abrir `npm run dev` en el navegador, la consola (F12) imprime un `App Check debug token: ...`. Copialo una sola vez en **Firebase → App Check → Apps → menú `⋮` → Manage debug tokens**.

@@ -8,6 +8,7 @@
 //   - las faltas son las del boletín (asistenciaBoletin, con la regla de Educación Física), no las de cada materia;
 //   - los días hábiles salen del calendario escolar; sin fechas cargadas quedan en blanco.
 import { noteId } from './periodosLogic'
+import { TURNOS } from './estructuraLogic'
 import { standardPeriods, VALORACIONES, textoIntensificacion, tieneIntensificacion } from './docenteLogic'
 import { estadoNota } from './aprobacionNotas'
 import { totalFaltas, fraccion } from './faltasLogic'
@@ -110,14 +111,16 @@ export function avisoPublicar(b) {
 }
 
 // Hojas listas para dibujar con BoletinSheet (src/cursos/Boletin.jsx): una por alumno, con una fila por materia.
-// «curso» es el documento de cursos/{id} ({ anio, seccion }); «school» es config/escuela ({ school, district, shift }).
+// «curso» es el documento de cursos/{id} ({ anio, seccion, turno }); «school» es config/escuela ({ school, district, shift }).
+// Si «school.shift» está vacío, toma el turno del propio curso («Mañana» o «Tarde»).
 export function hojasBoletin({ boletin, curso, school = {} }) {
+  const turnoCurso = TURNOS.find((t) => t.id === curso.turno)?.label || ''
   return boletin.alumnos.map((a) => ({
     year: boletin.anio,
     name: a.nombre,
     school: school.school || '',
     district: school.district || '',
-    shift: school.shift || '',
+    shift: school.shift || turnoCurso,
     level: `${curso.anio}°`,
     section: curso.seccion || '',
     rows: a.filas.map((f) => ({ tipo: '', subject: f.asignatura, val1: f.val1, cal1: f.cal1, val2: f.val2, cal2: f.cal2, dic: f.dic, feb: f.feb, final: f.final, obs1: '', obs2: '' })),

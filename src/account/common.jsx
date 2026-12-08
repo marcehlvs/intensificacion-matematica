@@ -30,3 +30,10 @@ export function downloadCsv(filename, rows) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+export function downloadJson(filename, data) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' }))
+  const a = Object.assign(document.createElement('a'), { href: url, download: filename })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

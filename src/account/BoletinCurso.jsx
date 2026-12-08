@@ -80,6 +80,7 @@ export default function BoletinCurso({ course }) {
       <p className="qpts">{courseLabel(course)} · {boletin.alumnos.length} alumnos · {boletin.materias} materias. Solo entra al boletín lo que aprobó el preceptor. Al publicar, cada alumno y su familia ven su copia (cuando el candado «boletinEscuela» esté abierto); si cambian notas, publicá de nuevo para actualizarla.</p>
       <p className="qpts">Estado: <strong>{publicado ? 'Publicado' : 'No publicado'}</strong>. Notas aprobadas: {boletin.resumen.aprobadas}.</p>
       {aviso && <Notice tone="warn">{aviso}</Notice>}
+      {!state.data.school?.school && <Notice tone="info">Falta completar el nombre de la escuela y el distrito en Estructura («Datos de la escuela para el boletín»).</Notice>}
       {(course.diasEF || []).length === 0 && <Notice tone="warn">El curso no tiene cargados los días de Educación Física: se cuenta como si no tuviera.</Notice>}
       <div className="att-actions">
         <button type="button" className="btn small" disabled={busy || !hojas.length || !boletin.materias} onClick={() => publish(true)}>{busy ? 'Guardando…' : publicado ? 'Publicar de nuevo con lo último' : 'Publicar boletín'}</button>{' '}

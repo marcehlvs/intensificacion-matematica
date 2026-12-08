@@ -1,6 +1,7 @@
 // Boletín oficial por curso: qué entra (solo lo aprobado), faltas del boletín con Educación Física, días hábiles del
 // calendario y avisos antes de publicar. Lógica sin Firebase.
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin, copiasPublicables } from '../src/account/boletinOficialLogic'
 import { standardPeriods } from '../src/account/docenteLogic'
 import { noteId } from '../src/account/periodosLogic'
@@ -134,6 +135,14 @@ describe('hojas para BoletinSheet', () => {
     expect(hoja.absences.t1).not.toBe('') // la hoja tiene datos: antes salían vacíos
     expect(hoja.days.c1).toBeUndefined()
     expect(hoja.absences.c1).toBeUndefined()
+  })
+  it('si config/escuela no fija un turno único, toma el turno del propio curso y Estructura permite editarlo a staff', () => {
+    const b = boletinCurso({ ...base, alumnos: [ana], materias: [mate] })
+    const [tarde] = hojasBoletin({ boletin: b, curso: { anio: 5, seccion: 'B', turno: 'tarde' }, school: { school: 'Escuela 1', district: 'Quilmes', shift: '' } })
+    expect(tarde.shift).toBe('Tarde')
+    const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+    expect(rules).toContain("allow write: if isStaff() && id == 'escuela'")
+    expect(readFileSync(new URL('../src/account/EstructuraPanel.jsx', import.meta.url), 'utf8')).toContain('saveSchool')
   })
 })
 

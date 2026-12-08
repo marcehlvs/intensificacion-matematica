@@ -80,7 +80,7 @@ describe('notas: formulario y planilla', () => {
     expect(row.at(-1)).toBe('Aprobada')
     expect(csvRow('Sin notas', undefined).slice(1).every((c) => c === '')).toBe(true)
   })
-  it('la herramienta está habilitada en Mis cursos', () => {
-    expect(HERRAMIENTAS.find((h) => h.id === 'notas').ready).toBe(true)
+  it('la pantalla vieja de notas ya no está en Mis cursos', () => {
+    expect(HERRAMIENTAS.find((h) => h.id === 'notas')).toBeUndefined()
   })
 })

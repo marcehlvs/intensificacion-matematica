@@ -222,6 +222,14 @@ describe('el directivo no gana permisos fuera de la estructura', () => {
   it('un docente por rol (no el docente principal) tampoco escribe estructura', async () => {
     await assertFails(setDoc(doc(as('docente2'), `cursoAsignaturas/${CS1}`), courseSubject()))
   })
+  it('el docente principal y el directivo editan config/escuela; los demás roles, no', async () => {
+    const datos = { school: 'E.E.S.T. N.º 7', district: 'Quilmes', shift: '', updatedAt: now() }
+    await assertSucceeds(setDoc(doc(as('docente'), 'config/escuela'), datos))
+    await assertSucceeds(setDoc(doc(as('directivo'), 'config/escuela'), datos))
+    for (const uid of ['preceptor', 'docente2', 'familia', 'alumno']) {
+      await assertFails(setDoc(doc(as(uid), 'config/escuela'), datos))
+    }
+  })
 })
 
 describe('directorio mínimo y lista de roles (el directivo arma la estructura sin leer los perfiles)', () => {

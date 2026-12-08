@@ -16,8 +16,6 @@ vi.mock('../src/firebase/backend', () => ({
   transactBackup: async () => {},
   recordVisit: async () => {},
   setTestGroup: async (uid, g) => { cloud.calls.push([uid, g]) },
-  listMyAttendance: async () => [{ date: '2026-03-10', status: 'A' }, { date: '2026-08-10', status: 'T' }],
-  listGradesOf: async () => [],
   listMyPending: async () => [],
   listMyWorks: async () => [],
   listQuestions: async () => [{ group: '1-A', answer: null }],
@@ -34,18 +32,18 @@ describe('herramientas de la cuenta de prueba', () => {
   const ids = (t, p) => toolsFor(t, p).map((h) => h.id)
   it('ve las cerradas, pero nunca las del docente', () => {
     const prueba = ids(false, true)
-    for (const id of ['consultas', 'trabajos', 'asistencia', 'notas', 'boletin', 'avisos', 'material', 'actividades', 'pendientes']) expect(prueba).toContain(id)
+    for (const id of ['consultas', 'trabajos', 'avisos', 'material', 'actividades', 'pendientes']) expect(prueba).toContain(id)
     expect(prueba).not.toContain('alumnos')
     expect(prueba).not.toContain('calendario')
   })
   it('un alumno común sigue sin ver las cerradas', () => {
-    expect(ids(false, false)).not.toContain('notas')
+    expect(ids(false, false)).not.toContain('consultas')
     expect(ids(false)).toEqual(ids(false, false))
   })
   it('«Ver como» separa lo abierto de lo cerrado, sin las del docente', () => {
     const { open, closed } = toolState()
     expect([...open, ...closed].some((h) => h.teacherOnly)).toBe(false)
-    expect(closed.map((h) => h.id)).toContain('notas')
+    expect(closed.map((h) => h.id)).toContain('consultas')
     expect(new Set([...open, ...closed].map((h) => h.id)).size).toBe(open.length + closed.length)
     expect(open.length + closed.length).toBe(HERRAMIENTAS.filter((h) => !h.teacherOnly).length)
   })
@@ -87,8 +85,8 @@ describe('ficha «Ver como»', () => {
   it('junta lo de un alumno con las funciones del docente', async () => {
     const { loadSheet } = await import('../src/cursos/VerComo')
     const sheet = await loadSheet('prueba1')
-    expect(Object.keys(sheet).sort()).toEqual(['attendance', 'grades', 'pending', 'profile', 'progress', 'questions', 'works'])
-    expect(sheet.attendance).toHaveLength(2)
+    expect(Object.keys(sheet).sort()).toEqual(['pending', 'profile', 'progress', 'questions', 'works'])
+    expect(sheet.questions).toHaveLength(1)
   })
 })
 

@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: 8 de diciembre de 2026, 06:44 (hora de Argentina). Última corrida de reglas (8/12/2026, ~01:50): pasaron las **290 pruebas** (268 en la corrida completa y las 22 de `directivo.reglas.js` corridas solas, porque en Windows el proceso de Node se cerró con el código 3221226505 en ese archivo; antes le había pasado a `estructura.reglas.js`). `cursos.reglas.js` se cortaba por el tiempo de arranque del emulador y se arregló con `hookTimeout: 60000` en `vitest.reglas.config.js`. Reglas y aplicación publicadas el 8/12 (`npm run deploy` correcto). Falta probar con cuentas reales.
+Última actualización: 8 de diciembre de 2026, 15:45 (hora de Argentina). Última corrida de reglas (8/12/2026, ~15:35): pasaron las **304 de 304 pruebas** en los 12 archivos (`npm run test:reglas`, incluidas bajas, códigos QR usados solo borrables con baja y `config/escuela` para `isStaff()`).
 
 ## Qué es
 El sitio para gestionar los cursos de Matemática: 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B.
@@ -9,10 +9,10 @@ React + Vite, con Firebase (cuentas, Firestore y Hosting). Publicado en https://
 ## Qué funciona
 | Parte | Qué hace |
 |---|---|
-| Intensificación | Práctica, Examen 1 y Examen 2 por curso y cuatrimestre, con PDF y puntaje. Tarjeta flotante «Mirá el video» al entrar |
+| Intensificación | Práctica, Examen 1 y Examen 2 por curso y cuatrimestre, con PDF y puntaje. Tarjeta flotante «Mirá el video» abajo a la derecha al entrar |
 | Panel docente | Progreso, puntajes, ingresos, ocultar ejercicios y Examen 2. Alumnos: lista compacta (una fila por alumno, filtros plegados en el celular). En el celular, las solapas de los paneles se deslizan en una sola fila y la sesión (email y «Cerrar sesión») va arriba en todos |
 | Avatar | Personaje que recupera el color con los aciertos |
-| Mis cursos | El alumno ve su curso; el docente, los seis. Con la tarjeta flotante «Novedades en el sitio» (video de 41 s) cada vez que se entra a la sección |
+| Mis cursos | El alumno ve su curso; el docente, los seis. Con la tarjeta flotante «Novedades en el sitio» abajo a la derecha (video de 41 s) cada vez que se entra a la sección. Las pantallas viejas de Notas, Asistencia y Boletín se retiraron el 08/12/2026 (unificadas en `#/materias`, `#/preceptor` y `#/directivo`) |
 
 ## Aprobación de alumnos
 El alumno que se registra queda pendiente (`estado: 'pendiente'`) y ve solo «Esperando aprobación» hasta que el docente lo aprueba en Panel docente → Alumnos. Las cuentas anteriores (sin el campo) cuentan como aprobadas. Límite: la intensificación es código público de la página; lo que protegen las reglas es el Examen 2 y los datos de cada curso.
@@ -21,7 +21,7 @@ El alumno que se registra queda pendiente (`estado: 'pendiente'`) y ve solo «Es
 Detalle, decisiones y modelo de datos en [docs/ROLES.md](docs/ROLES.md).
 | Parte | Estado |
 |---|---|
-| Estructura (cursos, materias, docente por materia, inscripciones, preceptor, días de Educación Física, periodos) | Hecha: Ajustes → Estructura y solapa Estructura de `#/directivo`. El directivo lee un directorio mínimo (nombre, curso y sección) que actualiza el docente con un botón. |
+| Estructura (cursos, materias, docente por materia, inscripciones, preceptor, días de Educación Física, periodos y datos de escuela/distrito/turno para el boletín) | Hecha: Ajustes → Estructura y solapa Estructura de `#/directivo`. El directivo lee un directorio mínimo (nombre, curso y sección) que actualiza el docente con un botón, y tanto administrador como directivo editan el encabezado de la escuela (`config/escuela`). |
 | Familias por invitación (CSV) y pantalla de la familia (`#/familia`) | Hechas. |
 | **Ingreso por QR** (alumnos y familias) | Hecho: Códigos de ingreso (lista del curso, hoja de QR, copiar enlace, borrar sin usar) y Aprobar familias (directivo y docente). Falta probarlo con cuentas reales. |
 | Docente de materia (`#/materias`): valoración, nota final y faltas de su materia | Hecho. Faltas de la materia: no van al boletín. |
@@ -40,15 +40,11 @@ Detalle, decisiones y modelo de datos en [docs/ROLES.md](docs/ROLES.md).
 | Consultas | Pregunta y ve la respuesta | Responde, edita y borra |
 | Entrega de trabajos | Entrega con texto o enlace https | Publica consigna y fecha, devuelve y ve quién falta |
 | Alumnos | No la ve | Lista del curso, alumnos de prueba y CSV |
-| Asistencia | Ve la suya: inasistencias por cuatrimestre, días y motivos | Carga en la grilla del mes o de a un día (presente, ausente, tarde, justificado con motivo), resumen del curso y CSV |
-| Notas | Ve las suyas cuando el docente las publica: notas, calificación de cada cuatrimestre, valoraciones, intensificación y final | Carga por alumno y ciclo lectivo (notas sueltas, valoración, diciembre y febrero), publica u oculta por curso y descarga la planilla CSV |
-| Boletín | Ve el suyo (formato RITE) cuando se publican las notas y lo guarda en PDF | Completa escuela, distrito y turno, ve la hoja de cada alumno e imprime una o todas |
 | Avisos | Ve los activos, generales y de su curso, con «Próximas fechas»; marca cada uno como leído (chip «Nuevo» y contador de sin leer) | Publica, edita, oculta y borra avisos generales o de un curso (Importante, Calendario, Aviso); en cada aviso ve «Leyeron X de N» con quién leyó (y cuándo) y quién no |
 | Calendario escolar | No lo ve | Fechas de cada cuatrimestre y feriados por año, para los días hábiles del boletín |
 | Material | Ve y abre el de su curso | Publica enlaces para uno o varios cursos, edita, oculta y borra |
 | Actividades | Abre las apps de su curso | Elige cuáles se muestran en cada curso |
 | Materias pendientes | Ve las suyas | Carga el año adeudado, marca aprobada con fecha y descarga CSV |
-| Observaciones | Las ve con sus notas publicadas | Las escribe en Notas; salen en el boletín |
 | Cuenta de prueba | Es un alumno que cambia de curso con un selector y ve también las herramientas cerradas | Crea `pruebas/{UID}` a mano; sus datos figuran como «prueba» |
 | Ver como | No lo ve | Ficha de solo lectura de cada alumno (Alumnos → nombre) |
 
@@ -106,3 +102,7 @@ npm run deploy      # publica la app y las reglas
 
 
 - 08/12/2026: baja y borrado definitivo de personas, y ajustes de reglas. Detalle en MEJORAS.md.
+- 08/12/2026 (Bloque 2, paso 1): retiradas las pantallas viejas de Notas, Asistencia y Boletín de «Mis cursos» (las reglas de `calificaciones` y `asistencia` se conservan para limpieza al borrar cuentas); datos de escuela, distrito y turno movidos a Estructura para administrador y directivo (`config/escuela` → `isStaff()`); quitado el botón «Mirá el video» de la portada y pasada la tarjeta flotante de video a la derecha en Mis cursos e Intensificación. Detalle en MEJORAS.md.
+- 08/12/2026 (Bloque 2, paso 2): configurado GitHub Actions (`.github/workflows/ci.yml`, pruebas en `tests/ci.test.js`) para ejecutar `npm test`, `npm run build` y `npm run test:reglas` automáticamente en cada subida o Pull Request.
+- 08/12/2026 (Bloque 2, paso 3): agregada la solapa **Copia de seguridad** en Panel docente → Ajustes y en `#/directivo` (`RespaldoPanel.jsx`, `respaldoEscolarLogic.js`, `exportarRespaldoEscolar` en `backend.js`, pruebas en `tests/respaldo_escolar.test.js`) para exportar por ciclo lectivo o por curso planillas CSV de notas, resumen y detalle diario de asistencia, y una copia completa en JSON.
+- 08/12/2026 (Bloque 2, paso 4): preparado el soporte de **Firebase App Check (reCAPTCHA v3)** en `src/firebase/config.js`, `src/firebase/appCheckLogic.js` y `src/firebase/backend.js` (apagado hasta pegar `recaptchaSiteKey`, con token de debug automático en `localhost`; pruebas en `tests/app_check.test.js`) y documentada su activación en dos etapas (monitoreo → *Enforce*) en `docs/FIREBASE.md` (sección 7).
