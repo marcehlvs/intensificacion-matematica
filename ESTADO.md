@@ -101,8 +101,57 @@ npm run deploy      # publica la app y las reglas
 16. **Probar el boletín publicado:** abrir el candado `boletinEscuela` en `config/herramientas` (docs/FIREBASE.md, el paso del candado). Como preceptor, aprobar notas de un curso y, en Boletín del curso, **Publicar boletín**. Con la cuenta del alumno (habilitar «Mis notas» o usar la cuenta de prueba) y con la familia aprobada de ese alumno, comprobar que ven **solo su hoja** y que la pueden imprimir. **Despublicar** y comprobar que dejan de verla. Con un alumno o una familia de otro curso, comprobar que no ven nada ajeno.
 
 
-- 08/12/2026: baja y borrado definitivo de personas, y ajustes de reglas. Detalle en MEJORAS.md.
+- 08/12/2026: baja y borrado definitivo de personas, y ajustes de reglas. Detalle en la sección «Mejoras» de este archivo.
 - 08/12/2026 (Bloque 2, paso 1): retiradas las pantallas viejas de Notas, Asistencia y Boletín de «Mis cursos» (las reglas de `calificaciones` y `asistencia` se conservan para limpieza al borrar cuentas); datos de escuela, distrito y turno movidos a Estructura para administrador y directivo (`config/escuela` → `isStaff()`); quitado el botón «Mirá el video» de la portada y pasada la tarjeta flotante de video a la derecha en Mis cursos e Intensificación. Detalle en MEJORAS.md.
 - 08/12/2026 (Bloque 2, paso 2): configurado GitHub Actions (`.github/workflows/ci.yml`, pruebas en `tests/ci.test.js`) para ejecutar `npm test`, `npm run build` y `npm run test:reglas` automáticamente en cada subida o Pull Request.
 - 08/12/2026 (Bloque 2, paso 3): agregada la solapa **Copia de seguridad** en Panel docente → Ajustes y en `#/directivo` (`RespaldoPanel.jsx`, `respaldoEscolarLogic.js`, `exportarRespaldoEscolar` en `backend.js`, pruebas en `tests/respaldo_escolar.test.js`) para exportar por ciclo lectivo o por curso planillas CSV de notas, resumen y detalle diario de asistencia, y una copia completa en JSON.
 - 08/12/2026 (Bloque 2, paso 4): preparado el soporte de **Firebase App Check (reCAPTCHA v3)** en `src/firebase/config.js`, `src/firebase/appCheckLogic.js` y `src/firebase/backend.js` (apagado hasta pegar `recaptchaSiteKey`, con token de debug automático en `localhost`; pruebas en `tests/app_check.test.js`) y documentada su activación en dos etapas (monitoreo → *Enforce*) en `docs/FIREBASE.md` (sección 7).
+- 08/12/2026 (limpieza de documentos): `MEJORAS.md` se unió a este archivo; se quitaron `docs/RETOMAR.md`, `AvatarYMejoras.md` y las guías PDF 1 y 2.
+
+## Mejoras
+Surgidas de la revisión del **08/12/2026**. ✅ hecho · ⚠️ hecho, falta probar reglas/pantallas · ⬜ pendiente
+
+
+### Bloque 1: reglas y datos
+
+| Fecha | Mejora | Estado | Se hizo el |
+|---|---|---|---|
+| 08/12/2026 | Un QR no sirve para más de una cuenta (alumno y familia) | ✅ | 08/12/2026 |
+| 08/12/2026 | Pendientes y bajas no leen ni escriben en el curso | ✅ | 08/12/2026 |
+| 08/12/2026 | Borrar un alumno limpia también los datos de la escuela | ✅ | 08/12/2026 |
+| 08/12/2026 | El alumno no cambia su nombre; lo cambia el administrador | ✅ | 08/12/2026 |
+| 08/12/2026 | Baja y borrado definitivo de alumno, docente, preceptor, directivo y familia | ✅ | 08/12/2026 |
+
+### Bloque 2: antes de 2027
+
+| Fecha | Mejora | Estado | Se hizo el |
+|---|---|---|---|
+| 08/12/2026 | Retirar «Notas», «Boletín» y «Asistencia» viejos de Mis cursos (`calificaciones`, `asistencia`) y mover escuela/distrito/turno a Estructura (admin y directivo) | ✅ | 08/12/2026 |
+| 08/12/2026 | Decidir si el mini boletín muestra la nota final antes de que la apruebe el preceptor: sí la muestra (coincide con el boletín y marca «Revisada» al aprobarse) | ✅ | 08/12/2026 |
+| 08/12/2026 | Quitar botón flotante «Mirá el video» de la portada y ubicar la tarjeta flotante de video (Mis cursos e Intensificación) a la derecha | ✅ | 08/12/2026 |
+| 08/12/2026 | Pruebas automáticas en GitHub (`npm test`, `npm run test:reglas`, `npm run build`) | ✅ | 08/12/2026 |
+| 08/12/2026 | Exportar notas y faltas como copia de seguridad al cierre de cuatrimestre | ✅ | 08/12/2026 |
+| 08/12/2026 | Activar App Check de Firebase (primero en monitoreo) | ⚠️ | 08/12/2026 |
+| 08/12/2026 | Alumno recursante en materias puntuales a contraturno (un solo boletín RITE con las materias adeudadas del año anterior) | ⬜ | — |
+
+⚠️ App Check: soporte en código (`src/firebase/config.js`, `appCheckLogic.js`, `backend.js`) y guía paso a paso (`docs/FIREBASE.md`, sección 7) listos el 08/12/2026; queda pegar tu Site Key de reCAPTCHA v3 cuando la registres en la consola de Firebase.
+
+### Bloque 3: orden y mantenimiento
+
+| Fecha | Mejora | Estado |
+|---|---|---|
+| 08/12/2026 | Dividir `backend.js` por tema | ⬜ |
+| 08/12/2026 | Dejar una sola guía en PDF | ✅ |
+| 08/12/2026 | `npm audit fix` (`websocket-driver`) | ⬜ |
+| 08/12/2026 | Corregir «7 / 10» en el video (la app puntúa sobre 100) | ⬜ |
+
+### Cómo circulan las notas y las faltas
+
+- El docente carga las notas de su materia en `#/materias`; el preceptor aprueba la final en `#/preceptor` y esa va al boletín oficial.
+- Mini boletín del docente: parciales, faltas de **su materia** y la misma nota final del boletín (con chip «Revisada» cuando el preceptor la aprobó).
+- Boletín oficial: asistencia de **todo el año**, que carga el preceptor, y encabezado de escuela/distrito/turno configurado en Estructura.
+
+### Límites del borrado
+
+- La cuenta de ingreso (email) se elimina a mano en Firebase → Authentication.
+- La baja de un alumno no lo saca de las listas del curso; para eso, quitarlo en Estructura.

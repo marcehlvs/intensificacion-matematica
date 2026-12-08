@@ -4,7 +4,7 @@
 
 App React + Vite + Firebase (KaTeX para las fórmulas) para un docente de Matemática de secundaria: la **intensificación** que usan los alumnos, y **Mis cursos**, que se está extendiendo a la escuela completa (roles, familias, materias por curso, periodos y boletín). **Este es el único README**: el estado, el plan y la referencia al proyecto en C# están resumidos acá y detallados en los documentos enlazados.
 
-Mejoras pendientes y hechas: [MEJORAS.md](MEJORAS.md).
+Mejoras pendientes y hechas: sección «Mejoras» de [ESTADO.md](ESTADO.md).
 
 ## Contenido
 1. [Los dos repositorios](#los-dos-repositorios)
@@ -60,8 +60,7 @@ Actualizado el 8 de diciembre de 2026, 16:10. Pruebas de reglas del emulador: **
 | [ESTADO.md](ESTADO.md) | Qué funciona, qué falta, lo que hay que tener en cuenta y cómo probar cada etapa. |
 | [docs/ROLES.md](docs/ROLES.md) | Plan de la escuela completa: roles, decisiones, modelo de datos, fases, reglas y pruebas de cada paso. |
 | [docs/FIREBASE.md](docs/FIREBASE.md) | Cómo configurar y publicar Firebase, abrir herramientas a los alumnos y revisar las reglas. |
-| [AvatarYMejoras.md](AvatarYMejoras.md) | Estado y reglas del avatar. |
-| `Matematica-Intensificacion-guia-de-presentacion3.pdf` | **Guía para presentar el proyecto (3.ª versión, 8/12/2026):** qué hay, qué se puede y qué no, cómo se da de alta con el QR y cómo circulan las calificaciones. Los PDF `…presentacion.pdf` y `…presentacion2.pdf` quedan como historial. Se genera con `scripts/guia_presentacion.py`. |
+| `Matematica-Intensificacion-guia-de-presentacion3.pdf` | **Guía para presentar el proyecto (3.ª versión, 8/12/2026):** qué hay, qué se puede y qué no, cómo se da de alta con el QR y cómo circulan las calificaciones. Es la única guía: las anteriores se quitaron. Se genera con `scripts/guia_presentacion.py`. |
 | [CLAUDE.md](CLAUDE.md) | Instrucciones de trabajo: qué repo se modifica y cuál es solo referencia. |
 
 ## Uso
@@ -160,7 +159,16 @@ En el panel docente, solapa **Ajustes → Ejercicios**, se muestra u oculta cual
 ## Avatar (prueba)
 Un personaje en blanco y negro que recupera el color con los aciertos. Lo ven los **alumnos** (y el docente) en las **prácticas y en los exámenes**; lo ganado y el personaje elegido se guardan en la cuenta y no cambia lo que se registra de los alumnos. En la práctica suma al comprobar cada ítem; en el examen, **al corregirlo**. **Cada personaje lleva su propio avance en cada actividad**: al cambiar, el nuevo arranca sin color y el anterior conserva lo suyo. El alumno empieza con el que elige al ingresar y **desbloquea uno más al completar** (todas las mejoras, con cualquier personaje) **la práctica, el Examen 1 y el Examen 2**, hasta los cuatro; elige cualquiera. El desbloqueo se calcula en la app (no lo controlan las reglas). Sus ojos siguen el mouse, el toque o el casillero donde se escribe (en todas las versiones menos la de anteojos de sol). Los personajes son cuatro: Leo, Sofía, Ada y Alan. La primera vez el alumno elige su personaje y pasa a su curso. Es una ventanita con zoom en la cara: si hay margen libre, aparece **a la izquierda** sin tapar los ejercicios (y se agranda según el espacio); en pantallas angostas, abajo a la derecha. Se puede arrastrar y, al abrirla, volver al lugar original; al tocarla se abre, y ahí se elige **sin nada, gorra o capucha** y los **anteojos**.
 
-El estado de cada paso, las reglas y lo que sigue están en [AvatarYMejoras.md](AvatarYMejoras.md).
+Las reglas: un ítem suma solo si está bien y no se abrió el desarrollo paso a paso en esa ronda; cada ítem suma una sola vez y lo ganado no se pierde; en los ejercicios de «elegí» cuentan solo los ítems que se piden. Es un reconocimiento, no una nota, y no hay ranking. El color aparece en este orden: pelo, rostro, capucha, mangas, campera, cierre e insignia, medio fondo y fondo completo.
+
+| `id` (no cambiar) | Nombre visible |
+|---|---|
+| `buzo` | Leo |
+| `ondulado` | Sofía |
+| `rulos` | Ada |
+| `camisa` | Alan |
+
+Para cambiar un nombre: `src/avatar/rewards.js`, lista `CHARACTERS`, **solo el campo `name`** (los `id` están en `firestore.rules` y en las elecciones guardadas). Archivos: `src/avatar/AvatarCard.jsx` (la ventanita), `position.js` (posición y límites), `rewards.js` (reglas, etapas, personajes y la elección guardada), `AvatarChooser.jsx` («Elegí tu personaje» al ingresar; el guardado está en `src/account/store.js` y `src/firebase/backend.js`), imágenes en `public/avatar/` y pruebas en `tests/avatar.test.js`. El Examen 2 no está en el repositorio: se carga desde el panel del docente.
 
 ## Botones que borran datos
 Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados que ve el panel docente.
@@ -181,6 +189,9 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
+
+### 8 de diciembre de 2026 (limpieza de documentos)
+- Se unieron `MEJORAS.md` y `ESTADO.md` en uno solo (sección «Mejoras»); se quitaron `docs/RETOMAR.md`, `AvatarYMejoras.md` y las guías PDF 1 y 2. Lo útil de `RETOMAR.md` quedó en `CLAUDE.md` y lo del avatar en la sección «Avatar» de este README. Todo sigue en el historial de Git.
 
 ### 8 de diciembre de 2026 (16:10 — Bloque 2, paso 4)
 - **Soporte de Firebase App Check (reCAPTCHA v3)** (`src/firebase/appCheckLogic.js`, `recaptchaSiteKey` en `src/firebase/config.js`, `initializeAppCheck` en `src/firebase/backend.js`, pruebas en `tests/app_check.test.js` y guía en `docs/FIREBASE.md`, sección 7): queda inactivo mientras `recaptchaSiteKey` esté vacío; al cargar la clave pública activa `ReCaptchaV3Provider` con renovación automática de tokens y modo debug en `localhost`, listo para encender primero en monitoreo en la consola de Firebase.
@@ -209,7 +220,7 @@ Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualiz
 - **Panel docente → Alumnos compacto:** cada alumno es una fila de dos renglones (nombre; curso · ingresos · último ingreso) dentro de una sola tarjeta y el detalle se abre tocando la fila (email, contadores, curso y materias, historial de a 5 y borrar). En el celular el buscador queda arriba y Curso, Orden y Actividad se pliegan detrás de «Filtros (n)», con «Quitar filtros». Los pendientes de aprobación van en filas con «Aprobar» en línea y «Aprobar a los N» arriba. La lista de alumnos esperados por email pasó al final de la solapa. A 375 px, una tanda de 25 alumnos pasó de unos 5900 px a unos 1700 px. Estilos en `src/index.css` («Panel docente → Alumnos: lista compacta»); pruebas en `tests/panel_docente.test.js`.
 - **Paneles en el celular** (`src/index.css`, `src/account/BarraSesion.jsx`): las solapas de Directivo, Ajustes, Preceptor, Docente de materia y Estructura van en **una sola fila que se desliza** hacia los costados por debajo de 768 px. Todos los paneles (docente, preceptor, directivo, docente de materia, familia y alumno pendiente) muestran la sesión arriba con el mismo componente (email y «Cerrar sesión»). Limpieza de CSS: `.seg` quedó solo para el grupo de botones de radio (el botón de Geometría pasó a `.seg-btn`, y la Asistencia de Mis cursos ya no dibuja un marco alrededor de sus botones), se quitaron `--space-*` (el sistema usa `--s-*`), `.h2` y `.bol-pend`.
 - **Aviso al abrir un QR con una cuenta ya registrada** (`loadAccount` y `captureIngresoCode` en `src/account/store.js`): si la cuenta ya tiene perfil o rol, o es la docente, el código no se usa y la app avisa «Esta cuenta ya está registrada…» (antes se descartaba sin decir nada). Con la sesión abierta el aviso sale enseguida, sin esperar otra visita.
-- **Documentación al día:** la regla vigente de la nota final (7/12) reemplaza en README, ESTADO y ROLES a la de 7 a 10, y `RETOMAR.md` tiene los pasos que siguen. `consolidated` y `yearStatus` (`periodosLogic.js`) quedan marcadas como la regla anterior: no las usa ninguna pantalla.
+- **Documentación al día:** la regla vigente de la nota final (7/12) reemplaza en README, ESTADO y ROLES a la de 7 a 10, y `ESTADO.md` tiene los pasos que siguen. `consolidated` y `yearStatus` (`periodosLogic.js`) quedan marcadas como la regla anterior: no las usa ninguna pantalla.
 
 ### 7 de diciembre de 2026
 - **Ingreso por QR:** alumnos y familias entran con un código de un solo uso del cuaderno de comunicaciones (sin contraseña, sin vencimiento), con Google o email. El alumno queda aprobado en su curso con el nombre que cargó la escuela; la familia queda pendiente hasta que la aprueba el directivo o el docente, y solo puede ingresar después que sus hijos. Pantalla **Códigos de ingreso** (lista del curso con clave de familia opcional, hoja de QR de 8 por hoja para imprimir o guardar en PDF, estado de cada código, copiar enlace para probar y borrar los sin usar) y **Aprobar familias**. Reglas de `codigos` y de las altas por código, con 28 pruebas. Los códigos están en `src/account/codigosLogic.js`.
