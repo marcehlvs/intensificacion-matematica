@@ -1,4 +1,4 @@
-// Configuración de Firebase App Check (reCAPTCHA v3), sin dependencias del SDK para poder probarla en Node.
+// Configuración de Firebase App Check (reCAPTCHA Enterprise), sin dependencias del SDK para poder probarla en Node.
 // Solo se enciende si hay una clave pública configurada (en config.js o en VITE_RECAPTCHA_SITE_KEY).
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])

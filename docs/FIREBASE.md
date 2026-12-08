@@ -122,19 +122,19 @@ Después borrá el registro de prueba desde el panel.
 - El curso lo elige el alumno **al crear su cuenta**; después solo lo cambia el docente (las reglas no se lo permiten). Aun así, la práctica y el Examen 1 de **todos** los cursos viajan con la página: la separación por curso ordena lo que ve cada alumno, pero no esconde el contenido a quien sepa mirar el código. Solo el Examen 2 se entrega únicamente a quien corresponde.
 - Se puede registrar cualquier persona con un email verificado y elegir cualquier curso. No hay control de que sea alumno de la escuela.
 
-## 7. Activar Firebase App Check (reCAPTCHA v3)
-Dificulta que un script externo (fuera de tu página) consuma tu cuota gratuita de Firestore o Authentication. El código ya está preparado en `src/firebase/backend.js` y **queda apagado** mientras `recaptchaSiteKey` en `src/firebase/config.js` esté vacío (`''`).
+## 7. Activar Firebase App Check (reCAPTCHA Enterprise)
+Dificulta que un script externo (fuera de tu página) consuma tu cuota gratuita de Firestore o Authentication. El código ya está preparado en `src/firebase/backend.js` (proveedor `ReCaptchaEnterpriseProvider`) y **queda apagado** mientras `recaptchaSiteKey` en `src/firebase/config.js` esté vacío (`''`).
 
 Hacelo en **dos etapas** (primero monitoreo, después bloqueo) para no dejar afuera a ningún celular:
 
-1. **Crear las claves gratuitas de reCAPTCHA v3:**
-   - Entrá a https://www.google.com/recaptcha/admin/create con tu cuenta de Google.
-   - Elegí **reCAPTCHA basado en puntuación (v3)** y en **Dominios** agregá `intensificacion-matematica.web.app` y `intensificacion-matematica.firebaseapp.com` (y tu dominio propio si algún día sumás uno).
-   - Te entrega dos claves: **Clave del sitio** (*Site Key*, pública) y **Clave secreta** (*Secret Key*, privada).
-2. **Registrar la clave secreta en Firebase:**
-   - En https://console.firebase.google.com → **Build / Compilación → App Check → Pestaña Apps**: abrí tu app Web, elegí **reCAPTCHA v3**, pegá la **Clave secreta** (*Secret Key*) y guardá. (**Nunca** pegues la clave secreta en el código del repositorio).
+1. **Crear la clave en Google Cloud:**
+   - En https://console.cloud.google.com, con el proyecto de Firebase elegido arriba, abrí **reCAPTCHA Enterprise** (hoy puede figurar como «Fraud Defense») y, si te lo pide, activá la API.
+   - Creá una **clave de tipo Web basada en puntuación** (*score-based*): dejá **sin marcar** «Usar desafío de casilla» y agregá en **Dominios** `intensificacion-matematica.web.app` y `intensificacion-matematica.firebaseapp.com` (y tu dominio propio si algún día sumás uno). **No agregues `localhost`** a esa clave: para probar en tu PC se usa el token de debug (paso 4).
+   - Anotá la **clave del sitio** que te muestra. Es pública y **no hay clave secreta** que cargar.
+2. **Registrar la clave en Firebase:**
+   - En https://console.firebase.google.com → **Build / Compilación → App Check → Pestaña Apps**: abrí tu app Web, elegí **reCAPTCHA Enterprise**, pegá la clave del sitio y guardá. Dejá el umbral de riesgo en el valor recomendado (0,5) si te lo deja elegir: en el plan Spark, Firebase ofrece solo algunos niveles de puntaje hasta vincular una cuenta de facturación.
 3. **Encender el cliente en modo monitoreo (sin bloquear todavía):**
-   - En `src/firebase/config.js`, pegá la **Clave del sitio** (*Site Key*) dentro de `export const recaptchaSiteKey = '6Lc...'`.
+   - En `src/firebase/config.js`, pegá la **clave del sitio** dentro de `export const recaptchaSiteKey = '6Lc...'`.
    - Publicá con `npm run deploy`.
    - En **Firebase → App Check → Pestaña APIs → Cloud Firestore**, **todavía NO toques «Enforce / Aplicar»**: dejalo unos días midiendo tráfico real (alumnos y familias entrando con QR desde distintos celulares).
 4. **Activar el bloqueo («Enforce»):**

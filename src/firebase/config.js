@@ -8,6 +8,6 @@ export const firebaseConfig = {
   measurementId: "G-219V3FZGRE"
 };
 
-// Clave pública (Site Key) de reCAPTCHA v3 para Firebase App Check (no es secreta; la secreta va solo en la consola de Firebase).
+// Clave del sitio de reCAPTCHA Enterprise (tipo Web, basada en puntuación) para Firebase App Check. Es pública: no hay clave secreta que cargar.
 // Mientras quede vacía (''), App Check está apagado. Paso a paso en docs/FIREBASE.md (sección 7).
 export const recaptchaSiteKey = '';

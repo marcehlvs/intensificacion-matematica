@@ -1,6 +1,6 @@
 // Único archivo que habla con Firebase. Se carga aparte y solo si hay configuración.
 import { initializeApp } from 'firebase/app'
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check'
 import {
   getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
   createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut,
@@ -19,7 +19,7 @@ import { autor } from '../account/historialLogic'
 import { DE_ALUMNO, SUBCOLECCIONES, sinAlumno, sinUid } from '../account/borrarCuentaLogic'
 
 const app = initializeApp(firebaseConfig)
-// App Check (reCAPTCHA v3): queda apagado hasta cargar la clave pública en config.js (ver docs/FIREBASE.md, sección 7).
+// App Check (reCAPTCHA Enterprise): queda apagado hasta cargar la clave pública en config.js (ver docs/FIREBASE.md, sección 7).
 if (typeof window !== 'undefined') {
   const ac = appCheckOptions({
     siteKey: recaptchaSiteKey,
@@ -29,7 +29,7 @@ if (typeof window !== 'undefined') {
   })
   if (ac.enabled) {
     if (ac.debug && !globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN) globalThis.FIREBASE_APPCHECK_DEBUG_TOKEN = true
-    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(ac.siteKey), isTokenAutoRefreshEnabled: true })
+    initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(ac.siteKey), isTokenAutoRefreshEnabled: true })
   }
 }
 const auth = getAuth(app)
