@@ -16,7 +16,7 @@ export default function Pending() {
   return (
     <>
       <header className="hero"><h1>{profile?.estado === 'baja' ? 'Cuenta dada de baja' : 'Esperando aprobación'}</h1></header>
-      <BarraSesion email={user?.email} />
+      <BarraSesion email={user?.email} rol={profile?.estado === 'baja' ? 'Baja' : 'Pendiente'} />
       <div className="narrow">
         {profile?.estado === 'baja' ? <div className="card fields"><p className="prompt">Tu docente dio de baja esta cuenta. Si es un error, avisale.</p></div> : (
         <div className="card fields">

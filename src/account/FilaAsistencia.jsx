@@ -59,14 +59,14 @@ export function AvisoDia({ fecha }) {
 }
 
 // Barra fija al pie con el resumen (o el resultado de guardar) y el botón. Reserva su lugar al final de la página.
-export function BarraGuardar({ resumen, note, busy, onSave }) {
+export function BarraGuardar({ resumen, note, busy, onSave, label = 'Guardar', regionLabel = 'Guardar asistencia' }) {
   return (
     <>
       <DockSpace />
-      <Dock label="Guardar asistencia">
+      <Dock label={regionLabel}>
         <div className="dock-bar">
           <span className={`grow dock-msg${note ? ` ${note.tone}` : ''}`} role="status">{note ? note.text : resumen}</span>
-          <button type="button" className={`btn${busy ? ' loading' : ''}`} disabled={busy} onClick={onSave}>Guardar</button>
+          <button type="button" className={`btn${busy ? ' loading' : ''}`} disabled={busy} onClick={onSave}>{label}</button>
         </div>
       </Dock>
     </>

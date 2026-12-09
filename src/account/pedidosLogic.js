@@ -15,3 +15,4 @@ export const fechaCorta = (f) => (/^\d{4}-\d{2}-\d{2}$/.test(f || '') ? f.split(
 export const cargadas = (finals, ids) => ids.filter((id) => finals[id]?.nota != null).length
 
 export const estadoPedido = (pedido) => (!pedido ? 'Sin pedir' : pedido.leidoPor ? 'Leído' : 'Sin leer')
+export const pedidoTone = (pedido) => (!pedido ? '' : pedido.leidoPor ? 'ok' : 'warn')

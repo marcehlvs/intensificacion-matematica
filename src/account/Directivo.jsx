@@ -4,6 +4,7 @@
 import { FechasCarga } from './Pedidos'
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
+import Skeleton from '../shared/Skeleton'
 import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
 import EstructuraPanel from './EstructuraPanel'
@@ -16,7 +17,8 @@ import { courseLabel, currentYear } from './estructuraLogic'
 import { fraccion } from './faltasLogic'
 import { faltasPorAlumno, resumenFaltas, notasMatriz, conteoValoraciones } from './directivoLogic'
 
-const TABS = [['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones'], ['boletin', 'Boletín del curso'], ['estructura', 'Estructura'], ['familias', 'Aprobar familias'], ['codigos', 'Códigos de ingreso'], ['fechas', 'Fechas de carga'], ['respaldo', 'Copia de seguridad']]
+const TABS_CURSO = [['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones'], ['boletin', 'Boletín del curso']]
+const TABS_GESTION = [['estructura', 'Estructura'], ['codigos', 'Códigos de ingreso'], ['familias', 'Aprobar familias'], ['fechas', 'Fechas de carga'], ['respaldo', 'Copia de seguridad']]
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 
 // Carga el plantel y lo que pida «load» (faltas o notas) cada vez que cambia el curso o el año.
@@ -40,7 +42,7 @@ function useCourseData(course, anio, load) {
 function Faltas({ course, anio }) {
   const { data, error } = useCourseData(course, anio, async (b) => ({ registros: await b.listFaltasCurso(course.id) }))
   if (error) return <Notice tone="error">{BAD}</Notice>
-  if (!data) return <p role="status">Cargando…</p>
+  if (!data) return <Skeleton rows={4} />
   const rows = faltasPorAlumno(data.alumnos, data.registros, course.diasEF || [], anio)
   const sum = resumenFaltas(rows)
   if (!data.hasPlantel) return <Notice tone="info">Este curso todavía no tiene listado de alumnos para {anio}. Lo arma el docente en Estructura.</Notice>
@@ -68,7 +70,7 @@ function Notas({ course, anio }) {
     return { finals, periods, subjects }
   })
   if (error) return <Notice tone="error">{BAD}</Notice>
-  if (!data) return <p role="status">Cargando…</p>
+  if (!data) return <Skeleton rows={4} />
   const { columns, rows } = notasMatriz(data.finals, data.periods, data.subjects, data.alumnos, anio)
   if (rows.length === 0) return <Notice tone="info">Todavía no hay notas finales cargadas para este curso en {anio}. Cuando cada docente cargue las suyas, aparecen acá. Las notas parciales siguen siendo del docente.</Notice>
   return (
@@ -110,15 +112,24 @@ export default function Directivo() {
   if (!data) return <Status error={error} reload={reload} />
   const courses = data.filter((c) => c.activo !== false).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion))
   const course = courses.find((c) => c.id === cid) || courses[0]
+  const enCurso = TABS_CURSO.some(([id]) => id === tab)
+  const visibleTabs = enCurso ? TABS_CURSO : TABS_GESTION
+  const elegirTab = (next) => { if (tab === 'estructura') reload(); setTab(next) }
   return (
     <>
       <header className="hero"><h1>Directivo</h1></header>
-      <BarraSesion email={user.email} />
+      <BarraSesion email={user.email} rol="Directivo" />
       <div className="narrow">
-        <div className="tabs" role="group" aria-label="Qué mirar">
-          {TABS.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => { if (tab === 'estructura') reload(); setTab(id) }}>{label}</button>)}
+        <div className="nav-stack">
+          <div className="modes" role="group" aria-label="Área del panel">
+            <button type="button" aria-pressed={enCurso} className={enCurso ? 'on' : ''} onClick={() => elegirTab('faltas')}>Seguimiento por curso</button>
+            <button type="button" aria-pressed={!enCurso} className={!enCurso ? 'on' : ''} onClick={() => elegirTab('estructura')}>Gestión escolar</button>
+          </div>
+          <div className="tabs" role="group" aria-label="Qué mirar">
+            {visibleTabs.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => elegirTab(id)}>{label}</button>)}
+          </div>
         </div>
-        {tab === 'estructura' ? <EstructuraPanel directivo /> : tab === 'familias' ? <FamiliasPorAprobar /> : tab === 'codigos' ? <CodigosPanel /> : tab === 'fechas' ? <FechasCarga /> : tab === 'respaldo' ? <RespaldoPanel /> : !course ? <Notice tone="info">Todavía no hay cursos cargados. Se arman en la solapa Estructura.</Notice> : (
+        {tab === 'estructura' ? <EstructuraPanel directivo /> : tab === 'familias' ? <FamiliasPorAprobar /> : tab === 'codigos' ? <CodigosPanel /> : tab === 'fechas' ? <FechasCarga /> : tab === 'respaldo' ? <RespaldoPanel /> : !course ? <Notice tone="info">Todavía no hay cursos cargados. Se arman en Gestión escolar → Estructura.</Notice> : (
           <>
             <label className="field"><span>Curso</span>
               <select value={course.id} onChange={(e) => setCid(e.target.value)}>{courses.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}</select>

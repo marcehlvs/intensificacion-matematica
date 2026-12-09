@@ -5,6 +5,7 @@
 export const ESTADOS_NOTA = { cargada: 'Cargada', revisar: 'A revisar', aprobada: 'Aprobada' }
 export const estadoNota = (f) => (f ? f.estado || 'cargada' : 'sin')
 export const estadoLabel = (e) => ESTADOS_NOTA[e] || 'Sin cargar'
+export const chipTone = (e) => (e === 'aprobada' ? 'ok' : e === 'revisar' ? 'warn' : e === 'cargada' ? 'info' : '')
 // ¿Hay algo para aprobar? Solo una nota final cargada con nota o valoración.
 export const aprobable = (f) => !!f && estadoNota(f) !== 'aprobada' && (f.nota != null || !!f.valoracion || ['int1', 'dic', 'dic1', 'dic2', 'feb', 'feb1', 'feb2'].some((k) => f[k] != null))
 export const pendientesDeAprobar = (finals) => finals.filter(aprobable)

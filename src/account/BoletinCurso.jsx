@@ -4,6 +4,7 @@
 // cuando el candado «boletinEscuela» está abierto, y quedan congeladas hasta que se publique de nuevo.
 import { useEffect, useMemo, useState } from 'react'
 import Notice from '../shared/Notice'
+import Skeleton from '../shared/Skeleton'
 import { backend } from './store'
 import { registrar } from './historial'
 import { BoletinSheet, usePrint } from '../cursos/Boletin'
@@ -69,7 +70,7 @@ export default function BoletinCurso({ course }) {
   )
   if (state.error) return <>{field}<Notice tone="error">{BAD}</Notice></>
   if (!valid) return field
-  if (!state.data) return <>{field}<p role="status">Cargando…</p></>
+  if (!state.data) return <>{field}<Skeleton rows={4} /></>
   const { plantel, publicacion } = state.data
   if (!plantel) return <>{field}<Notice tone="info">Este curso todavía no tiene listado de alumnos para {anio}. Lo arma el docente en Estructura.</Notice></>
   const aviso = avisoPublicar(boletin)

@@ -20,7 +20,7 @@ export default function Familia() {
     return (
       <>
         <header className="hero"><h1>Esperando aprobación</h1></header>
-        <BarraSesion email={user.email} />
+        <BarraSesion email={user.email} rol="Familia" />
         <div className="narrow">
           <Notice tone="info">Tu cuenta ya está vinculada con tu código. La escuela la tiene que aprobar para que veas la información de tu hijo o hija. Volvé a ingresar más tarde.</Notice>
         </div>

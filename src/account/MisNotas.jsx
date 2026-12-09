@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import Empty from '../shared/Empty'
+import Skeleton from '../shared/Skeleton'
 import { backend, useAccount } from './store'
 import { currentYear, isPartial, cursaMateria } from './estructuraLogic'
 import { idsNotasFinales, idsParciales, resumenId, miniRows, rowHasData } from './miniBoletinLogic'
@@ -55,7 +56,7 @@ function useMini(uid, anio) {
 
 export function MiniBoletinView({ uid, anio = currentYear() }) {
   const { status, rows } = useMini(uid, anio)
-  if (status === 'loading') return <p role="status">Cargando…</p>
+  if (status === 'loading') return <Skeleton rows={3} />
   if (status === 'error') return <Notice tone="error">No se pudo leer. Revisá la conexión e intentá de nuevo.</Notice>
   if (status === 'closed') return <Notice tone="info">El mini boletín todavía no está disponible.</Notice>
   if (status === 'nocurso') return <Notice tone="info">Todavía no figurás inscripto en un curso de {anio}. Si ya empezaron las clases, avisale a la escuela.</Notice>
@@ -71,7 +72,7 @@ export function MiniBoletinView({ uid, anio = currentYear() }) {
               {r.cuatrimestres.map((t) => (
                 <div key={t.nombre}>
                   <dt>{t.nombre}</dt>
-                  <dd>{t.cargada ? <>{t.nota ? <strong>{t.nota}</strong> : 'Sin nota'}{t.valoracion ? ` · ${t.valoracion}` : ''}{t.aprobada ? <span className="status-chip"> Revisada</span> : null}</> : 'Sin cargar'}{t.parciales ? <div>Parciales: {t.parciales}</div> : null}</dd>
+                  <dd>{t.cargada ? <>{t.nota ? <strong>{t.nota}</strong> : 'Sin nota'}{t.valoracion ? ` · ${t.valoracion}` : ''}{t.aprobada ? <> <span className="status-chip ok">Revisada</span></> : null}</> : 'Sin cargar'}{t.parciales ? <div>Parciales: {t.parciales}</div> : null}</dd>
                 </div>
               ))}
               {r.anual && <div><dt>Año</dt><dd><strong>{r.anual}</strong></dd></div>}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
+import Skeleton from '../shared/Skeleton'
 import { COURSE_NAMES } from '../intensificacion/data/groups'
 import { backend } from './store'
 import { toCsv } from './logic'
@@ -20,9 +21,9 @@ export function useLoad(name, arg) {
   return { ...state, reload: () => setVersion((v) => v + 1) }
 }
 
-export const Status = ({ error, reload }) => (error
+export const Status = ({ error, reload, rows = 3 }) => (error
   ? <><Notice tone="error">No se pudieron leer los datos. Revisá la conexión y las reglas de Firestore.</Notice><button type="button" className="btn" onClick={reload}>Reintentar</button></>
-  : <p role="status">Cargando…</p>)
+  : <Skeleton rows={rows} />)
 
 export function downloadCsv(filename, rows) {
   const url = URL.createObjectURL(new Blob(['﻿' + toCsv(rows)], { type: 'text/csv;charset=utf-8' }))

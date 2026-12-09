@@ -2,13 +2,14 @@
 // boletín). Esta pantalla no protege nada por sí sola: lo controlan las reglas de Firestore.
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
+import Skeleton from '../shared/Skeleton'
 import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
 import { currentYear, alumnosDeMateria, esRecursanteEnPlantel } from './estructuraLogic'
 import { ESTADOS, dayOfWeek, resumenEstados, fraccion } from './faltasLogic'
 import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { VALORACIONES, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria, anualDocs, finalCalculada, debe1, debe2, CAMPOS_INTENSIFICACION } from './docenteLogic'
-import { estadoNota, estadoLabel } from './aprobacionNotas'
+import { estadoNota, estadoLabel, chipTone } from './aprobacionNotas'
 import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
 import { PedidosDocente } from './Pedidos'
 import BarraSesion from './BarraSesion'
@@ -60,9 +61,9 @@ function Notas({ link, anio, periods }) {
   }, [data, periodo?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <Notice tone="error">{BAD}</Notice>
   if (!terms.length) return <Notice tone="info">Todavía no están creados los cuatrimestres de {anio}. Los crea el docente principal en Estructura → Por curso.</Notice>
-  if (!data) return <p role="status">Cargando…</p>
+  if (!data) return <Skeleton rows={4} />
   if (!data.hasPlantel || !data.alumnos.length) return <Notice tone="info">Todavía no hay alumnos en el listado de este curso para {anio}. Lo arma el docente principal en Estructura.</Notice>
-  const set = (uid, patch) => setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } }))
+  const set = (uid, patch) => { setNote(null); setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } })) }
   const save = async () => {
     const docs = []
     for (const a of data.alumnos) {
@@ -105,35 +106,48 @@ function Notas({ link, anio, periods }) {
     } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
     setBusy(false)
   }
+  const conDatos = data.alumnos.filter((a) => {
+    const r = rows[a.uid]
+    return r && (String(r.nota || '').trim() || String(r.sueltas || '').trim() || r.valoracion)
+  }).length
   return (
     <>
       <label className="field"><span>Cuatrimestre</span>
         <select value={periodo.id} onChange={(e) => setPid(e.target.value)}>{terms.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select>
       </label>
-      <p className="qpts">Cargá las notas parciales, la valoración preliminar y la nota final del cuatrimestre. Si dejás vacía la final, se usa el promedio de las parciales. El preceptor aprueba la final para el boletín.</p>
-      {data.alumnos.map((a) => (
-        <article key={a.uid} className="card">
-          <h3 className="h3">{a.nombre}{esRecursanteEnPlantel(a) ? <> <span className="status-chip">Recursante</span></> : null}</h3>
-          <div className="fields">
-            <label className="field"><span>Notas parciales (ej.: 7 8,5 6)</span>
-              <input type="text" inputMode="text" value={rows[a.uid]?.sueltas ?? ''} onChange={(e) => set(a.uid, { sueltas: e.target.value })} />
-            </label>
-            <label className="field"><span>Valoración preliminar</span>
-              <select value={rows[a.uid]?.valoracion || ''} onChange={(e) => set(a.uid, { valoracion: e.target.value })}>{VALORACIONES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-            </label>
-            <label className="field"><span>Nota final del cuatrimestre (0 a 10)</span>
-              <input type="text" inputMode="decimal" value={rows[a.uid]?.nota ?? ''} onChange={(e) => set(a.uid, { nota: e.target.value })} />
-            </label>
-          </div>
-          {(() => {
-            const f = data.finals[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
-            const e = estadoNota(f)
-            return e === 'sin' ? null : <p className="qpts"><span className="status-chip">{estadoLabel(e)}</span>{e === 'revisar' && f.aviso ? ` El preceptor pide revisar: ${f.aviso}` : ''}{e === 'aprobada' ? ' Si cambiás algo, el preceptor lo tiene que aprobar de nuevo.' : ''}</p>
-          })()}
-        </article>
-      ))}
-      <button type="button" className="btn" disabled={busy} onClick={save}>Guardar notas</button>
-      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      <p className="qpts">Cargá parciales, valoración y nota final. Si dejás vacía la final, usa el promedio de parciales. El preceptor aprueba la final para el boletín.</p>
+      <ul className="card grade-list" aria-label="Planilla de notas">
+        {data.alumnos.map((a) => {
+          const f = data.finals[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
+          const e = estadoNota(f)
+          const tone = chipTone(e)
+          return (
+            <li key={a.uid} className={`grade-row${e === 'revisar' ? ' is-review' : e === 'aprobada' ? ' is-ok' : ''}`}>
+              <div className="grade-head">
+                <span className="grade-title">
+                  <span>{a.nombre}</span>
+                  {esRecursanteEnPlantel(a) && <span className="status-chip tag">Recursante</span>}
+                </span>
+                {e !== 'sin' && <span className={`status-chip${tone ? ` ${tone}` : ''}`}>{estadoLabel(e)}</span>}
+              </div>
+              {e === 'revisar' && f?.aviso && <p className="grade-meta">El preceptor pide revisar: {f.aviso}</p>}
+              {e === 'aprobada' && <p className="grade-meta">Si cambiás algo, vuelve a «Cargada» para nueva aprobación.</p>}
+              <div className="grade-fields">
+                <label className="field wide"><span>Parciales (ej.: 7 8,5 6)</span>
+                  <input type="text" inputMode="text" value={rows[a.uid]?.sueltas ?? ''} onChange={(ev) => set(a.uid, { sueltas: ev.target.value })} />
+                </label>
+                <label className="field"><span>Valoración</span>
+                  <select value={rows[a.uid]?.valoracion || ''} onChange={(ev) => set(a.uid, { valoracion: ev.target.value })}>{VALORACIONES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+                </label>
+                <label className="field"><span>Final (0–10)</span>
+                  <input type="text" inputMode="decimal" value={rows[a.uid]?.nota ?? ''} onChange={(ev) => set(a.uid, { nota: ev.target.value })} />
+                </label>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <BarraGuardar resumen={`${conDatos} de ${data.alumnos.length} alumnos con carga`} note={note} busy={busy} onSave={save} label="Guardar notas" regionLabel="Guardar notas" />
     </>
   )
 }
@@ -170,7 +184,7 @@ function Intensificacion({ link, anio, periods }) {
   }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <Notice tone="error">{BAD}</Notice>
   if (!anual || terms.length < 2) return <Notice tone="info">Todavía no están creados el año y los cuatrimestres de {anio}.</Notice>
-  if (!data) return <p role="status">Cargando…</p>
+  if (!data) return <Skeleton rows={4} />
   if (!data.hasPlantel || !data.alumnos.length) return <Notice tone="info">Todavía no hay alumnos en el listado de este curso para {anio}.</Notice>
   const set = (uid, patch) => setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } }))
   const cursada = (uid) => terms.map((p) => data.finals[idDe(p, uid)]?.nota ?? null)
@@ -212,9 +226,11 @@ function Intensificacion({ link, anio, periods }) {
         }
         const final = values.manual ?? finalCalculada(c1, c2, values)
         const f = data.finals[idDe(anual, a.uid)]
+        const e = estadoNota(f)
+        const tone = chipTone(e)
         return (
           <article key={a.uid} className="card">
-            <h3 className="h3">{a.nombre}{esRecursanteEnPlantel(a) ? <> <span className="status-chip">Recursante</span></> : null} {f && <span className="status-chip">{estadoLabel(estadoNota(f))}</span>}</h3>
+            <h3 className="h3">{a.nombre}{esRecursanteEnPlantel(a) ? <> <span className="status-chip tag">Recursante</span></> : null} {f && <span className={`status-chip${tone ? ` ${tone}` : ''}`}>{estadoLabel(e)}</span>}</h3>
             <p className="qpts">Cursada: 1.º {c1 == null ? 'sin nota' : fmt(c1)} · 2.º {c2 == null ? 'sin nota' : fmt(c2)}. Nota final: <strong>{final == null ? '—' : fmt(final)}</strong></p>
             {f && estadoNota(f) === 'revisar' && f.aviso && <p className="qpts">El preceptor pide revisar: {f.aviso}</p>}
             <div className="fields">
@@ -246,7 +262,7 @@ function Faltas({ link, anio }) {
     setNote(null)
   }, [data])
   if (error) return <Notice tone="error">{BAD}</Notice>
-  if (!data) return <p role="status">Cargando…</p>
+  if (!data) return <Skeleton rows={4} />
   if (!data.hasPlantel || !data.alumnos.length) return <Notice tone="info">Todavía no hay alumnos en el listado de este curso para {anio}.</Notice>
   const set = (uid, patch) => { setNote(null); setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } })) }
   const todosPresentes = () => { setNote(null); setRows((r) => Object.fromEntries(Object.keys(r).map((uid) => [uid, { estado: 'P', reason: '' }]))) }
@@ -327,15 +343,22 @@ function Mini({ link, anio }) {
   }
   if (state.loading) return null
   const check = (key, text, disabled) => <p><label><input type="checkbox" checked={state.flags[key]} disabled={busy || disabled} onChange={() => toggle(key)} /> {text}</label></p>
+  const resumenMini = !state.flags.visible ? 'Oculto' : ['Nota final', state.flags.parciales && 'parciales', state.flags.asistencia && 'asistencia'].filter(Boolean).join(' + ')
   return (
-    <fieldset className="card">
-      <legend>Qué ven los alumnos y sus familias</legend>
-      {check('visible', 'Mostrar el mini boletín de esta materia (nota final y valoración)', false)}
-      {check('parciales', 'Mostrar también las notas parciales', !state.flags.visible)}
-      {check('asistencia', 'Mostrar también la asistencia de mi materia', !state.flags.visible)}
-      <p className="qpts">No reemplaza al boletín oficial. Si la primera casilla está sin marcar, no ven nada.</p>
-      {state.error && <Notice tone="error">No se pudo guardar o leer. Revisá la conexión y las reglas publicadas.</Notice>}
-    </fieldset>
+    <details className="card att-more">
+      <summary>
+        <span>Qué ven los alumnos y sus familias{' '}
+          <span className={`status-chip${state.flags.visible ? ' ok' : ''}`}>{resumenMini}</span>
+        </span>
+      </summary>
+      <div>
+        {check('visible', 'Mostrar el mini boletín de esta materia (nota final y valoración)', false)}
+        {check('parciales', 'Mostrar también las notas parciales', !state.flags.visible)}
+        {check('asistencia', 'Mostrar también la asistencia de mi materia', !state.flags.visible)}
+        <p className="qpts">No reemplaza al boletín oficial. Si la primera casilla está sin marcar, no ven nada.</p>
+        {state.error && <Notice tone="error">No se pudo guardar o leer. Revisá la conexión y las reglas publicadas.</Notice>}
+      </div>
+    </details>
   )
 }
 
@@ -358,7 +381,7 @@ export default function Materias() {
   return (
     <>
       <header className="hero"><h1>Mis materias</h1></header>
-      <BarraSesion email={user.email} />
+      <BarraSesion email={user.email} rol="Docente" />
       <div className="narrow">
         <label className="field"><span>Ciclo lectivo</span><input type="text" inputMode="numeric" maxLength={4} value={anio} onChange={(e) => setAnio(e.target.value)} /></label>
         {!/^20\d{2}$/.test(anio) ? <Notice tone="error">Escribí un año de cuatro cifras.</Notice>

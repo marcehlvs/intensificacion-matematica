@@ -2,11 +2,12 @@
 // Estas pantallas no protegen nada por sí solas: lo controlan las reglas de Firestore.
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
+import Skeleton from '../shared/Skeleton'
 import { backend } from './store'
 import { useLoad, Status } from './common'
 import { currentYear, alumnosDeMateria } from './estructuraLogic'
 import { cuatrimestres, noteDocId } from './docenteLogic'
-import { MAX_MENSAJE, pedidoId, pedidoDoc, checkMensaje, fechaCorta, cargadas, estadoPedido } from './pedidosLogic'
+import { MAX_MENSAJE, pedidoId, pedidoDoc, checkMensaje, fechaCorta, cargadas, estadoPedido, pedidoTone } from './pedidosLogic'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 const BAD_SAVE = 'No se pudo guardar. Revisá la conexión y las reglas publicadas.'
@@ -62,7 +63,7 @@ export function FechasCarga() {
       <label className="field"><span>Ciclo lectivo</span><input type="text" inputMode="numeric" maxLength={4} value={anio} onChange={(e) => setAnio(e.target.value)} /></label>
       <p className="qpts">La ven los preceptores y los docentes. Es informativa: no impide cargar notas después.</p>
       {!terms.length ? <Notice tone="info">Todavía no están creados los cuatrimestres de {anio}. Se crean en Estructura.</Notice>
-        : fechas.error ? <Notice tone="error">{BAD}</Notice> : !fechas.data ? <p role="status">Cargando…</p>
+        : fechas.error ? <Notice tone="error">{BAD}</Notice> : !fechas.data ? <Skeleton rows={2} />
           : terms.map((p) => <FechaCuatrimestre key={p.id} periodo={p} actual={fechas.data[p.id]?.fecha} onSaved={fechas.reload} />)}
     </>
   )
@@ -84,7 +85,7 @@ export function PedidoCarga({ course, periodo, materias, alumnos }) {
     return { pedidos, finals, fecha: fechas[periodo.id]?.fecha }
   }, `${course.id}|${periodo.id}|${materias.length}|${alumnos.length}`)
   if (error) return <Notice tone="error">{BAD}</Notice>
-  if (!data) return <p role="status">Cargando pedidos…</p>
+  if (!data) return <Skeleton rows={2} label="Cargando pedidos…" />
   const pedir = async (list) => {
     const problem = checkMensaje(mensaje)
     if (problem) return setNote({ tone: 'error', text: problem })
@@ -97,23 +98,33 @@ export function PedidoCarga({ course, periodo, materias, alumnos }) {
     } catch { setNote({ tone: 'error', text: BAD_SAVE }) }
     setBusy(false)
   }
+  const completas = materias.filter((m) => { const tot = deMateria(m).length; return tot > 0 && cargadas(data.finals, idsDe(m)) === tot }).length
   return (
-    <section className="card">
-      <h3 className="h3">Pedido de calificaciones · {periodo.nombre}</h3>
-      <p className="qpts">{data.fecha ? `Fecha límite de carga: ${fechaCorta(data.fecha)}.` : 'La dirección todavía no cargó la fecha límite.'} El docente lo ve al entrar a la app.</p>
-      <label className="field"><span>Mensaje (opcional)</span><input type="text" maxLength={MAX_MENSAJE} value={mensaje} onChange={(e) => setMensaje(e.target.value)} /></label>
-      {materias.map((m) => {
-        const pedido = data.pedidos[pedidoId(periodo.id, course.id, m.id)]
-        return (
-          <p key={m.id}>
-            <strong>{m.nombre}</strong> <span className="status-chip">{estadoPedido(pedido)}</span> Cargadas {cargadas(data.finals, idsDe(m))} de {deMateria(m).length}{' '}
-            <button type="button" className="btn small ghost" disabled={busy} onClick={() => pedir([m])} aria-label={`${pedido ? 'Volver a pedir' : 'Pedir'} ${m.nombre}`}>{pedido ? 'Volver a pedir' : 'Pedir'}</button>
-          </p>
-        )
-      })}
-      {materias.length > 1 && <button type="button" className="btn" disabled={busy} onClick={() => pedir(materias)}>Pedir a todas las materias</button>}
-      {note && <Notice tone={note.tone}>{note.text}</Notice>}
-    </section>
+    <details className="card att-more">
+      <summary>
+        <span>Pedido de calificaciones · {periodo.nombre}{' '}
+          <span className={`status-chip${completas === materias.length && materias.length ? ' ok' : ''}`}>{completas}/{materias.length} materias completas</span>
+        </span>
+      </summary>
+      <div className="fields">
+        <p className="qpts">{data.fecha ? `Fecha límite de carga: ${fechaCorta(data.fecha)}.` : 'La dirección todavía no cargó la fecha límite.'} El docente lo ve al entrar a la app.</p>
+        <label className="field"><span>Mensaje (opcional)</span><input type="text" maxLength={MAX_MENSAJE} value={mensaje} onChange={(e) => setMensaje(e.target.value)} /></label>
+        <ul className="slist">
+          {materias.map((m) => {
+            const pedido = data.pedidos[pedidoId(periodo.id, course.id, m.id)]
+            const tone = pedidoTone(pedido)
+            return (
+              <li key={m.id}>
+                <span><strong>{m.nombre}</strong> <span className={`status-chip${tone ? ` ${tone}` : ''}`}>{estadoPedido(pedido)}</span><br /><span className="qpts">Cargadas {cargadas(data.finals, idsDe(m))} de {deMateria(m).length}</span></span>
+                <button type="button" className="btn small ghost" disabled={busy} onClick={() => pedir([m])} aria-label={`${pedido ? 'Volver a pedir' : 'Pedir'} ${m.nombre}`}>{pedido ? 'Volver a pedir' : 'Pedir'}</button>
+              </li>
+            )
+          })}
+        </ul>
+        {materias.length > 1 && <div><button type="button" className="btn small" disabled={busy} onClick={() => pedir(materias)}>Pedir a todas las materias</button></div>}
+        {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      </div>
+    </details>
   )
 }
 
@@ -130,7 +141,7 @@ export function PedidosDocente({ links, periods, anio, label }) {
     return { pedidos, fechas }
   }, `${anio}|${terms.map((p) => p.id).join()}|${links.map((l) => l.id).join()}`)
   if (error) return <Notice tone="error">No se pudieron leer los pedidos del preceptor.</Notice>
-  if (!data) return <p role="status">Cargando pedidos…</p>
+  if (!data) return null
   const leer = async (id) => {
     setBusy(true); setNote(null)
     try { await (await backend()).marcarPedidoLeido(id); reload() } catch { setNote({ tone: 'error', text: BAD_SAVE }) }
@@ -144,9 +155,10 @@ export function PedidosDocente({ links, periods, anio, label }) {
       {fechas.length > 0 && <Notice tone="info">Fecha límite de carga: {fechas.map((p) => `${p.nombre}, ${fechaCorta(data.fechas[p.id].fecha)}`).join(' · ')}.</Notice>}
       {pedidos.map(({ p, l, id }) => {
         const pedido = data.pedidos[id]
+        const tone = pedidoTone(pedido)
         return (
           <article key={id} className="card">
-            <h3 className="h3">El preceptor pide calificaciones <span className="status-chip">{estadoPedido(pedido)}</span></h3>
+            <h3 className="h3">El preceptor pide calificaciones <span className={`status-chip${tone ? ` ${tone}` : ''}`}>{estadoPedido(pedido)}</span></h3>
             <p>{label(l)} · {p.nombre}</p>
             {pedido.mensaje && <p>{pedido.mensaje}</p>}
             {!pedido.leidoPor && <button type="button" className="btn small" disabled={busy} onClick={() => leer(id)}>Marcar como leído</button>}

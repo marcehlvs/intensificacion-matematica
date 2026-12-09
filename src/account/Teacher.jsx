@@ -5,6 +5,7 @@ import { useState } from 'react'
 import Notice from '../shared/Notice'
 import Empty from '../shared/Empty'
 import Dialog from '../shared/Dialog'
+import Skeleton from '../shared/Skeleton'
 import { Chart, Chevron } from '../shared/Icons'
 import Activity from '../intensificacion/engine/Activity'
 import { unpack } from '../firebase/privateMaterial'
@@ -305,15 +306,30 @@ function PrivateExams() {
   )
 }
 
-// Ajustes: lo que se toca de vez en cuando (ejercicios, material de examen y roles), junto en una sola solapa.
+// Ajustes: lo que se toca de vez en cuando (ejercicios, material de examen y roles), agrupado en 3 áreas claras para no
+// mezclar el material de Intensificación con la gestión de la escuela ni el archivo.
 const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias'], ['historial', 'Historial'], ['respaldo', 'Copia de seguridad']]
+const SETTINGS_AREAS = [
+  ['escuela', 'Escuela', ['estructura', 'roles', 'codigos', 'aprobar', 'familias']],
+  ['intensificacion', 'Intensificación', ['ejercicios', 'material']],
+  ['archivo', 'Archivo', ['historial', 'respaldo']],
+]
 
 function Settings() {
-  const [section, setSection] = useState('ejercicios')
+  const [section, setSection] = useState('estructura')
+  const areaActual = SETTINGS_AREAS.find(([, , ids]) => ids.includes(section)) || SETTINGS_AREAS[0]
+  const opciones = areaActual[2].map((id) => SETTINGS.find(([k]) => k === id)).filter(Boolean)
   return (
     <>
-      <div className="tabs" role="group" aria-label="Ajustes">
-        {SETTINGS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
+      <div className="nav-stack">
+        <div className="modes" role="group" aria-label="Área de ajustes">
+          {SETTINGS_AREAS.map(([id, label, ids]) => (
+            <button key={id} type="button" aria-pressed={areaActual[0] === id} className={areaActual[0] === id ? 'on' : ''} onClick={() => setSection(ids[0])}>{label}</button>
+          ))}
+        </div>
+        <div className="tabs" role="group" aria-label="Ajustes">
+          {opciones.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
+        </div>
       </div>
       {section === 'ejercicios' ? <Exercises /> : section === 'roles' ? <RolesPanel /> : section === 'estructura' ? <EstructuraPanel /> : section === 'familias' ? <FamiliasPanel /> : section === 'codigos' ? <CodigosPanel /> : section === 'aprobar' ? <FamiliasPorAprobar /> : section === 'historial' ? <HistorialPanel /> : section === 'respaldo' ? <RespaldoPanel admin /> : <PrivateExams />}
     </>
@@ -324,14 +340,14 @@ export default function Teacher() {
   const { status, user, teacher, scores } = useAccount()
   const [tab, setTab] = useState('progreso')
   const unread = unreadOf(scores).length
-  if (status === 'loading') return <p className="narrow" role="status">Cargando…</p>
+  if (status === 'loading') return <div className="narrow"><Skeleton rows={4} /></div>
   if (!teacher) {
     return <Empty icon={<Chart />} title="Esta sección es solo para el docente" action={<a className="btn" href="#/cuenta">Ir a mi cuenta</a>}>Ingresá con la cuenta docente.</Empty>
   }
   return (
     <>
       <header className="hero"><h1>Panel docente</h1></header>
-      <BarraSesion email={user.email} onLogout={() => { window.location.hash = '#/' }} />
+      <BarraSesion email={user.email} rol="Administrador" onLogout={() => { window.location.hash = '#/' }} />
       {unread > 0 && tab !== 'notas' && (
         <div className="narrow">
           <Notice tone="info">Tenés {unread} {unread === 1 ? 'examen corregido nuevo' : 'exámenes corregidos nuevos'}. <button type="button" className="link" onClick={() => setTab('notas')}>Ver notas</button></Notice>

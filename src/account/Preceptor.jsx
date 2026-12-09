@@ -4,6 +4,7 @@ import { textoIntensificacion } from './docenteLogic'
 import { PedidoCarga } from './Pedidos'
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
+import Skeleton from '../shared/Skeleton'
 import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
 import { courseLabel, alumnosRegulares, alumnosDeMateria, esRecursanteEnPlantel } from './estructuraLogic'
@@ -12,7 +13,7 @@ import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { cuatrimestres, noteDocId } from './docenteLogic'
 import BoletinCurso from './BoletinCurso'
 import BarraSesion from './BarraSesion'
-import { estadoNota, estadoLabel, aprobable, checkAviso, MAX_AVISO, revisadoPorLabel, recursadasParaAprobar } from './aprobacionNotas'
+import { estadoNota, estadoLabel, chipTone, aprobable, checkAviso, MAX_AVISO, revisadoPorLabel, recursadasParaAprobar } from './aprobacionNotas'
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
@@ -73,7 +74,7 @@ function Day({ course }) {
         {validDate && <p className="qpts">{ef ? 'Día con Educación Física: la falta se reparte mitad clase y mitad Educación Física (tarde en EF no suma).' : 'Día sin Educación Física: ausente vale 1 falta y tarde ¼.'} Todos arrancan presentes: tocá solo a quien falta.</p>}
         {lista.length > 0 && <div><button type="button" className="btn small ghost" onClick={todosPresentes}>Todos presentes</button></div>}
       </div>
-      {validDate && plantel === undefined && <p role="status">Cargando…</p>}
+      {validDate && plantel === undefined && <Skeleton rows={4} />}
       {validDate && plantel === null && !note && <Notice tone="info">Todavía no hay listado de alumnos para este curso y año. Lo arma el docente en Panel docente → Ajustes → Estructura.</Notice>}
       {validDate && plantel === null && note && <Notice tone={note.tone}>{note.text}</Notice>}
       {validDate && plantel?.alumnos?.length === 0 && <Notice tone="info">El listado está vacío: no hay alumnos inscriptos.</Notice>}
@@ -96,32 +97,41 @@ function Day({ course }) {
   )
 }
 
-function TarjetaNota({ docId, titulo, esRecursante, periodo, f, userUid, busy, open, setOpen, avisos, setAvisos, setNote, run }) {
+function FilaNotaAprobar({ docId, titulo, esRecursante, periodo, f, userUid, busy, open, setOpen, avisos, setAvisos, setNote, run }) {
   const e = estadoNota(f)
+  const tone = chipTone(e)
   const quien = revisadoPorLabel(f, userUid)
   return (
-    <article className="card">
-      <h3 className="h3">{titulo}{esRecursante ? <> <span className="status-chip">Recursante</span></> : null} <span className="status-chip">{estadoLabel(e)}</span></h3>
-      {periodo.tipo === 'anual'
-        ? <p className="qpts">Nota final: <strong>{f?.nota ?? '—'}</strong> · Diciembre: <strong>{textoIntensificacion(f, 'dic') || '—'}</strong> · Febrero: <strong>{textoIntensificacion(f, 'feb') || '—'}</strong></p>
-        : <p className="qpts">Nota final: <strong>{f?.nota ?? '—'}</strong> · Valoración: <strong>{f?.valoracion || '—'}</strong></p>}
-      {quien && <p className="qpts">{quien}.</p>}
-      {e === 'revisar' && f.aviso && <p className="qpts">Aviso al docente: {f.aviso}</p>}
-      {aprobable(f) && (
-        <>
-          <button type="button" className="btn small" disabled={busy || e === 'aprobada'} onClick={() => run((b) => b.aprobarNota(docId), 'Aprobada.')}>Aprobar</button>{' '}
-          <button type="button" className="link" onClick={() => setOpen(open === docId ? null : docId)}>Pedir revisión</button>
-          {open === docId && (
-            <div className="fields">
-              <label className="field"><span>¿Qué tiene que revisar el docente?</span>
-                <input type="text" maxLength={MAX_AVISO} value={avisos[docId] || ''} onChange={(ev) => setAvisos({ ...avisos, [docId]: ev.target.value })} />
-              </label>
-              <button type="button" className="btn small" disabled={busy} onClick={() => { const p = checkAviso(avisos[docId]); if (p) return setNote({ tone: 'error', text: p }); setOpen(null); run((b) => b.pedirRevision(docId, avisos[docId].trim()), 'Aviso enviado al docente.') }}>Enviar aviso</button>
-            </div>
-          )}
-        </>
+    <li className={`grade-row${e === 'revisar' ? ' is-review' : e === 'aprobada' ? ' is-ok' : ''}`}>
+      <div className="grade-head">
+        <span className="grade-title">
+          <span>{titulo}</span>
+          {esRecursante && <span className="status-chip tag">Recursante</span>}
+          <span className={`status-chip${tone ? ` ${tone}` : ''}`}>{estadoLabel(e)}</span>
+        </span>
+        {aprobable(f) && (
+          <span className="grade-actions">
+            <button type="button" className="btn small" disabled={busy || e === 'aprobada'} onClick={() => run((b) => b.aprobarNota(docId), 'Aprobada.')}>Aprobar</button>
+            <button type="button" className="link" onClick={() => setOpen(open === docId ? null : docId)}>{open === docId ? 'Cancelar' : 'Pedir revisión'}</button>
+          </span>
+        )}
+      </div>
+      <p className="grade-meta">
+        {periodo.tipo === 'anual'
+          ? <>Nota final: <strong>{f?.nota ?? '—'}</strong> · Diciembre: <strong>{textoIntensificacion(f, 'dic') || '—'}</strong> · Febrero: <strong>{textoIntensificacion(f, 'feb') || '—'}</strong></>
+          : <>Nota final: <strong>{f?.nota ?? '—'}</strong> · Valoración: <strong>{f?.valoracion || '—'}</strong></>}
+        {quien ? ` · ${quien}` : ''}
+      </p>
+      {e === 'revisar' && f?.aviso && <p className="grade-meta">Aviso al docente: {f.aviso}</p>}
+      {open === docId && (
+        <div className="fields">
+          <label className="field"><span>¿Qué tiene que revisar el docente?</span>
+            <input type="text" maxLength={MAX_AVISO} value={avisos[docId] || ''} onChange={(ev) => setAvisos({ ...avisos, [docId]: ev.target.value })} />
+          </label>
+          <div><button type="button" className="btn small" disabled={busy} onClick={() => { const p = checkAviso(avisos[docId]); if (p) return setNote({ tone: 'error', text: p }); setOpen(null); run((b) => b.pedirRevision(docId, avisos[docId].trim()), 'Aviso enviado al docente.') }}>Enviar aviso</button></div>
+        </div>
       )}
-    </article>
+    </li>
   )
 }
 
@@ -166,7 +176,7 @@ function Aprobar({ course, userUid }) {
     return () => { alive = false }
   }, [course.id, periodo?.id, materia?.id, state.plantel, version]) // eslint-disable-line react-hooks/exhaustive-deps
   if (periods.error || state.error) return <Notice tone="error">No se pudo leer. Revisá la conexión y las reglas publicadas.</Notice>
-  if (!periods.data || state.plantel === undefined) return <p role="status">Cargando…</p>
+  if (!periods.data || state.plantel === undefined) return <Skeleton rows={4} />
   const idOf = (a) => noteDocId(periodo, course.id, materia.id, a.uid)
   const recIdOf = (r) => noteDocId(periodo, r.cursoId, r.asignaturaId, r.uid)
   const run = async (fn, ok) => {
@@ -185,24 +195,32 @@ function Aprobar({ course, userUid }) {
             <label className="field"><span>Materia</span><select value={materia.id} onChange={(e) => setMid(e.target.value)}>{materias.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>
             {alumnos.length > 0 && periodo.tipo === 'cuatrimestre' && <PedidoCarga course={course} periodo={periodo} materias={materias} alumnos={alumnos} />}
             <p className="qpts">Aprobá lo que cargó el docente para que entre al boletín. No podés cambiar una nota: si algo no está bien, pedile que lo revise.</p>
-            {alumnosMateria.map((a) => (
-              <TarjetaNota key={a.uid} docId={idOf(a)} titulo={a.nombre} esRecursante={esRecursanteEnPlantel(a)} periodo={periodo} f={state.finals[idOf(a)]}
-                userUid={userUid} busy={busy} open={open} setOpen={setOpen} avisos={avisos} setAvisos={setAvisos} setNote={setNote} run={run} />
-            ))}
-            {pendientes.length > 1 && <button type="button" className="btn" disabled={busy} onClick={() => run((b) => Promise.all(pendientes.map((a) => b.aprobarNota(idOf(a)))), 'Todas aprobadas.')}>Aprobar las {pendientes.length} cargadas</button>}
+            <ul className="card grade-list" aria-label={`Notas de ${materia.nombre}`}>
+              {alumnosMateria.map((a) => (
+                <FilaNotaAprobar key={a.uid} docId={idOf(a)} titulo={a.nombre} esRecursante={esRecursanteEnPlantel(a)} periodo={periodo} f={state.finals[idOf(a)]}
+                  userUid={userUid} busy={busy} open={open} setOpen={setOpen} avisos={avisos} setAvisos={setAvisos} setNote={setNote} run={run} />
+              ))}
+            </ul>
             {recursadas.length > 0 && (
               <>
                 <h2 className="h3">Materias recursadas en cursos inferiores</h2>
                 <p className="qpts">Tanto vos como el preceptor del curso inferior ven el mismo estado y pueden aprobarlas para el boletín único del alumno.</p>
-                {recursadas.map((r) => (
-                  <TarjetaNota key={recIdOf(r)} docId={recIdOf(r)} titulo={`${r.nombre} · ${r.asignatura} (${r.cursoNombre})`} esRecursante={false} periodo={periodo}
-                    f={state.finals[recIdOf(r)]} userUid={userUid} busy={busy} open={open} setOpen={setOpen} avisos={avisos} setAvisos={setAvisos} setNote={setNote} run={run} />
-                ))}
+                <ul className="card grade-list" aria-label="Materias recursadas">
+                  {recursadas.map((r) => (
+                    <FilaNotaAprobar key={recIdOf(r)} docId={recIdOf(r)} titulo={`${r.nombre} · ${r.asignatura} (${r.cursoNombre})`} esRecursante={false} periodo={periodo}
+                      f={state.finals[recIdOf(r)]} userUid={userUid} busy={busy} open={open} setOpen={setOpen} avisos={avisos} setAvisos={setAvisos} setNote={setNote} run={run} />
+                  ))}
+                </ul>
               </>
+            )}
+            {pendientes.length > 1 && (
+              <BarraGuardar resumen={`${pendientes.length} notas de ${materia.nombre} listas para aprobar`} note={note} busy={busy}
+                onSave={() => run((b) => Promise.all(pendientes.map((a) => b.aprobarNota(idOf(a)))), 'Todas aprobadas.')}
+                label={`Aprobar las ${pendientes.length} cargadas`} regionLabel="Aprobar notas cargadas" />
             )}
           </>
         )}
-      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      {note && pendientes.length <= 1 && <Notice tone={note.tone}>{note.text}</Notice>}
     </>
   )
 }
@@ -219,7 +237,7 @@ export default function Preceptor() {
   return (
     <>
       <header className="hero"><h1>Preceptor</h1></header>
-      <BarraSesion email={user.email} />
+      <BarraSesion email={user.email} rol="Preceptor" />
       <div className="narrow">
         {courses.length === 0 ? <Notice tone="info">Todavía no tenés cursos a cargo. La escuela te los asigna.</Notice> : (
           <>
