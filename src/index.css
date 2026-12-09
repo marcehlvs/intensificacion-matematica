@@ -720,12 +720,12 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .weak { color: var(--no); font-weight: 700; }
 .wide-panel { max-width: 1200px; margin: 0 auto; display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr); }
 .wide-panel > .modes { justify-self: center; }
-.tabs { display: flex; flex-wrap: wrap; gap: var(--s-1); width: 100%; max-width: 100%; min-width: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: var(--s-2); width: 100%; max-width: 100%; min-width: 0; }
 .tabs button { min-height: var(--tap); padding: 0 var(--s-4); border-radius: var(--r-pill); border: var(--bw) solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 .tabs button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 /* En el celular las solapas van en una sola fila que se desliza hacia los costados (Directivo, Ajustes, Preceptor, Materias y Estructura). */
 @media (max-width: 767px) {
-  .tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; padding-bottom: var(--s-1); }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scrollbar-width: thin; padding: var(--s-1) var(--s-1) var(--s-3); }
   .tabs button { flex: none; white-space: nowrap; scroll-snap-align: start; }
 }
 .ptable-wrap { overflow-x: auto; background: var(--surface); border: var(--bw) solid var(--border); border-radius: 12px; }
@@ -1135,11 +1135,11 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 }
 @media (max-width: 767px) { .grade-row { padding: var(--s-3); } }
 .grade-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
-.nav-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); width: 100%; min-width: 0; }
+.nav-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3); width: 100%; min-width: 0; margin-block: var(--s-1); }
 .nav-stack > .modes { justify-self: center; max-width: 100%; }
 /* Sub-solapas livianas con subrayado tipo cuaderno, para distinguir jerarquías sin apilar filas de píldoras iguales. */
 .subtabs {
-  display: flex; align-items: center; gap: var(--s-1); width: 100%; max-width: 100%; min-width: 0;
+  display: flex; align-items: center; gap: var(--s-2); width: 100%; max-width: 100%; min-width: 0; margin-bottom: var(--s-1);
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
   border-bottom: 2px solid var(--border);
 }
