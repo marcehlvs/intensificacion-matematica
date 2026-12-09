@@ -61,7 +61,7 @@ Actualizado el 8 de diciembre de 2026, 16:10. Pruebas de reglas del emulador: **
 | [docs/ROLES.md](docs/ROLES.md) | Plan de la escuela completa: roles, decisiones, modelo de datos, fases, reglas y pruebas de cada paso. |
 | [docs/FIREBASE.md](docs/FIREBASE.md) | Cómo configurar y publicar Firebase, abrir herramientas a los alumnos y revisar las reglas. |
 | [AvatarYMejoras.md](AvatarYMejoras.md) | Estado y reglas del avatar. |
-| `Matematica-Intensificacion-guia-de-presentacion3.pdf` | **Guía para presentar el proyecto (3.ª versión, 8/12/2026):** qué hay, qué se puede y qué no, cómo se da de alta con el QR y cómo circulan las calificaciones. Los PDF `…presentacion.pdf` y `…presentacion2.pdf` quedan como historial. Se genera con `scripts/guia_presentacion.py`. |
+| `Matematica-Intensificacion-guia-de-presentacion3.pdf` | **Guía para presentar el proyecto (3.ª versión, 08/12/2026):** qué hay, qué se puede y qué no, cómo se da de alta con el QR y cómo circulan las calificaciones. Se genera con `scripts/guia_presentacion.py`. |
 | [CLAUDE.md](CLAUDE.md) | Instrucciones de trabajo: qué repo se modifica y cuál es solo referencia. |
 
 ## Uso

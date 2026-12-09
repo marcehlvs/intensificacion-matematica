@@ -30,9 +30,9 @@ export function BoletinSheet({ b }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.subject}>
-              {cell(r.tipo)}<td className="l">{r.subject}</td>{cell(b.level.replace('°', ''))}
+          {rows.map((r, idx) => (
+            <tr key={`${r.tipo || ''}-${r.year || ''}-${r.subject}-${idx}`}>
+              {cell(r.tipo)}<td className="l">{r.subject}</td>{cell(r.year || b.level.replace('°', ''))}
               {cell(r.val1)}{cell(r.cal1)}{cell(r.val2)}{cell(r.cal2)}{cell(r.dic)}{cell(r.feb)}{cell(r.final)}
               <td className="l obs">{(r.obs1 || r.obs2 || !b.rows) && <>1°C: {r.obs1}<br />2°C: {r.obs2}</>}</td>
             </tr>

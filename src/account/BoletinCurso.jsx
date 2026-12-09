@@ -32,8 +32,9 @@ export default function BoletinCurso({ course }) {
         const plantel = await b.getPlantel(anio, course.id)
         const alumnos = plantel?.alumnos || []
         const materias = plantel?.materias || []
+        const ids = alumnos.length && materias.length ? idsBoletin({ anio, cursoId: course.id, materias, alumnos }) : []
         const [finals, faltas, school, calendar, publicacion] = await Promise.all([
-          alumnos.length && materias.length ? b.getNotasFinalesSeguras(idsBoletin({ anio, cursoId: course.id, materias, alumnos })) : {},
+          ids.length ? b.getNotasFinalesSeguras(ids) : {},
           b.listFaltasCurso(course.id), b.getSchool(), b.getCalendar(anio), b.getBoletinPublicacion(anio, course.id),
         ])
         if (alive) setState({ data: { plantel, alumnos, materias, finals, faltas, school, calendar, publicacion }, error: false })

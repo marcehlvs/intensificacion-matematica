@@ -8,7 +8,7 @@
 //   - las faltas son las del boletín (asistenciaBoletin, con la regla de Educación Física), no las de cada materia;
 //   - los días hábiles salen del calendario escolar; sin fechas cargadas quedan en blanco.
 import { noteId } from './periodosLogic'
-import { TURNOS } from './estructuraLogic'
+import { TURNOS, alumnosRegulares } from './estructuraLogic'
 import { standardPeriods, VALORACIONES, textoIntensificacion, tieneIntensificacion } from './docenteLogic'
 import { estadoNota } from './aprobacionNotas'
 import { totalFaltas, fraccion } from './faltasLogic'
@@ -26,37 +26,49 @@ function celda(f) {
   return { estado, tieneDatos, aprobada: estado === 'aprobada' && tieneDatos }
 }
 
-// Ids de las notas finales que hay que leer para armar el boletín de un curso: periodos × materias × alumnos.
+const anioDeCursoId = (id) => Number(/^[^-]+-([1-6])-/.exec(String(id || ''))?.[1]) || null
+
+// Ids de las notas finales que hay que leer para armar el boletín de un curso: periodos × materias × alumnos regulares, más
+// las materias que cada alumno recursa en cursos inferiores (filas de tipo «R»). Los alumnos que están en este curso solo
+// por materias sueltas quedan afuera: su boletín único sale en su curso principal.
 export function idsBoletin({ anio, cursoId, materias, alumnos }) {
-  return standardPeriods(anio).flatMap((p) => materias.flatMap((m) => alumnos.map((a) => noteId({ periodoId: p.id, cursoId, asignaturaId: m.id, uid: a.uid }))))
+  const regulares = alumnosRegulares(alumnos)
+  const periods = standardPeriods(anio)
+  const propios = periods.flatMap((p) => materias.flatMap((m) => regulares.map((a) => noteId({ periodoId: p.id, cursoId, asignaturaId: m.id, uid: a.uid }))))
+  const recursadas = regulares.flatMap((a) => (a.recursadas || []).flatMap((rec) => (rec.materias || []).flatMap((m) =>
+    periods.map((p) => noteId({ periodoId: p.id, cursoId: rec.cursoId, asignaturaId: m.id, uid: a.uid })))))
+  return [...new Set([...propios, ...recursadas])]
 }
 
 // Boletín de todo el curso.
-//   alumnos: [{ uid, nombre }]; materias: [{ id, nombre }] (las del plantel);
+//   alumnos: [{ uid, nombre, materias?, recursadas? }]; materias: [{ id, nombre }] (las del plantel);
 //   finals: { idDeNotaFinal: documento }; faltas: registros de asistenciaBoletin del curso;
 //   diasEF: días con Educación Física del curso; calendar: calendario escolar del año (o null).
 export function boletinCurso({ anio, cursoId, alumnos, materias, finals = {}, faltas = [], diasEF = [], calendar = null }) {
   const [anual, c1, c2] = standardPeriods(anio)
-  const get = (p, asignaturaId, uid) => finals[noteId({ periodoId: p.id, cursoId, asignaturaId, uid })] || null
+  const get = (p, cId, asignaturaId, uid) => finals[noteId({ periodoId: p.id, cursoId: cId, asignaturaId, uid })] || null
   const year = faltas.filter((r) => String(r.fecha || '').startsWith(`${anio}-`))
   const d1 = termDays(calendar, 1)
   const d2 = termDays(calendar, 2)
   const materiasOrdenadas = [...materias].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  const regulares = alumnosRegulares(alumnos)
 
-  const lista = [...alumnos].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.uid.localeCompare(b.uid)).map((al) => {
+  const lista = [...regulares].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.uid.localeCompare(b.uid)).map((al) => {
     const conteo = { aprobadas: 0, pendientes: 0, sinCargar: 0 }
     const cuenta = (c) => { if (c.aprobada) conteo.aprobadas += 1; else if (c.tieneDatos) conteo.pendientes += 1; else conteo.sinCargar += 1 }
-
-    const filas = materiasOrdenadas.map((m) => {
-      const f1 = get(c1, m.id, al.uid)
-      const f2 = get(c2, m.id, al.uid)
-      const fa = get(anual, m.id, al.uid)
+    const armarFila = (cId, m, tipo, anioCurso = null) => {
+      const f1 = get(c1, cId, m.id, al.uid)
+      const f2 = get(c2, cId, m.id, al.uid)
+      const fa = get(anual, cId, m.id, al.uid)
       const k1 = celda(f1)
       const k2 = celda(f2)
       const ka = celda(fa)
       ;[k1, k2].forEach(cuenta)
       if (ka.tieneDatos) cuenta(ka) // el año solo cuenta si ya tiene algo: durante el ciclo es normal que esté vacío
       return {
+        tipo,
+        ...(anioCurso ? { anioCurso } : {}),
+        ...(tipo === 'R' ? { cursoId: cId } : {}),
         asignaturaId: m.id,
         asignatura: m.nombre,
         val1: k1.aprobada ? valoracionLabel(f1.valoracion) : '',
@@ -68,7 +80,16 @@ export function boletinCurso({ anio, cursoId, alumnos, materias, finals = {}, fa
         feb: ka.aprobada ? textoIntensificacion(fa, 'feb') : '',
         estados: { c1: k1.estado, c2: k2.estado, anual: ka.estado },
       }
+    }
+
+    const filasCurso = materiasOrdenadas.map((m) => armarFila(cursoId, m, 'C'))
+    const bloquesRec = [...(al.recursadas || [])].sort((x, y) => ((x.anioCurso || anioDeCursoId(x.cursoId) || 0) - (y.anioCurso || anioDeCursoId(y.cursoId) || 0)) || String(x.cursoId || '').localeCompare(String(y.cursoId || '')))
+    const filasRecursadas = bloquesRec.flatMap((rec) => {
+      const anioInf = rec.anioCurso || anioDeCursoId(rec.cursoId)
+      const mats = [...(rec.materias || [])].sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'))
+      return mats.map((m) => armarFila(rec.cursoId, m, 'R', anioInf))
     })
+    const filas = [...filasCurso, ...filasRecursadas]
 
     const mine = year.filter((r) => r.uid === al.uid)
     const f1 = totalFaltas(mine.filter((r) => termOf(r.fecha) === 1), diasEF)
@@ -123,7 +144,7 @@ export function hojasBoletin({ boletin, curso, school = {} }) {
     shift: school.shift || turnoCurso,
     level: `${curso.anio}°`,
     section: curso.seccion || '',
-    rows: a.filas.map((f) => ({ tipo: '', subject: f.asignatura, val1: f.val1, cal1: f.cal1, val2: f.val2, cal2: f.cal2, dic: f.dic, feb: f.feb, final: f.final, obs1: '', obs2: '' })),
+    rows: a.filas.map((f) => ({ tipo: f.tipo || 'C', year: String(f.anioCurso || curso.anio), subject: f.asignatura, val1: f.val1, cal1: f.cal1, val2: f.val2, cal2: f.cal2, dic: f.dic, feb: f.feb, final: f.final, obs1: '', obs2: '' })),
     pending: [],
     // BoletinSheet lee t1/t2 (como boletinLogic.js); boletinCurso devuelve c1/c2.
     days: { t1: a.dias.c1, t2: a.dias.c2, total: a.dias.total },

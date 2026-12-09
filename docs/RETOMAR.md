@@ -28,7 +28,7 @@ Los demás repos del docente (`geometria-app`, `examen-ingreso`, `presentismo-5t
 ## Dónde estamos (resumen)
 - **Hecho y en `main`:** estructura de la escuela; roles (familia, preceptor, directivo, docente de materia); **ingreso por QR** (códigos de un solo uso, lista del curso, hoja de QR, copiar enlace, aprobar familias); notas por materia con estados; **boletín oficial por curso** (vista previa, impresión, publicar con una **copia por alumno**); **alumno y familia leen el boletín publicado** (`BoletinPublicado.jsx`); avisos con «leído».
 - **Pruebas:** `npm test` (495, al 8/12) y `npm run build` pasan. **Reglas: 290 de 290 pasaron el 8/12** (la corrida completa dio 268 y las 22 de `directivo.reglas.js` pasaron corridas solas; en Windows la corrida completa a veces cierra el proceso de Node, código 3221226505, y se repite ese archivo solo; ver ESTADO.md). **Publicado el 8/12** (`npm run deploy` correcto).
-- **Guía de presentación (PDF) 3.ª versión:** `Matematica-Intensificacion-guia-de-presentacion3.pdf`, generada con `scripts/guia_presentacion.py` (qué hay, qué se puede y qué no, alta por QR, circuito de calificaciones). Los PDF 1 y 2 quedan como historial.
+- **Guía de presentación (PDF) 3.ª versión:** `Matematica-Intensificacion-guia-de-presentacion3.pdf`, generada con `scripts/guia_presentacion.py` (qué hay, qué se puede y qué no, alta por QR, circuito de calificaciones).
 - **Cerrado a los alumnos** (decisión del docente): herramientas de Mis cursos, «Mis notas» y el candado `boletinEscuela`, hasta probar con cuentas reales.
 
 ## Qué sigue (en este orden)

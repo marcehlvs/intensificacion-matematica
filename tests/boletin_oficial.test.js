@@ -159,3 +159,61 @@ describe('copias del boletín publicado', () => {
     expect(JSON.parse(JSON.stringify(copias[0].hoja))).toEqual(copias[0].hoja) // solo datos simples: se guardan tal cual en Firestore
   })
 })
+
+describe('alumno recursante (tanda 3: único boletín en el curso principal con filas «R»)', () => {
+  const C3 = 'secundaria-3-A-manana'
+  const C2_INF = 'secundaria-2-A-tarde'
+  const historia = { id: 'historia', nombre: 'Historia' }
+
+  it('el boletín del curso inferior no lista al recursante ni pide sus notas ni publica copia para él', () => {
+    const alumnosInf = [luis, { uid: 'ana', nombre: 'Ana Pérez', materias: ['matematica'] }]
+    const ids = idsBoletin({ anio: '2026', cursoId: C2_INF, materias: [mate, lengua], alumnos: alumnosInf })
+    expect(ids.some((k) => k.endsWith('_ana'))).toBe(false)
+    expect(ids).toHaveLength(3 * 2 * 1) // solo Luis
+    const bInf = boletinCurso({ anio: '2026', cursoId: C2_INF, alumnos: alumnosInf, materias: [mate, lengua] })
+    expect(bInf.alumnos.map((a) => a.uid)).toEqual(['luis'])
+    expect(copiasPublicables({ boletin: bInf, curso: { anio: 2, seccion: 'A' } }).map((c) => c.uid)).toEqual(['luis'])
+  })
+
+  it('el boletín del curso principal suma las materias recursadas como filas de tipo «R» con el año del curso inferior', () => {
+    const anaRec = {
+      uid: 'ana',
+      nombre: 'Ana Pérez',
+      recursadas: [{ cursoId: C2_INF, anioCurso: 2, materias: [mate, historia] }],
+    }
+    const ids = idsBoletin({ anio: '2026', cursoId: C3, materias: [mate, lengua], alumnos: [anaRec, luis] })
+    const recC1Mate = noteId({ periodoId: C1.id, cursoId: C2_INF, asignaturaId: 'matematica', uid: 'ana' })
+    const recC2Hist = noteId({ periodoId: C2.id, cursoId: C2_INF, asignaturaId: 'historia', uid: 'ana' })
+    expect(ids).toContain(recC1Mate)
+    expect(ids).toContain(recC2Hist)
+
+    const finals = {
+      [noteId({ periodoId: C1.id, cursoId: C3, asignaturaId: 'matematica', uid: 'ana' })]: { nota: 8, valoracion: 'TEA', estado: 'aprobada' },
+      [recC1Mate]: { nota: 7, valoracion: 'TEA', estado: 'aprobada' },
+      [noteId({ periodoId: ANUAL.id, cursoId: C2_INF, asignaturaId: 'matematica', uid: 'ana' })]: { nota: 7, dic: null, feb: null, estado: 'aprobada' },
+      [recC2Hist]: { nota: 6, valoracion: 'TEP', estado: 'cargada' }, // cargada sin aprobar: no se muestra y avisa
+    }
+    const bPrin = boletinCurso({ anio: '2026', cursoId: C3, alumnos: [anaRec], materias: [mate, lengua], finals })
+    const a = bPrin.alumnos[0]
+    expect(a.filas.map((f) => [f.tipo, f.asignatura, f.anioCurso || 3])).toEqual([
+      ['C', 'Lengua', 3],
+      ['C', 'Matemática', 3],
+      ['R', 'Historia', 2],
+      ['R', 'Matemática', 2],
+    ])
+    expect(a.filas[1]).toMatchObject({ tipo: 'C', cal1: '8', val1: 'TEA' })
+    expect(a.filas[2]).toMatchObject({ tipo: 'R', cal2: '', val2: '' }) // sin aprobar no sale
+    expect(a.filas[3]).toMatchObject({ tipo: 'R', cal1: '7', val1: 'TEA', final: '7' })
+    expect(a.conteo.pendientes).toBe(1)
+    expect(avisoPublicar(bPrin)).toMatch(/1 nota\(s\) cargadas sin aprobar/)
+
+    const [hoja] = hojasBoletin({ boletin: bPrin, curso: { anio: 3, seccion: 'A', turno: 'manana' } })
+    expect(hoja.rows.map((r) => ({ tipo: r.tipo, subject: r.subject, year: r.year }))).toEqual([
+      { tipo: 'C', subject: 'Lengua', year: '3' },
+      { tipo: 'C', subject: 'Matemática', year: '3' },
+      { tipo: 'R', subject: 'Historia', year: '2' },
+      { tipo: 'R', subject: 'Matemática', year: '2' },
+    ])
+    expect(readFileSync(new URL('../src/cursos/Boletin.jsx', import.meta.url), 'utf8')).toContain("r.year || b.level.replace('°', '')")
+  })
+})
