@@ -191,7 +191,7 @@ Alumnos: `users.estado = "baja"`. Roles: `roles.activo = false`. En los dos caso
 ### Alumno recursante (materias sueltas)
 **Modelo.** El alumno está inscripto en su **curso principal** (por ejemplo 3.º A) y, además, en el **curso inferior** donde recursa (por ejemplo 2.º A) con una inscripción de **materia suelta**: `inscripciones/{año_curso_alumno}` lleva `soloMaterias` (de 1 a 10 ids de materia) y `principalId` (el curso principal). Sin esos campos la inscripción es la de siempre y cursa todas las materias del curso. Las notas siguen guardándose con el curso inferior en el id (`periodo_curso_materia_alumno`), así que el docente de esa materia las carga como hoy.
 
-**Reglas (tanda 1, 8/12/2026; pruebas en `tests-reglas/recursante.reglas.js`, falta correrlas con el emulador):**
+**Reglas (tanda 1, 08/12/2026; pruebas en `tests-reglas/recursante.reglas.js`, verificadas 320/320 con el emulador):**
 - Crean la inscripción de materia suelta solo el docente y el directivo (`isStaff()`), y solo si el alumno ya está inscripto y activo en el curso principal, que a su vez no puede ser otra materia suelta. El alta por código del alumno no puede traer esos campos.
 - `notasMateria`, `notasParciales` y `notasFinales` exigen que el alumno **curse esa materia** (`cursaMateria`): con `soloMaterias`, solo las de la lista.
 - El **preceptor del curso principal** lee y aprueba (o pide revisar) las notas finales del alumno en el curso inferior (`isPreceptorPrincipal`), igual que el preceptor del curso inferior. Solo cambia el estado y el aviso, nunca la nota, y queda anotado quién aprobó (`revisadoPor`). No gana ningún otro acceso al curso inferior.

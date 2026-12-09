@@ -795,21 +795,25 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/cursoAsignaturas/$(cursoId + '_' + asignaturaId)).data.activo == true;
     }
     // Preceptor a cargo de ese curso: rol «preceptor» y su UID en cursos/{id}.preceptorUid.
-    function isPreceptorOf(cursoId) {
-      return hasRole('preceptor')
+    function preceptorDeCurso(cursoId) {
+      return cursoId != ''
         && exists(/databases/$(database)/documents/cursos/$(cursoId))
         && get(/databases/$(database)/documents/cursos/$(cursoId)).data.get('preceptorUid', null) == request.auth.uid;
+    }
+    function isPreceptorOf(cursoId) {
+      return hasRole('preceptor') && preceptorDeCurso(cursoId);
     }
 
     // Alumno recursante: la inscripción en el curso inferior (anio_curso_uid) guarda su curso principal. El preceptor de ese
     // curso principal lee y aprueba las notas finales que el alumno tiene en el curso inferior (para el boletín único).
+    // Chequear «hasRole('preceptor')» primero evita gastar lecturas en inscripciones cuando lee un alumno o una familia.
     function principalDe(anio, cursoId, uid) {
       return exists(/databases/$(database)/documents/inscripciones/$(anio + '_' + cursoId + '_' + uid))
         ? get(/databases/$(database)/documents/inscripciones/$(anio + '_' + cursoId + '_' + uid)).data.get('principalId', '')
         : '';
     }
     function isPreceptorPrincipal(anio, cursoId, uid) {
-      return principalDe(anio, cursoId, uid) != '' && isPreceptorOf(principalDe(anio, cursoId, uid));
+      return hasRole('preceptor') && preceptorDeCurso(principalDe(anio, cursoId, uid));
     }
     // Si la inscripción es de materia suelta, solo se cargan notas de esas materias (sin la lista, cursa todas las del curso).
     function cursaMateria(anio, cursoId, uid, asignaturaId) {
@@ -1059,8 +1063,9 @@ service cloud.firestore {
         && validFinal(request.resource.data);
       // El preceptor del curso APRUEBA o pide revisar: cambia solo el estado y el aviso, nunca la nota ni la valoración.
       // También lo puede hacer el preceptor del curso principal de un alumno recursante (ver «principalDe»).
-      allow update: if resource != null && (isPreceptorOf(resource.data.cursoId) || isPreceptorPrincipal(resource.data.anio, resource.data.cursoId, resource.data.uid))
+      allow update: if resource != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'aviso', 'revisadoPor', 'revisadoAt'])
+        && (isPreceptorOf(resource.data.cursoId) || isPreceptorPrincipal(resource.data.anio, resource.data.cursoId, resource.data.uid))
         && request.resource.data.estado in ['aprobada', 'revisar']
         && request.resource.data.revisadoPor == request.auth.uid && request.resource.data.revisadoAt == request.time
         && (!('aviso' in request.resource.data) || (request.resource.data.aviso is string && request.resource.data.aviso.size() <= 200))
