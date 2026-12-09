@@ -1,16 +1,17 @@
 // Vistas del directivo (solo lectura): faltas del boletín de un curso y notas finales con valoraciones.
 // Lógica sin Firebase. Las faltas se calculan con faltasLogic.js (regla de Educación Física del C#).
 import { textoIntensificacion } from './docenteLogic'
+import { alumnosRegulares } from './estructuraLogic'
 import { totalFaltas, diasRegistrados, presentismo } from './faltasLogic'
 
 // Cuatrimestre de una fecha, igual que en la planilla de la app: 1.º marzo a junio, 2.º julio a diciembre.
 export const termOf = (fecha) => { const m = Number(String(fecha || '').slice(5, 7)); return m >= 3 && m <= 6 ? 1 : m >= 7 && m <= 12 ? 2 : 0 }
 
-// Una fila por alumno del plantel (aunque no tenga faltas), con las faltas de cada cuatrimestre, el total del año,
-// los días con asistencia cargada y el presentismo. «registros» son los de asistenciaBoletin de ese curso.
+// Una fila por alumno regular del plantel (los recursantes de materias sueltas tienen su asistencia general en su curso
+// principal), con las faltas de cada cuatrimestre, el total del año, los días con asistencia cargada y el presentismo.
 export function faltasPorAlumno(alumnos, registros, diasEF, anio) {
   const year = registros.filter((r) => String(r.fecha || '').startsWith(`${anio}-`))
-  return alumnos.map((a) => {
+  return alumnosRegulares(alumnos).map((a) => {
     const mine = year.filter((r) => r.uid === a.uid)
     return {
       uid: a.uid, nombre: a.nombre,

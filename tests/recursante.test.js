@@ -4,7 +4,11 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
   isPartial, cursaMateria, enrollmentDoc, checkSoloMaterias, enrolled, otherEnrollment, plantelAlumnos, MAX_SOLO_MATERIAS,
+  esRecursanteEnPlantel, alumnosRegulares, alumnosDeMateria, cursosSuperiores, recursanteCandidates, dependentPartials,
+  recursadasDeAlumno, plantelCurso,
 } from '../src/account/estructuraLogic'
+import { revisadoPorLabel, recursadasParaAprobar } from '../src/account/aprobacionNotas'
+import { faltasPorAlumno } from '../src/account/directivoLogic'
 
 const C2 = { id: 'secundaria-2-A-tarde', nivel: 'secundaria', anio: 2, seccion: 'A', turno: 'tarde' }
 const C3 = { id: 'secundaria-3-A-manana', nivel: 'secundaria', anio: 3, seccion: 'A', turno: 'manana' }
@@ -105,5 +109,84 @@ describe('las reglas', () => {
     const fin = finales.slice(0, finales.indexOf('match /solicitudesNotas'))
     expect(fin.match(/isPreceptorPrincipal\(/g)).toHaveLength(2) // lectura y aprobación
     expect(fin).toContain("hasOnly(['estado', 'aviso', 'revisadoPor', 'revisadoAt'])")
+  })
+})
+
+describe('tanda 2: pantallas, filtrado por materia y doble preceptor', () => {
+  const subjects = [
+    { id: 'matematica-sec', nombre: 'Matemática', nivel: 'secundaria', activo: true },
+    { id: 'biologia-sec', nombre: 'Biología', nivel: 'secundaria', activo: true },
+    { id: 'historia-sec', nombre: 'Historia', nivel: 'secundaria', activo: true },
+  ]
+  const accounts = [
+    { uid: 'u1', name: 'Ana', email: 'ana@x.com' },
+    { uid: 'u2', name: 'Bruno', email: 'bruno@x.com' },
+    { uid: 'u3', name: 'Carla', email: 'carla@x.com' },
+  ]
+  const insc = [
+    main, // u1 en 3.º A (curso principal)
+    { id: `2026_${C3.id}_u3`, anio: '2026', cursoId: C3.id, uid: 'u3', activo: true },
+    { id: `2026_${C2.id}_u2`, anio: '2026', cursoId: C2.id, uid: 'u2', activo: true },
+    { id: `2026_${C2.id}_u1`, anio: '2026', cursoId: C2.id, uid: 'u1', activo: true, soloMaterias: ['matematica-sec'], principalId: C3.id },
+  ]
+
+  it('el docente del curso inferior ve solo a quienes cursan su materia; asistencia general solo regulares', () => {
+    const pInf = plantelCurso(C2.id, '2026', { enrollments: insc, accounts, courses, subjects, links }).alumnos
+    expect(esRecursanteEnPlantel(pInf.find((a) => a.uid === 'u1'))).toBe(true)
+    expect(esRecursanteEnPlantel(pInf.find((a) => a.uid === 'u2'))).toBe(false)
+    expect(alumnosDeMateria(pInf, 'matematica-sec').map((a) => a.uid)).toEqual(['u1', 'u2'])
+    expect(alumnosDeMateria(pInf, 'biologia-sec').map((a) => a.uid)).toEqual(['u2'])
+    expect(alumnosRegulares(pInf).map((a) => a.uid)).toEqual(['u2'])
+    expect(faltasPorAlumno(pInf, [], [], '2026').map((r) => r.uid)).toEqual(['u2'])
+  })
+
+  it('el plantel del curso principal guarda las materias recursadas para su preceptor y el boletín', () => {
+    const pPrin = plantelCurso(C3.id, '2026', { enrollments: insc, accounts, courses, subjects, links }).alumnos
+    const ana = pPrin.find((a) => a.uid === 'u1')
+    expect(ana.recursadas).toEqual([{
+      cursoId: C2.id,
+      cursoNombre: 'Secundaria 2.º «A» · Tarde',
+      anioCurso: 2,
+      materias: [{ id: 'matematica-sec', nombre: 'Matemática' }],
+    }])
+    expect(pPrin.find((a) => a.uid === 'u3')).not.toHaveProperty('recursadas')
+    expect(recursadasParaAprobar(pPrin)).toEqual([{
+      uid: 'u1',
+      nombre: 'Ana',
+      cursoId: C2.id,
+      cursoNombre: 'Secundaria 2.º «A» · Tarde',
+      anioCurso: 2,
+      asignaturaId: 'matematica-sec',
+      asignatura: 'Matemática',
+    }])
+  })
+
+  it('candidatos a recursar: solo alumnos con inscripción principal en un curso superior del mismo nivel que aún no están acá', () => {
+    expect(cursosSuperiores(C2, courses).map((c) => c.id)).toEqual([C3.id])
+    expect(cursosSuperiores(C3, courses)).toEqual([])
+    const cand = recursanteCandidates({
+      course: C2, anio: '2026', courses, enrollments: insc, accounts, text: 'a',
+      match: (a, t) => a.name.toLowerCase().includes(t),
+    })
+    // Ana (u1) ya está como recursante en C2 y Bruno (u2) es de C2; solo aparece Carla (u3), de C3
+    expect(cand.items.map((x) => ({ uid: x.uid, principalId: x.principalId }))).toEqual([{ uid: 'u3', principalId: C3.id }])
+    expect(dependentPartials('u1', '2026', C3.id, insc).map((e) => e.cursoId)).toEqual([C2.id])
+    expect(recursadasDeAlumno('u1', '2026', C3.id, insc, [], subjects)[0].anioCurso).toBe(2) // infiere el año desde el id si falta el curso
+  })
+
+  it('muestra quién aprobó o pidió revisar la nota entre ambos preceptores', () => {
+    expect(revisadoPorLabel({ nota: 8, estado: 'cargada' }, 'p1')).toBe('')
+    expect(revisadoPorLabel({ nota: 8, estado: 'aprobada', revisadoPor: 'p1' }, 'p1')).toBe('Aprobada por vos')
+    expect(revisadoPorLabel({ nota: 8, estado: 'aprobada', revisadoPor: 'p2' }, 'p1')).toBe('Aprobada por otro preceptor')
+    expect(revisadoPorLabel({ nota: 8, estado: 'revisar', revisadoPor: 'p1' }, 'p1')).toBe('Revisión pedida por vos')
+    expect(revisadoPorLabel({ nota: 8, estado: 'revisar', revisadoPor: 'p2' }, 'p1')).toBe('Revisión pedida por otro preceptor')
+  })
+
+  it('cableado en pantallas: Estructura, Materias, Preceptor, Pedidos y MisNotas usan los filtros nuevos', () => {
+    expect(readFileSync('src/account/EstructuraPanel.jsx', 'utf8')).toContain('EnrollRecursante')
+    expect(readFileSync('src/account/Materias.jsx', 'utf8')).toContain('alumnosDeMateria(plantel?.alumnos || [], link.asignaturaId)')
+    expect(readFileSync('src/account/Preceptor.jsx', 'utf8')).toContain('recursadasParaAprobar')
+    expect(readFileSync('src/account/Pedidos.jsx', 'utf8')).toContain('alumnosDeMateria(alumnos, m.id)')
+    expect(readFileSync('src/account/MisNotas.jsx', 'utf8')).toContain('cursaMateria(e, m.asignaturaId)')
   })
 })

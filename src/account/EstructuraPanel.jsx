@@ -10,7 +10,8 @@ import { backend } from './store'
 import { matchesSearch } from './logic'
 import {
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
-  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelAlumnos, plantelExtras, buildDirectorio,
+  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelExtras, buildDirectorio,
+  isPartial, checkSoloMaterias, cursosSuperiores, recursanteCandidates, dependentPartials, recursadasDeAlumno, materiasDelCurso, plantelCurso,
 } from './estructuraLogic'
 import { missingPeriods } from './docenteLogic'
 import { DIAS, cleanDiasEF } from './faltasLogic'
@@ -215,17 +216,103 @@ function Subjects({ subjects, reload }) {
 // Curso y sección que declaró la cuenta («1.º «A»»); vacío si el directorio no lo trae.
 const where = (a) => (a.course && a.section ? groupName(a) : '')
 
-function Enroll({ course, anio, enrollments, accounts, extras, reload }) {
+function EnrollRecursante({ course, anio, courses, subjects, links, enrollments, accounts, onSaved }) {
+  const [query, setQuery] = useState('')
+  const [picked, setPicked] = useState(null)
+  const [elegidas, setElegidas] = useState([])
+  const [note, setNote] = useState(null)
+  const materias = materiasDelCurso(course.id, links, subjects)
+  const { items, total } = recursanteCandidates({
+    course, anio, courses, enrollments, accounts, text: query,
+    match: (a, t, principalLabel) => matchesSearch({ name: a.name || '', email: `${a.email || ''} ${where(a)} ${principalLabel}` }, t),
+  })
+  const toggleMateria = (id) => setElegidas((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  const save = async () => {
+    if (!picked) return
+    const problem = checkSoloMaterias({ anio, curso: course, uid: picked.uid, principalId: picked.principalId, soloMaterias: elegidas, courses, links, enrollments })
+    if (problem) return setNote({ tone: 'error', text: problem })
+    try {
+      const b = await backend()
+      const id = enrollmentId(anio, course.id, picked.uid)
+      const soloMaterias = [...new Set(elegidas)]
+      const nueva = { id, anio: String(anio), cursoId: course.id, uid: picked.uid, soloMaterias, principalId: picked.principalId, activo: true }
+      await b.saveInscripcion(id, nueva)
+      const next = [...enrollments.filter((x) => x.id !== id), nueva]
+      const ctx = { enrollments: next, accounts, courses, subjects, links }
+      const pInf = plantelCurso(course.id, anio, ctx)
+      const pPrin = plantelCurso(picked.principalId, anio, ctx)
+      await b.savePlantel(anio, course.id, pInf.alumnos, pInf.extras)
+      await b.savePlantel(anio, picked.principalId, pPrin.alumnos, pPrin.extras)
+      setNote({ tone: 'success', text: `${picked.name || picked.uid} quedó inscripto/a como recursante en ${soloMaterias.length === 1 ? '1 materia' : `${soloMaterias.length} materias`}.` })
+      setPicked(null); setElegidas([]); setQuery('')
+      onSaved()
+    } catch { setNote({ tone: 'error', text: FAIL }) }
+  }
+  return (
+    <details className="card">
+      <summary><strong>Inscribir alumno recursante (materias sueltas a contraturno)</strong></summary>
+      <div className="fields">
+        <p className="qpts">Para alumnos inscriptos en un curso superior del mismo nivel en {anio} que recursan acá solo algunas materias. Su boletín único sale en el curso principal.</p>
+        {!picked ? (
+          <>
+            <label className="field"><span>Buscar alumno de un curso superior (nombre, email o curso)</span>
+              <input type="search" value={query} autoComplete="off" onChange={(e) => { setQuery(e.target.value); setNote(null) }} />
+            </label>
+            <p className="qpts" role="status">
+              {!query.trim() ? 'Escribí para buscar entre alumnos ya inscriptos en un curso superior.'
+                : total === 0 ? 'No hay alumnos de cursos superiores que coincidan (o ya están en este curso).'
+                : total > items.length ? `Mostrando ${items.length} de ${total}. Escribí más para acotar.` : `${total} ${total === 1 ? 'coincidencia' : 'coincidencias'}.`}
+            </p>
+            {items.length > 0 && (
+              <ul className="pick">
+                {items.map((a) => (
+                  <li key={a.uid}><button type="button" onClick={() => { setPicked(a); setElegidas([]); setNote(null) }}><strong>{a.name}</strong><br /><span className="qpts">Curso principal: {a.principalLabel}{a.email ? ` · ${a.email}` : ''}</span></button></li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <>
+            <p><strong>{picked.name || picked.uid}</strong> · Curso principal: {picked.principalLabel}{' '}
+              <button type="button" className="link" onClick={() => { setPicked(null); setElegidas([]) }}>Cambiar alumno</button></p>
+            <fieldset className="att-row">
+              <legend>Materias que recursa en {courseLabel(course)}</legend>
+              <div className="check-grid">
+                {materias.map((m) => (
+                  <label key={m.id} className="check">
+                    <input type="checkbox" checked={elegidas.includes(m.id)} onChange={() => toggleMateria(m.id)} /> {m.nombre}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <div><button type="button" className="btn small" disabled={!elegidas.length} onClick={save}>Inscribir en materias elegidas</button></div>
+          </>
+        )}
+        {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      </div>
+    </details>
+  )
+}
+
+function Enroll({ course, anio, courses, subjects, links, enrollments, accounts, reload }) {
   const [query, setQuery] = useState('')
   const [note, setNote] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const list = enrolled(course.id, anio, enrollments, accounts)
+  const ctx = { enrollments, accounts, courses, subjects, links }
+  const superiores = cursosSuperiores(course, courses)
+  const materias = materiasDelCurso(course.id, links, subjects)
   const { items, total } = candidates(accounts, anio, enrollments, query, (a, t) => matchesSearch({ name: a.name || '', email: `${a.email || ''} ${where(a)}` }, t))
+  const subjectName = (id) => subjects.find((s) => s.id === id)?.nombre || id
+  const courseName = (id) => { const c = courses.find((x) => x.id === id); return c ? courseLabel(c) : id }
   const enroll = async (a) => {
     try {
       const b = await backend()
-      await b.saveInscripcion(enrollmentId(anio, course.id, a.uid), { anio: String(anio), cursoId: course.id, uid: a.uid })
-      await b.savePlantel(anio, course.id, plantelAlumnos([...list, a]), extras)
+      const id = enrollmentId(anio, course.id, a.uid)
+      const nueva = { id, anio: String(anio), cursoId: course.id, uid: a.uid, activo: true }
+      await b.saveInscripcion(id, nueva)
+      const p = plantelCurso(course.id, anio, { ...ctx, enrollments: [...enrollments.filter((x) => x.id !== id), nueva] })
+      await b.savePlantel(anio, course.id, p.alumnos, p.extras)
       setNote({ tone: 'success', text: `${a.name || a.uid} quedó inscripto/a.` })
       setQuery('')
       reload()
@@ -233,7 +320,20 @@ function Enroll({ course, anio, enrollments, accounts, extras, reload }) {
   }
   const remove = async (e) => {
     setConfirm(null)
-    try { const b = await backend(); await b.removeInscripcion(e.id); await b.savePlantel(anio, course.id, plantelAlumnos(list.filter((x) => x.uid !== e.uid)), extras); reload() } catch { setNote({ tone: 'error', text: 'No se pudo quitar. Volvé a intentar.' }) }
+    try {
+      const b = await backend()
+      const deps = isPartial(e) ? [] : dependentPartials(e.uid, anio, course.id, enrollments)
+      for (const d of deps) await b.removeInscripcion(d.id)
+      await b.removeInscripcion(e.id)
+      const quitados = new Set([e.id, ...deps.map((d) => d.id)])
+      const next = enrollments.filter((x) => !quitados.has(x.id))
+      const afectados = [...new Set([course.id, ...(isPartial(e) ? [e.principalId] : deps.map((d) => d.cursoId))].filter(Boolean))]
+      for (const cid of afectados) {
+        const p = plantelCurso(cid, anio, { ...ctx, enrollments: next })
+        await b.savePlantel(anio, cid, p.alumnos, p.extras)
+      }
+      reload()
+    } catch { setNote({ tone: 'error', text: 'No se pudo quitar. Volvé a intentar.' }) }
   }
   return (
     <>
@@ -253,25 +353,45 @@ function Enroll({ course, anio, enrollments, accounts, extras, reload }) {
           ))}
         </ul>
       )}
+      {superiores.length > 0 && materias.length > 0 && (
+        <EnrollRecursante course={course} anio={anio} courses={courses} subjects={subjects} links={links} enrollments={enrollments} accounts={accounts} onSaved={reload} />
+      )}
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
       <button type="button" className="link" onClick={async () => {
-        try { await (await backend()).savePlantel(anio, course.id, plantelAlumnos(list), extras); setNote({ tone: 'success', text: 'Listado del preceptor actualizado.' }) } catch { setNote({ tone: 'error', text: FAIL }) }
+        try {
+          const p = plantelCurso(course.id, anio, ctx)
+          await (await backend()).savePlantel(anio, course.id, p.alumnos, p.extras)
+          setNote({ tone: 'success', text: 'Listado del preceptor actualizado.' })
+        } catch { setNote({ tone: 'error', text: FAIL }) }
       }}>Actualizar el listado que ve el preceptor</button>
       {list.length === 0 ? <p className="qpts">Todavía no hay alumnos inscriptos.</p> : (
         <ul className="slist">
-          {list.map((e) => (
-            <li key={e.id}>
-              <span>{e.name || 'Sin perfil de alumno'}{e.email ? ` · ${e.email}` : ''}{otherEnrollment(e.uid, anio, course.id, enrollments) ? <><br /><span className="qpts">⚠ Figura también en otro curso este año.</span></> : null}</span>
-              <button type="button" className="link" onClick={() => setConfirm(e)}>Quitar</button>
-            </li>
-          ))}
+          {list.map((e) => {
+            const recAqui = isPartial(e)
+            const recAbajo = recAqui ? [] : recursadasDeAlumno(e.uid, anio, course.id, enrollments, courses, subjects)
+            return (
+              <li key={e.id}>
+                <span>
+                  {e.name || 'Sin perfil de alumno'}{e.email ? ` · ${e.email}` : ''}
+                  {recAqui && <><br /><span className="qpts">Recursa: {e.soloMaterias.map(subjectName).join(', ')} · Curso principal: {courseName(e.principalId)}</span></>}
+                  {recAbajo.map((r) => <span key={r.cursoId}><br /><span className="qpts">Recursa en {r.cursoNombre}: {r.materias.map((m) => m.nombre).join(', ')}</span></span>)}
+                  {otherEnrollment(e.uid, anio, course.id, enrollments) ? <><br /><span className="qpts">⚠ Figura también en otro curso este año.</span></> : null}
+                </span>
+                <button type="button" className="link" onClick={() => setConfirm(e)}>Quitar</button>
+              </li>
+            )
+          })}
         </ul>
       )}
-      {confirm && (
-        <Dialog title="¿Quitar la inscripción?" confirmLabel="Sí, quitar" onCancel={() => setConfirm(null)} onConfirm={() => remove(confirm)}>
-          {confirm.name || confirm.uid} deja de figurar en {courseLabel(course)} en {anio}. Sus notas y su asistencia no se borran.
-        </Dialog>
-      )}
+      {confirm && (() => {
+        const deps = isPartial(confirm) ? [] : dependentPartials(confirm.uid, anio, course.id, enrollments)
+        return (
+          <Dialog title="¿Quitar la inscripción?" confirmLabel="Sí, quitar" onCancel={() => setConfirm(null)} onConfirm={() => remove(confirm)}>
+            <p>{confirm.name || confirm.uid} deja de figurar en {courseLabel(course)} en {anio}. Sus notas y su asistencia no se borran.</p>
+            {deps.length > 0 && <p>También se quitará su inscripción de materias sueltas en {deps.map((d) => courseName(d.cursoId)).join(', ')}.</p>}
+          </Dialog>
+        )
+      })()}
     </>
   )
 }
@@ -326,8 +446,9 @@ function PerCourse({ data, reload }) {
                             onChange={(e) => run(async (b) => {
                               const docenteUid = e.target.value || null
                               await b.saveCursoAsignatura(r.id, { cursoId: course.id, asignaturaId: r.asignaturaId, anio, docenteUid })
-                              // el docente lee el plantel del curso: se actualiza la lista de docentes
-                              await b.savePlantel(anio, course.id, plantelAlumnos(enrolled(course.id, anio, enrollments, accounts)), plantelExtras(course.id, links, subjects, { id: r.id, docenteUid }))
+                              // el docente lee el plantel del curso: se actualiza la lista de docentes sin perder recursadas
+                              const p = plantelCurso(course.id, anio, { enrollments, accounts, courses, subjects, links, change: { id: r.id, docenteUid } })
+                              await b.savePlantel(anio, course.id, p.alumnos, p.extras)
                               registrar('materia.docente', `${r.nombre} · ${courseLabel(course)}`, docenteUid ? `Docente: ${teachers.find((t) => t.uid === docenteUid)?.name || 'sin nombre'}` : 'Sin docente')
                             }, 'Docente guardado.')}>
                             <option value="">Sin docente</option>
@@ -360,7 +481,7 @@ function PerCourse({ data, reload }) {
             )
           })()}
           {note && <Notice tone={note.tone}>{note.text}</Notice>}
-          <Enroll course={course} anio={anio} enrollments={enrollments} accounts={accounts} extras={plantelExtras(course.id, links, subjects)} reload={reload} />
+          <Enroll course={course} anio={anio} courses={courses} subjects={subjects} links={links} enrollments={enrollments} accounts={accounts} reload={reload} />
         </>
       )}
     </>

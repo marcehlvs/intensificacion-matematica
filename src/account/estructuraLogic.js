@@ -130,9 +130,67 @@ export function buildDirectorio(accounts, roles = []) {
 export const currentYear = (now = new Date()) => String(now.getFullYear())
 
 // Plantel que lee el preceptor: UID y nombre de cada alumno del curso, ordenado por nombre.
-// Si el alumno cursa solo algunas materias del curso (recursante), el plantel las lleva en «materias».
-export const plantelAlumnos = (list) => list.map((e) => ({ uid: e.uid, nombre: String(e.name || e.nombre || 'Sin nombre').slice(0, 80), ...(isPartial(e) ? { materias: [...e.soloMaterias] } : {}) }))
-  .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.uid.localeCompare(b.uid))
+// Si el alumno cursa solo algunas materias del curso (recursante), el plantel del curso inferior las lleva en «materias».
+// Si en cambio este es su curso principal y recursa materias sueltas en cursos inferiores, el plantel principal las lleva en
+// «recursadas» para que el preceptor del curso principal pueda leerlas, aprobarlas y armar las filas «R» del boletín único.
+export const esRecursanteEnPlantel = (a) => Array.isArray(a?.materias) && a.materias.length > 0
+export const alumnosRegulares = (alumnos = []) => alumnos.filter((a) => !esRecursanteEnPlantel(a))
+export const alumnosDeMateria = (alumnos = [], asignaturaId) => alumnos.filter((a) => !esRecursanteEnPlantel(a) || a.materias.includes(asignaturaId))
+
+const anioDeCursoId = (id) => Number(/^[^-]+-([1-6])-/.exec(String(id || ''))?.[1]) || null
+
+// Cursos activos del mismo nivel y de un año superior a «course» (candidatos a curso principal de un recursante).
+export const cursosSuperiores = (course, courses = []) => courses
+  .filter((c) => c.activo !== false && c.nivel === course.nivel && Number(c.anio) > Number(course.anio))
+  .sort((a, b) => a.anio - b.anio || a.seccion.localeCompare(b.seccion) || a.turno.localeCompare(b.turno))
+
+// Inscripciones de materia suelta que dependen de la inscripción principal del alumno en «principalIdValue».
+export const dependentPartials = (uid, anio, principalIdValue, enrollments = []) => enrollments
+  .filter((e) => e.uid === uid && e.anio === String(anio) && e.activo !== false && isPartial(e) && e.principalId === principalIdValue)
+
+// Materias que «uid» recursa en cursos inferiores teniendo como curso principal a «principalIdValue».
+export function recursadasDeAlumno(uid, anio, principalIdValue, enrollments = [], courses = [], subjects = []) {
+  return dependentPartials(uid, anio, principalIdValue, enrollments).map((r) => {
+    const c = courses.find((x) => x.id === r.cursoId)
+    const anioCurso = c ? Number(c.anio) : anioDeCursoId(r.cursoId)
+    return {
+      cursoId: r.cursoId,
+      cursoNombre: c ? courseLabel(c) : r.cursoId,
+      ...(anioCurso ? { anioCurso } : {}),
+      materias: r.soloMaterias
+        .map((id) => ({ id, nombre: subjects.find((s) => s.id === id)?.nombre || id }))
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
+    }
+  }).sort((a, b) => (a.anioCurso || 0) - (b.anioCurso || 0) || a.cursoNombre.localeCompare(b.cursoNombre, 'es'))
+}
+
+// Alumnos de cursos superiores del mismo nivel que se pueden inscribir como recursantes de materias sueltas en «course».
+export function recursanteCandidates({ course, anio, courses = [], enrollments = [], accounts = [], text = '', match = () => true, limit = 8 }) {
+  const t = String(text || '').trim()
+  if (!t) return { items: [], total: 0 }
+  const sup = new Map(cursosSuperiores(course, courses).map((c) => [c.id, c]))
+  const yaEnEste = new Set(enrollments.filter((e) => e.cursoId === course.id && e.anio === String(anio) && e.activo !== false).map((e) => e.uid))
+  const all = accounts.flatMap((a) => {
+    if (yaEnEste.has(a.uid)) return []
+    const main = enrollments.find((e) => e.uid === a.uid && e.anio === String(anio) && e.activo !== false && !isPartial(e) && sup.has(e.cursoId))
+    if (!main) return []
+    const principalLabel = courseLabel(sup.get(main.cursoId))
+    return match(a, t, principalLabel) ? [{ ...a, principalId: main.cursoId, principalLabel }] : []
+  }).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'))
+  return { items: all.slice(0, limit), total: all.length }
+}
+
+export const plantelAlumnos = (list, { anio, cursoId: principalCursoId, enrollments = [], courses = [], subjects = [] } = {}) => list.map((e) => {
+  const rec = !isPartial(e) && principalCursoId && anio && enrollments.length
+    ? recursadasDeAlumno(e.uid, anio, principalCursoId, enrollments, courses, subjects)
+    : []
+  return {
+    uid: e.uid,
+    nombre: String(e.name || e.nombre || 'Sin nombre').slice(0, 80),
+    ...(isPartial(e) ? { materias: [...e.soloMaterias] } : {}),
+    ...(rec.length ? { recursadas: rec } : {}),
+  }
+}).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || a.uid.localeCompare(b.uid))
 
 // UID de los docentes que dictan alguna materia del curso (para que cada uno lea el plantel). «change» aplica un cambio
 // de docente que todavía no está en «links»: { id, docenteUid }.
@@ -148,3 +206,9 @@ export const materiasDelCurso = (cursoIdValue, links, subjects) => links
   .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 // Lo que se guarda en el plantel además de los alumnos: docentes de las materias y las materias.
 export const plantelExtras = (cursoIdValue, links, subjects, change = null) => ({ docentes: docentesDelCurso(cursoIdValue, links, change), materias: materiasDelCurso(cursoIdValue, links, subjects) })
+
+// Arma alumnos y extras completos para guardar `planteles/{anio}_{cursoIdValue}` con la foto actual de inscripciones.
+export const plantelCurso = (cursoIdValue, anio, { enrollments = [], accounts = [], courses = [], subjects = [], links = [], change = null } = {}) => ({
+  alumnos: plantelAlumnos(enrolled(cursoIdValue, anio, enrollments, accounts), { anio, cursoId: cursoIdValue, enrollments, courses, subjects }),
+  extras: plantelExtras(cursoIdValue, links, subjects, change),
+})

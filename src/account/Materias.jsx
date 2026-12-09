@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
-import { currentYear } from './estructuraLogic'
+import { currentYear, alumnosDeMateria, esRecursanteEnPlantel } from './estructuraLogic'
 import { ESTADOS, dayOfWeek, resumenEstados, fraccion } from './faltasLogic'
 import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { VALORACIONES, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria, anualDocs, finalCalculada, debe1, debe2, CAMPOS_INTENSIFICACION } from './docenteLogic'
@@ -27,7 +27,7 @@ function useRoster(link, anio, load, extraKey = '') {
       try {
         const b = await backend()
         const plantel = await b.getPlantel(anio, link.cursoId)
-        const alumnos = plantel?.alumnos || []
+        const alumnos = alumnosDeMateria(plantel?.alumnos || [], link.asignaturaId)
         const extra = alumnos.length ? await load(b, alumnos) : {}
         if (alive) setState({ data: { alumnos, hasPlantel: !!plantel, ...extra }, error: false })
       } catch { if (alive) setState({ data: null, error: true }) }
@@ -113,7 +113,7 @@ function Notas({ link, anio, periods }) {
       <p className="qpts">Cargá las notas parciales, la valoración preliminar y la nota final del cuatrimestre. Si dejás vacía la final, se usa el promedio de las parciales. El preceptor aprueba la final para el boletín.</p>
       {data.alumnos.map((a) => (
         <article key={a.uid} className="card">
-          <h3 className="h3">{a.nombre}</h3>
+          <h3 className="h3">{a.nombre}{esRecursanteEnPlantel(a) ? <> <span className="status-chip">Recursante</span></> : null}</h3>
           <div className="fields">
             <label className="field"><span>Notas parciales (ej.: 7 8,5 6)</span>
               <input type="text" inputMode="text" value={rows[a.uid]?.sueltas ?? ''} onChange={(e) => set(a.uid, { sueltas: e.target.value })} />
@@ -214,7 +214,7 @@ function Intensificacion({ link, anio, periods }) {
         const f = data.finals[idDe(anual, a.uid)]
         return (
           <article key={a.uid} className="card">
-            <h3 className="h3">{a.nombre} {f && <span className="status-chip">{estadoLabel(estadoNota(f))}</span>}</h3>
+            <h3 className="h3">{a.nombre}{esRecursanteEnPlantel(a) ? <> <span className="status-chip">Recursante</span></> : null} {f && <span className="status-chip">{estadoLabel(estadoNota(f))}</span>}</h3>
             <p className="qpts">Cursada: 1.º {c1 == null ? 'sin nota' : fmt(c1)} · 2.º {c2 == null ? 'sin nota' : fmt(c2)}. Nota final: <strong>{final == null ? '—' : fmt(final)}</strong></p>
             {f && estadoNota(f) === 'revisar' && f.aviso && <p className="qpts">El preceptor pide revisar: {f.aviso}</p>}
             <div className="fields">

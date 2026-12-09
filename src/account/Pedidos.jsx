@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import { backend } from './store'
 import { useLoad, Status } from './common'
-import { currentYear } from './estructuraLogic'
+import { currentYear, alumnosDeMateria } from './estructuraLogic'
 import { cuatrimestres, noteDocId } from './docenteLogic'
 import { MAX_MENSAJE, pedidoId, pedidoDoc, checkMensaje, fechaCorta, cargadas, estadoPedido } from './pedidosLogic'
 
@@ -73,7 +73,8 @@ export function PedidoCarga({ course, periodo, materias, alumnos }) {
   const [mensaje, setMensaje] = useState('')
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
-  const idsDe = (m) => alumnos.map((a) => noteDocId(periodo, course.id, m.id, a.uid))
+  const deMateria = (m) => alumnosDeMateria(alumnos, m.id)
+  const idsDe = (m) => deMateria(m).map((a) => noteDocId(periodo, course.id, m.id, a.uid))
   const { data, error, reload } = useData(async (b) => {
     const [pedidos, fechas, finals] = await Promise.all([
       b.getPedidos(materias.map((m) => pedidoId(periodo.id, course.id, m.id))),
@@ -105,7 +106,7 @@ export function PedidoCarga({ course, periodo, materias, alumnos }) {
         const pedido = data.pedidos[pedidoId(periodo.id, course.id, m.id)]
         return (
           <p key={m.id}>
-            <strong>{m.nombre}</strong> <span className="status-chip">{estadoPedido(pedido)}</span> Cargadas {cargadas(data.finals, idsDe(m))} de {alumnos.length}{' '}
+            <strong>{m.nombre}</strong> <span className="status-chip">{estadoPedido(pedido)}</span> Cargadas {cargadas(data.finals, idsDe(m))} de {deMateria(m).length}{' '}
             <button type="button" className="btn small ghost" disabled={busy} onClick={() => pedir([m])} aria-label={`${pedido ? 'Volver a pedir' : 'Pedir'} ${m.nombre}`}>{pedido ? 'Volver a pedir' : 'Pedir'}</button>
           </p>
         )

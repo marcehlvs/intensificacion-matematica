@@ -6,13 +6,13 @@ import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import { backend, useAccount } from './store'
 import { useLoad, Status } from './common'
-import { courseLabel } from './estructuraLogic'
+import { courseLabel, alumnosRegulares, alumnosDeMateria, esRecursanteEnPlantel } from './estructuraLogic'
 import { ESTADOS, ESTADOS_EF, DIAS, tieneEF, faltasDelDia, fraccion, checkFalta, dayOfWeek, resumenEstados } from './faltasLogic'
 import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { cuatrimestres, noteDocId } from './docenteLogic'
 import BoletinCurso from './BoletinCurso'
 import BarraSesion from './BarraSesion'
-import { estadoNota, estadoLabel, aprobable, checkAviso, MAX_AVISO } from './aprobacionNotas'
+import { estadoNota, estadoLabel, aprobable, checkAviso, MAX_AVISO, revisadoPorLabel, recursadasParaAprobar } from './aprobacionNotas'
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
@@ -34,14 +34,15 @@ function Day({ course }) {
       try {
         const b = await backend()
         const p = await b.getPlantel(anio, course.id)
-        const saved = p?.alumnos?.length ? await b.getFaltasDelDia(course.id, fecha, p.alumnos.map((a) => a.uid)) : []
+        const regulares = alumnosRegulares(p?.alumnos || [])
+        const saved = regulares.length ? await b.getFaltasDelDia(course.id, fecha, regulares.map((a) => a.uid)) : []
         if (!alive) return
         const byUid = Object.fromEntries(saved.map((r) => [r.uid, r]))
-        // Todos arrancan presentes: se cambia solo a quien falta.
-        setRows(Object.fromEntries((p?.alumnos || []).map((a) => [a.uid, byUid[a.uid]
+        // Todos arrancan presentes: se cambia solo a quien falta. Los recursantes toman asistencia general en su curso principal.
+        setRows(Object.fromEntries(regulares.map((a) => [a.uid, byUid[a.uid]
           ? { clase: byUid[a.uid].clase, ef: byUid[a.uid].ef, reason: byUid[a.uid].reason || '' }
           : { clase: 'P', ef: ef ? 'P' : null, reason: '' }])))
-        setPlantel(p)
+        setPlantel(p ? { ...p, alumnos: regulares } : p)
       } catch { if (alive) { setPlantel(null); setNote({ tone: 'error', text: 'No se pudo leer. Revisá la conexión y las reglas publicadas.' }) } }
     })()
     return () => { alive = false }
@@ -95,9 +96,38 @@ function Day({ course }) {
   )
 }
 
+function TarjetaNota({ docId, titulo, esRecursante, periodo, f, userUid, busy, open, setOpen, avisos, setAvisos, setNote, run }) {
+  const e = estadoNota(f)
+  const quien = revisadoPorLabel(f, userUid)
+  return (
+    <article className="card">
+      <h3 className="h3">{titulo}{esRecursante ? <> <span className="status-chip">Recursante</span></> : null} <span className="status-chip">{estadoLabel(e)}</span></h3>
+      {periodo.tipo === 'anual'
+        ? <p className="qpts">Nota final: <strong>{f?.nota ?? '—'}</strong> · Diciembre: <strong>{textoIntensificacion(f, 'dic') || '—'}</strong> · Febrero: <strong>{textoIntensificacion(f, 'feb') || '—'}</strong></p>
+        : <p className="qpts">Nota final: <strong>{f?.nota ?? '—'}</strong> · Valoración: <strong>{f?.valoracion || '—'}</strong></p>}
+      {quien && <p className="qpts">{quien}.</p>}
+      {e === 'revisar' && f.aviso && <p className="qpts">Aviso al docente: {f.aviso}</p>}
+      {aprobable(f) && (
+        <>
+          <button type="button" className="btn small" disabled={busy || e === 'aprobada'} onClick={() => run((b) => b.aprobarNota(docId), 'Aprobada.')}>Aprobar</button>{' '}
+          <button type="button" className="link" onClick={() => setOpen(open === docId ? null : docId)}>Pedir revisión</button>
+          {open === docId && (
+            <div className="fields">
+              <label className="field"><span>¿Qué tiene que revisar el docente?</span>
+                <input type="text" maxLength={MAX_AVISO} value={avisos[docId] || ''} onChange={(ev) => setAvisos({ ...avisos, [docId]: ev.target.value })} />
+              </label>
+              <button type="button" className="btn small" disabled={busy} onClick={() => { const p = checkAviso(avisos[docId]); if (p) return setNote({ tone: 'error', text: p }); setOpen(null); run((b) => b.pedirRevision(docId, avisos[docId].trim()), 'Aviso enviado al docente.') }}>Enviar aviso</button>
+            </div>
+          )}
+        </>
+      )}
+    </article>
+  )
+}
+
 // Notas finales de una materia y cuatrimestre: el preceptor las aprueba para el boletín o le pide al docente que las revise.
-// Nunca las cambia.
-function Aprobar({ course }) {
+// Nunca las cambia. Si en el curso hay alumnos que recursan materias en un curso inferior, también las ve y aprueba acá.
+function Aprobar({ course, userUid }) {
   const periods = useLoad('listPeriodos')
   const [anio, setAnio] = useState(String(new Date().getFullYear()))
   const [pid, setPid] = useState('')
@@ -115,6 +145,8 @@ function Aprobar({ course }) {
   const materias = state.plantel?.materias || []
   const materia = materias.find((m) => m.id === mid) || materias[0]
   const alumnos = state.plantel?.alumnos || []
+  const alumnosMateria = materia ? alumnosDeMateria(alumnos, materia.id) : []
+  const recursadas = recursadasParaAprobar(alumnos)
   useEffect(() => {
     let alive = true
     setState({ plantel: undefined, finals: {}, error: false })
@@ -123,21 +155,26 @@ function Aprobar({ course }) {
     return () => { alive = false }
   }, [course.id, anio])
   useEffect(() => {
-    if (!periodo || !materia || !alumnos.length) return undefined
+    if (!periodo || (!materia && !recursadas.length) || !alumnos.length) return undefined
+    const regIds = materia ? alumnosMateria.map((a) => noteDocId(periodo, course.id, materia.id, a.uid)) : []
+    const recIds = recursadas.map((r) => noteDocId(periodo, r.cursoId, r.asignaturaId, r.uid))
+    const allIds = [...new Set([...regIds, ...recIds])]
+    if (!allIds.length) return undefined
     let alive = true
-    backend().then((b) => b.getNotasFinales(alumnos.map((a) => noteDocId(periodo, course.id, materia.id, a.uid))))
+    backend().then((b) => b.getNotasFinales(allIds))
       .then((finals) => alive && setState((s) => ({ ...s, finals, error: false }))).catch(() => alive && setState((s) => ({ ...s, error: true })))
     return () => { alive = false }
   }, [course.id, periodo?.id, materia?.id, state.plantel, version]) // eslint-disable-line react-hooks/exhaustive-deps
   if (periods.error || state.error) return <Notice tone="error">No se pudo leer. Revisá la conexión y las reglas publicadas.</Notice>
   if (!periods.data || state.plantel === undefined) return <p role="status">Cargando…</p>
   const idOf = (a) => noteDocId(periodo, course.id, materia.id, a.uid)
+  const recIdOf = (r) => noteDocId(periodo, r.cursoId, r.asignaturaId, r.uid)
   const run = async (fn, ok) => {
     setBusy(true); setNote(null)
     try { await fn(await backend()); setNote({ tone: 'success', text: ok }); setVersion((v) => v + 1) } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
     setBusy(false)
   }
-  const pendientes = alumnos.filter((a) => aprobable(state.finals[idOf(a)]) && estadoNota(state.finals[idOf(a)]) === 'cargada')
+  const pendientes = alumnosMateria.filter((a) => aprobable(state.finals[idOf(a)]) && estadoNota(state.finals[idOf(a)]) === 'cargada')
   return (
     <>
       <label className="field"><span>Ciclo lectivo</span><input type="text" inputMode="numeric" maxLength={4} value={anio} onChange={(e) => setAnio(e.target.value)} /></label>
@@ -148,34 +185,21 @@ function Aprobar({ course }) {
             <label className="field"><span>Materia</span><select value={materia.id} onChange={(e) => setMid(e.target.value)}>{materias.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}</select></label>
             {alumnos.length > 0 && periodo.tipo === 'cuatrimestre' && <PedidoCarga course={course} periodo={periodo} materias={materias} alumnos={alumnos} />}
             <p className="qpts">Aprobá lo que cargó el docente para que entre al boletín. No podés cambiar una nota: si algo no está bien, pedile que lo revise.</p>
-            {alumnos.map((a) => {
-              const f = state.finals[idOf(a)]
-              const e = estadoNota(f)
-              return (
-                <article key={a.uid} className="card">
-                  <h3 className="h3">{a.nombre} <span className="status-chip">{estadoLabel(e)}</span></h3>
-                  {periodo.tipo === 'anual'
-                    ? <p className="qpts">Nota final: <strong>{f?.nota ?? '—'}</strong> · Diciembre: <strong>{textoIntensificacion(f, 'dic') || '—'}</strong> · Febrero: <strong>{textoIntensificacion(f, 'feb') || '—'}</strong></p>
-                    : <p className="qpts">Nota final: <strong>{f?.nota ?? '—'}</strong> · Valoración: <strong>{f?.valoracion || '—'}</strong></p>}
-                  {e === 'revisar' && f.aviso && <p className="qpts">Aviso al docente: {f.aviso}</p>}
-                  {aprobable(f) && (
-                    <>
-                      <button type="button" className="btn small" disabled={busy || e === 'aprobada'} onClick={() => run((b) => b.aprobarNota(idOf(a)), 'Aprobada.')}>Aprobar</button>{' '}
-                      <button type="button" className="link" onClick={() => setOpen(open === a.uid ? null : a.uid)}>Pedir revisión</button>
-                      {open === a.uid && (
-                        <div className="fields">
-                          <label className="field"><span>¿Qué tiene que revisar el docente?</span>
-                            <input type="text" maxLength={MAX_AVISO} value={avisos[a.uid] || ''} onChange={(ev) => setAvisos({ ...avisos, [a.uid]: ev.target.value })} />
-                          </label>
-                          <button type="button" className="btn small" disabled={busy} onClick={() => { const p = checkAviso(avisos[a.uid]); if (p) return setNote({ tone: 'error', text: p }); setOpen(null); run((b) => b.pedirRevision(idOf(a), avisos[a.uid].trim()), 'Aviso enviado al docente.') }}>Enviar aviso</button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </article>
-              )
-            })}
+            {alumnosMateria.map((a) => (
+              <TarjetaNota key={a.uid} docId={idOf(a)} titulo={a.nombre} esRecursante={esRecursanteEnPlantel(a)} periodo={periodo} f={state.finals[idOf(a)]}
+                userUid={userUid} busy={busy} open={open} setOpen={setOpen} avisos={avisos} setAvisos={setAvisos} setNote={setNote} run={run} />
+            ))}
             {pendientes.length > 1 && <button type="button" className="btn" disabled={busy} onClick={() => run((b) => Promise.all(pendientes.map((a) => b.aprobarNota(idOf(a)))), 'Todas aprobadas.')}>Aprobar las {pendientes.length} cargadas</button>}
+            {recursadas.length > 0 && (
+              <>
+                <h2 className="h3">Materias recursadas en cursos inferiores</h2>
+                <p className="qpts">Tanto vos como el preceptor del curso inferior ven el mismo estado y pueden aprobarlas para el boletín único del alumno.</p>
+                {recursadas.map((r) => (
+                  <TarjetaNota key={recIdOf(r)} docId={recIdOf(r)} titulo={`${r.nombre} · ${r.asignatura} (${r.cursoNombre})`} esRecursante={false} periodo={periodo}
+                    f={state.finals[recIdOf(r)]} userUid={userUid} busy={busy} open={open} setOpen={setOpen} avisos={avisos} setAvisos={setAvisos} setNote={setNote} run={run} />
+                ))}
+              </>
+            )}
           </>
         )}
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
@@ -211,7 +235,7 @@ export default function Preceptor() {
                 {(course.diasEF || []).length === 0 && <Notice tone="warn">Este curso todavía no tiene cargados los días de Educación Física: se cuenta como si no tuviera.</Notice>}
                 <Day key={course.id} course={course} />
               </>
-            ) : tab === 'boletin' ? <BoletinCurso key={course.id} course={course} /> : <Aprobar key={course.id} course={course} />}
+            ) : tab === 'boletin' ? <BoletinCurso key={course.id} course={course} /> : <Aprobar key={course.id} course={course} userUid={user?.uid} />}
           </>
         )}
       </div>

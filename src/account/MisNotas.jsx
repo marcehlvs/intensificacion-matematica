@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import Empty from '../shared/Empty'
 import { backend, useAccount } from './store'
-import { currentYear } from './estructuraLogic'
+import { currentYear, isPartial, cursaMateria } from './estructuraLogic'
 import { idsNotasFinales, idsParciales, resumenId, miniRows, rowHasData } from './miniBoletinLogic'
 import BoletinPublicado from './BoletinPublicado'
 
@@ -22,21 +22,30 @@ function useMini(uid, anio) {
         const b = await backend()
         const insc = await b.getMisInscripciones(uid, anio)
         if (!insc.length) return alive && setState({ status: 'nocurso', rows: [] })
-        const cursoId = insc[0].cursoId
-        let minis
-        try { minis = await b.listMinisVisibles(anio, cursoId) } catch (e) { if (denied(e)) return alive && setState({ status: 'closed', rows: [] }); throw e }
-        if (!minis.length) return alive && setState({ status: 'empty', rows: [] })
-        const asig = minis.map((m) => m.asignaturaId)
-        const con = (campo) => minis.filter((m) => m[campo]).map((m) => m.asignaturaId)
-        const [finals, resumenes, parciales, subjects] = await Promise.all([
-          b.getNotasFinalesSeguras(idsNotasFinales(anio, cursoId, asig, uid)),
-          b.getResumenesSeguros(con('asistencia').map((a) => resumenId(anio, cursoId, a, uid))),
-          b.getParcialesSeguras(idsParciales(anio, cursoId, con('parciales'), uid)),
-          b.listAsignaturas(),
-        ])
+        const ordenadas = [...insc].sort((a, x) => Number(isPartial(a)) - Number(isPartial(x)))
+        let porCurso
+        try {
+          porCurso = await Promise.all(ordenadas.map(async (e) => {
+            const all = await b.listMinisVisibles(anio, e.cursoId)
+            return { insc: e, minis: all.filter((m) => cursaMateria(e, m.asignaturaId)) }
+          }))
+        } catch (e) { if (denied(e)) return alive && setState({ status: 'closed', rows: [] }); throw e }
+        const activos = porCurso.filter((x) => x.minis.length > 0)
+        if (!activos.length) return alive && setState({ status: 'empty', rows: [] })
+        const subjects = await b.listAsignaturas()
         const nombres = Object.fromEntries(subjects.map((s) => [s.id, s.nombre]))
-        const rows = miniRows({ anio, cursoId, uid, minis, nombres, finals, resumenes, parciales })
-        if (alive) setState({ status: 'ok', rows })
+        const bloques = await Promise.all(activos.map(async ({ insc: e, minis }) => {
+          const asig = minis.map((m) => m.asignaturaId)
+          const con = (campo) => minis.filter((m) => m[campo]).map((m) => m.asignaturaId)
+          const [finals, resumenes, parciales] = await Promise.all([
+            b.getNotasFinalesSeguras(idsNotasFinales(anio, e.cursoId, asig, uid)),
+            b.getResumenesSeguros(con('asistencia').map((a) => resumenId(anio, e.cursoId, a, uid))),
+            b.getParcialesSeguras(idsParciales(anio, e.cursoId, con('parciales'), uid)),
+          ])
+          return miniRows({ anio, cursoId: e.cursoId, uid, minis, nombres, finals, resumenes, parciales })
+            .map((r) => ({ ...r, key: `${e.cursoId}_${r.asignaturaId}`, nombre: isPartial(e) ? `${r.nombre} (recursada)` : r.nombre }))
+        }))
+        if (alive) setState({ status: 'ok', rows: bloques.flat() })
       } catch { if (alive) setState({ status: 'error', rows: [] }) }
     })()
     return () => { alive = false }
@@ -55,7 +64,7 @@ export function MiniBoletinView({ uid, anio = currentYear() }) {
     <>
       <p className="qpts">Es un resumen informativo de cada materia: no reemplaza al boletín oficial de la escuela. Las notas pueden cambiar hasta que el preceptor las revise.</p>
       {rows.map((r) => (
-        <article key={r.asignaturaId} className="card">
+        <article key={r.key || r.asignaturaId} className="card">
           <h3 className="h3">{r.nombre}</h3>
           {!rowHasData(r) ? <p>Todavía no hay nada cargado en esta materia.</p> : (
             <dl className="mini-grid">
