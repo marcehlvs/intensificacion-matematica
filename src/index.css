@@ -286,6 +286,12 @@ main:focus, main:focus-visible { outline: none; }
   padding: var(--s-4); margin-bottom: var(--s-3); box-shadow: var(--sh-1);
 }
 @media (min-width: 768px) { .card { padding: var(--s-5); } }
+fieldset.card { min-width: 0; margin-inline: 0; }
+fieldset.card > legend {
+  float: left; width: 100%; padding: 0; margin: 0 0 var(--s-3);
+  font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; color: var(--text); line-height: 1.2;
+}
+fieldset.card > legend + * { clear: both; }
 .card-head { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); flex-wrap: wrap; }
 .qnum { background: var(--primary-soft); color: var(--primary); font-family: var(--font-display); font-weight: 700; border-radius: var(--r-sm); padding: 2px var(--s-2); font-size: var(--fs-sm); }
 .qpts { color: var(--text-muted); font-size: var(--fs-xs); font-weight: 600; }
@@ -693,11 +699,14 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .upload { justify-self: center; gap: var(--s-2); cursor: pointer; }
 .upload:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .session {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-2) var(--s-3);
-  width: fit-content; max-width: 100%; margin: 0 auto var(--s-4); padding: var(--s-1) var(--s-2) var(--s-1) var(--s-4);
-  background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-pill); box-shadow: var(--sh-1);
-  font-size: var(--fs-sm); color: var(--text-muted); overflow-wrap: anywhere;
+  display: flex; flex-wrap: nowrap; align-items: center; gap: var(--s-2);
+  width: 100%; max-width: 640px; min-width: 0; margin: 0 auto var(--s-3); padding: 6px var(--s-2) 6px var(--s-3);
+  background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-md); box-shadow: var(--sh-1);
+  font-size: var(--fs-sm); color: var(--text-muted);
 }
+.session > .status-chip { flex: none; }
+.session > span:not(.status-chip) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session > .btn { flex: none; min-height: 34px; padding: 0 var(--s-3); font-size: var(--fs-xs); }
 .nav a.account-link { width: var(--tap); padding: 0; flex: none; }
 @media (max-width: 479px) {
   .nav { gap: 2px; }
@@ -711,7 +720,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .weak { color: var(--no); font-weight: 700; }
 .wide-panel { max-width: 1200px; margin: 0 auto; display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr); }
 .wide-panel > .modes { justify-self: center; }
-.tabs { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.tabs { display: flex; flex-wrap: wrap; gap: var(--s-1); width: 100%; max-width: 100%; min-width: 0; }
 .tabs button { min-height: var(--tap); padding: 0 var(--s-4); border-radius: var(--r-pill); border: var(--bw) solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 .tabs button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 /* En el celular las solapas van en una sola fila que se desliza hacia los costados (Directivo, Ajustes, Preceptor, Materias y Estructura). */
@@ -1126,8 +1135,25 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 }
 @media (max-width: 767px) { .grade-row { padding: var(--s-3); } }
 .grade-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
-.nav-stack { display: grid; gap: var(--s-2); justify-items: start; }
-.nav-stack > .modes { justify-self: stretch; }
+.nav-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); width: 100%; min-width: 0; }
+.nav-stack > .modes { justify-self: center; max-width: 100%; }
+/* Sub-solapas livianas con subrayado tipo cuaderno, para distinguir jerarquías sin apilar filas de píldoras iguales. */
+.subtabs {
+  display: flex; align-items: center; gap: var(--s-1); width: 100%; max-width: 100%; min-width: 0;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  border-bottom: 2px solid var(--border);
+}
+.subtabs::-webkit-scrollbar { display: none; }
+.subtabs button {
+  flex: none; white-space: nowrap; min-height: 42px; padding: 0 var(--s-3); margin-bottom: -2px;
+  background: none; border: 0; border-bottom: 2.5px solid transparent; border-radius: var(--r-sm) var(--r-sm) 0 0;
+  font: inherit; font-size: var(--fs-sm); font-weight: 700; color: var(--text-muted); cursor: pointer;
+  transition: color var(--ease), border-color var(--ease), background var(--ease);
+}
+.subtabs button:hover { color: var(--text); background: var(--surface-2); }
+.subtabs button[aria-pressed='true'] { color: var(--primary); border-bottom-color: var(--primary); }
+details.card > summary { min-height: 36px; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); cursor: pointer; }
+details.card[open] > summary { margin-bottom: var(--s-3); padding-bottom: var(--s-2); border-bottom: var(--bw) solid var(--border); }
 
 .people { list-style: none; margin: 0 0 var(--s-3); padding: 0; }
 .card.people { padding: 0; overflow: hidden; }

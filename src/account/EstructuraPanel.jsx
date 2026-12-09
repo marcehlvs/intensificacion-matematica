@@ -125,23 +125,25 @@ function Courses({ courses, preceptors, reload, admin }) {
   const sorted = [...courses].sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion) || a.turno.localeCompare(b.turno))
   return (
     <>
-      <fieldset className="card">
-        <legend>Nuevo curso</legend>
-        <label className="field"><span>Nivel</span>
-          <select value={f.nivel} onChange={set('nivel')}>{NIVELES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}</select>
-        </label>
-        <label className="field"><span>Año o grado (1 a 6)</span><input type="number" min="1" max="6" value={f.anio} onChange={set('anio')} /></label>
-        <label className="field"><span>Sección</span><input type="text" maxLength={6} value={f.seccion} onChange={set('seccion')} autoComplete="off" /></label>
-        <label className="field"><span>Turno</span>
-          <select value={f.turno} onChange={set('turno')}>{TURNOS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
-        </label>
-        <label className="field"><span>Nombre (opcional)</span><input type="text" maxLength={80} value={f.nombre} onChange={set('nombre')} autoComplete="off" /></label>
-        <label className="field"><span>Curso de la intensificación que le corresponde (opcional)</span>
-          <select value={f.grupo} onChange={set('grupo')}><option value="">Ninguno</option>{GRUPOS.map((g) => <option key={g} value={g}>{g}</option>)}</select>
-        </label>
-        <button type="button" className="btn small" onClick={add}>Crear curso</button>
-        {note && <Notice tone={note.tone}>{note.text}</Notice>}
-      </fieldset>
+      <details className="card att-more" open={sorted.length === 0}>
+        <summary><strong>+ Nuevo curso</strong></summary>
+        <div className="fields">
+          <label className="field"><span>Nivel</span>
+            <select value={f.nivel} onChange={set('nivel')}>{NIVELES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}</select>
+          </label>
+          <label className="field"><span>Año o grado (1 a 6)</span><input type="number" min="1" max="6" value={f.anio} onChange={set('anio')} /></label>
+          <label className="field"><span>Sección</span><input type="text" maxLength={6} value={f.seccion} onChange={set('seccion')} autoComplete="off" /></label>
+          <label className="field"><span>Turno</span>
+            <select value={f.turno} onChange={set('turno')}>{TURNOS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select>
+          </label>
+          <label className="field"><span>Nombre (opcional)</span><input type="text" maxLength={80} value={f.nombre} onChange={set('nombre')} autoComplete="off" /></label>
+          <label className="field"><span>Curso de la intensificación que le corresponde (opcional)</span>
+            <select value={f.grupo} onChange={set('grupo')}><option value="">Ninguno</option>{GRUPOS.map((g) => <option key={g} value={g}>{g}</option>)}</select>
+          </label>
+          <div><button type="button" className="btn small" onClick={add}>Crear curso</button></div>
+          {note && <Notice tone={note.tone}>{note.text}</Notice>}
+        </div>
+      </details>
       <h2 className="h3">Cursos</h2>
       {delNote && <Notice tone={delNote.tone}>{delNote.text}</Notice>}
       {sorted.length === 0 ? <p className="qpts">Todavía no hay cursos.</p> : (
@@ -189,15 +191,17 @@ function Subjects({ subjects, reload }) {
   const sorted = [...subjects].sort((a, b) => a.nivel.localeCompare(b.nivel) || a.nombre.localeCompare(b.nombre, 'es'))
   return (
     <>
-      <fieldset className="card">
-        <legend>Nueva materia</legend>
-        <label className="field"><span>Nombre</span><input type="text" maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="off" /></label>
-        <label className="field"><span>Nivel</span>
-          <select value={nivel} onChange={(e) => setNivel(e.target.value)}>{NIVELES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}</select>
-        </label>
-        <button type="button" className="btn small" onClick={add}>Crear materia</button>
-        {note && <Notice tone={note.tone}>{note.text}</Notice>}
-      </fieldset>
+      <details className="card att-more" open={sorted.length === 0}>
+        <summary><strong>+ Nueva materia</strong></summary>
+        <div className="fields">
+          <label className="field"><span>Nombre</span><input type="text" maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} autoComplete="off" /></label>
+          <label className="field"><span>Nivel</span>
+            <select value={nivel} onChange={(e) => setNivel(e.target.value)}>{NIVELES.map((n) => <option key={n.id} value={n.id}>{n.label}</option>)}</select>
+          </label>
+          <div><button type="button" className="btn small" onClick={add}>Crear materia</button></div>
+          {note && <Notice tone={note.tone}>{note.text}</Notice>}
+        </div>
+      </details>
       <h2 className="h3">Materias</h2>
       {sorted.length === 0 ? <p className="qpts">Todavía no hay materias.</p> : (
         <ul className="slist">
@@ -533,11 +537,14 @@ function DirectorioSync({ accounts, roles }) {
     setBusy(false)
   }
   return (
-    <>
-      <p className="qpts">El directivo arma la estructura con un directorio mínimo (nombre, curso y sección; sin email ni visitas) que se actualiza acá, igual que el listado del preceptor. Tocá el botón cuando se registren alumnos nuevos o cambie un nombre.</p>
-      <button type="button" className="btn ghost" disabled={busy} onClick={sync}>{busy ? 'Actualizando…' : 'Actualizar el directorio del directivo'}</button>
-      {note && <Notice tone={note.tone}>{note.text}</Notice>}
-    </>
+    <details className="card att-more">
+      <summary><strong>Directorio del directivo</strong><span className="qpts"> — sincronizar nombres y cursos</span></summary>
+      <div className="fields">
+        <p className="qpts">Copia al directorio mínimo del directivo el nombre, curso y sección de cada cuenta (sin email ni visitas). Usalo cuando ingresen alumnos nuevos o cambie un nombre.</p>
+        <div><button type="button" className="btn small ghost" disabled={busy} onClick={sync}>{busy ? 'Actualizando…' : 'Actualizar el directorio del directivo'}</button></div>
+        {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      </div>
+    </details>
   )
 }
 
@@ -558,15 +565,14 @@ export default function EstructuraPanel({ directivo = false }) {
   const data = { courses: courses.data, subjects: subjects.data, links: links.data, enrollments: enrollments.data, roles: roles.data, accounts: students.data, periods: periods.data }
   return (
     <>
-      <p className="qpts">Arma la escuela: cursos, materias, qué docente dicta cada materia en cada curso y qué alumnos cursan. Todavía no cambia lo que ven los alumnos: convive con el curso que eligieron al registrarse.{directivo ? ' La lista de alumnos sale del directorio que actualiza el docente (nombre, curso y sección).' : ''}</p>
-      {!directivo && <DirectorioSync accounts={data.accounts} roles={data.roles} />}
-      <SchoolHeader key={`${school.data.school}|${school.data.district}|${school.data.shift}`} initial={school.data} onSaved={school.reload} />
-      <div className="tabs" role="group" aria-label="Estructura">
+      <div className="subtabs" role="group" aria-label="Estructura">
         {SECTIONS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>
       {section === 'cursos' ? <Courses admin={!directivo} courses={data.courses} preceptors={data.roles.filter((r) => r.rol === 'preceptor' && r.activo !== false).map((r) => ({ uid: r.uid, name: data.accounts.find((a) => a.uid === r.uid)?.name || '' }))} reload={reload} />
         : section === 'materias' ? <Subjects subjects={data.subjects} reload={reload} />
         : <PerCourse data={data} reload={reload} />}
+      <SchoolHeader key={`${school.data.school}|${school.data.district}|${school.data.shift}`} initial={school.data} onSaved={school.reload} />
+      {!directivo && <DirectorioSync accounts={data.accounts} roles={data.roles} />}
     </>
   )
 }

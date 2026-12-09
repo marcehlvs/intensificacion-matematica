@@ -322,9 +322,9 @@ function Settings() {
   return (
     <>
       <div className="nav-stack">
-        <div className="modes" role="group" aria-label="Área de ajustes">
+        <div className="subtabs" role="group" aria-label="Área de ajustes">
           {SETTINGS_AREAS.map(([id, label, ids]) => (
-            <button key={id} type="button" aria-pressed={areaActual[0] === id} className={areaActual[0] === id ? 'on' : ''} onClick={() => setSection(ids[0])}>{label}</button>
+            <button key={id} type="button" aria-pressed={areaActual[0] === id} onClick={() => setSection(ids[0])}>{label}</button>
           ))}
         </div>
         <div className="tabs" role="group" aria-label="Ajustes">

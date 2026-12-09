@@ -36,8 +36,13 @@ describe('chips de estado semánticos y skeleton accesible', () => {
 })
 
 describe('navegación fija, barra de sesión con rol y convivencia de flotantes', () => {
-  it('la barra superior es sticky y eleva el botón de video cuando aparece una barra inferior .dock', () => {
+  it('la barra superior es sticky, las filas de solapas no desbordan el ancho móvil y el video convive con .dock', () => {
     expect(css).toMatch(/\.nav-wrap\s*\{[^}]*position:\s*sticky;\s*top:\s*0;/)
+    expect(css).toMatch(/\.nav-stack\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)[^}]*min-width:\s*0/)
+    expect(css).toMatch(/\.tabs\s*\{[^}]*min-width:\s*0/)
+    expect(css).toMatch(/\.subtabs\s*\{[^}]*min-width:\s*0/)
+    expect(css).toMatch(/\.session\s*\{[^}]*flex-wrap:\s*nowrap/)
+    expect(css).toContain('fieldset.card > legend')
     expect(css).toContain('body:has(.dock) :is(.nov-card, .nov-mini)')
     expect(css).toContain('html:has(.dock) { scroll-padding-bottom:')
   })
@@ -74,6 +79,11 @@ describe('portada del alumno y organización de paneles', () => {
   it('Ajustes del administrador y el panel Directivo agrupan todas sus secciones sin perder ninguna', () => {
     const teacher = read('account/Teacher.jsx')
     const directivo = read('account/Directivo.jsx')
+    const estructura = read('account/EstructuraPanel.jsx')
+    expect(estructura).toContain('className="subtabs"')
+    expect(estructura).toContain('+ Nuevo curso')
+    expect(estructura).toContain('+ Nueva materia')
+    expect(estructura).toContain('Directorio del directivo')
     expect(teacher).toContain('SETTINGS_AREAS')
     for (const id of ['ejercicios', 'material', 'roles', 'estructura', 'familias', 'codigos', 'aprobar', 'historial', 'respaldo']) {
       expect(teacher).toContain(`'${id}'`)
