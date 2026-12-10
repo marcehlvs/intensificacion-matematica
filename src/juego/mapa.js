@@ -59,9 +59,9 @@ export function puntajeJuego(practica, statePractica = {}, examen = null, progre
     ? practica.exercises.reduce((s, e) => s + countedItems(e, values).filter((i) => first[i.id] === true).length, 0)
     : 0
 
-  const practicaScore = practica ? scoreOf(practica, first, values) : (totalItems ? Math.round((firstOk / totalItems) * 100) : 0)
-  const hasExam = Boolean(examen && progressExamen && progressExamen.status === 'done' && typeof progressExamen.score === 'number')
-  const examScore = hasExam ? Math.round(progressExamen.score) : null
+  const practicaScore = practica ? scoreOf(practica.exercises, first).score : 0
+  const hasExam = Boolean(examen && progressExamen && progressExamen.status === 'done' && !progressExamen.hidden && typeof progressExamen.pct === 'number')
+  const examScore = hasExam ? progressExamen.pct : null
   const finalScore = hasExam ? Math.round((practicaScore + examScore) / 2) : practicaScore
 
   return {

@@ -1,123 +1,134 @@
-// Dibujo del modo aventura: pixel art generado por código (baldosas, puertas, personaje).
-// Todo se dibuja a 16 px por baldosa y el navegador lo agranda sin suavizar.
+// Dibujo del modo aventura. Los personajes y objetos son pixel art propio (public/juego/*.png);
+// el suelo se dibuja por código. Todo se muestra sin suavizar.
 import { T, COLS } from './mapa'
 
+const BASE = import.meta.env.BASE_URL
+const HERO_W = 40, HERO_H = 40 // celda de la hoja del héroe: 3 columnas (parado, paso A, paso B) × 3 filas (frente, espalda, costado)
+const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h) }
 const hash = (a, b) => {
   let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295
 }
-const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h) }
 
-function tree(ctx, x, y) {
-  rect(ctx, '#5b3a1e', x + 7, y + 12, 3, 4)
-  rect(ctx, '#245a2a', x + 3, y + 1, 10, 2); rect(ctx, '#2f6b34', x + 1, y + 3, 14, 9); rect(ctx, '#245a2a', x + 3, y + 12, 10, 1)
-  rect(ctx, '#245a2a', x + 9, y + 8, 5, 3); rect(ctx, '#4a9a44', x + 4, y + 3, 4, 3); rect(ctx, '#4a9a44', x + 2, y + 6, 2, 2)
+const load = (name) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `${BASE}juego/${name}` })
+const scratch = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); return [c, x] }
+
+// Recorte útil (sin transparencia) de cada celda de una hoja.
+function trims(img, cols, cw, ch) {
+  const d = scratch(img)[1].getImageData(0, 0, img.width, img.height).data, out = []
+  for (let k = 0; k < cols * Math.floor(img.height / ch); k++) {
+    const ox = (k % cols) * cw, oy = Math.floor(k / cols) * ch
+    let x0 = cw, y0 = ch, x1 = -1, y1 = -1
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      if (d[((oy + y) * img.width + ox + x) * 4 + 3] > 0) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+    }
+    out.push(x1 < 0 ? null : { sx: ox + x0, sy: oy + y0, sw: x1 - x0 + 1, sh: y1 - y0 + 1 })
+  }
+  return { img, t: out }
 }
 
-function wall(ctx, x, y, r, c) {
-  rect(ctx, '#9aa0b0', x, y, T, T); rect(ctx, '#b9bfcc', x, y, T, 1)
-  for (const dy of [5, 10, 15]) rect(ctx, '#6f7686', x, y + dy, T, 1)
-  const o = (r + c) % 2 ? 4 : 10
-  rect(ctx, '#6f7686', x + o, y, 1, 5); rect(ctx, '#6f7686', x + ((o + 6) % 16), y + 5, 1, 5); rect(ctx, '#6f7686', x + o, y + 10, 1, 5)
+function grayOf(img) { // el héroe empieza en gris y gana color con el avance
+  const [c, x] = scratch(img), im = x.getImageData(0, 0, c.width, c.height), d = im.data
+  for (let i = 0; i < d.length; i += 4) { const g = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; d[i] = d[i + 1] = d[i + 2] = g }
+  x.putImageData(im, 0, 0)
+  return c
+}
+
+let art
+export function loadArt() {
+  art ||= Promise.all(['heroe.png', 'escenario.png', 'objetos.png'].map(load)).then(([heroe, esc, obj]) =>
+    heroe && esc && obj ? { heroe, gris: grayOf(heroe), esc: trims(esc, 4, 56, 56), obj: trims(obj, 4, 40, 40) } : null)
+  return art
+}
+
+// escenario: 0 árbol, 1 arbusto, 2 roca, 3 muro, 4 puerta cerrada, 5 puerta abierta, 6 farol, 7 cartel
+// objetos: 0 llave, 1 cofre cerrado, 2 cofre abierto, 3 candado, 4 humo, 5 estrella, 6 corazón, 7 escudo
+const put = (ctx, atlas, i, cx, by, k = 1) => {
+  const r = atlas.t[i]; if (!r) return
+  ctx.drawImage(atlas.img, r.sx, r.sy, r.sw, r.sh, Math.round(cx - (r.sw * k) / 2), Math.round(by - r.sh * k), Math.round(r.sw * k), Math.round(r.sh * k))
 }
 
 // Fondo fijo del nivel, dibujado una sola vez.
-export function buildLevel(lv) {
+export function buildLevel(lv, a) {
   const cv = document.createElement('canvas')
   cv.width = COLS * T; cv.height = lv.rows * T
   const ctx = cv.getContext('2d')
   const GRASS = ['#86c06c', '#7fb866', '#8ac671']
+  ctx.save(); ctx.scale(2, 2) // el suelo se dibuja en unidades de 16 y se agranda al doble
   for (let r = 0; r < lv.rows; r++) {
     for (let c = 0; c < COLS; c++) {
-      const x = c * T, y = r * T, h = hash(c, r), ch = lv.grid[r][c]
+      const x = c * 16, y = r * 16, h = hash(c, r)
       if (c >= 4 && c <= 6) { // camino de tierra
-        rect(ctx, '#d8b97f', x, y, T, T)
-        if (h > 0.6) rect(ctx, '#c19f63', x + Math.floor(h * 97) % 13 + 1, y + Math.floor(h * 53) % 13 + 1, 2, 1)
+        rect(ctx, '#d8b97f', x, y, 16, 16)
+        if (h > 0.5) rect(ctx, '#c19f63', x + (Math.floor(h * 97) % 13) + 1, y + (Math.floor(h * 53) % 13) + 1, 2, 0.5)
+        if (h > 0.8) rect(ctx, '#e6cd9c', x + (Math.floor(h * 71) % 13) + 1, y + (Math.floor(h * 31) % 13) + 1, 1, 0.5)
       } else {
-        rect(ctx, GRASS[Math.floor(h * 3) % 3], x, y, T, T)
-        if (h > 0.8) rect(ctx, '#6aa355', x + Math.floor(h * 40) % 12 + 2, y + Math.floor(h * 70) % 12 + 2, 2, 1)
-        if (h > 0.94) rect(ctx, h > 0.97 ? '#ffffff' : '#ffd84a', x + Math.floor(h * 90) % 13 + 1, y + Math.floor(h * 30) % 13 + 1, 1, 1)
+        rect(ctx, GRASS[Math.floor(h * 3) % 3], x, y, 16, 16)
+        if (h > 0.6) rect(ctx, '#6aa355', x + (Math.floor(h * 40) % 12) + 2, y + (Math.floor(h * 70) % 12) + 2, 2, 0.5)
+        if (h > 0.94) rect(ctx, h > 0.97 ? '#ffffff' : '#ffd84a', x + (Math.floor(h * 90) % 13) + 1, y + (Math.floor(h * 30) % 13) + 1, 1, 0.5)
       }
-      if (ch === '#') (lv.gateAt[r] !== undefined ? wall(ctx, x, y, r, c) : tree(ctx, x, y))
+    }
+  }
+  ctx.restore()
+  const wall = a.esc.t[3]
+  for (let r = 0; r < lv.rows; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (lv.grid[r][c] !== '#') continue
+      const x = c * T, by = r * T + T - 1, h = hash(c * 3, r * 5)
+      if (lv.gateAt[r] !== undefined) { // muro de piedra con faroles junto a la puerta
+        for (const dy of [0, T / 2]) ctx.drawImage(a.esc.img, wall.sx, wall.sy, wall.sw, wall.sh, x, r * T + dy, T, T / 2)
+        if (c === 4 || c === 6) put(ctx, a.esc, 6, x + T / 2, by)
+      } else if (c === 0 || c === COLS - 1 || r === 0 || h < 0.5) put(ctx, a.esc, 0, x + T / 2 + Math.round((h - 0.5) * 4), by)
+      else put(ctx, a.esc, h < 0.8 ? 1 : 2, x + T / 2, by)
     }
   }
   return cv
 }
 
-export function drawGate(ctx, x, y, { st, label, boss, open, pulse, flash = 0 }) {
-  rect(ctx, '#2a2f3d', x + 3, y + 3, T - 6, T - 3)
-  if (flash > 0) {
-    ctx.globalAlpha = Math.min(1, flash * 0.75)
-    rect(ctx, '#ffe566', x + 2, y + 2, T - 4, T - 2)
-    ctx.globalAlpha = 1
-  }
-  const hgt = Math.round((T - 3) * (1 - open))
-  const col = st === 'done' ? '#2f9a5a' : st === 'current' ? (boss ? '#c8962c' : '#2f55c9') : '#6b6f7d'
-  if (hgt > 0) {
-    rect(ctx, col, x + 3, y + 3, T - 6, hgt)
-    rect(ctx, 'rgba(0,0,0,.18)', x + 8, y + 3, 1, hgt); rect(ctx, 'rgba(0,0,0,.25)', x + 3, y + 3, T - 6, 1)
-    if (st === 'locked') {
-      rect(ctx, '#e0b84a', x + 6, y + 8, 4, 4); rect(ctx, '#e0b84a', x + 6, y + 5, 4, 1)
-      rect(ctx, '#e0b84a', x + 6, y + 6, 1, 2); rect(ctx, '#e0b84a', x + 9, y + 6, 1, 2)
-    } else if (hgt > 8) {
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 8px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
-      ctx.fillText(st === 'done' ? '✓' : label, x + 8, y + 11)
+// Puerta del nivel: cerrada con candado, abierta, y entre medio un poco de humo.
+export function drawDoor(ctx, a, x, y, { st, label, boss, open, pulse }) {
+  const cx = x + T / 2, by = y + T - 1
+  if (open > 0) put(ctx, a.esc, 5, cx, by)
+  if (open < 1) {
+    ctx.save(); ctx.globalAlpha = 1 - open
+    if (st === 'current') { ctx.shadowColor = '#ffe566'; ctx.shadowBlur = 3 + 7 * pulse }
+    put(ctx, a.esc, 4, cx, by)
+    ctx.restore()
+    if (st === 'current') { // el número tapa el candado: esta puerta ya se puede abrir
+      ctx.globalAlpha = 1 - open
+      if (boss) put(ctx, a.obj, 5, cx, by - 8, 0.6)
+      else {
+        ctx.fillStyle = '#2f55c9'; ctx.beginPath(); ctx.arc(cx, by - 18, 9, 0, 7); ctx.fill()
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke()
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+        ctx.fillText(label, cx, by - 14)
+      }
+      ctx.globalAlpha = 1
     }
   }
-  rect(ctx, '#7a8091', x, y, 3, T); rect(ctx, '#7a8091', x + T - 3, y, 3, T); rect(ctx, '#8d93a5', x, y, T, 3)
-  if (st === 'current') {
-    ctx.globalAlpha = 0.3 + 0.4 * pulse
-    rect(ctx, '#ffe566', x + 3, y + 3, T - 6, 1); rect(ctx, '#ffe566', x + 3, y + 3, 1, T - 3); rect(ctx, '#ffe566', x + T - 4, y + 3, 1, T - 3)
-    ctx.globalAlpha = 1
-  }
-  if (flash > 0) {
-    const p = 1 - flash, rad = 5 + p * 12
-    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]
-    ctx.globalAlpha = Math.min(1, flash * 1.2)
-    dirs.forEach(([dx, dy], k) => {
-      const sx = Math.round(x + T / 2 + dx * rad) - 1, sy = Math.round(y + T / 2 + dy * rad) - 1
-      rect(ctx, k % 2 ? '#ffffff' : '#ffe566', sx, sy, 2, 2)
-    })
-    ctx.globalAlpha = 1
-  }
+  if (open > 0 && open < 1) { ctx.globalAlpha = Math.sin(open * Math.PI); put(ctx, a.obj, 4, cx, by - 4, 1.2); ctx.globalAlpha = 1 }
 }
 
-export function drawChest(ctx, x, y, open) {
-  rect(ctx, '#7a4a1e', x + 3, y + 7, 10, 7)
-  if (open) { rect(ctx, '#ffd84a', x + 4, y + 6, 8, 2); rect(ctx, '#a86a2c', x + 3, y + 3, 10, 3) } else rect(ctx, '#a86a2c', x + 3, y + 5, 10, 3)
-  rect(ctx, '#e0b84a', x + 3, y + 8, 10, 1); rect(ctx, '#e0b84a', x + 7, y + 9, 2, 3)
-}
+export const drawChest = (ctx, a, x, y, open) => put(ctx, a.obj, open ? 2 : 1, x + T / 2, y + T - 2)
 
-// Personaje provisorio (12×15 px): 4 direcciones, 2 cuadros de caminata. La remera va de gris a color con el avance.
-export function drawHero(ctx, fx, fy, dir, frame, moving, shirt) {
-  const left = Math.round(fx) - 6, top = Math.round(fy) - 14, flip = dir === 'right'
-  const bob = moving && frame ? 1 : 0
-  const r = (dx, dy, w, h, c, bobbed = true) => rect(ctx, c, flip ? left + 12 - dx - w : left + dx, top + dy + (bobbed ? bob : 0), w, h)
-  const skin = '#f0c294', hair = '#5a3a22', pants = '#3a4a78', shoe = '#2a2a2a'
-  rect(ctx, 'rgba(0,0,0,.25)', left + 2, Math.round(fy) - 1, 8, 2)
-  const side = dir === 'left' || dir === 'right'
-  if (side) { // piernas de perfil
-    const a = moving ? (frame ? 3 : 5) : 4, b = moving ? (frame ? 6 : 4) : 5
-    r(a, 11, 3, 3, pants, false); r(a, 14, 3, 1, shoe, false); r(b, 11, 3, 3, pants, false); r(b, 14, 3, 1, shoe, false)
-  } else {
-    const lh = moving && !frame ? 2 : 3, rh = moving && frame ? 2 : 3
-    r(3, 11, 3, lh, pants, false); r(3, 11 + lh, 3, 1, shoe, false)
-    r(6, 11, 3, rh, pants, false); r(6, 11 + rh, 3, 1, shoe, false)
-  }
-  r(2, 6, 8, 5, shirt); r(2, 10, 8, 1, 'rgba(0,0,0,.2)')
-  if (side) r(moving ? (frame ? 4 : 6) : 5, 7, 2, 4, 'rgba(0,0,0,.28)')
-  else { r(0, 7, 2, 4, skin); r(10, 7, 2, 4, skin) }
-  r(3, 1, 6, 6, skin)
-  if (dir === 'down') { r(2, 0, 8, 3, hair); r(2, 3, 1, 2, hair); r(9, 3, 1, 2, hair); r(4, 4, 1, 1, '#222'); r(7, 4, 1, 1, '#222') }
-  else if (dir === 'up') r(2, 0, 8, 7, hair)
-  else { r(2, 0, 8, 3, hair); r(6, 3, 3, 3, hair); r(4, 4, 1, 1, '#222'); r(2, 4, 1, 1, skin) }
+// Héroe: 4 direcciones (la derecha es el espejo de la izquierda) y pasos. Gris al empezar, a todo color al terminar.
+export function drawHero(ctx, a, fx, fy, dir, step, moving, color) {
+  const row = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, col = moving ? [1, 0, 2, 0][step % 4] : 0
+  const sx = col * HERO_W, sy = row * HERO_H, px = Math.round(fx), x = px - HERO_W / 2, y = Math.round(fy) - (HERO_H - 1)
+  rect(ctx, 'rgba(0,0,0,.25)', px - 8, Math.round(fy) - 1, 16, 3)
+  ctx.save()
+  if (dir === 'right') { ctx.translate(px * 2, 0); ctx.scale(-1, 1) }
+  ctx.drawImage(a.gris, sx, sy, HERO_W, HERO_H, x, y, HERO_W, HERO_H)
+  ctx.globalAlpha = color
+  ctx.drawImage(a.heroe, sx, sy, HERO_W, HERO_H, x, y, HERO_W, HERO_H)
+  ctx.restore()
 }
 
 // Globo debajo del personaje (así no tapa la puerta que tiene adelante).
 export function drawBubble(ctx, cx, y, text) {
-  ctx.font = 'bold 7px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
-  const w = Math.ceil(ctx.measureText(text).width) + 6, x = Math.round(cx - w / 2)
-  rect(ctx, '#141a2b', x - 1, y, w + 2, 11); rect(ctx, '#ffffff', x, y + 1, w, 9); rect(ctx, '#141a2b', Math.round(cx) - 1, y - 1, 3, 1)
-  ctx.fillStyle = '#141a2b'; ctx.fillText(text, Math.round(cx), y + 8)
+  ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+  const w = Math.ceil(ctx.measureText(text).width) + 8, x = Math.round(cx - w / 2)
+  rect(ctx, '#141a2b', x - 1, y, w + 2, 15); rect(ctx, '#ffffff', x, y + 1, w, 13); rect(ctx, '#141a2b', Math.round(cx) - 1, y - 1, 3, 1)
+  ctx.fillStyle = '#141a2b'; ctx.fillText(text, Math.round(cx), y + 11)
 }

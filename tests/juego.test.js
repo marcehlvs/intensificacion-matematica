@@ -60,7 +60,7 @@ describe('modo aventura', () => {
     const practica = COURSES[0].sections.A.terms[0].activities.find((a) => a.mode === 'practica')
     const allIds = practica.exercises.flatMap((e) => e.items.map((i) => i.id))
     const first = Object.fromEntries(allIds.map((id, idx) => [id, idx < Math.ceil(allIds.length * 0.8)]))
-    const res = puntajeJuego(practica, { first }, { id: 'ex1' }, { status: 'done', score: 80 })
+    const res = puntajeJuego(practica, { first }, { id: 'ex1' }, { status: 'done', score: 8, pct: 80 })
     expect(res.practica).toBeGreaterThanOrEqual(70)
     expect(res.final).toBeGreaterThanOrEqual(MIN_APROBADO)
     expect(res.aprobado).toBe(true)

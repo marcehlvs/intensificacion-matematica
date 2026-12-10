@@ -1,4 +1,4 @@
-import { lazy, useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { COURSES } from './data/courses'
 import Activity from './engine/Activity'
 import Empty from '../shared/Empty'
