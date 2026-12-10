@@ -96,12 +96,9 @@ export async function removeRole(uid) {
 }
 // Invitaciones por email (paso 3): las carga el docente; la persona las reclama al ingresar con ese email verificado.
 export const listInvitaciones = () => listAll('invitaciones')
-export const listFamilias = async () => (await getDocs(collection(db, 'familias'))).docs.map((d) => ({ uid: d.id, ...d.data() }))
 export const saveInvitacion = (email, { rol, hijos, nombre }) => setDoc(doc(db, 'invitaciones', email),
   { rol, ...(rol === 'familia' ? { hijos } : {}), ...(nombre ? { nombre } : {}), usada: false, at: serverTimestamp() })
 export const deleteInvitacion = (email) => deleteDoc(doc(db, 'invitaciones', email))
-// El docente vincula o cambia los hijos de una familia que ya tiene rol.
-export const saveFamilia = (uid, hijos) => setDoc(doc(db, 'familias', uid), { hijos, at: serverTimestamp() })
 // Al ingresar con un email verificado: si hay una invitación sin usar, crea el rol (y los hijos) y la marca como usada,
 // todo en un solo lote. Devuelve el rol reclamado, o null si no había invitación. Las reglas no dejan reclamar otra cosa.
 export async function claimInvitation(uid, email) {
@@ -128,7 +125,7 @@ export async function saveCodigos(list) {
 }
 export const listCodigos = () => listAll('codigos')
 export const deleteCodigo = (id) => deleteDoc(doc(db, 'codigos', id))
-export const getCodigo = async (id) => { const s = await getDoc(doc(db, 'codigos', id)); return s.exists() ? { id: s.id, ...s.data() } : null }
+const getCodigo = async (id) => { const s = await getDoc(doc(db, 'codigos', id)); return s.exists() ? { id: s.id, ...s.data() } : null }
 
 // Reclamo de un código por quien acaba de ingresar. Devuelve { tipo } o lanza un Error con «reason» (no-existe, usado,
 // hijos-pendientes, ya-tiene-cuenta). Alumno: perfil aprobado + directorio + inscripción + código usado, en un lote;
@@ -178,7 +175,7 @@ async function addToPlantel(code, uid) {
   }
 }
 // Familias que reclamaron un código y esperan el visto bueno del directivo o del docente.
-export const listFamiliasPendientes = async () => (await getDocs(query(collection(db, 'familias'), where('estado', '==', 'pendiente')))).docs.map((d) => ({ uid: d.id, ...d.data() }))
+const listFamiliasPendientes = async () => (await getDocs(query(collection(db, 'familias'), where('estado', '==', 'pendiente')))).docs.map((d) => ({ uid: d.id, ...d.data() }))
 // Para la pantalla de aprobación: cada familia pendiente con el nombre del código y sus hijos (nombre, curso y sección del directorio).
 export async function listFamiliasPorAprobar() {
   const [pend, dir] = await Promise.all([listFamiliasPendientes(), listDirectorio()])
@@ -366,8 +363,6 @@ export async function createProfile(uid, { name, email, course, section }) {
   batch.set(newEvent(uid), event('ingreso'))
   await batch.commit()
 }
-// El alumno solo cambia su nombre: el curso y las materias que intensifica los cambia el docente.
-export const updateProfile = (uid, { name }) => updateDoc(userRef(uid), { name })
 // Docente: curso actual y materias que el alumno intensifica (por ejemplo ['2-A']).
 // La cuenta de prueba cambia su propio curso y sección (las reglas no se lo permiten a un alumno común).
 export const setTestGroup = (uid, { course, section }) => updateDoc(userRef(uid), { course, section })

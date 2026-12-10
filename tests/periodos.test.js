@@ -3,8 +3,8 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
 import {
-  periodSlug, periodId, noteId, publicationId, checkPeriod, periodTree, consolidated, yearStatus,
-  boletinVisible, legacyToNotes, checkNote, emptyNote,
+  periodSlug, periodId, noteId, publicationId, checkPeriod, periodTree, consolidated,
+  legacyToNotes, checkNote, emptyNote, average, round2,
   solicitudId, canAskAgain, canSeePartials, checkSolicitud, emptySolicitud, finalDoc, ALUMNOS_POR_LOTE,
 } from '../src/account/periodosLogic'
 
@@ -81,25 +81,11 @@ describe('consolidated (NotaCalculadora)', () => {
     const ps = periods.map((p) => (p.id === '2026_c2' ? { ...p, activo: false } : p))
     expect(consolidated('2026_anual', ps, { '2026_t1': { g: [9] } })).toBe(9)
   })
-  it('un periodo que no existe da null', () => { expect(consolidated('nada', periods, {})).toBeNull() })
-})
-
-describe('yearStatus', () => {
-  it('aprobada, a intensificar o en curso', () => {
-    expect(yearStatus('2026_anual', periods, { '2026_t1': { g: [8] }, '2026_c2': { g: [9] } })).toBe('aprobada')
-    expect(yearStatus('2026_anual', periods, { '2026_t1': { g: [8] }, '2026_c2': { g: [5] } })).toBe('intensifica')
-    expect(yearStatus('2026_anual', periods, { '2026_t1': { g: [8] } })).toBe('curso')
-    expect(yearStatus('2026_anual', periods, { '2026_anual': { manual: 4 } })).toBe('intensifica')
-  })
-})
-
-describe('boletinVisible', () => {
-  const pubs = [{ id: '2026_a', publicado: true }, { id: '2026_b', publicado: false }]
-  it('solo si todos los cursos del alumno están publicados', () => {
-    expect(boletinVisible('2026', ['a'], pubs)).toBe(true)
-    expect(boletinVisible('2026', ['a', 'b'], pubs)).toBe(false)
-    expect(boletinVisible('2026', ['c'], pubs)).toBe(false)
-    expect(boletinVisible('2026', [], pubs)).toBe(false)
+  it('un periodo que no existe da null y average/round2 redondean a centésimos', () => {
+    expect(consolidated('nada', periods, {})).toBeNull()
+    expect(average([7, 8, 8])).toBe(7.67)
+    expect(average([])).toBeNull()
+    expect(round2(1.005)).toBe(1.01)
   })
 })
 

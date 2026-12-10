@@ -1,7 +1,6 @@
 // Invitaciones y familias (paso 3 de docs/ROLES.md): lectura de la lista cargada por el docente (pegada o desde un
 // CSV) y armado de las invitaciones. Sin Firebase, para poder probarlo. Las reglas exigen el mismo formato.
 
-export const INVITE_ROLES = ['familia', 'directivo', 'preceptor', 'docente']
 export const INVITE_LABELS = { familia: 'Familia', directivo: 'Directivo', preceptor: 'Preceptor', docente: 'Docente' }
 export const MAX_HIJOS = 20
 

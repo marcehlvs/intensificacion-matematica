@@ -1,8 +1,7 @@
 // Pantalla del docente de una materia: valoración y nota final de cada cuatrimestre, y faltas de su materia.
 // Lógica sin Firebase: los documentos coinciden con lo que exigen las reglas (notasMateria, notasFinales, notasParciales, asistenciaMateria).
-import { periodId, emptyNote, checkNote, finalDoc, noteId, average, round2 } from './periodosLogic'
+import { periodId, emptyNote, checkNote, finalDoc, noteId, average, round2, MAX_GRADES } from './periodosLogic'
 import { fraccionFalta } from './faltasLogic'
-import { MAX_GRADES } from '../cursos/notasLogic'
 
 export const VALORACIONES = [['', 'Sin valoración'], ['TEA', 'TEA (avanzada)'], ['TEP', 'TEP (en proceso)'], ['TED', 'TED (discontinua)']]
 

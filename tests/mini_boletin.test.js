@@ -114,14 +114,14 @@ describe('«Mis notas» está cerrada a los alumnos', () => {
 })
 
 describe('reglas del mini boletín (texto)', () => {
-  it('alumnos y familias leen miniBoletines solo si están autorizados y el candado está abierto', () => {
-    expect(block('miniBoletines')).toContain("isVerified() && toolOpen('miniBoletin') && resource.data.visible == true")
+  it('alumnos y familias leen miniBoletines solo si están autorizados, sin bloqueo y con el candado abierto', () => {
+    expect(block('miniBoletines')).toContain("isVerified() && notBlocked() && toolOpen('miniBoletin') && resource.data.visible == true")
   })
   it('el resumen de faltas lo escribe el docente de la materia y lo leen alumno y familia con candado y autorización', () => {
     const b = block('resumenFaltasMateria')
     expect(b).toContain("toolOpen('miniBoletin') && miniShows(")
     expect(b).toContain("'asistencia')")
-    expect(b).toContain('isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)')
+    expect(b).toContain('((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid))')
     expect(b).toContain('teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)')
     expect(b).toContain("id == d.anio + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid")
   })

@@ -8,6 +8,7 @@ import { loadPrefs, savePrefs, replacePrefs, cleanPref, defaultPref, setPrefList
 import { syncOne, localActivities, versionOf, readLocal, wiped, cleanKey } from './backup'
 import { isEnabled } from './roles'
 import { codeFromHash, claimStatus, YA_TIENE_CUENTA } from './codigosLogic'
+import { waitsApproval } from './aprobacion'
 import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/data/hidden'
 
 export const accountsEnabled = !!firebaseConfig
@@ -28,8 +29,8 @@ const writeLast = (uid) => { try { localStorage.setItem(lastKey(uid), String(Dat
 // Puede usar la app: el docente, o un alumno con email verificado y datos completos.
 export const canEnter = ({ status, user, profile, teacher, role }) => status === 'ready' && !!user && (teacher || (user.verified && (!!profile || !!role)))
 
-// Solo se registra a alumnos con cuenta y datos completos; nunca al docente.
-const tracked = () => (canEnter(state) && !state.teacher && !state.role ? state.user.uid : null)
+// Solo se registra a alumnos aprobados con cuenta y datos completos; nunca al docente ni a quien espera aprobación o está de baja.
+const tracked = () => (canEnter(state) && !state.teacher && !state.role && !waitsApproval(state) ? state.user.uid : null)
 
 function touch() {
   const uid = tracked()
@@ -96,8 +97,8 @@ export function trackResults(activity, items, options) {
   deliver(uid, key, entry).then(sent).catch(failed)
 }
 
-// Cuenta con la que se puede usar la app (alumno o docente): la que guarda su avance y su personaje.
-const accountUid = () => (canEnter(state) ? state.user.uid : null)
+// Cuenta con la que se puede usar la app (alumno aprobado o docente): la que guarda su avance y su personaje.
+const accountUid = () => (canEnter(state) && !waitsApproval(state) ? state.user.uid : null)
 const bump = () => set({ version: state.version + 1 }) // vuelve a dibujar las actividades con lo que llegó
 
 // Puntaje de un examen corregido (solo alumnos). «seen»: ya pidió verlo. Es el aviso que llega al panel.
@@ -276,7 +277,6 @@ export function captureIngresoCode(hash) {
   if (state.user) loadAccount(state.user)
   return true
 }
-export const clearIngreso = () => set({ ingreso: null })
 const ingresoMessage = (e) => ({
   'no-existe': claimStatus(null).message,
   usado: claimStatus({ usado: true }).message,
@@ -334,7 +334,7 @@ export async function loadAccount(user) {
     if (stale()) return
     // Antes de mostrar las actividades llega lo resuelto en otros dispositivos.
     set({ user })
-    if (teacher || (user.verified && profile)) await syncAndWait(user.uid, teacher)
+    if (teacher || (user.verified && profile && !waitsApproval({ profile, teacher }))) await syncAndWait(user.uid, teacher)
     if (stale()) return
     set({ status: 'ready', user, profile, role, teacher, tester, ingreso, codigoPendiente: !!readCode() })
     watchScores(teacher)
@@ -353,7 +353,6 @@ export async function saveProfile(data) {
     writeLast(user.uid)
   }
   set({ profile: profile ? { ...profile, name: data.name } : { ...data, email: user.email, estado: 'pendiente' } })
-  if (!profile) await syncAndWait(user.uid, false)
 }
 
 // Cuenta de prueba: pasa a ser alumno de otro curso. El curso queda en su perfil, así que las reglas y todas las

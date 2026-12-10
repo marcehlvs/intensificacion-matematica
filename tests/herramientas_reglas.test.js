@@ -26,7 +26,7 @@ describe('candado de las herramientas que escribe el alumno', () => {
     expect(entregas).toContain("(isTester(resource.data.uid) || toolOpen('entregas'))")
   })
   it('solo el docente cambia config/herramientas y con valores booleanos', () => {
-    expect(rules).toMatch(/isTeacher\(\) && id == 'herramientas'[\s\S]*hasOnly\(\['consultas', 'entregas', 'boletinEscuela', 'updatedAt'\]\)[\s\S]*is bool[\s\S]*is bool[\s\S]*is bool/)
+    expect(rules).toMatch(/isTeacher\(\) && id == 'herramientas'[\s\S]*hasOnly\(\['consultas', 'entregas', 'lecturas', 'boletinEscuela', 'miniBoletin', 'updatedAt'\]\)(?:[\s\S]*is bool){5}/)
   })
   it('las pruebas con el emulador cubren cada colección de Mis cursos', () => {
     const emulador = readFileSync(new URL('../tests-reglas/cursos.reglas.js', import.meta.url), 'utf8')

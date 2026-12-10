@@ -581,8 +581,6 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 /* ---------- Estadísticas ---------- */
 .h3 { margin: 0 0 var(--s-2); font-size: var(--fs-md); color: var(--text); }
 .srow { margin-bottom: var(--s-3); }
-.sbar { flex: 1; border-radius: 4px 4px 0 0; background: var(--primary); }
-.sbar.good { background: var(--ok); } .sbar.mid { background: #d49a00; } .sbar.low { background: var(--no); }
 .slist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); font-size: var(--fs-sm); }
 .slist li { display: flex; justify-content: space-between; gap: var(--s-2); border-bottom: var(--bw) solid var(--border); padding-bottom: var(--s-1); }
 
@@ -970,15 +968,11 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .seg input:checked + span { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
 .seg input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
 .att-why { margin-top: var(--s-3); }
-.att-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin: var(--s-4) 0; }
 .att-chip { flex: none; padding: 2px var(--s-3); border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 700; }
 .att-P { color: var(--ok); background: var(--ok-bg); }
 .att-A { color: var(--no); background: var(--no-bg); }
 .att-T { color: var(--warn); background: var(--warn-bg); }
 .att-J { color: var(--primary); background: var(--primary-soft); }
-.att-list { margin-top: var(--s-4); }
-.nt-term { margin: 0 0 var(--s-3); padding: var(--s-3); border: var(--bw) solid var(--border); border-radius: var(--r-md); min-width: 0; }
-.nt-term legend { padding: 0 var(--s-1); font-size: var(--fs-sm); font-weight: 700; }
 
 /* ---------- Boletín (formato del RITE: blanco y negro, no cambia con el modo oscuro) ---------- */
 .bol-item { display: block; }

@@ -27,6 +27,10 @@ service cloud.firestore {
     // Alumno aprobado por el docente. Las cuentas anteriores a la aprobación no tienen el campo «estado» y cuentan
     // como aprobadas; las nuevas nacen «pendiente» (ver reglas de users) y solo el docente las pasa a «aprobado».
     function approved() { return profile().get('estado', 'aprobado') == 'aprobado'; }
+    // Si la cuenta tiene perfil en users/{uid}, exige que esté aprobada (ni «pendiente» ni de «baja»).
+    function notBlocked() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid)) || approved();
+    }
     // Cuenta con rol dada de baja (roles/{uid}.activo == false): conserva sus datos pero no entra a nada.
     function validProfile(d) {
       return d.name is string && d.name.size() > 0 && d.name.size() <= 80
@@ -282,6 +286,7 @@ service cloud.firestore {
       // El alumno no puede borrar ni reiniciar contadores: solo sumar de a uno. Tampoco cambia su curso ni las
       // materias que intensifica: eso lo hace el docente (segunda regla).
       allow update: if isStudent(uid)
+        && resource.data.get('estado', 'aprobado') == 'aprobado'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visits', 'pdfClicks', 'lastVisitAt'])
         && validProfile(request.resource.data)
         && ((request.resource.data.visits == resource.data.visits && request.resource.data.lastVisitAt == resource.data.lastVisitAt)
@@ -303,7 +308,12 @@ service cloud.firestore {
 
       match /events/{eventId} {
         allow read: if isOwner(uid) || isTeacher();
+        // Permite los eventos del alumno aprobado y el primer evento «ingreso» en el mismo lote en que crea su perfil pendiente.
         allow create: if isStudent(uid)
+          && ((exists(/databases/$(database)/documents/users/$(uid)) && approved())
+            || (!exists(/databases/$(database)/documents/users/$(uid))
+              && existsAfter(/databases/$(database)/documents/users/$(uid))
+              && request.resource.data.type == 'ingreso'))
           && request.resource.data.keys().hasOnly(['type', 'activity', 'label', 'at'])
           && request.resource.data.type in ['ingreso', 'pdf']
           && request.resource.data.activity is string && request.resource.data.activity.size() <= 60
@@ -316,6 +326,7 @@ service cloud.firestore {
       match /progreso/{activityId} {
         allow read: if isOwner(uid) || isTeacher();
         allow create, update: if isStudent(uid)
+          && exists(/databases/$(database)/documents/users/$(uid)) && approved()
           && activityId.size() <= 60
           && request.resource.data.keys().hasOnly(['items', 'pdfs', 'updatedAt'])
           && (!('items' in request.resource.data) || (request.resource.data.items is map && request.resource.data.items.size() <= 60))
@@ -329,6 +340,7 @@ service cloud.firestore {
       match /notas/{activityId} {
         allow read: if isOwner(uid) || isTeacher();
         allow create: if isStudent(uid)
+          && exists(/databases/$(database)/documents/users/$(uid)) && approved()
           && activityId.size() <= 60
           && request.resource.data.keys().hasOnly(['score', 'ok', 'total', 'label', 'at', 'seenAt', 'read'])
           && request.resource.data.keys().hasAll(['score', 'ok', 'total', 'label', 'at', 'seenAt', 'read'])
@@ -340,6 +352,7 @@ service cloud.firestore {
           && (request.resource.data.seenAt == null || request.resource.data.seenAt == request.time)
           && request.resource.data.read == false;
         allow update: if (isStudent(uid)
+            && exists(/databases/$(database)/documents/users/$(uid)) && approved()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt'])
             && resource.data.seenAt == null && request.resource.data.seenAt == request.time)
           || (isTeacher()
@@ -349,11 +362,12 @@ service cloud.firestore {
       }
 
       // Respaldo para seguir en otro dispositivo: respuestas y avance del avatar. Lo escribe solo su dueño
-      // (alumno o docente, con email verificado). El docente lo puede borrar (al eliminar un alumno);
+      // (alumno aprobado o docente, con email verificado). El docente lo puede borrar (al eliminar un alumno);
       // el panel no lo muestra.
       match /respaldo/{activityId} {
         allow read: if isOwner(uid) || isTeacher();
         allow create, update: if isStudent(uid)
+          && (isTeacher() || (exists(/databases/$(database)/documents/users/$(uid)) && approved()))
           && activityId.size() <= 60
           && request.resource.data.keys().hasOnly(['v', 'state', 'won', 'best', 'epoch', 'by', 'updatedAt'])
           && request.resource.data.keys().hasAll(['v', 'state', 'won', 'best', 'epoch', 'updatedAt'])
@@ -372,6 +386,7 @@ service cloud.firestore {
       match /ajustes/{docId} {
         allow read: if isOwner(uid) || isTeacher();
         allow create, update: if isStudent(uid)
+          && (isTeacher() || (exists(/databases/$(database)/documents/users/$(uid)) && approved()))
           && docId == 'avatar'
           && request.resource.data.keys().hasOnly(['character', 'look', 'head', 'glasses', 'updatedAt'])
           && request.resource.data.keys().hasAll(['character', 'updatedAt'])
@@ -409,10 +424,12 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       // Herramientas abiertas a los alumnos (ver toolOpen).
       allow write: if isTeacher() && id == 'herramientas'
-        && request.resource.data.keys().hasOnly(['consultas', 'entregas', 'boletinEscuela', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['consultas', 'entregas', 'lecturas', 'boletinEscuela', 'miniBoletin', 'updatedAt'])
         && request.resource.data.get('consultas', false) is bool
         && request.resource.data.get('entregas', false) is bool
+        && request.resource.data.get('lecturas', false) is bool
         && request.resource.data.get('boletinEscuela', false) is bool
+        && request.resource.data.get('miniBoletin', false) is bool
         && request.resource.data.updatedAt == request.time;
       // Datos de la escuela para el encabezado del boletín (los completan el administrador o el directivo).
       allow write: if isStaff() && id == 'escuela'
@@ -426,7 +443,7 @@ service cloud.firestore {
     // Consultas al docente. El alumno crea las suyas (con su nombre y su curso reales) solo si la herramienta está
     // abierta (toolOpen), las lee solo él y las puede borrar mientras no estén respondidas. El docente las lee todas, las responde y las borra.
     match /consultas/{id} {
-      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) && notBlocked());
       allow create: if isStudent(request.resource.data.uid)
         && (isTester(request.resource.data.uid) || toolOpen('consultas')) && approved()
         && request.resource.data.keys().hasOnly(['uid', 'name', 'group', 'subject', 'text', 'answer', 'answeredAt', 'at'])
@@ -441,7 +458,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answeredAt'])
         && request.resource.data.answer is string && request.resource.data.answer.size() > 0 && request.resource.data.answer.size() <= 2000
         && request.resource.data.answeredAt == request.time;
-      allow delete: if isTeacher() || (resource != null && isStudent(resource.data.uid) && resource.data.answer == null);
+      allow delete: if isTeacher() || (resource != null && isStudent(resource.data.uid) && notBlocked() && resource.data.answer == null);
     }
 
     // Curso en el que el alumno ve los trabajos (un perfil viejo «6-A» cuenta como «6-B»).
@@ -471,7 +488,7 @@ service cloud.firestore {
           && (d.text.size() > 0 || d.link.size() > 0)
           && d.at == request.time;
       }
-      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) && notBlocked());
       allow create: if isStudent(request.resource.data.uid)
         && (isTester(request.resource.data.uid) || toolOpen('entregas')) && approved()
         && id == request.resource.data.task + '_' + request.auth.uid
@@ -511,7 +528,7 @@ service cloud.firestore {
           && (d.status in ['A', 'J'] || d.reason == '')
           && d.at == request.time;
       }
-      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) || isFamilyOf(resource.data.uid));
+      allow read: if isTeacher() || (resource != null && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create: if isTeacher() && validAttendance(request.resource.data);
       allow update: if isTeacher() && validAttendance(request.resource.data);
       allow delete: if isTeacher();
@@ -547,7 +564,7 @@ service cloud.firestore {
           && d.published is bool
           && d.at == request.time;
       }
-      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) && resource.data.published == true) || (resource != null && resource.data.published == true && isFamilyOf(resource.data.uid));
+      allow read: if isTeacher() || (resource != null && resource.data.published == true && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create: if isTeacher() && validGrades(request.resource.data);
       allow update: if isTeacher() && validGrades(request.resource.data);
       allow delete: if isTeacher();
@@ -567,7 +584,7 @@ service cloud.firestore {
           && d.note is string && d.note.size() <= 200
           && d.at == request.time;
       }
-      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) || isFamilyOf(resource.data.uid));
+      allow read: if isTeacher() || (resource != null && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if isTeacher() && validPending(request.resource.data);
       allow delete: if isTeacher();
     }
@@ -620,7 +637,7 @@ service cloud.firestore {
     // lee solo los suyos. Solo se puede marcar un aviso activo, general o de su curso. Candado: «lecturas» en
     // config/herramientas (la cuenta de prueba no lo necesita).
     match /lecturas/{id} {
-      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid));
+      allow read: if isTeacher() || (resource != null && isStudent(resource.data.uid) && notBlocked());
       allow create: if isStudent(request.resource.data.uid)
         && (isTester(request.resource.data.uid) || toolOpen('lecturas')) && approved()
         && id == request.resource.data.notice + '_' + request.auth.uid
@@ -765,7 +782,7 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.principalId + '_' + d.uid)).data.activo == true
             && !('soloMaterias' in get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.principalId + '_' + d.uid)).data));
       }
-      allow read: if isStaff() || (resource != null && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+      allow read: if isStaff() || (resource != null && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if isStaff() && validEnrollment(request.resource.data);
       // Alta por código: el alumno se inscribe en el curso y año que dice su código, en el mismo lote del reclamo.
       allow create: if validEnrollment(request.resource.data) && request.resource.data.uid == request.auth.uid
@@ -975,7 +992,7 @@ service cloud.firestore {
       // Alumnos y familias leen solo los autorizados y con el candado «miniBoletin» abierto: el documento no tiene datos de
       // ningún alumno (solo curso, materia y si se muestra), y sirve para saber qué materias listar.
       allow read: if isStaff() || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
-        || (resource != null && isVerified() && toolOpen('miniBoletin') && resource.data.visible == true);
+        || (resource != null && isVerified() && notBlocked() && toolOpen('miniBoletin') && resource.data.visible == true);
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validMini(request.resource.data);
       allow delete: if isTeacher();
     }
@@ -1007,7 +1024,7 @@ service cloud.firestore {
       allow read: if isTeacher()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
         || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'parciales')
-          && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+          && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validPartial(request.resource.data);
       allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
@@ -1058,7 +1075,7 @@ service cloud.firestore {
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)
           || isPreceptorPrincipal(resource.data.anio, resource.data.cursoId, resource.data.uid)))
         || (resource != null && isVerified() && toolOpen('miniBoletin') && miniVisible(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
-          && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+          && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validFinal(request.resource.data);
       // El preceptor del curso APRUEBA o pide revisar: cambia solo el estado y el aviso, nunca la nota ni la valoración.
@@ -1163,7 +1180,7 @@ service cloud.firestore {
       }
       allow read: if isStaff() || (resource != null && isPreceptorOf(resource.data.cursoId))
         || (resource != null && toolOpen('boletinEscuela') && boletinPublished(resource.data.anio, resource.data.cursoId)
-          && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+          && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create: if (isStaff() || isPreceptorOf(request.resource.data.cursoId)) && validCopy(request.resource.data);
       allow update: if (isStaff() || (isPreceptorOf(request.resource.data.cursoId) && resource.data.cursoId == request.resource.data.cursoId))
         && validCopy(request.resource.data);
@@ -1242,6 +1259,7 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
           && exists(/databases/$(database)/documents/inscripciones/$(d.fecha[0:4] + '_' + d.cursoId + '_' + d.uid))
           && get(/databases/$(database)/documents/inscripciones/$(d.fecha[0:4] + '_' + d.cursoId + '_' + d.uid)).data.activo == true
+          && cursaMateria(d.fecha[0:4], d.cursoId, d.uid, d.asignaturaId)
           && d.estado in ['P', 'A', 'T', 'J']
           && d.reason is string && d.reason.size() <= 200
           && (d.estado != 'J' || d.reason.size() > 0)
@@ -1251,7 +1269,7 @@ service cloud.firestore {
       allow read: if isStaff()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
         || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.fecha[0:4], resource.data.cursoId, resource.data.asignaturaId, 'asistencia')
-          && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+          && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validSubjectAbsence(request.resource.data);
       allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
     }
@@ -1269,13 +1287,16 @@ service cloud.firestore {
           && id == d.anio + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid
           && d.c1 is number && d.c1 >= 0 && d.c1 <= 400 && d.c2 is number && d.c2 >= 0 && d.c2 <= 400
           && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
           && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid))
+          && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid)).data.activo == true
+          && cursaMateria(d.anio, d.cursoId, d.uid, d.asignaturaId)
           && d.por == request.auth.uid && d.at == request.time;
       }
       allow read: if isStaff()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
         || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'asistencia')
-          && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+          && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validResumen(request.resource.data);
       allow delete: if isTeacher();
     }
@@ -1308,7 +1329,7 @@ service cloud.firestore {
       allow read: if isStaff()
         || (resource != null && isPreceptorOf(resource.data.cursoId))
         || (resource != null && isVerified() && toolOpen('boletinEscuela') && boletinPublished(resource.data.fecha[0:4], resource.data.cursoId)
-          && (isStudent(resource.data.uid) || isFamilyOf(resource.data.uid)));
+          && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || isPreceptorOf(request.resource.data.cursoId)) && validFalta(request.resource.data);
       allow delete: if isTeacher() || (resource != null && isPreceptorOf(resource.data.cursoId));
     }

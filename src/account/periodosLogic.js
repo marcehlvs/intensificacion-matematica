@@ -2,7 +2,13 @@
 // coinciden con lo que exigen las reglas (firestore.rules: periodos, notasMateria y boletinPublicaciones).
 // Modelo tomado de `Periodo`, `Nota`, `NotaCalculadora` y `BoletinPublicacion` del proyecto en C#
 // (marcehlvs/proyecto-pagos-administracion, rama notas-boletin). Convive con `calificaciones` (t1/t2): no la reemplaza.
-import { average, round2, PASS, MAX_GRADES, MAX_OBS, VALORACIONES } from '../cursos/notasLogic'
+export const MAX_GRADES = 20
+export const MAX_OBS = 150
+export const PASS = 7
+const VALORACIONES = ['TEA', 'TEP', 'TED']
+
+export const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100
+export const average = (list) => (list.length ? round2(list.reduce((a, b) => a + b, 0) / list.length) : null)
 
 export const TIPOS = [
   { id: 'trimestre', label: 'Trimestre', rank: 1 },
@@ -10,7 +16,6 @@ export const TIPOS = [
   { id: 'anual', label: 'Anual', rank: 3 },
 ]
 export const rankOf = (tipo) => TIPOS.find((t) => t.id === tipo)?.rank ?? 3
-export const tipoLabel = (tipo) => TIPOS.find((t) => t.id === tipo)?.label || tipo
 
 const DATE = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 export const isYear = (s) => /^20\d{2}$/.test(String(s || ''))
@@ -78,15 +83,12 @@ export function checkNote(n, periodo) {
   return ''
 }
 
-// REGLA ANTERIOR (referencia del C#): ninguna pantalla usa esta función ni `yearStatus`. La nota final vigente de la
-// escuela es `finalCalculada` (src/account/docenteLogic.js, decidida el 7/12/2026). Se dejan como port fiel y probado de
-// NotaCalculadora por si hace falta comparar con el proyecto en C#; no usarlas para el boletín.
-// Nota consolidada de un periodo (port de NotaCalculadora.CalcularAsync del proyecto en C#):
+// Nota consolidada de un periodo (port de NotaCalculadora.CalcularAsync del proyecto en C#, usada por `finalDoc`):
 //  - la calificación cargada a mano en ese periodo gana siempre;
 //  - si tiene subperiodos, promedia sus notas consolidadas (recursivo). En un periodo anual solo se promedia si TODOS
 //    los subperiodos tienen nota y todas están entre 7 y 10; si no, queda sin nota (null) y el alumno intensifica;
 //  - si no tiene subperiodos, promedia las notas sueltas.
-// `notes` es un objeto { [periodoId]: { g, manual } } del alumno en esa materia. Devuelve un número o null.
+// Nota: la calificación anual vigente de la escuela en el boletín oficial es `finalCalculada` (src/account/docenteLogic.js).
 export function consolidated(periodoId, periods, notes) {
   const periodo = periods.find((p) => p.id === periodoId)
   if (!periodo) return null
@@ -99,20 +101,6 @@ export function consolidated(periodoId, periods, notes) {
     return values.length ? average(values) : null
   }
   return own?.g?.length ? average(own.g) : null
-}
-
-// REGLA ANTERIOR (ver `consolidated`). aprobada: nota anual de 7 o más. intensifica: todos los periodos tienen nota y no alcanza la anual. curso: falta cargar.
-export function yearStatus(anualId, periods, notes) {
-  const f = consolidated(anualId, periods, notes)
-  if (f != null) return f >= PASS ? 'aprobada' : 'intensifica'
-  const subs = childrenOf(periods, anualId)
-  return subs.length && subs.every((s) => consolidated(s.id, periods, notes) != null) ? 'intensifica' : 'curso'
-}
-
-// El boletín de un alumno se muestra solo si TODOS sus cursos de ese año están publicados (como en el proyecto en C#).
-export function boletinVisible(anio, cursoIds, publications) {
-  if (!cursoIds.length) return false
-  return cursoIds.every((c) => publications.some((p) => p.id === publicationId(anio, c) && p.publicado === true))
 }
 
 // Pasa un documento de `calificaciones` (t1/t2, dic, feb, finalManual) a documentos de notasMateria. `map` dice qué periodo
@@ -142,10 +130,8 @@ export function legacyToNotes(old, { cursoId, asignaturaId, map }) {
 // lote (su `notasMateria` y su `notasFinales` juntas) y, para varios alumnos, se hacen varios lotes: cada lote es un
 // pedido aparte con su propio límite, y pueden ir en paralelo.
 export const ALUMNOS_POR_LOTE = 1
-export const SOLICITUD_ESTADOS = ['pendiente', 'aceptada', 'rechazada', 'revocada']
 export const MAX_MOTIVO = 200
 export const solicitudId = ({ periodoId, cursoId, asignaturaId, directivoUid }) => `${periodoId}_${cursoId}_${asignaturaId}_${directivoUid}`
-export const solicitudLabel = (estado) => ({ pendiente: 'Pendiente de respuesta', aceptada: 'Aceptada', rechazada: 'Rechazada', revocada: 'Revocada' }[estado] || estado)
 // El directivo puede volver a pedir tras un rechazo o una revocación; con un pedido pendiente o aceptado, no.
 export const canAskAgain = (solicitud) => !solicitud || solicitud.estado === 'rechazada' || solicitud.estado === 'revocada'
 export const canSeePartials = (solicitud) => solicitud?.estado === 'aceptada'
@@ -177,5 +163,3 @@ export function finalDoc({ periodo, periods, notes, cursoId, asignaturaId, uid }
     feb: periodo.tipo === 'anual' ? (own.feb ?? null) : null,
   }
 }
-
-export { average, round2 }

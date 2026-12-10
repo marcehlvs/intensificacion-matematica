@@ -30,10 +30,11 @@ describe('aprobación de alumnos', () => {
     // el Examen 2 pide estar aprobado
     const privado = rules.slice(rules.indexOf('match /privado/{id}'), rules.indexOf('match /users/{uid}'))
     expect(privado).toContain('approved()')
-    // el alumno no puede cambiar el estado: solo el docente lo lista entre las claves que puede tocar
+    // el alumno no puede cambiar el estado (solo el docente lo lista en affectedKeys) y solo suma visitas si está aprobado
     const users = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /events/{eventId}'))
     const studentUpdate = users.slice(users.indexOf('allow update: if isStudent(uid)'), users.indexOf('allow update: if isTeacher()'))
-    expect(studentUpdate).not.toContain('estado')
+    expect(studentUpdate).toContain("affectedKeys().hasOnly(['visits', 'pdfClicks', 'lastVisitAt'])")
+    expect(studentUpdate).toContain("resource.data.get('estado', 'aprobado') == 'aprobado'")
     expect(users.slice(users.indexOf('allow update: if isTeacher()'))).toContain("'estado'")
   })
 })
