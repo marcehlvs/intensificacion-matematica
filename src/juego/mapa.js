@@ -64,10 +64,14 @@ export function puntajeJuego(practica, statePractica = {}, examen = null, progre
   const examScore = hasExam ? progressExamen.pct : null
   const finalScore = hasExam ? Math.round((practicaScore + examScore) / 2) : practicaScore
 
+  // Examen entregado pero con el puntaje todavía oculto: no hay resultado final hasta que el alumno lo pida.
+  const pendiente = Boolean(progressExamen && progressExamen.status === 'done' && progressExamen.hidden)
+
   return {
+    pendiente,
     practica: Math.round(practicaScore),
     examen: examScore,
-    final: finalScore,
-    aprobado: finalScore >= MIN_APROBADO,
+    final: pendiente ? null : finalScore,
+    aprobado: !pendiente && finalScore >= MIN_APROBADO,
   }
 }

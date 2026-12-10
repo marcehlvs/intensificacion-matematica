@@ -1,6 +1,8 @@
 # Matemática – Intensificación y Mis cursos
 
-Última actualización: 8 de diciembre de 2026, 14:40 (hora de Argentina).
+Última actualización: 10 de diciembre de 2026, 08:38 (hora de Argentina).
+
+Repositorio: https://github.com/marcehlvs/intensificacion-matematica
 
 App React + Vite + Firebase (KaTeX para las fórmulas) para un docente de Matemática de secundaria: la **intensificación** que usan los alumnos, y **Mis cursos**, que se está extendiendo a la escuela completa (roles, familias, materias por curso, periodos y boletín). **Este es el único README**: el estado, el plan y la referencia al proyecto en C# están resumidos acá y detallados en los documentos enlazados.
 
@@ -61,6 +63,7 @@ Actualizado el 8 de diciembre de 2026, 16:10. Pruebas de reglas del emulador: **
 | [docs/ROLES.md](docs/ROLES.md) | Plan de la escuela completa: roles, decisiones, modelo de datos, fases, reglas y pruebas de cada paso. |
 | [docs/FIREBASE.md](docs/FIREBASE.md) | Cómo configurar y publicar Firebase, abrir herramientas a los alumnos y revisar las reglas. |
 | [AvatarYMejoras.md](AvatarYMejoras.md) | Estado y reglas del avatar. |
+| [JUEGO.md](JUEGO.md) | Modo aventura (juego de la intensificación, prototipo oculto): cómo se juega, decisiones, avances y próximos pasos. |
 | `Matematica-Intensificacion-guia-de-presentacion3.pdf` | **Guía para presentar el proyecto (3.ª versión, 08/12/2026):** qué hay, qué se puede y qué no, cómo se da de alta con el QR y cómo circulan las calificaciones. Se genera con `scripts/guia_presentacion.py`. |
 | [CLAUDE.md](CLAUDE.md) | Instrucciones de trabajo: qué repo se modifica y cuál es solo referencia. |
 
@@ -181,6 +184,9 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
+
+### 10 de diciembre de 2026 (08:38)
+- **Modo aventura** (`src/juego/`, prototipo sin mosaico, detalle en [JUEGO.md](JUEGO.md)): se arregló la compilación y el puntaje; los desafíos pasan a la derecha del mapa, que se agranda; en el celular se ven los botones; vuelve el destello dorado; y el resultado final espera a que el alumno vea el puntaje del Examen 1.
 
 ### 8 de diciembre de 2026 (16:10 — Bloque 2, paso 4)
 - **Soporte de Firebase App Check (reCAPTCHA v3)** (`src/firebase/appCheckLogic.js`, `recaptchaSiteKey` en `src/firebase/config.js`, `initializeAppCheck` en `src/firebase/backend.js`, pruebas en `tests/app_check.test.js` y guía en `docs/FIREBASE.md`, sección 7): queda inactivo mientras `recaptchaSiteKey` esté vacío; al cargar la clave pública activa `ReCaptchaV3Provider` con renovación automática de tokens y modo debug en `localhost`, listo para encender primero en monitoreo en la consola de Firebase.

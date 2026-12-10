@@ -65,6 +65,14 @@ describe('modo aventura', () => {
     expect(res.final).toBeGreaterThanOrEqual(MIN_APROBADO)
     expect(res.aprobado).toBe(true)
   })
+  it('con el puntaje del examen oculto no hay resultado final todavía', () => {
+    const practica = COURSES[0].sections.A.terms[0].activities.find((a) => a.mode === 'practica')
+    const first = Object.fromEntries(practica.exercises.flatMap((e) => e.items.map((i) => [i.id, true])))
+    const res = puntajeJuego(practica, { first }, { id: 'ex1' }, { status: 'done', pct: 40, hidden: true })
+    expect(res).toMatchObject({ pendiente: true, examen: null, final: null, aprobado: false })
+    const visto = puntajeJuego(practica, { first }, { id: 'ex1' }, { status: 'done', pct: 40, hidden: false })
+    expect(visto).toMatchObject({ pendiente: false, examen: 40, final: 70, aprobado: true })
+  })
   it('el mosaico del juego sigue oculto en Intensificacion.jsx', () => {
     const src = fs.readFileSync('src/intensificacion/Intensificacion.jsx', 'utf8')
     expect(src).not.toContain('Jugar<Arrow')

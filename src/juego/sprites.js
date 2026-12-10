@@ -87,7 +87,7 @@ export function buildLevel(lv, a) {
 }
 
 // Puerta del nivel: cerrada con candado, abierta, y entre medio un poco de humo.
-export function drawDoor(ctx, a, x, y, { st, label, boss, open, pulse }) {
+export function drawDoor(ctx, a, x, y, { st, label, boss, open, pulse, flash = 0 }) {
   const cx = x + T / 2, by = y + T - 1
   if (open > 0) put(ctx, a.esc, 5, cx, by)
   if (open < 1) {
@@ -108,6 +108,21 @@ export function drawDoor(ctx, a, x, y, { st, label, boss, open, pulse }) {
     }
   }
   if (open > 0 && open < 1) { ctx.globalAlpha = Math.sin(open * Math.PI); put(ctx, a.obj, 4, cx, by - 4, 1.2); ctx.globalAlpha = 1 }
+  if (flash > 0) sparks(ctx, cx, by - 16, flash)
+}
+
+// Destello dorado: un resplandor y ocho chispas que se alejan de la puerta recién abierta.
+function sparks(ctx, cx, cy, flash) {
+  ctx.save()
+  ctx.globalAlpha = flash * 0.45
+  ctx.fillStyle = '#ffe566'; ctx.beginPath(); ctx.arc(cx, cy, 12 + (1 - flash) * 10, 0, 7); ctx.fill()
+  ctx.globalAlpha = Math.min(1, flash * 1.5)
+  const rad = 10 + (1 - flash) * 28
+  for (let k = 0; k < 8; k++) {
+    const ang = (k * Math.PI) / 4
+    rect(ctx, k % 2 ? '#ffffff' : '#ffd21f', Math.round(cx + Math.cos(ang) * rad) - 2, Math.round(cy + Math.sin(ang) * rad) - 2, 4, 4)
+  }
+  ctx.restore()
 }
 
 export const drawChest = (ctx, a, x, y, open) => put(ctx, a.obj, open ? 2 : 1, x + T / 2, y + T - 2)

@@ -24,6 +24,9 @@ export default function Juego({ course, sectionId, term }) {
   const pos = useRef(null) // el personaje conserva su lugar al volver del ejercicio
   const anim = useRef(null) // cuánto abierta está cada puerta (0 a 1)
   const prevDones = useRef(null)
+  const flash = useRef({}) // destello que le queda a cada puerta recién abierta (1 a 0)
+  const stage = useRef(null)
+  const [wide] = useState(() => window.matchMedia('(min-width: 900px)').matches) // la lista arranca abierta si va al costado
   const pad = useRef([0, 0])
   const act = useRef(false)
   const back = `${BASE}/${course.id}/${sectionId}`
@@ -55,6 +58,7 @@ export default function Juego({ course, sectionId, term }) {
     if (open) return
     const recien = newlyOpened(prevDones.current, dones)
     if (recien.length) {
+      recien.forEach((i) => { flash.current[i] = 1 })
       const n = recien[recien.length - 1] + 1
       setMsg(`✨ ¡Puerta ${n} abierta!`)
     }
@@ -68,6 +72,11 @@ export default function Juego({ course, sectionId, term }) {
   }, [open])
 
   useEffect(() => { loadArt().then(setArt) }, [])
+
+  // En pantallas táctiles, el mapa se acomoda arriba para que los botones queden a la vista (también al volver de un ejercicio).
+  useEffect(() => {
+    if (!open && art && window.matchMedia('(pointer: coarse)').matches) stage.current?.scrollIntoView({ block: 'start' })
+  }, [open, art])
 
   useEffect(() => {
     if (open || !stops.length || !art) return
@@ -103,7 +112,7 @@ export default function Juego({ course, sectionId, term }) {
       ctx.drawImage(bg, 0, cy, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H)
       Object.entries(lv.gateAt).forEach(([r, i]) => {
         const y = r * T - cy
-        if (y > -2 * T && y < VIEW_H + T) drawDoor(ctx, art, 5 * T, y, { st: states[i], label: String(i + 1), boss: i === stops.length - 1 && !!examen, open: open01[i], pulse: (Math.sin(t * 5) + 1) / 2 })
+        if (y > -2 * T && y < VIEW_H + T) drawDoor(ctx, art, 5 * T, y, { st: states[i], label: String(i + 1), boss: i === stops.length - 1 && !!examen, open: open01[i], pulse: (Math.sin(t * 5) + 1) / 2, flash: flash.current[i] || 0 })
       })
       drawChest(ctx, art, 5 * T, T - cy, finished)
       const fy = p.y - cy + HB / 2
@@ -131,6 +140,7 @@ export default function Juego({ course, sectionId, term }) {
       const near = gi !== undefined && !dones[gi] && Math.abs(p.x - 5.5 * T) < T ? gi : -1
       if (act.current) { act.current = false; if (near >= 0 && states[near] !== 'locked') { setMsg(''); setOpen(stops[near]); return } else if (near >= 0) bump(near) }
       open01.forEach((v, i) => { open01[i] = Math.max(0, Math.min(1, v + ((dones[i] ? 1 : -1) * dt) / 0.6)) })
+      Object.keys(flash.current).forEach((i) => { flash.current[i] = Math.max(0, flash.current[i] - dt / 1.4) })
       cam += (camTarget() - cam) * Math.min(1, dt * 6)
       if (finished && p.y < 2.5 * T) setMsg('¡Recorriste todo el mapa!')
       draw(near, moving)
@@ -164,38 +174,49 @@ export default function Juego({ course, sectionId, term }) {
       <nav className="crumbs" aria-label="Ruta de navegación">
         <span><a href={BASE}>Cursos</a></span><span><a href={back}>{course.title} «{sectionId}»</a></span><span><b aria-current="page">Modo aventura</b></span>
       </nav>
-      <header className="hero"><h1>Modo aventura · {term.title}</h1>
+      <header className="hero juego-hero"><h1>Modo aventura · {term.title}</h1>
         <p className="sub">Subí por el camino. Frente a cada puerta, apretá Enter (o el botón A) para abrir su desafío. Mover: flechas o WASD; en el celular, los botones.</p></header>
-      <div className="juego-hud" role="status">
-        <span>🚪 {dones.filter(Boolean).length}/{stops.length} puertas</span>
-        <span>⭐ Práctica (1.er intento): <b>{puntaje.practica}/100</b></span>
-        {puntaje.examen !== null && <span>🏆 Examen 1: <b>{puntaje.examen}/100</b></span>}
+      <div className="juego-layout">
+        <div className="juego-stage" ref={stage}>
+          <div className="juego-hud" role="status">
+            <span>🚪 {dones.filter(Boolean).length}/{stops.length} puertas</span>
+            <span>⭐ Práctica (1.er intento): <b>{puntaje.practica}/100</b></span>
+            {puntaje.examen !== null && <span>🏆 Examen 1: <b>{puntaje.examen}/100</b></span>}
+          </div>
+          {art === null
+            ? <p className="juego-msg" role="alert">No se pudieron cargar los dibujos del juego. Podés seguir con la lista de desafíos.</p>
+            : <canvas ref={canvas} className="juego-canvas" width={VIEW_W} height={VIEW_H} role="img" aria-label="Mapa del juego: un camino con puertas numeradas" />}
+          {!listo && <p className="juego-msg">Cargando el mapa…</p>}
+          <div className="dpad-wrap">
+            {hold('up', [0, -1])}{hold('left', [-1, 0])}{hold('right', [1, 0])}{hold('down', [0, 1])}
+            <button type="button" className="dpad act" aria-label="Abrir puerta" onClick={() => { act.current = true }}>A</button>
+          </div>
+          <p className="juego-msg" role="status">{msg || hint}</p>
+          {finished && puntaje.pendiente && (
+            <section className="juego-card warn" aria-live="polite">
+              <h2>🔒 Cofre cerrado con tu puntaje</h2>
+              <p>Abriste todas las puertas. Para conocer tu resultado, mirá primero el puntaje del Examen 1.</p>
+              <button type="button" className="btn small" onClick={() => setOpen(stops[stops.length - 1])}>Ir al Examen 1</button>
+            </section>
+          )}
+          {finished && !puntaje.pendiente && (
+            <section className={`juego-card ${puntaje.aprobado ? 'ok' : 'warn'}`} aria-live="polite">
+              <h2>{puntaje.aprobado ? '🎉 ¡Cuatrimestre completado!' : '📦 Cofre abierto — Seguí practicando'}</h2>
+              <p>Resultado del recorrido: <strong>{puntaje.final} / 100</strong> (mínimo en el juego: {MIN_APROBADO}/100).</p>
+              <p className="sub">Este puntaje es solo del juego y no reemplaza la nota oficial. Para mejorar tu marca al 1.er intento, usá «Empezar de nuevo» en la práctica.</p>
+            </section>
+          )}
+        </div>
+        <details className="juego-details" open={wide}>
+          <summary className="juego-h2">Desafíos del recorrido ({dones.filter(Boolean).length}/{stops.length})</summary>
+          <ul className="juego-list">
+            {stops.map((s, i) => (
+              <li key={s.label}><button type="button" className="btn small" disabled={states[i] === 'locked'} onClick={() => setOpen(s)}>
+                {s.label} · {states[i] === 'locked' ? 'bloqueado' : s.exam ? (s.done ? 'superado' : 'siguiente') : `${s.ok}/${s.total}`}</button></li>
+            ))}
+          </ul>
+        </details>
       </div>
-      {art === null
-        ? <p className="juego-msg" role="alert">No se pudieron cargar los dibujos del juego. Podés seguir con la lista de desafíos de abajo.</p>
-        : <canvas ref={canvas} className="juego-canvas" width={VIEW_W} height={VIEW_H} role="img" aria-label="Mapa del juego: un camino con puertas numeradas" />}
-      {!listo && <p className="juego-msg">Cargando el mapa…</p>}
-      <p className="juego-msg" role="status">{msg || hint}</p>
-      <div className="dpad-wrap">
-        {hold('up', [0, -1])}{hold('left', [-1, 0])}{hold('right', [1, 0])}{hold('down', [0, 1])}
-        <button type="button" className="dpad act" aria-label="Abrir puerta" onClick={() => { act.current = true }}>A</button>
-      </div>
-      {finished && (
-        <section className={`juego-card ${puntaje.aprobado ? 'ok' : 'warn'}`} aria-live="polite">
-          <h2>{puntaje.aprobado ? '🎉 ¡Cuatrimestre completado!' : '📦 Cofre abierto — Seguí practicando'}</h2>
-          <p>Resultado del recorrido: <strong>{puntaje.final} / 100</strong> (mínimo en el juego: {MIN_APROBADO}/100).</p>
-          <p className="sub">Este puntaje es solo del juego y no reemplaza la nota oficial. Para mejorar tu marca al 1.er intento, usá «Empezar de nuevo» en la práctica.</p>
-        </section>
-      )}
-      <details className="juego-details">
-        <summary className="juego-h2">Desafíos del recorrido ({dones.filter(Boolean).length}/{stops.length})</summary>
-        <ul className="juego-list">
-          {stops.map((s, i) => (
-            <li key={s.label}><button type="button" className="btn small" disabled={states[i] === 'locked'} onClick={() => setOpen(s)}>
-              {s.label} · {states[i] === 'locked' ? 'bloqueado' : s.exam ? (s.done ? 'superado' : 'siguiente') : `${s.ok}/${s.total}`}</button></li>
-          ))}
-        </ul>
-      </details>
       <p className="backlink"><a href={back}>← Volver a {course.title} «{sectionId}»</a></p>
     </>
   )
