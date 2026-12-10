@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { lazy, useMemo, useState } from 'react'
 import { COURSES } from './data/courses'
 import Activity from './engine/Activity'
 import Empty from '../shared/Empty'
@@ -15,6 +15,8 @@ import { useAccount, wipeBackups } from '../account/store'
 import { examen2Id } from '../account/progressData'
 import { unpack } from '../firebase/privateMaterial'
 import { allowedGroups, groupId } from '../account/access'
+
+const Juego = lazy(() => import('../juego/Juego'))
 
 const BASE = '#/intensificacion'
 
@@ -185,6 +187,9 @@ export default function Intensificacion({ rest = [] }) {
   }
 
   if (section && term && slug === 'examen-2') return <Examen2Page course={course} sectionId={sectionId} term={term} />
+
+  // Modo aventura (prototipo oculto, ver JUEGO.md): sin mosaico para alumnos; se entra por #/intensificacion/1/A/1/juego
+  if (section && term && slug === 'juego' && course.id === '1') return <Juego course={course} sectionId={sectionId} term={term} />
 
   if (activity) return <ActivityView course={course} sectionId={sectionId} term={term} activity={activity} />
 
