@@ -189,7 +189,11 @@ export default function Intensificacion({ rest = [] }) {
   if (section && term && slug === 'examen-2') return <Examen2Page course={course} sectionId={sectionId} term={term} />
 
   // Modo aventura (prototipo oculto, ver JUEGO.md): sin mosaico para alumnos; se entra por #/intensificacion/1/A/1/juego
-  if (section && term && slug === 'juego' && course.id === '1') return <Juego course={course} sectionId={sectionId} term={term} />
+  if (section && term && slug === 'juego' && course.id === '1') return (
+      <Suspense fallback={<p className="juego-msg">Cargando modo aventura…</p>}>
+        <Juego course={course} sectionId={sectionId} term={term} />
+      </Suspense>
+    )
 
   if (activity) return <ActivityView course={course} sectionId={sectionId} term={term} activity={activity} />
 
