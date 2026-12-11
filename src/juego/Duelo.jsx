@@ -1,9 +1,10 @@
 // Banner del duelo: se ve mientras el alumno resuelve el desafío y muestra cómo le va al guardián.
-import { useEffect, useRef, useState } from 'react'
-import { vidaGuardian, poseGuardian, sonidoDuelo, MIN_APROBADO } from './mapa'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { vidaGuardian, poseGuardian, sonidoDuelo, mostrarEntradaJefe, MIN_APROBADO } from './mapa'
 import { VIL_W, VIL_H, drawGuardian } from './sprites'
 import { sonar } from './sonido'
 import BotonSonido from './BotonSonido'
+import EntradaJefe from './EntradaJefe'
 
 const quieto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -24,12 +25,17 @@ export default function Duelo({ stop, guardian, art }) {
     return () => clearInterval(id)
   }, [stop])
 
-  // Entrada del jefe al abrir su desafío (si todavía no se resolvió).
-  useEffect(() => {
-    if (!stop.exam || antes.current.retirado) return
-    const id = setTimeout(() => sonar('jefe'), 0)
-    return () => clearTimeout(id)
-  }, [stop])
+  // Entrada del jefe al abrir su desafío: una vez por sesión y por actividad (suena su efecto al aparecer).
+  const claveVisto = `juego-jefe:${window.location.hash}`
+  const [entrada, setEntrada] = useState(() => {
+    let visto = false
+    try { visto = sessionStorage.getItem(claveVisto) === '1' } catch { /* sin almacenamiento: se muestra */ }
+    return mostrarEntradaJefe({ exam: stop.exam, medicion: stop.medir(), visto })
+  })
+  const cerrarEntrada = useCallback(() => {
+    try { sessionStorage.setItem(claveVisto, '1') } catch { /* sin almacenamiento */ }
+    setEntrada(false)
+  }, [claveVisto])
 
   useEffect(() => {
     const s = sonidoDuelo(antes.current, m, stop.exam)
@@ -67,6 +73,8 @@ export default function Duelo({ stop, guardian, art }) {
   const label = stop.exam && !m.retirado ? 'Ítems sin completar' : 'Vida'
 
   return (
+    <>
+    {entrada && <EntradaJefe guardian={guardian} art={art} onClose={cerrarEntrada} />}
     <aside className={`duelo${golpe ? ' hit' : ''}${m.vence ? ' won' : ''}`} aria-label={`Duelo contra ${guardian.nombre}`}>
       {art?.vil
         ? <canvas ref={canvas} className="duelo-sprite" width={VIL_W} height={VIL_H} aria-hidden="true" />
@@ -82,5 +90,6 @@ export default function Duelo({ stop, guardian, art }) {
       <BotonSonido />
       {golpe > 0 && <span className="duelo-dmg" aria-hidden="true">-{golpe}</span>}
     </aside>
+    </>
   )
 }

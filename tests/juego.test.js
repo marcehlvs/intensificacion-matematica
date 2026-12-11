@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, sonidoDuelo, GUARDIANES, JEFE, POSE, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
+import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, sonidoDuelo, mostrarEntradaJefe, cofresRepaso, lugarCofre, GUARDIANES, JEFE, POSE, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
 import { EFECTOS, programar } from '../src/juego/sonido'
 import { PISTAS, pistaDe } from '../src/juego/pistas'
 import { COURSES } from '../src/intensificacion/data/courses'
@@ -125,7 +125,7 @@ describe('modo aventura', () => {
     expect(sonidoDuelo(base, { ...base, ok: 2 }, false)).toBe('golpe')
     expect(sonidoDuelo(base, { ...base, ok: 0 }, false)).toBe(null)
     expect(sonidoDuelo(base, { ok: 3, vence: true, retirado: true }, false)).toBe('victoria')
-    expect(Object.keys(EFECTOS)).toEqual(['golpe', 'puerta', 'victoria', 'jefe'])
+    expect(Object.keys(EFECTOS)).toEqual(['golpe', 'puerta', 'victoria', 'cofre', 'jefe'])
   })
   it('en el examen, completar un ítem no suena (todavía no se sabe si está bien)', () => {
     const base = { ok: 1, vence: false, retirado: false }
@@ -156,5 +156,40 @@ describe('modo aventura', () => {
       for (const a of term.activities.filter((x) => x.mode === 'examen')) expect(PISTAS[a.id]).toBeUndefined()
     }
     expect(fs.readFileSync('src/intensificacion/engine/Activity.jsx', 'utf8')).toContain('!exam && extra')
+  })
+
+  it('la entrada del jefe sale una vez, solo en el examen y antes de entregar', () => {
+    const nuevo = { ok: 0, vence: false, esperando: false, retirado: false }
+    expect(mostrarEntradaJefe({ exam: true, medicion: nuevo, visto: false })).toBe(true)
+    expect(mostrarEntradaJefe({ exam: true, medicion: nuevo, visto: true })).toBe(false)
+    expect(mostrarEntradaJefe({ exam: false, medicion: nuevo, visto: false })).toBe(false)
+    expect(mostrarEntradaJefe({ exam: true, medicion: { ...nuevo, esperando: true }, visto: false })).toBe(false)
+    expect(mostrarEntradaJefe({ exam: true, medicion: { ...nuevo, retirado: true }, visto: false })).toBe(false)
+    expect(mostrarEntradaJefe({ exam: true, medicion: { ...nuevo, vence: true }, visto: false })).toBe(false)
+  })
+
+  it('el cofre de repaso junta los ítems que salieron mal al 1.er intento', () => {
+    const practica = { exercises: [
+      { n: 1, title: 'A', items: [{ id: '1a', fields: [{ key: 'x' }] }, { id: '1b', fields: [{ key: 'y' }] }] },
+      { n: 2, title: 'B', items: [{ id: '2', fields: [{ key: 'z' }] }] },
+    ] }
+    const cofres = cofresRepaso(practica, { first: { '1a': true, '1b': false, '2': true } })
+    expect(cofres).toEqual([{ i: 0, n: 1, titulo: 'A', items: ['1b'] }])
+    expect(cofresRepaso(practica, { first: { '1a': true, '1b': true, '2': true } })).toEqual([])
+    expect(cofresRepaso(null, {})).toEqual([])
+  })
+
+  it('cada cofre queda sobre el piso, arriba de su puerta, alternando los lados', () => {
+    const lv = nivel(4)
+    const lugares = [0, 1, 2, 3].map((i) => lugarCofre(lv, i))
+    lugares.forEach((l, i) => {
+      expect(l).not.toBe(null)
+      expect(lv.grid[l.r][l.c]).toBe('.')
+      const filaPuerta = Number(Object.keys(lv.gateAt).find((r) => lv.gateAt[r] === i))
+      expect(l.r).toBe(filaPuerta - 2)
+    })
+    expect(lugares[0].c).toBeLessThan(5)
+    expect(lugares[1].c).toBeGreaterThan(5)
+    expect(lugarCofre(lv, 99)).toBe(null)
   })
 })

@@ -125,3 +125,31 @@ export function sonidoDuelo(prev, next, exam) {
   if (exam) return next.retirado && !prev.retirado && !next.vence ? 'jefe' : null
   return next.ok > prev.ok ? 'golpe' : null
 }
+
+// ¿Corresponde mostrar la entrada del jefe? Solo en el Examen 1, antes de entregar y una vez por sesión.
+export function mostrarEntradaJefe({ exam, medicion, visto }) {
+  if (!exam || visto) return false
+  return !(medicion?.retirado || medicion?.esperando || medicion?.vence)
+}
+
+// ---- Cofres de repaso ----
+// Tras superar la puerta de un ejercicio de la práctica, si algún ítem salió mal al 1.er intento (state.first === false),
+// aparece al costado un cofre con ese repaso. Es solo repaso: no cambia el puntaje ni lo que se registra.
+export function cofresRepaso(practica, state = {}) {
+  if (!practica) return []
+  const first = state.first || {}, values = state.values || {}
+  return practica.exercises
+    .map((e, i) => ({ i, n: e.n, titulo: e.title || '', items: countedItems(e, values).filter((it) => first[it.id] === false).map((it) => it.id) }))
+    .filter((c) => c.items.length > 0)
+}
+
+// Lugar del cofre de la puerta i: en el piso que queda arriba de su puerta, a un costado (alterna izquierda y derecha).
+export function lugarCofre(lv, i) {
+  const fila = Object.keys(lv.gateAt).map(Number).find((r) => lv.gateAt[r] === i)
+  if (fila === undefined) return null
+  const r = fila - 2
+  const cols = i % 2 === 0 ? [2, 3, 1] : [8, 7, 9]
+  const c = cols.find((k) => lv.grid[r]?.[k] === '.')
+  if (c === undefined) return null
+  return { c, r, x: c * T, y: r * T, cx: c * T + T / 2, cy: r * T + T / 2 }
+}

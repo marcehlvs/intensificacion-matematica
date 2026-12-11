@@ -1,0 +1,56 @@
+// Entrada del jefe: pantalla corta que aparece al abrir el desafío del Examen 1, antes del duelo.
+// Se muestra una vez por sesión y por actividad, se puede saltar y respeta «reducir movimiento».
+import { useEffect, useRef } from 'react'
+import { VIL_W, VIL_H, drawGuardian } from './sprites'
+import { POSE } from './mapa'
+import { sonar } from './sonido'
+
+const DURACION = 3400 // ms hasta que se cierra sola (con movimiento normal)
+const quieto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+export default function EntradaJefe({ guardian, art, onClose }) {
+  const canvas = useRef(null)
+  const boton = useRef(null)
+
+  useEffect(() => {
+    sonar('jefe')
+    boton.current?.focus()
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'Tab') { e.preventDefault(); boton.current?.focus() } // un solo botón: el foco no se escapa
+    }
+    window.addEventListener('keydown', onKey)
+    const id = quieto() ? null : setTimeout(onClose, DURACION)
+    return () => { window.removeEventListener('keydown', onKey); if (id) clearTimeout(id) }
+  }, [onClose])
+
+  useEffect(() => {
+    const c = canvas.current
+    if (!c || !art?.vil) return
+    const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false
+    let t = 0, raf = 0
+    const dibujar = () => {
+      ctx.clearRect(0, 0, VIL_W, VIL_H)
+      drawGuardian(ctx, art, guardian.fila, quieto() ? POSE.A : Math.floor(t / 14) % 2 ? POSE.ATAQUE : POSE.A, VIL_W / 2, VIL_H - 2)
+      t += 1
+      if (!quieto()) raf = requestAnimationFrame(dibujar)
+    }
+    dibujar()
+    return () => cancelAnimationFrame(raf)
+  }, [art, guardian])
+
+  return (
+    <div className="jefe-entrada" role="dialog" aria-modal="true" aria-labelledby="jefe-titulo" onClick={onClose}>
+      <div className="jefe-flash" aria-hidden="true" />
+      <div className="jefe-cuerpo">
+        {art?.vil
+          ? <canvas ref={canvas} className="jefe-sprite" width={VIL_W} height={VIL_H} aria-hidden="true" />
+          : <span className="jefe-sprite jefe-emoji" aria-hidden="true">🛡️</span>}
+        <p className="jefe-rol">Guardián del Examen 1</p>
+        <h2 id="jefe-titulo">¡{guardian.nombre}!</h2>
+        <p className="jefe-texto">Cada ítem que completes lo debilita. Para vencerlo hacen falta 70/100 o más.</p>
+        <button ref={boton} type="button" className="jefe-btn" onClick={(e) => { e.stopPropagation(); onClose() }}>Entrar al duelo</button>
+      </div>
+    </div>
+  )
+}

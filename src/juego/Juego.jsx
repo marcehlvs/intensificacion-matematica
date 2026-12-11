@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import Activity from '../intensificacion/engine/Activity'
 import { applyHidden } from '../intensificacion/data/hidden'
 import { activityKey, activityProgress } from '../shared/progress'
-import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS } from './mapa'
-import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage } from './sprites'
+import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS } from './mapa'
+import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso } from './sprites'
 import Duelo from './Duelo'
 import Sabio from './Sabio'
+import Cofre from './Cofre'
 import { pistaDe } from './pistas'
 import BotonSonido from './BotonSonido'
 import { sonar, desbloquear } from './sonido'
@@ -16,6 +17,9 @@ const VIEW_W = COLS * T, VIEW_H = 9 * T
 const SPEED = 104 // píxeles por segundo (poco más de 3 baldosas por segundo)
 const HB = 12 // lado del cuerpo del personaje (los pies)
 const KEYS = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] }
+
+const COFRES = 'juego-cofres:' // cofres ya abiertos en este aparato (solo el navegador; no se sube nada)
+const leerCofres = (id) => { try { return JSON.parse(localStorage.getItem(COFRES + id)) || [] } catch { return [] } }
 
 const saved = (activity) => {
   try { return JSON.parse(localStorage.getItem(activityKey(activity))) || {} } catch { return {} }
@@ -40,13 +44,17 @@ export default function Juego({ course, sectionId, term }) {
   const back = `${BASE}/${course.id}/${sectionId}`
   const practica = term.activities.find((a) => a.mode === 'practica')
   const examen = term.activities.find((a) => a.mode === 'examen')
+  const [cofre, setCofre] = useState(null) // cofre de repaso abierto (null: ninguno)
+  const [abiertos, setAbiertos] = useState(() => (practica ? leerCofres(practica.id) : []))
 
   let stops = []
   let statePractica = {}
   let progExamen = null
+  let cofres = []
   if (practica) {
     const p = applyHidden(practica)
     statePractica = saved(p)
+    cofres = cofresRepaso(p, statePractica)
     stops = p.exercises.map((e) => {
       const c = exerciseCount(e, statePractica)
       const medir = () => { const m = exerciseCount(e, saved(p)); const d = m.total > 0 && m.ok === m.total; return { ...m, done: d, vence: d, retirado: d } }
@@ -121,10 +129,11 @@ export default function Juego({ course, sectionId, term }) {
   }, [open, art])
 
   useEffect(() => {
-    if (open || !stops.length || !art) return
+    if (open || cofre || !stops.length || !art) return
     const ctx = canvas.current.getContext('2d')
     ctx.imageSmoothingEnabled = false
     const lv = nivel(stops.length), bg = buildLevel(lv, art)
+    const visibles = cofres.filter((c) => dones[c.i]).map((c) => ({ ...c, ...lugarCofre(lv, c.i) })).filter((c) => c.cx !== undefined)
     if (!pos.current) pos.current = { ...lv.start, dir: 'up' }
     const p = pos.current
     const open01 = (anim.current ||= dones.map((d) => (d ? 1 : 0)))
@@ -150,7 +159,7 @@ export default function Juego({ course, sectionId, term }) {
       const hy = probe(p.x, ny); if (hy === null) p.y = ny; else if (typeof hy === 'number') bump(hy)
     }
 
-    const draw = (near, moving) => {
+    const draw = (near, moving, nc) => {
       const cy = Math.round(cam)
       ctx.drawImage(bg, 0, cy, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H)
       Object.entries(lv.gateAt).forEach(([r, i]) => {
@@ -166,9 +175,11 @@ export default function Juego({ course, sectionId, term }) {
         }
       })
       drawChest(ctx, art, 5 * T, T - cy, finished)
+      visibles.forEach((c) => drawCofreRepaso(ctx, art, c.x, c.y - cy, abiertos.includes(String(c.n)), t))
       const fy = p.y - cy + HB / 2
       drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 8), moving, dones.filter(Boolean).length / stops.length)
       if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : stops[near].exam ? '¡Jefe!' : '¡Duelo!')
+      else if (nc >= 0) drawBubble(ctx, p.x, fy + 4, '¡Cofre!')
     }
 
     const norm = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
@@ -189,19 +200,20 @@ export default function Juego({ course, sectionId, term }) {
       if (moving) { const n = Math.hypot(dx, dy); move(dx / n, dy / n, dt); p.dir = dy < 0 ? 'up' : dy > 0 ? 'down' : dx < 0 ? 'left' : 'right' }
       const gi = lv.gateAt[Math.floor(p.y / T) - 1]
       const near = gi !== undefined && !dones[gi] && Math.abs(p.x - 5.5 * T) < T ? gi : -1
-      if (act.current) { act.current = false; if (near >= 0 && states[near] !== 'locked') { setMsg(''); setOpen(stops[near]); return } else if (near >= 0) bump(near) }
+      const nc = near >= 0 ? -1 : visibles.findIndex((c) => Math.hypot(p.x - c.cx, p.y - c.cy) < 1.2 * T)
+      if (act.current) { act.current = false; if (near >= 0 && states[near] !== 'locked') { setMsg(''); setOpen(stops[near]); return } else if (near >= 0) bump(near); else if (nc >= 0) { setMsg(''); setCofre(visibles[nc]); return } }
       open01.forEach((v, i) => { open01[i] = Math.max(0, Math.min(1, v + ((dones[i] ? 1 : -1) * dt) / 0.6)) })
       gfx.current.forEach((g, i) => { g.hit = Math.max(0, g.hit - dt / 0.8); g.dmg = Math.max(0, g.dmg - dt / 1.1); g.fade = stops[i].retirado ? Math.max(0, g.fade - dt / 1.6) : 1 })
       Object.keys(flash.current).forEach((i) => { flash.current[i] = Math.max(0, flash.current[i] - dt / 1.4) })
       cam += (camTarget() - cam) * Math.min(1, dt * 6)
       if (finished && p.y < 2.5 * T) setMsg('¡Recorriste todo el mapa!')
-      draw(near, moving)
+      draw(near, moving, nc)
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
     return () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, dones.join(), art])
+  }, [open, cofre, dones.join(), abiertos.join(), art])
 
   if (!practica) return null
   const listo = art !== undefined
@@ -215,6 +227,17 @@ export default function Juego({ course, sectionId, term }) {
           extra={open.exam ? undefined : (item, estado) => <Sabio pista={pistaDe(open.activity.id, item.id)} {...estado} />} />
       </>
     )
+  }
+
+  const cerrarCofre = (repasar) => {
+    const c = cofre
+    if (c && !abiertos.includes(String(c.n))) {
+      const next = [...abiertos, String(c.n)]
+      setAbiertos(next); sonar('cofre')
+      try { localStorage.setItem(COFRES + practica.id, JSON.stringify(next)) } catch { /* sin almacenamiento: queda en esta sesión */ }
+    }
+    setCofre(null)
+    if (repasar && c) setOpen(stops[c.i])
   }
 
   const hold = (label, v) => (
@@ -236,6 +259,7 @@ export default function Juego({ course, sectionId, term }) {
             <div className="juego-hud" role="status">
               <span>🚪 {dones.filter(Boolean).length}/{stops.length} puertas</span>
               <span>⭐ Práctica (1.er intento): <b>{puntaje.practica}/100</b></span>
+              {cofres.length > 0 && <span>📦 Cofres: <b>{cofres.filter((c) => abiertos.includes(String(c.n))).length}/{cofres.length}</b></span>}
               {puntaje.examen !== null && <span>🏆 Examen 1: <b>{puntaje.examen}/100</b></span>}
             </div>
             <BotonSonido />
@@ -275,6 +299,7 @@ export default function Juego({ course, sectionId, term }) {
         </details>
       </div>
       <p className="backlink"><a href={back}>← Volver a {course.title} «{sectionId}»</a></p>
+      {cofre && <Cofre cofre={cofre} actividad={practica.id} onClose={() => cerrarCofre(false)} onRepasar={() => cerrarCofre(true)} />}
     </>
   )
 }

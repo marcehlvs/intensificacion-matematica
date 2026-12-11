@@ -130,6 +130,16 @@ function sparks(ctx, cx, cy, flash) {
 
 export const drawChest = (ctx, a, x, y, open) => put(ctx, a.obj, open ? 2 : 1, x + T / 2, y + T - 2)
 
+// Cofre de repaso: el mismo dibujo del cofre; cerrado late una chispa dorada para que se note.
+export function drawCofreRepaso(ctx, a, x, y, abierto, t) {
+  drawChest(ctx, a, x, y, abierto)
+  if (abierto) return
+  const dy = Math.round(Math.sin(t * 4) * 2)
+  ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#141a2b'; ctx.fillText('✦', x + T / 2 + 1, y - 2 + dy + 1)
+  ctx.fillStyle = '#ffc531'; ctx.fillText('✦', x + T / 2, y - 2 + dy)
+}
+
 // Héroe: 4 direcciones (la derecha es el espejo de la izquierda) y pasos. Gris al empezar, a todo color al terminar.
 export function drawHero(ctx, a, fx, fy, dir, step, moving, color) {
   const row = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, col = moving ? [1, 0, 2, 0][step % 4] : 0
