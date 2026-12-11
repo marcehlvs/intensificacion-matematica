@@ -2,7 +2,7 @@
 
 Estado: **prototipo, oculto** (sin mosaico para los alumnos y cargado con `lazy` para no sumar peso al resto de la app). Oculto no es bloqueado: quien tenga acceso a 1.º año y escriba la dirección puede entrar. Solo para 1.º año. Se entra por la dirección `#/intensificacion/1/A/1/juego` (primer cuatrimestre) y `.../2/juego` (segundo).
 
-Última actualización: 10 de diciembre de 2026, 23:23 (hora de Argentina).
+Última actualización: 11 de diciembre de 2026, 06:57 (hora de Argentina).
 
 Repositorio: https://github.com/marcehlvs/intensificacion-matematica
 
@@ -28,6 +28,7 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 - **El jefe (Examen 1) no cae por entregar.** Antes de entregar no se sabe qué está bien, así que su vida mide **progreso** (ítems sin completar). Al entregar queda «esperando» a que el alumno vea su puntaje; recién ahí la vida pasa a ser lo que le falta al puntaje para 100 y **solo se vence con 70/100 o más**. Entregar en blanco (0/100) lo deja con la vida llena. La puerta se abre al entregar, como antes: no se bloquea el cofre a quien no llegó al mínimo; el resultado final ya dice si aprobó el juego.
 - **Entrada del jefe:** al abrir el desafío del Examen 1 (antes de entregar) aparece una pantalla corta: fondo rojo oscuro, el Caballero Oscuro entra desde la derecha, tiembla con un destello y dice qué hay que lograr (70/100). Suena el efecto del jefe, se cierra sola a los 3,4 s o con «Entrar al duelo», Esc o un toque. **Sale una vez por sesión y por actividad.** Con «reducir movimiento» no se anima y no se cierra sola. No sale si el examen ya se entregó.
 - **Cofres de repaso:** al superar la puerta de un ejercicio de la práctica, si algún ítem salió mal **al 1.er intento** (`state.first === false`), aparece en el piso de arriba, a un costado (alterna izquierda y derecha), un cofre con una chispa dorada. Con «Abrir» se ve el repaso: los ítems que costaron, con la pista del sabio (`pistas.js`), y dos botones: «Repasar el ejercicio» (abre la actividad) y «Seguir caminando». **Es solo repaso: no cambia el puntaje ni lo que se registra.** Si no hubo errores al 1.er intento, no hay cofre. Arriba del mapa se cuenta «Cofres abiertos/total». Los cofres abiertos se recuerdan en el aparato (`localStorage`, clave `juego-cofres:<actividad>`); el Examen 1 no tiene cofre. Suena un arpegio corto al abrirlo por primera vez.
+- **Objetos del personaje:** el personaje del mapa (y solo ese: no cambia los avatares de la app) gana objetos que se dibujan encima, de frente, de espaldas y de costado, siempre a todo color. Se ganan así: 🪖 **Casco** (moderno, de cara abierta: deja ver el rostro) al abrir la 1.ª puerta; 🕶️ **Anteojos de sabio** al superar 2 puertas y abrir los cofres de repaso que hayan aparecido (quien no se equivoca no necesita cofres); 🛡️ **Escudo** al superar dos tercios de las puertas de la práctica; 🗡️ **Espada** al abrir todas; 🦸 **Capa** (roja con forro dorado) al vencer al jefe (Examen 1 con 70/100 o más); 👑 **Corona** con 90/100 o más en el Examen 1. **Se llevan 3 como máximo a la vez**, para que no quede recargado: al ganar uno se anuncia y se pone solo si hay lugar; si no, queda guardado. Casco y corona ocupan el mismo lugar (ponerse uno saca el otro). En «Objetos del personaje» (debajo de los desafíos) hay una vista previa y se puede poner o sacar cada uno. Los objetos ganados y puestos se guardan en el aparato (`localStorage`, clave `juego-objetos:<actividad>`; lo guardado con la gorra y la bufanda de la primera versión se adapta solo); no se sube nada a Firebase ni cambia el puntaje.
 - **Sonido:** golpe al comprobar bien un ítem, puerta al volver al mapa con una puerta nueva, victoria al vencer a un guardián y entrada del jefe (también suena si resiste). **No hay sonido de error.** En el examen, completar un ítem no suena: antes de entregar no se sabe si está bien. Botón 🔊/🔇 en el mapa y en el banner; la elección se recuerda en el aparato. Los efectos se generan por código, sin archivos de audio.
 - **El sabio:** cuando un ítem de la práctica sale mal, aparece «Pedir una pista al sabio». La pista orienta sin dar resultados y queda a la vista mientras se corrige. No cambia el puntaje (el 1.er intento ya quedó registrado), pero ese ítem ya no suma color al avatar, igual que al abrir el desarrollo. **No aparece en los exámenes.**
 - El bloque plegable **«Desafíos del recorrido»** es la alternativa accesible sin teclado ni cruceta; ahora muestra también el guardián y su vida de cada puerta.
@@ -65,19 +66,23 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 | 10/12/2026 22:45 | **Entrada del jefe:** pantalla animada hecha por código (`EntradaJefe.jsx`) con el sprite del Caballero Oscuro, sin video; una vez por sesión y se puede saltar. El sonido del jefe pasó de `Duelo.jsx` a esta pantalla. |
 | 10/12/2026 23:05 | **Cofres de repaso:** cofre al costado del camino tras cada puerta con errores al 1.er intento, con el repaso y la pista del sabio (`Cofre.jsx`, `cofresRepaso` y `lugarCofre` en `mapa.js`). |
 | 10/12/2026 23:23 | **Arreglo de controles en la computadora:** Enter, Espacio y `E` actúan aunque el foco haya quedado en un botón del costado, el clic en el mapa también abre la puerta o el cofre que se tiene adelante, y el globo muestra «· Enter» si no es pantalla táctil. El botón `A` solo existe en el celular; la tecla A mueve a la izquierda. |
+| 11/12/2026 06:49 | **Objetos del personaje:** gorra, anteojos, bufanda, capa y corona (`objetos.js`, `Armario.jsx`, dibujo en `drawHero`), con reglas por avance y vista previa. Solo para el personaje del mapa. |
+| 11/12/2026 06:57 | **Objetos, segunda versión:** casco moderno de cara abierta en lugar de la gorra, escudo y espada nuevos, bufanda retirada, capa roja con forro dorado y máximo de 3 objetos puestos. |
 
 ## Próximos pasos
 
 1. **Probar en un celular real** el volumen y el sonido (en el navegador de prueba se verificó que los efectos se disparan, no cómo se escuchan en cada aparato) y el golpe al volver al mapa.
 2. **Pulir los duelos:** la entrada del jefe ya está (por código). Falta decidir si se le suma el video del hechicero invocando espíritus (pesa 8 MB y no es una hoja de dibujos, no se integró) y probar la pantalla en un celular real.
-3. **Más mecánicas:** objetos para el avatar (los cofres de repaso ya están; falta probarlos en un celular real y decidir si abrirlos suma algo más que el repaso).
+3. **Probar en un celular real:** cofres, objetos y entrada del jefe en pantalla chica (los objetos ya están; solo cambian al personaje del mapa).
 4. **Arte restante:** hojas de sprites de Leo, Sofía, Ada y Alan (parado y caminando en cuatro direcciones). Los guardianes ya están.
-5. Si convence: otros cursos (2.º, 3.º, 5.º, 6.º) y abrirlo a los alumnos.
+5. Si convence: otros cursos (2.º, 3.º, 5.º, 6.º) y abrirlo a los alumnos. **Decidido (11/12/2026):** cada curso llevará su propio escenario (otro mapa, otro fondo y otros guardianes), no el mismo recorrido. Hoy el escenario está atado a 1.º (`escenario.png`, `villanos.png` y el dibujo del suelo en `sprites.js`); habrá que pasarlo a datos por curso antes de sumar el segundo.
 
 ## Archivos
 
 - `src/juego/Juego.jsx`: pantalla del juego, movimiento, celebración de puertas, puntaje y apertura de ejercicios.
 - `src/juego/Duelo.jsx`: banner de duelo dentro del desafío (vida del guardián en vivo).
+- `src/juego/objetos.js`: los 6 objetos (dibujo por rectángulos en la celda de 40×40 del héroe, reglas para ganarlos y lugar del cuerpo).
+- `src/juego/Armario.jsx`: vista previa y botones para poner o sacar objetos.
 - `src/juego/Cofre.jsx`: ventana del cofre de repaso (ítems que costaron y pista del sabio).
 - `src/juego/EntradaJefe.jsx`: pantalla de entrada del jefe antes del Examen 1 (decide `mostrarEntradaJefe` en `mapa.js`).
 - `src/juego/sonido.js` y `BotonSonido.jsx`: efectos generados con Web Audio y botón para silenciar.

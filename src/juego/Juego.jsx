@@ -7,6 +7,8 @@ import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGua
 import Duelo from './Duelo'
 import Sabio from './Sabio'
 import Cofre from './Cofre'
+import Armario from './Armario'
+import { OBJETOS, MAX_PUESTOS, objetosGanados, ponerObjeto, migrarObjetos } from './objetos'
 import { pistaDe } from './pistas'
 import BotonSonido from './BotonSonido'
 import { sonar, desbloquear } from './sonido'
@@ -20,6 +22,10 @@ const KEYS = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], Arrow
 
 const COFRES = 'juego-cofres:' // cofres ya abiertos en este aparato (solo el navegador; no se sube nada)
 const leerCofres = (id) => { try { return JSON.parse(localStorage.getItem(COFRES + id)) || [] } catch { return [] } }
+
+const OBJ = 'juego-objetos:' // objetos ganados y puestos del personaje (solo en este aparato)
+const leerObj = (id) => { try { return migrarObjetos(JSON.parse(localStorage.getItem(OBJ + id))) } catch { return migrarObjetos(null) } }
+const guardarObj = (id, o) => { try { localStorage.setItem(OBJ + id, JSON.stringify(o)) } catch { /* sin almacenamiento: queda en esta sesión */ } }
 
 const saved = (activity) => {
   try { return JSON.parse(localStorage.getItem(activityKey(activity))) || {} } catch { return {} }
@@ -46,6 +52,7 @@ export default function Juego({ course, sectionId, term }) {
   const examen = term.activities.find((a) => a.mode === 'examen')
   const [cofre, setCofre] = useState(null) // cofre de repaso abierto (null: ninguno)
   const [abiertos, setAbiertos] = useState(() => (practica ? leerCofres(practica.id) : []))
+  const [obj, setObj] = useState(() => (practica ? leerObj(practica.id) : { ganados: [], puestos: [] }))
 
   let stops = []
   let statePractica = {}
@@ -73,6 +80,7 @@ export default function Juego({ course, sectionId, term }) {
   const { states, finished, current } = estados(dones)
   const puntaje = puntajeJuego(practica ? applyHidden(practica) : null, statePractica, examen, progExamen)
   const cur = stops[current]
+  const ganadosAhora = objetosGanados({ puertas: stops.filter((s) => !s.exam).map((s) => s.done), cofres, abiertos, examen: puntaje.examen })
   const guards = stops.map((s, i) => guardianDe(i, stops.length, !!examen))
   const oks = stops.map((s) => s.ok)
   const vida = cur ? vidaGuardian(cur.ok, cur.total) : null
@@ -128,6 +136,21 @@ export default function Juego({ course, sectionId, term }) {
     if (!open && art && window.matchMedia('(pointer: coarse)').matches) stage.current?.scrollIntoView({ block: 'start' })
   }, [open, art])
 
+  // Objetos nuevos: se anuncian y se ponen solos (si ocupaban el mismo lugar, reemplazan al anterior).
+  useEffect(() => {
+    if (!practica) return
+    const nuevos = ganadosAhora.filter((id) => !obj.ganados.includes(id))
+    if (!nuevos.length) return
+    let puestos = obj.puestos
+    const guardados = []
+    nuevos.forEach((id) => { const r = ponerObjeto(puestos, id); if (r) puestos = r; else guardados.push(id) })
+    const next = { ganados: [...obj.ganados, ...nuevos], puestos }
+    setObj(next); guardarObj(practica.id, next); sonar('cofre')
+    const nombres = nuevos.map((id) => OBJETOS.find((o) => o.id === id)?.nombre).filter(Boolean).join(' y ')
+    const resto = guardados.length ? ` Ya llevás ${MAX_PUESTOS} objetos: quedó guardado en «Objetos del personaje».` : ' Ya lo llevás puesto.'
+    setMsg((m) => `${m.startsWith('✨') ? `${m} ` : ''}🎁 ¡Ganaste: ${nombres}!${resto}`)
+  }, [ganadosAhora.join()])
+
   useEffect(() => {
     if (open || cofre || !stops.length || !art) return
     const ctx = canvas.current.getContext('2d')
@@ -178,7 +201,7 @@ export default function Juego({ course, sectionId, term }) {
       drawChest(ctx, art, 5 * T, T - cy, finished)
       visibles.forEach((c) => drawCofreRepaso(ctx, art, c.x, c.y - cy, abiertos.includes(String(c.n)), t))
       const fy = p.y - cy + HB / 2
-      drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 8), moving, dones.filter(Boolean).length / stops.length)
+      drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 8), moving, dones.filter(Boolean).length / stops.length, obj.puestos)
       if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : stops[near].exam ? `¡Jefe!${tecla}` : `¡Duelo!${tecla}`)
       else if (nc >= 0) drawBubble(ctx, p.x, fy + 4, `¡Cofre!${tecla}`)
     }
@@ -220,7 +243,7 @@ export default function Juego({ course, sectionId, term }) {
     raf = requestAnimationFrame(frame)
     return () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, cofre, dones.join(), abiertos.join(), art])
+  }, [open, cofre, dones.join(), abiertos.join(), obj.puestos.join(), art])
 
   if (!practica) return null
   const listo = art !== undefined
@@ -245,6 +268,15 @@ export default function Juego({ course, sectionId, term }) {
     }
     setCofre(null)
     if (repasar && c) setOpen(stops[c.i])
+  }
+
+  const alternarObjeto = (id) => {
+    if (!obj.ganados.includes(id)) return false
+    const puestos = obj.puestos.includes(id) ? obj.puestos.filter((p) => p !== id) : ponerObjeto(obj.puestos, id)
+    if (!puestos) return false // ya lleva el máximo: primero hay que sacar uno
+    const next = { ...obj, puestos }
+    setObj(next); guardarObj(practica.id, next)
+    return true
   }
 
   const hold = (label, v) => (
@@ -295,6 +327,7 @@ export default function Juego({ course, sectionId, term }) {
             </section>
           )}
         </div>
+        <div className="juego-lado">
         <details className="juego-details" open={wide}>
           <summary className="juego-h2">Desafíos del recorrido ({dones.filter(Boolean).length}/{stops.length})</summary>
           <ul className="juego-list">
@@ -304,6 +337,8 @@ export default function Juego({ course, sectionId, term }) {
             ))}
           </ul>
         </details>
+        <Armario art={art} ganados={obj.ganados} puestos={obj.puestos} onAlternar={alternarObjeto} abierto={wide} />
+        </div>
       </div>
       <p className="backlink"><a href={back}>← Volver a {course.title} «{sectionId}»</a></p>
       {cofre && <Cofre cofre={cofre} actividad={practica.id} onClose={() => cerrarCofre(false)} onRepasar={() => cerrarCofre(true)} />}

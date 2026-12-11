@@ -1,6 +1,7 @@
 // Dibujo del modo aventura. Los personajes y objetos son pixel art propio (public/juego/*.png);
 // el suelo se dibuja por código. Todo se muestra sin suavizar.
 import { T, COLS } from './mapa'
+import { PIEZAS } from './objetos'
 
 export const VIL_COLS = 6, VIL_W = 72, VIL_H = 64 // hoja de guardianes: 6 poses × 4 personajes
 
@@ -141,15 +142,23 @@ export function drawCofreRepaso(ctx, a, x, y, abierto, t) {
 }
 
 // Héroe: 4 direcciones (la derecha es el espejo de la izquierda) y pasos. Gris al empezar, a todo color al terminar.
-export function drawHero(ctx, a, fx, fy, dir, step, moving, color) {
+export function drawHero(ctx, a, fx, fy, dir, step, moving, color, puestos = []) {
   const row = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, col = moving ? [1, 0, 2, 0][step % 4] : 0
   const sx = col * HERO_W, sy = row * HERO_H, px = Math.round(fx), x = px - HERO_W / 2, y = Math.round(fy) - (HERO_H - 1)
   rect(ctx, 'rgba(0,0,0,.25)', px - 8, Math.round(fy) - 1, 16, 3)
   ctx.save()
   if (dir === 'right') { ctx.translate(px * 2, 0); ctx.scale(-1, 1) }
+  const vista = dir === 'down' ? 'f' : dir === 'up' ? 'b' : 's', subeCabeza = row === 2 && col > 0 ? 1 : 0
+  const piezas = (capa) => puestos.forEach((id) => {
+    const o = PIEZAS[id]; if (!o) return
+    ;(o[vista]?.[capa] || []).forEach(([rx, ry, rw, rh, c]) => rect(ctx, c, x + rx, y + ry + (o.cabeza ? subeCabeza : 0), rw, rh))
+  })
+  piezas('atras')
   ctx.drawImage(a.gris, sx, sy, HERO_W, HERO_H, x, y, HERO_W, HERO_H)
   ctx.globalAlpha = color
   ctx.drawImage(a.heroe, sx, sy, HERO_W, HERO_H, x, y, HERO_W, HERO_H)
+  ctx.globalAlpha = 1 // los objetos se ven siempre a todo color
+  piezas('sobre')
   ctx.restore()
 }
 

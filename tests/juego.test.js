@@ -1,3 +1,4 @@
+import { objetosGanados, ponerObjeto, migrarObjetos, OBJETOS, PIEZAS, MAX_PUESTOS } from '../src/juego/objetos'
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, sonidoDuelo, mostrarEntradaJefe, cofresRepaso, lugarCofre, GUARDIANES, JEFE, POSE, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
@@ -191,5 +192,40 @@ describe('modo aventura', () => {
     expect(lugares[0].c).toBeLessThan(5)
     expect(lugares[1].c).toBeGreaterThan(5)
     expect(lugarCofre(lv, 99)).toBe(null)
+  })
+
+  it('los objetos se ganan por avance y por repasar los cofres', () => {
+    const base = { puertas: [false, false, false, false], cofres: [], abiertos: [], examen: null }
+    expect(objetosGanados(base)).toEqual([])
+    expect(objetosGanados({ ...base, puertas: [true, false, false, false] })).toEqual(['casco'])
+    const conCofre = { ...base, puertas: [true, true, false, false], cofres: [{ i: 0, n: 1 }] }
+    expect(objetosGanados(conCofre)).toEqual(['casco']) // falta abrir el cofre
+    expect(objetosGanados({ ...conCofre, abiertos: ['1'] })).toEqual(['casco', 'anteojos'])
+    expect(objetosGanados({ ...base, puertas: [true, true, true, false] })).toEqual(['casco', 'anteojos', 'escudo']) // 3 de 4 = dos tercios
+    const fin = { ...base, puertas: [true, true, true, true] }
+    expect(objetosGanados(fin)).toEqual(['casco', 'anteojos', 'escudo', 'espada'])
+    expect(objetosGanados({ ...fin, examen: 69 })).not.toContain('capa')
+    expect(objetosGanados({ ...fin, examen: 70 })).toContain('capa')
+    expect(objetosGanados({ ...fin, examen: 89 })).not.toContain('corona')
+    expect(objetosGanados({ ...fin, examen: 90 })).toEqual(expect.arrayContaining(['capa', 'corona']))
+    expect(objetosGanados({ puertas: [true], cofres: [], abiertos: [] })).toEqual(['casco', 'anteojos', 'escudo', 'espada'])
+    expect(objetosGanados({ puertas: [], cofres: [], abiertos: [] })).toEqual([])
+  })
+
+  it('un objeto reemplaza al que ocupa su lugar, se llevan 3 como máximo y todos tienen dibujo en las tres vistas', () => {
+    expect(ponerObjeto(['casco', 'capa'], 'corona').sort()).toEqual(['capa', 'corona'])
+    expect(ponerObjeto(['casco'], 'escudo').sort()).toEqual(['casco', 'escudo'])
+    expect(ponerObjeto(['casco'], 'no-existe')).toEqual(['casco'])
+    expect(ponerObjeto(['casco', 'escudo', 'espada'], 'capa')).toBe(null) // ya lleva 3
+    expect(ponerObjeto(['casco', 'escudo', 'espada'], 'corona').sort()).toEqual(['corona', 'escudo', 'espada']) // reemplaza al casco
+    expect(MAX_PUESTOS).toBe(3)
+    OBJETOS.forEach((o) => ['f', 'b', 's'].forEach((v) => expect(PIEZAS[o.id][v]).toBeTruthy()))
+  })
+
+  it('lo guardado con la versión anterior se adapta: la gorra pasa a casco y la bufanda se retira', () => {
+    expect(migrarObjetos({ ganados: ['gorra', 'bufanda', 'capa'], puestos: ['gorra', 'bufanda', 'capa'] }))
+      .toEqual({ ganados: ['casco', 'capa'], puestos: ['casco', 'capa'] })
+    expect(migrarObjetos(null)).toEqual({ ganados: [], puestos: [] })
+    expect(migrarObjetos({ ganados: 'x', puestos: ['casco', 'escudo', 'espada', 'capa'] }).puestos).toHaveLength(3)
   })
 })

@@ -103,3 +103,13 @@
 .cofre-nota { display: block; margin-top: .25rem; color: var(--text-muted, #525c72); }
 .cofre-botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 .cofre-botones .btn { min-height: 48px; }
+
+/* ---- Objetos del personaje ---- */
+.juego-lado { display: flex; flex-direction: column; width: 100%; }
+.armario { display: grid; justify-items: center; gap: .6rem; padding-top: .5rem; }
+.armario-vista { width: 120px; height: auto; aspect-ratio: 40 / 41; image-rendering: pixelated; border-radius: 8px; background: #86c06c; border: 2px solid var(--border-strong, #aeb9d0); }
+.armario-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; width: 100%; }
+.armario-lista .btn { width: 100%; min-height: 44px; }
+.armario-bloqueado { display: grid; gap: .1rem; padding: .45rem .6rem; border-radius: 8px; border: 1px dashed var(--border-strong, #aeb9d0); color: var(--text-muted, #525c72); }
+.armario-bloqueado small { font-size: .85rem; }
+.armario-cuenta { margin: 0; text-align: center; font-size: .95rem; }
