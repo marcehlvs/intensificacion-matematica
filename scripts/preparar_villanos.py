@@ -2,11 +2,13 @@
 
 Uso (desde la raíz del repo):  python3 scripts/preparar_villanos.py CARPETA_CON_LAS_LAMINAS [--ver]
 Entrada:  las láminas con fondo magenta que hizo la IA (se leen por nombre):
-          viscoso1.jpg · hechicero1.jpg · golemv1.jpg · villano1.jpeg
-Salida:   public/juego/villanos.png  (6 columnas × 4 filas de celdas de 72 × 64, fondo transparente)
+          viscoso1.jpg · hechicero1.jpg · golemv1.jpg · villano1.jpeg · hombreLobo.jpg · mummy.jpg
+          No hace falta tenerlas todas: las filas cuya lámina no está en la carpeta se conservan
+          de la hoja que ya existe (así se puede sumar un villano sin volver a procesar los otros).
+Salida:   public/juego/villanos.png  (6 columnas × 6 filas de celdas de 72 × 64, fondo transparente)
           con --ver también escribe /tmp/villanos-x4.png (la hoja ampliada, para revisarla a ojo)
 
-Filas: 0 viscoso · 1 hechicero · 2 golem · 3 jefe (el Examen 1).
+Filas: 0 viscoso · 1 hechicero · 2 golem · 3 jefe (el Examen 1) · 4 hombre lobo · 5 momia.
 Columnas (poses): 0 parado · 1 parado (otro cuadro) · 2 ataque · 3 golpeado · 4 aturdido · 5 vencido.
 El tamaño de cada personaje es único para todas sus poses (se mide con la pose «parado»), así no «respira» al cambiar de cuadro.
 """
@@ -24,6 +26,8 @@ VILLANOS = [
     ('hechicero1.jpg', 3, 2, [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)], 42),
     ('golemv1.jpg',    3, 2, [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)], 50),
     ('villano1.jpeg',  3, 3, [(0, 0), (0, 1), (0, 2), (2, 0), (2, 1), (2, 2)], 56),
+    ('hombreLobo.jpg', 3, 2, [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)], 52),
+    ('mummy.jpg',      3, 2, [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2)], 50),
 ]
 
 
@@ -78,9 +82,18 @@ def reducir(rgb, mask, k):
 
 def main():
     src = sys.argv[1] if len(sys.argv) > 1 else '.'
+    destino = os.path.join('public', 'juego', 'villanos.png')
     hoja = Image.new('RGBA', (CW * POSES, CH * len(VILLANOS)), (0, 0, 0, 0))
+    previa = Image.open(destino).convert('RGBA') if os.path.exists(destino) else None
     for fila, (archivo, cols, rows, orden, alto) in enumerate(VILLANOS):
-        d = poses(os.path.join(src, archivo), cols, rows)
+        ruta = os.path.join(src, archivo)
+        if not os.path.exists(ruta):
+            # sin lámina nueva: se conserva la fila de la hoja anterior
+            if previa is None or previa.height < CH * (fila + 1): sys.exit(f'{archivo}: no está en {src} y la hoja actual no tiene esa fila')
+            hoja.paste(previa.crop((0, CH * fila, CW * POSES, CH * (fila + 1))), (0, CH * fila))
+            print(f'{archivo}: no está, se conserva la fila {fila} de la hoja actual')
+            continue
+        d = poses(ruta, cols, rows)
         faltan = [p for p in orden if p not in d]
         if faltan: sys.exit(f'{archivo}: no encontré las poses {faltan}')
         # una sola escala por personaje: la pose «parado» mide `alto`, y ninguna pose se sale de la celda
@@ -97,7 +110,6 @@ def main():
             y = fila * CH + CH - 2 - sp.height
             hoja.alpha_composite(sp, (x, y))
         print(f'{archivo}: escala {k:.4f}')
-    destino = os.path.join('public', 'juego', 'villanos.png')
     hoja.save(destino, optimize=True)
     print('listo:', destino, hoja.size, os.path.getsize(destino), 'bytes')
     if '--ver' in sys.argv:

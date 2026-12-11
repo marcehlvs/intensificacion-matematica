@@ -6,12 +6,9 @@ export const MIN_EXAMEN = 70 // mismo mínimo que usa el juego para aprobar
 export const MIN_CORONA = 90
 export const MAX_PUESTOS = 3 // más que eso lo disfraza demasiado
 
-const AZ = '#2f5fd0', AZD = '#1d3a8a', BL = '#ffffff', L = '#bfe6ff', M = '#141a2b'
+const AZ = '#2f5fd0', AZD = '#1d3a8a', BL = '#ffffff', M = '#141a2b'
 const G = '#ffc531', GD = '#b97a00', RJ = '#c4263f', RJD = '#8f1f33', FO = '#e0a526'
 const AC = '#d9e2ef', ACD = '#8a98b0', MA = '#8a5a2b', MAD = '#5b3a1a'
-
-// Marco de un lente: contorno oscuro y vidrio claro.
-const lente = (x, y, w, h) => [[x - 1, y - 1, w + 2, h + 2, M], [x, y, w, h, L]]
 
 export const PIEZAS = {
   // Casco moderno de cara abierta: cubre la cabeza y las orejas, deja ver el rostro.
@@ -26,12 +23,6 @@ export const PIEZAS = {
     f: { sobre: [[15, 5, 11, 2, G], [15, 3, 2, 2, G], [19, 2, 3, 3, G], [24, 3, 2, 2, G], [15, 6, 11, 1, GD], [20, 5, 1, 1, RJ]] },
     b: { sobre: [[15, 5, 11, 2, G], [15, 3, 2, 2, G], [19, 2, 3, 3, G], [24, 3, 2, 2, G], [15, 6, 11, 1, GD]] },
     s: { sobre: [[15, 5, 9, 2, G], [15, 3, 2, 2, G], [18, 2, 3, 3, G], [22, 3, 2, 2, G], [15, 6, 9, 1, GD]] },
-  },
-  anteojos: {
-    cabeza: true,
-    f: { sobre: [...lente(16, 15, 4, 3), ...lente(21, 15, 4, 3), [20, 15, 1, 1, M]] },
-    b: { sobre: [] },
-    s: { sobre: [...lente(13, 15, 4, 3), [18, 14, 6, 1, M]] },
   },
   // Escudo en el brazo izquierdo del personaje (a la derecha de la pantalla, de frente).
   escudo: {
@@ -56,7 +47,6 @@ export const PIEZAS = {
 // Qué se necesita para ganar cada objeto (lo muestra el armario) y en qué lugar del cuerpo va.
 export const OBJETOS = [
   { id: 'casco', nombre: 'Casco', slot: 'cabeza', como: 'Abrí la primera puerta.' },
-  { id: 'anteojos', nombre: 'Anteojos de sabio', slot: 'cara', como: 'Superá 2 puertas y abrí los cofres de repaso que te aparezcan.' },
   { id: 'escudo', nombre: 'Escudo', slot: 'escudo', como: 'Superá dos tercios de las puertas de la práctica.' },
   { id: 'espada', nombre: 'Espada', slot: 'espada', como: 'Abrí todas las puertas de la práctica.' },
   { id: 'capa', nombre: 'Capa', slot: 'espalda', como: `Vencé al jefe: Examen 1 con ${MIN_EXAMEN}/100 o más.` },
@@ -64,13 +54,11 @@ export const OBJETOS = [
 ]
 
 // Objetos que corresponden hoy. puertas: [true/false] de las puertas de la práctica (sin el jefe);
-// cofres: los de repaso de las puertas superadas; abiertos: n de los cofres ya abiertos; examen: puntaje 0-100 o null.
-export function objetosGanados({ puertas = [], cofres = [], abiertos = [], examen = null }) {
+// examen: puntaje 0-100 o null.
+export function objetosGanados({ puertas = [], examen = null }) {
   const total = puertas.length, hechas = puertas.filter(Boolean).length
-  const cofresPendientes = cofres.some((c) => puertas[c.i] && !abiertos.includes(String(c.n)))
   const g = []
   if (hechas >= 1) g.push('casco')
-  if (total > 0 && hechas >= Math.min(2, total) && !cofresPendientes) g.push('anteojos')
   if (total > 0 && hechas >= Math.ceil((total * 2) / 3)) g.push('escudo')
   if (total > 0 && hechas === total) g.push('espada')
   if (examen !== null && examen >= MIN_EXAMEN) g.push('capa')
@@ -86,7 +74,7 @@ export function ponerObjeto(puestos, id) {
   return libres.length >= MAX_PUESTOS ? null : [...libres, id]
 }
 
-// Lo guardado por una versión anterior: la gorra pasó a ser el casco y la bufanda se retiró.
+// Lo guardado por una versión anterior: la gorra pasó a ser el casco; la bufanda y los anteojos se retiraron (se descartan solos).
 export function migrarObjetos(guardado) {
   const ids = new Set(OBJETOS.map((o) => o.id))
   const limpio = (lista) => [...new Set((Array.isArray(lista) ? lista : []).map((id) => (id === 'gorra' ? 'casco' : id)).filter((id) => ids.has(id)))]

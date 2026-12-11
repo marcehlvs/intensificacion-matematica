@@ -83,16 +83,26 @@ describe('modo aventura', () => {
     expect(src).toContain('lazy(')
   })
 
-  it('la hoja de guardianes tiene 6 poses por 4 personajes', () => {
+  it('la entrada del jefe dura lo bastante como para leerse (10 s)', () => {
+    const src = fs.readFileSync('src/juego/EntradaJefe.jsx', 'utf8')
+    expect(src).toContain('const DURACION = 10000')
+  })
+  it('la hoja de guardianes tiene 6 poses por 6 personajes', () => {
     const b = fs.readFileSync('public/juego/villanos.png')
-    expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([432, 256]) // 6×4 celdas de 72×64
+    expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([432, 384]) // 6×6 celdas de 72×64
+    const filas = [...GUARDIANES, JEFE].map((g) => g.fila)
+    expect(new Set(filas).size).toBe(filas.length) // cada guardián tiene su propia fila
+    expect(Math.max(...filas)).toBe(384 / 64 - 1)
   })
   it('cada puerta tiene un guardián; el jefe cuida la del examen', () => {
     const g = Array.from({ length: 7 }, (_, i) => guardianDe(i, 7, true))
-    expect(g.slice(0, 3)).toEqual(GUARDIANES)
-    expect(g[3]).toBe(GUARDIANES[0])
+    expect(g.slice(0, 5)).toEqual(GUARDIANES)
+    expect(g[5]).toBe(GUARDIANES[0]) // recién con la 6.ª puerta se repite uno
     expect(g[6]).toBe(JEFE)
-    expect(guardianDe(6, 7, false)).toBe(GUARDIANES[0])
+    expect(guardianDe(6, 7, false)).toBe(GUARDIANES[1])
+    // una práctica de 4 ejercicios + el jefe no repite ninguno
+    const p = Array.from({ length: 5 }, (_, i) => guardianDe(i, 5, true).id)
+    expect(new Set(p).size).toBe(5)
   })
   it('la vida del guardián es lo que falta para abrir la puerta y nunca sale de rango', () => {
     expect(vidaGuardian(0, 5)).toEqual({ max: 5, left: 5, pct: 1 })
@@ -194,22 +204,21 @@ describe('modo aventura', () => {
     expect(lugarCofre(lv, 99)).toBe(null)
   })
 
-  it('los objetos se ganan por avance y por repasar los cofres', () => {
-    const base = { puertas: [false, false, false, false], cofres: [], abiertos: [], examen: null }
+  it('los objetos se ganan por avance (los anteojos ya no existen)', () => {
+    const base = { puertas: [false, false, false, false], examen: null }
     expect(objetosGanados(base)).toEqual([])
     expect(objetosGanados({ ...base, puertas: [true, false, false, false] })).toEqual(['casco'])
-    const conCofre = { ...base, puertas: [true, true, false, false], cofres: [{ i: 0, n: 1 }] }
-    expect(objetosGanados(conCofre)).toEqual(['casco']) // falta abrir el cofre
-    expect(objetosGanados({ ...conCofre, abiertos: ['1'] })).toEqual(['casco', 'anteojos'])
-    expect(objetosGanados({ ...base, puertas: [true, true, true, false] })).toEqual(['casco', 'anteojos', 'escudo']) // 3 de 4 = dos tercios
+    expect(objetosGanados({ ...base, puertas: [true, true, false, false] })).toEqual(['casco']) // 2 de 4 no alcanza para el escudo
+    expect(objetosGanados({ ...base, puertas: [true, true, true, false] })).toEqual(['casco', 'escudo']) // 3 de 4 = dos tercios
+    expect(OBJETOS.map((o) => o.id)).not.toContain('anteojos')
     const fin = { ...base, puertas: [true, true, true, true] }
-    expect(objetosGanados(fin)).toEqual(['casco', 'anteojos', 'escudo', 'espada'])
+    expect(objetosGanados(fin)).toEqual(['casco', 'escudo', 'espada'])
     expect(objetosGanados({ ...fin, examen: 69 })).not.toContain('capa')
     expect(objetosGanados({ ...fin, examen: 70 })).toContain('capa')
     expect(objetosGanados({ ...fin, examen: 89 })).not.toContain('corona')
     expect(objetosGanados({ ...fin, examen: 90 })).toEqual(expect.arrayContaining(['capa', 'corona']))
-    expect(objetosGanados({ puertas: [true], cofres: [], abiertos: [] })).toEqual(['casco', 'anteojos', 'escudo', 'espada'])
-    expect(objetosGanados({ puertas: [], cofres: [], abiertos: [] })).toEqual([])
+    expect(objetosGanados({ puertas: [true] })).toEqual(['casco', 'escudo', 'espada'])
+    expect(objetosGanados({ puertas: [] })).toEqual([])
   })
 
   it('un objeto reemplaza al que ocupa su lugar, se llevan 3 como máximo y todos tienen dibujo en las tres vistas', () => {
@@ -225,6 +234,8 @@ describe('modo aventura', () => {
   it('lo guardado con la versión anterior se adapta: la gorra pasa a casco y la bufanda se retira', () => {
     expect(migrarObjetos({ ganados: ['gorra', 'bufanda', 'capa'], puestos: ['gorra', 'bufanda', 'capa'] }))
       .toEqual({ ganados: ['casco', 'capa'], puestos: ['casco', 'capa'] })
+    // lo que alguien tenía guardado con los anteojos: se descartan sin romper nada
+    expect(migrarObjetos({ ganados: ['casco', 'anteojos'], puestos: ['anteojos', 'casco'] })).toEqual({ ganados: ['casco'], puestos: ['casco'] })
     expect(migrarObjetos(null)).toEqual({ ganados: [], puestos: [] })
     expect(migrarObjetos({ ganados: 'x', puestos: ['casco', 'escudo', 'espada', 'capa'] }).puestos).toHaveLength(3)
   })

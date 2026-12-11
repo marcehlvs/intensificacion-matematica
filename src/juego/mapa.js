@@ -82,12 +82,14 @@ export const GUARDIANES = [
   { id: 'viscoso', nombre: 'Viscoso', fila: 0 },
   { id: 'hechicero', nombre: 'Hechicero', fila: 1 },
   { id: 'golem', nombre: 'Golem', fila: 2 },
+  { id: 'lobo', nombre: 'Hombre lobo', fila: 4 },
+  { id: 'momia', nombre: 'Momia', fila: 5 },
 ]
 export const JEFE = { id: 'jefe', nombre: 'Caballero Oscuro', fila: 3 }
 // Columnas (poses) de la hoja: parado A y B, ataque, golpeado, aturdido, vencido.
 export const POSE = { A: 0, B: 1, ATAQUE: 2, GOLPE: 3, ATURDIDO: 4, VENCIDO: 5 }
 
-// Guardián de la puerta i (0 = la primera). Los tres comunes se repiten en orden; el jefe cuida la puerta del examen.
+// Guardián de la puerta i (0 = la primera). Los cinco comunes se repiten en orden (con las 4 puertas de una práctica no se repite ninguno); el jefe cuida la puerta del examen.
 export function guardianDe(i, total, hayJefe) {
   return hayJefe && i === total - 1 ? JEFE : GUARDIANES[i % GUARDIANES.length]
 }

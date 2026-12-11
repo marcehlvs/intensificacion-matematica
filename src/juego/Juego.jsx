@@ -82,7 +82,7 @@ export default function Juego({ course, sectionId, term }) {
   const { states, finished, current } = estados(dones)
   const puntaje = puntajeJuego(practica ? applyHidden(practica) : null, statePractica, examen, progExamen)
   const cur = stops[current]
-  const ganadosAhora = objetosGanados({ puertas: stops.filter((s) => !s.exam).map((s) => s.done), cofres, abiertos, examen: puntaje.examen })
+  const ganadosAhora = objetosGanados({ puertas: stops.filter((s) => !s.exam).map((s) => s.done), examen: puntaje.examen })
   const guards = stops.map((s, i) => guardianDe(i, stops.length, !!examen))
   const oks = stops.map((s) => s.ok)
   const vida = cur ? vidaGuardian(cur.ok, cur.total) : null
@@ -303,7 +303,7 @@ export default function Juego({ course, sectionId, term }) {
         <span><a href={BASE}>Cursos</a></span><span><a href={back}>{course.title} «{sectionId}»</a></span><span><b aria-current="page">Modo aventura</b></span>
       </nav>
       <header className="hero juego-hero"><h1>Modo aventura · {term.title}</h1>
-        <p className="sub">Subí por el camino. Frente a una puerta o un cofre, apretá Enter, Espacio o E (o hacé clic en el mapa) para abrirlo. Mover: flechas o WASD. En el celular, los botones: la cruz para moverte y la A para abrir.</p></header>
+        <p className="sub">Subí por el camino. Moverte: flechas o WASD. Abrir una puerta o un cofre: Enter, Espacio, E o un clic. En el celular: la cruz y la A.</p></header>
       <div className="juego-layout">
         <div className="juego-stage" ref={stage}>
           <div className="juego-barra">
@@ -350,11 +350,11 @@ export default function Juego({ course, sectionId, term }) {
           </ul>
         </details>
         {teacher && examen && (
-          <section className="juego-prueba" aria-labelledby="prueba">
-            <h2 id="prueba" className="juego-h2">🧪 Modo prueba (solo docente)</h2>
+          <details className="juego-prueba">
+            <summary className="juego-h2">🧪 Modo prueba (solo docente)</summary>
             <button type="button" className="btn small" onClick={probarExamen}>Completar y entregar el Examen 1</button>
             <small>Reemplaza tus respuestas del examen por las correctas. Después tocá «Ver mi puntaje».</small>
-          </section>
+          </details>
         )}
         <Armario art={art} ganados={obj.ganados} puestos={obj.puestos} onAlternar={alternarObjeto} abierto={wide} />
         </div>
