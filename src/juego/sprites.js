@@ -2,6 +2,8 @@
 // el suelo se dibuja por código. Todo se muestra sin suavizar.
 import { T, COLS } from './mapa'
 
+export const VIL_COLS = 6, VIL_W = 72, VIL_H = 64 // hoja de guardianes: 6 poses × 4 personajes
+
 const BASE = import.meta.env.BASE_URL
 const HERO_W = 40, HERO_H = 40 // celda de la hoja del héroe: 3 columnas (parado, paso A, paso B) × 3 filas (frente, espalda, costado)
 const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h) }
@@ -37,8 +39,9 @@ function grayOf(img) { // el héroe empieza en gris y gana color con el avance
 
 let art
 export function loadArt() {
-  art ||= Promise.all(['heroe.png', 'escenario.png', 'objetos.png'].map(load)).then(([heroe, esc, obj]) =>
-    heroe && esc && obj ? { heroe, gris: grayOf(heroe), esc: trims(esc, 4, 56, 56), obj: trims(obj, 4, 40, 40) } : null)
+  // La hoja de guardianes es opcional: si falta, el juego sigue sin ellos.
+  art ||= Promise.all(['heroe.png', 'escenario.png', 'objetos.png', 'villanos.png'].map(load)).then(([heroe, esc, obj, vil]) =>
+    heroe && esc && obj ? { heroe, gris: grayOf(heroe), esc: trims(esc, 4, 56, 56), obj: trims(obj, 4, 40, 40), vil: vil ? trims(vil, VIL_COLS, VIL_W, VIL_H) : null } : null)
   return art
 }
 
@@ -146,4 +149,36 @@ export function drawBubble(ctx, cx, y, text) {
   const w = Math.ceil(ctx.measureText(text).width) + 8, x = Math.round(cx - w / 2)
   rect(ctx, '#141a2b', x - 1, y, w + 2, 15); rect(ctx, '#ffffff', x, y + 1, w, 13); rect(ctx, '#141a2b', Math.round(cx) - 1, y - 1, 3, 1)
   ctx.fillStyle = '#141a2b'; ctx.fillText(text, Math.round(cx), y + 11)
+}
+
+// Guardián: fila = personaje, col = pose. Devuelve el alto dibujado (para ubicar la barra de vida), 0 si no hay dibujo.
+export function drawGuardian(ctx, a, fila, col, cx, by, { alpha = 1, dx = 0 } = {}) {
+  const r = a.vil?.t[fila * VIL_COLS + col]
+  if (!r) return 0
+  ctx.save()
+  ctx.globalAlpha = alpha * 0.25
+  rect(ctx, '#000', Math.round(cx - Math.min(r.sw, 44) / 2), Math.round(by - 2), Math.min(r.sw, 44), 3)
+  ctx.globalAlpha = alpha
+  put(ctx, a.vil, fila * VIL_COLS + col, cx + dx, by)
+  ctx.restore()
+  return r.sh
+}
+
+// Barra de vida sobre el guardián, con el número que falta.
+export function drawHp(ctx, cx, y, left, max) {
+  const w = 30, x = Math.round(cx - w / 2), fill = max ? Math.round(((w - 2) * left) / max) : 0
+  rect(ctx, '#141a2b', x - 1, y - 1, w + 2, 7)
+  rect(ctx, '#ffffff', x, y, w, 5)
+  rect(ctx, '#e0364f', x + 1, y + 1, fill, 3)
+  ctx.font = 'bold 8px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#141a2b'; ctx.fillText(`${left}/${max}`, x + w + 3, y + 6)
+}
+
+// Daño que sube y se desvanece sobre el guardián golpeado.
+export function drawDamage(ctx, cx, y, n, k) {
+  ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.6)
+  ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = '#141a2b'; ctx.fillText(`-${n}`, cx + 1, y - (1 - k) * 14 + 1)
+  ctx.fillStyle = '#ff5468'; ctx.fillText(`-${n}`, cx, y - (1 - k) * 14)
+  ctx.restore()
 }

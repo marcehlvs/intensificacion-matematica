@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import Activity from '../intensificacion/engine/Activity'
 import { applyHidden } from '../intensificacion/data/hidden'
 import { activityKey, activityProgress } from '../shared/progress'
-import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, MIN_APROBADO, T, COLS } from './mapa'
-import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble } from './sprites'
+import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS } from './mapa'
+import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage } from './sprites'
+import Duelo from './Duelo'
 import './aventura.css'
 
 const BASE = '#/intensificacion'
@@ -27,6 +28,8 @@ export default function Juego({ course, sectionId, term }) {
   const flash = useRef({}) // destello que le queda a cada puerta recién abierta (1 a 0)
   const stage = useRef(null)
   const [wide] = useState(() => window.matchMedia('(min-width: 900px)').matches) // la lista arranca abierta si va al costado
+  const gfx = useRef(null) // por puerta: destello de golpe, daño flotante y desvanecimiento del guardián vencido
+  const okPrev = useRef(null)
   const pad = useRef([0, 0])
   const act = useRef(false)
   const back = `${BASE}/${course.id}/${sectionId}`
@@ -41,18 +44,42 @@ export default function Juego({ course, sectionId, term }) {
     statePractica = saved(p)
     stops = p.exercises.map((e) => {
       const c = exerciseCount(e, statePractica)
-      return { label: `Ejercicio ${e.n}`, anchor: e.items[0].id, activity: practica, ...c, done: c.total > 0 && c.ok === c.total }
+      const medir = () => { const m = exerciseCount(e, saved(p)); const d = m.total > 0 && m.ok === m.total; return { ...m, done: d, vence: d, retirado: d } }
+      const d = c.total > 0 && c.ok === c.total
+      return { label: `Ejercicio ${e.n}`, anchor: e.items[0].id, activity: practica, ...c, done: d, vence: d, retirado: d, medir }
     })
     if (examen) {
       progExamen = activityProgress(examen)
-      stops.push({ label: 'Jefe final: Examen 1', anchor: '', activity: examen, ok: progExamen.done, total: progExamen.total, done: progExamen.status === 'done', exam: true })
+      // `done` abre la puerta (se entregó); `vence` y `retirado` son del jefe: entregar en blanco no lo vence.
+      const medir = () => { const m = activityProgress(examen), v = vidaJefe(m); return { ok: v.max - v.left, total: v.max, done: m.status === 'done', vence: v.vencido, retirado: v.retirado, esperando: v.esperando, nota: m.pct } }
+      const v0 = medir()
+      stops.push({ label: 'Jefe final: Examen 1', anchor: '', activity: examen, ...v0, exam: true, medir })
     }
   }
   const dones = stops.map((s) => s.done)
   const { states, finished, current } = estados(dones)
   const puntaje = puntajeJuego(practica ? applyHidden(practica) : null, statePractica, examen, progExamen)
   const cur = stops[current]
-  const hint = finished || !cur ? '' : cur.exam ? 'Resolvé y entregá el examen para abrir la última puerta.' : `${cur.label}: ${cur.ok} de ${cur.total} ítems comprobados bien. Hay que comprobarlos todos (botón «Comprobar») para abrir la puerta.`
+  const guards = stops.map((s, i) => guardianDe(i, stops.length, !!examen))
+  const oks = stops.map((s) => s.ok)
+  const vida = cur ? vidaGuardian(cur.ok, cur.total) : null
+  const hint = finished || !cur ? '' : cur.exam
+    ? `${guards[current].nombre}: entregá el examen para abrir la última puerta; para vencerlo hace falta sacar ${MIN_APROBADO}/100 o más.`
+    : `${cur.label}: el ${guards[current].nombre} tiene ${vida.left} de ${vida.max} de vida. Cada ítem comprobado bien (botón «Comprobar») le saca 1; equivocarte no te resta nada.`
+  const nuevoGfx = () => stops.map((s) => ({ fade: s.retirado ? 0 : 1, hit: 0, dmg: 0, n: 0 }))
+
+  // Al volver de un desafío: cada ítem comprobado bien desde la última vez es un golpe al guardián.
+  useEffect(() => {
+    if (open) return
+    const g = (gfx.current ||= nuevoGfx()), prev = okPrev.current
+    if (prev && prev.length === oks.length) {
+      let last = -1
+      oks.forEach((v, i) => { if (v > prev[i]) { g[i].hit = 1; g[i].dmg = 1; g[i].n = v - prev[i]; last = i } })
+      if (last >= 0 && !stops[last].done) { const v = vidaGuardian(oks[last], stops[last].total); setMsg(`⚔️ ¡Golpe! Al ${guards[last].nombre} le quedan ${v.left} de ${v.max}.`) }
+    }
+    okPrev.current = oks
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, oks.join()])
 
   useEffect(() => {
     if (open) return
@@ -86,6 +113,7 @@ export default function Juego({ course, sectionId, term }) {
     if (!pos.current) pos.current = { ...lv.start, dir: 'up' }
     const p = pos.current
     const open01 = (anim.current ||= dones.map((d) => (d ? 1 : 0)))
+    gfx.current ||= nuevoGfx()
     const held = new Set()
     const camTarget = () => Math.max(0, Math.min(p.y - VIEW_H / 2, lv.rows * T - VIEW_H))
     let cam = camTarget(), t = 0, last = performance.now(), raf
@@ -113,11 +141,19 @@ export default function Juego({ course, sectionId, term }) {
       Object.entries(lv.gateAt).forEach(([r, i]) => {
         const y = r * T - cy
         if (y > -2 * T && y < VIEW_H + T) drawDoor(ctx, art, 5 * T, y, { st: states[i], label: String(i + 1), boss: i === stops.length - 1 && !!examen, open: open01[i], pulse: (Math.sin(t * 5) + 1) / 2, flash: flash.current[i] || 0 })
+        const g = gfx.current[i]
+        if (art.vil && g.fade > 0 && y > -3 * T && y < VIEW_H + T) { // el guardián se para frente a su puerta
+          const cx = 5 * T + T / 2, by = y + T - 1, v = vidaGuardian(stops[i].ok, stops[i].total)
+          const pose = poseGuardian({ vencido: stops[i].vence, golpeado: g.hit > 0, pct: v.pct, amenaza: near === i && states[i] === 'current', t })
+          const h = drawGuardian(ctx, art, guards[i].fila, pose, cx, by, { alpha: g.fade, dx: g.hit > 0 ? Math.round(Math.sin(t * 50) * 2 * g.hit) : 0 })
+          if (states[i] === 'current') drawHp(ctx, cx - 8, by - h - 9, v.left, v.max)
+          if (g.dmg > 0) drawDamage(ctx, cx, by - h - 12, g.n, g.dmg)
+        }
       })
       drawChest(ctx, art, 5 * T, T - cy, finished)
       const fy = p.y - cy + HB / 2
       drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 8), moving, dones.filter(Boolean).length / stops.length)
-      if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : '¡Abrir!')
+      if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : stops[near].exam ? '¡Jefe!' : '¡Duelo!')
     }
 
     const norm = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
@@ -140,6 +176,7 @@ export default function Juego({ course, sectionId, term }) {
       const near = gi !== undefined && !dones[gi] && Math.abs(p.x - 5.5 * T) < T ? gi : -1
       if (act.current) { act.current = false; if (near >= 0 && states[near] !== 'locked') { setMsg(''); setOpen(stops[near]); return } else if (near >= 0) bump(near) }
       open01.forEach((v, i) => { open01[i] = Math.max(0, Math.min(1, v + ((dones[i] ? 1 : -1) * dt) / 0.6)) })
+      gfx.current.forEach((g, i) => { g.hit = Math.max(0, g.hit - dt / 0.8); g.dmg = Math.max(0, g.dmg - dt / 1.1); g.fade = stops[i].retirado ? Math.max(0, g.fade - dt / 1.6) : 1 })
       Object.keys(flash.current).forEach((i) => { flash.current[i] = Math.max(0, flash.current[i] - dt / 1.4) })
       cam += (camTarget() - cam) * Math.min(1, dt * 6)
       if (finished && p.y < 2.5 * T) setMsg('¡Recorriste todo el mapa!')
@@ -158,6 +195,7 @@ export default function Juego({ course, sectionId, term }) {
     return (
       <>
         <p className="backlink"><button type="button" className="btn ghost small" onClick={() => setOpen(null)}>← Volver al mapa</button></p>
+        <Duelo key={open.label} stop={open} guardian={guards[Math.max(0, stops.findIndex((s) => s.label === open.label))]} art={art} />
         <Activity key={open.activity.id} activity={open.activity} course={`${course.title} «${sectionId}»`} term={term.title} />
       </>
     )
@@ -185,7 +223,7 @@ export default function Juego({ course, sectionId, term }) {
           </div>
           {art === null
             ? <p className="juego-msg" role="alert">No se pudieron cargar los dibujos del juego. Podés seguir con la lista de desafíos.</p>
-            : <canvas ref={canvas} className="juego-canvas" width={VIEW_W} height={VIEW_H} role="img" aria-label="Mapa del juego: un camino con puertas numeradas" />}
+            : <canvas ref={canvas} className="juego-canvas" width={VIEW_W} height={VIEW_H} role="img" aria-label="Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián" />}
           {!listo && <p className="juego-msg">Cargando el mapa…</p>}
           <div className="dpad-wrap">
             {hold('up', [0, -1])}{hold('left', [-1, 0])}{hold('right', [1, 0])}{hold('down', [0, 1])}
@@ -212,7 +250,7 @@ export default function Juego({ course, sectionId, term }) {
           <ul className="juego-list">
             {stops.map((s, i) => (
               <li key={s.label}><button type="button" className="btn small" disabled={states[i] === 'locked'} onClick={() => setOpen(s)}>
-                {s.label} · {states[i] === 'locked' ? 'bloqueado' : s.exam ? (s.done ? 'superado' : 'siguiente') : `${s.ok}/${s.total}`}</button></li>
+                {s.label} · {guards[i].nombre} · {states[i] === 'locked' ? 'bloqueado' : s.done ? 'vencido' : s.exam ? 'siguiente' : `vida ${s.total - s.ok}/${s.total}`}</button></li>
             ))}
           </ul>
         </details>

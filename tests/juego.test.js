@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
+import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, GUARDIANES, JEFE, POSE, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
 import { COURSES } from '../src/intensificacion/data/courses'
 
 describe('modo aventura', () => {
@@ -78,5 +78,43 @@ describe('modo aventura', () => {
     expect(src).not.toContain('Jugar<Arrow')
     expect(src).toContain("slug === 'juego'")
     expect(src).toContain('lazy(')
+  })
+
+  it('la hoja de guardianes tiene 6 poses por 4 personajes', () => {
+    const b = fs.readFileSync('public/juego/villanos.png')
+    expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([432, 256]) // 6×4 celdas de 72×64
+  })
+  it('cada puerta tiene un guardián; el jefe cuida la del examen', () => {
+    const g = Array.from({ length: 7 }, (_, i) => guardianDe(i, 7, true))
+    expect(g.slice(0, 3)).toEqual(GUARDIANES)
+    expect(g[3]).toBe(GUARDIANES[0])
+    expect(g[6]).toBe(JEFE)
+    expect(guardianDe(6, 7, false)).toBe(GUARDIANES[0])
+  })
+  it('la vida del guardián es lo que falta para abrir la puerta y nunca sale de rango', () => {
+    expect(vidaGuardian(0, 5)).toEqual({ max: 5, left: 5, pct: 1 })
+    expect(vidaGuardian(2, 5)).toMatchObject({ left: 3, pct: 0.6 })
+    expect(vidaGuardian(5, 5).left).toBe(0)
+    expect(vidaGuardian(9, 5).left).toBe(0)
+    expect(vidaGuardian(0, 0)).toEqual({ max: 0, left: 0, pct: 1 })
+  })
+  it('la pose del guardián sigue el duelo', () => {
+    expect(poseGuardian({ vencido: true, golpeado: true })).toBe(POSE.VENCIDO)
+    expect(poseGuardian({ golpeado: true })).toBe(POSE.GOLPE)
+    expect(poseGuardian({ pct: 0.2 })).toBe(POSE.ATURDIDO)
+    expect(poseGuardian({ pct: 1, t: 0 })).toBe(POSE.A)
+    expect(poseGuardian({ pct: 1, t: 0.5 })).toBe(POSE.B)
+    expect(poseGuardian({ pct: 1, amenaza: true, t: 0 })).toBe(POSE.ATAQUE)
+    expect(poseGuardian({ pct: 0, t: 0.5 })).toBe(POSE.ATURDIDO) // con 0 de vida pero sin entregar sigue aturdido
+  })
+
+  it('el jefe no cae por entregar en blanco ni antes de ver el puntaje', () => {
+    expect(vidaJefe({ status: 'progress', done: 3, total: 10 })).toMatchObject({ left: 7, vencido: false, retirado: false })
+    expect(vidaJefe({ status: 'none', done: 0, total: 10 })).toMatchObject({ left: 10, vencido: false })
+    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 0, hidden: true })).toMatchObject({ left: 10, esperando: true, vencido: false })
+    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 0, hidden: false })).toMatchObject({ left: 10, vencido: false, retirado: true })
+    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 60, hidden: false })).toMatchObject({ left: 4, vencido: false, retirado: true })
+    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 70, hidden: false })).toMatchObject({ left: 3, vencido: true })
+    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 100, hidden: false })).toMatchObject({ left: 0, vencido: true })
   })
 })

@@ -1,0 +1,69 @@
+// Banner del duelo: se ve mientras el alumno resuelve el desafío y muestra cómo le va al guardián.
+import { useEffect, useRef, useState } from 'react'
+import { vidaGuardian, poseGuardian, MIN_APROBADO } from './mapa'
+import { VIL_W, VIL_H, drawGuardian } from './sprites'
+
+const quieto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+export default function Duelo({ stop, guardian, art }) {
+  const [m, setM] = useState(() => stop.medir())
+  const [golpe, setGolpe] = useState(0) // cuánto daño recibió en el último golpe (0: ninguno)
+  const [tick, setTick] = useState(0)
+  const prev = useRef(m.ok)
+  const canvas = useRef(null)
+
+  // La actividad guarda su avance en el navegador cada vez que cambia: se mira cada medio segundo.
+  useEffect(() => {
+    const id = setInterval(() => {
+      const next = stop.medir()
+      setM((cur) => (cur.ok === next.ok && cur.total === next.total && cur.vence === next.vence && cur.esperando === next.esperando && cur.retirado === next.retirado ? cur : next))
+    }, 500)
+    return () => clearInterval(id)
+  }, [stop])
+
+  useEffect(() => {
+    if (m.ok > prev.current) { setGolpe(m.ok - prev.current); const id = setTimeout(() => setGolpe(0), 900); prev.current = m.ok; return () => clearTimeout(id) }
+    prev.current = m.ok
+  }, [m.ok])
+
+  useEffect(() => { if (quieto() || m.vence) return; const id = setInterval(() => setTick((t) => t + 1), 600); return () => clearInterval(id) }, [m.vence])
+
+  const { max, left, pct } = vidaGuardian(m.ok, m.total)
+  const pose = poseGuardian({ vencido: m.vence, golpeado: golpe > 0, pct, t: tick * 0.5 })
+
+  useEffect(() => {
+    const c = canvas.current
+    if (!c || !art?.vil) return
+    const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false
+    ctx.clearRect(0, 0, VIL_W, VIL_H)
+    drawGuardian(ctx, art, guardian.fila, pose, VIL_W / 2, VIL_H - 2)
+  }, [art, guardian, pose])
+
+  if (!max) return null
+  const msg = m.vence
+    ? `¡${guardian.nombre} vencido! Volvé al mapa.`
+    : golpe > 0 && !stop.exam ? `¡Golpe! Al ${guardian.nombre} le quedan ${left} de ${max}.`
+      : !stop.exam ? `Cada ítem comprobado bien le saca 1 de vida al ${guardian.nombre}. Si te equivocás, no pasa nada.`
+        : m.esperando ? 'Entregaste. Mirá tu puntaje para ver si lo vencés.'
+          : m.retirado ? `Resistió: sacaste ${m.nota}/100 y hacen falta ${MIN_APROBADO} para vencerlo. Repasá con la práctica.`
+            : left === 0 ? 'Completaste todo. Entregá cuando estés listo: ahí se ve qué estaba bien.'
+              : `Cada ítem que completás lo debilita, pero recién al entregar se sabe cuánto acertaste.`
+  const label = stop.exam && !m.retirado ? 'Ítems sin completar' : 'Vida'
+
+  return (
+    <aside className={`duelo${golpe ? ' hit' : ''}${m.vence ? ' won' : ''}`} aria-label={`Duelo contra ${guardian.nombre}`}>
+      {art?.vil
+        ? <canvas ref={canvas} className="duelo-sprite" width={VIL_W} height={VIL_H} aria-hidden="true" />
+        : <span className="duelo-sprite duelo-emoji" aria-hidden="true">⚔️</span>}
+      <div className="duelo-info">
+        <b>{guardian.nombre}</b>
+        <div className="duelo-bar" role="progressbar" aria-label={`${label} del ${guardian.nombre}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={left}>
+          <span style={{ width: `${pct * 100}%` }} />
+        </div>
+        <small>{label}: {left} de {max}</small>
+        <p className="duelo-msg" role="status" aria-live="polite">{msg}</p>
+      </div>
+      {golpe > 0 && <span className="duelo-dmg" aria-hidden="true">-{golpe}</span>}
+    </aside>
+  )
+}

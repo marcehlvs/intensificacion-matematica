@@ -75,3 +75,45 @@ export function puntajeJuego(practica, statePractica = {}, examen = null, progre
     aprobado: !pendiente && finalScore >= MIN_APROBADO,
   }
 }
+
+// ---- Duelos (Tanda 2) ----
+// Cada puerta la cuida un guardián. La fila es la de la hoja public/juego/villanos.png.
+export const GUARDIANES = [
+  { id: 'viscoso', nombre: 'Viscoso', fila: 0 },
+  { id: 'hechicero', nombre: 'Hechicero', fila: 1 },
+  { id: 'golem', nombre: 'Golem', fila: 2 },
+]
+export const JEFE = { id: 'jefe', nombre: 'Caballero Oscuro', fila: 3 }
+// Columnas (poses) de la hoja: parado A y B, ataque, golpeado, aturdido, vencido.
+export const POSE = { A: 0, B: 1, ATAQUE: 2, GOLPE: 3, ATURDIDO: 4, VENCIDO: 5 }
+
+// Guardián de la puerta i (0 = la primera). Los tres comunes se repiten en orden; el jefe cuida la puerta del examen.
+export function guardianDe(i, total, hayJefe) {
+  return hayJefe && i === total - 1 ? JEFE : GUARDIANES[i % GUARDIANES.length]
+}
+
+// Vida del guardián = lo que falta para abrir la puerta (ítems sin comprobar bien). Equivocarse no resta nada.
+export function vidaGuardian(ok, total) {
+  const max = Math.max(0, total), left = Math.max(0, Math.min(max, max - ok))
+  return { max, left, pct: max ? left / max : 1 }
+}
+
+// Pose del guardián según cómo va el duelo (t en segundos).
+export function poseGuardian({ vencido = false, golpeado = false, pct = 1, amenaza = false, t = 0 }) {
+  if (vencido) return POSE.VENCIDO
+  if (golpeado) return POSE.GOLPE
+  if (amenaza && Math.floor(t * 2.5) % 3 === 0) return POSE.ATAQUE
+  if (pct < 1 && pct <= 0.34) return POSE.ATURDIDO
+  return Math.floor(t * 2) % 2 ? POSE.B : POSE.A
+}
+
+// Vida del jefe (Examen 1). Antes de entregar mide progreso: ítems sin completar (no se sabe qué está bien).
+// Al entregar NO cae solo: entregar en blanco no lo vence. Mientras el alumno no vea su puntaje queda en espera,
+// y al verlo la vida es lo que le falta al puntaje para 100; solo se vence con el mínimo del juego (70/100).
+export function vidaJefe(prog) {
+  const max = prog?.total || 0
+  if (!prog || prog.status !== 'done') return { ...vidaGuardian(prog?.done || 0, max), vencido: false, esperando: false, retirado: false }
+  if (prog.hidden) return { max, left: max, pct: 1, vencido: false, esperando: true, retirado: false }
+  const left = Math.max(0, Math.min(max, Math.round(max * (1 - prog.pct / 100))))
+  return { max, left, pct: max ? left / max : 1, vencido: prog.pct >= MIN_APROBADO, esperando: false, retirado: true }
+}

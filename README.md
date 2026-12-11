@@ -186,7 +186,7 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
 
 ### 10 de diciembre de 2026 (08:38)
-- **Modo aventura** (`src/juego/`, prototipo sin mosaico, detalle en [JUEGO.md](JUEGO.md)): se arregló la compilación y el puntaje; los desafíos pasan a la derecha del mapa, que se agranda; en el celular se ven los botones; vuelve el destello dorado; y el resultado final espera a que el alumno vea el puntaje del Examen 1.
+- **Modo aventura** (`src/juego/`, prototipo sin mosaico, detalle en [JUEGO.md](JUEGO.md)): se arregló la compilación y el puntaje; los desafíos pasan a la derecha del mapa, que se agranda; en el celular se ven los botones; vuelve el destello dorado; y el resultado final espera a que el alumno vea el puntaje del Examen 1. **Tanda 2 (duelos):** cada puerta la cuida un guardián (viscoso, hechicero, golem; el Caballero Oscuro cuida el Examen 1) con barra de vida que baja al comprobar bien cada ítem, y un banner de duelo dentro del desafío; equivocarse no resta nada.
 
 ### 8 de diciembre de 2026 (16:10 — Bloque 2, paso 4)
 - **Soporte de Firebase App Check (reCAPTCHA v3)** (`src/firebase/appCheckLogic.js`, `recaptchaSiteKey` en `src/firebase/config.js`, `initializeAppCheck` en `src/firebase/backend.js`, pruebas en `tests/app_check.test.js` y guía en `docs/FIREBASE.md`, sección 7): queda inactivo mientras `recaptchaSiteKey` esté vacío; al cargar la clave pública activa `ReCaptchaV3Provider` con renovación automática de tokens y modo debug en `localhost`, listo para encender primero en monitoreo en la consola de Firebase.
