@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, GUARDIANES, JEFE, POSE, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
+import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, sonidoDuelo, GUARDIANES, JEFE, POSE, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
+import { EFECTOS, programar } from '../src/juego/sonido'
+import { PISTAS, pistaDe } from '../src/juego/pistas'
 import { COURSES } from '../src/intensificacion/data/courses'
 
 describe('modo aventura', () => {
@@ -116,5 +118,43 @@ describe('modo aventura', () => {
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 60, hidden: false })).toMatchObject({ left: 4, vencido: false, retirado: true })
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 70, hidden: false })).toMatchObject({ left: 3, vencido: true })
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 100, hidden: false })).toMatchObject({ left: 0, vencido: true })
+  })
+
+  it('suena golpe al acertar y victoria al vencer; no hay sonido de error', () => {
+    const base = { ok: 1, vence: false, retirado: false }
+    expect(sonidoDuelo(base, { ...base, ok: 2 }, false)).toBe('golpe')
+    expect(sonidoDuelo(base, { ...base, ok: 0 }, false)).toBe(null)
+    expect(sonidoDuelo(base, { ok: 3, vence: true, retirado: true }, false)).toBe('victoria')
+    expect(Object.keys(EFECTOS)).toEqual(['golpe', 'puerta', 'victoria', 'jefe'])
+  })
+  it('en el examen, completar un ítem no suena (todavía no se sabe si está bien)', () => {
+    const base = { ok: 1, vence: false, retirado: false }
+    expect(sonidoDuelo(base, { ...base, ok: 2 }, true)).toBe(null)
+    expect(sonidoDuelo(base, { ok: 4, vence: false, retirado: true }, true)).toBe('jefe')
+    expect(sonidoDuelo(base, { ok: 8, vence: true, retirado: true }, true)).toBe('victoria')
+  })
+  it('cada efecto programa todas sus notas y termina en menos de 2 segundos', () => {
+    for (const [nombre, notas] of Object.entries(EFECTOS)) {
+      let n = 0
+      const param = { setValueAtTime() {}, exponentialRampToValueAtTime() {} }
+      const nodo = () => ({ gain: param, frequency: param, connect() {}, start() { n++ }, stop(t) { expect(t).toBeLessThan(2) } })
+      programar({ currentTime: 0, sampleRate: 8000, createGain: nodo, createOscillator: nodo, createBufferSource: nodo, createBuffer: (c, len) => ({ getChannelData: () => new Float32Array(len) }) }, nombre)
+      expect(n).toBe(notas.length)
+    }
+  })
+
+  it('el sabio tiene una pista para cada ítem de las prácticas de 1.º', () => {
+    for (const term of COURSES[0].sections.A.terms) {
+      const p = term.activities.find((a) => a.mode === 'practica')
+      const ids = p.exercises.flatMap((e) => e.items.map((i) => i.id))
+      expect(Object.keys(PISTAS[p.id]).sort()).toEqual([...ids].sort())
+      ids.forEach((id) => expect(pistaDe(p.id, id).length).toBeGreaterThan(20))
+    }
+  })
+  it('no hay pistas para los exámenes', () => {
+    for (const term of COURSES[0].sections.A.terms) {
+      for (const a of term.activities.filter((x) => x.mode === 'examen')) expect(PISTAS[a.id]).toBeUndefined()
+    }
+    expect(fs.readFileSync('src/intensificacion/engine/Activity.jsx', 'utf8')).toContain('!exam && extra')
   })
 })

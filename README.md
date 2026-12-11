@@ -185,6 +185,10 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 ## Registro de cambios
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
 
+### 10 de diciembre de 2026 (21:10)
+- **Modo aventura:** un sabio da una pista (sin la respuesta) cuando un ítem de la práctica sale mal.
+- **Modo aventura:** efectos de sonido (golpe, puerta, victoria y jefe) con botón para silenciar, y arreglo del banner del duelo, que tapaba el ejercicio al abrirlo.
+
 ### 10 de diciembre de 2026 (08:38)
 - **Modo aventura** (`src/juego/`, prototipo sin mosaico, detalle en [JUEGO.md](JUEGO.md)): se arregló la compilación y el puntaje; los desafíos pasan a la derecha del mapa, que se agranda; en el celular se ven los botones; vuelve el destello dorado; y el resultado final espera a que el alumno vea el puntaje del Examen 1. **Tanda 2 (duelos):** cada puerta la cuida un guardián (viscoso, hechicero, golem; el Caballero Oscuro cuida el Examen 1) con barra de vida que baja al comprobar bien cada ítem, y un banner de duelo dentro del desafío; equivocarse no resta nada.
 

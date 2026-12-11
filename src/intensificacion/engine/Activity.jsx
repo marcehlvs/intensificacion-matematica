@@ -29,7 +29,8 @@ const load = (key) => {
 }
 
 // mode 'practica': cada ítem se comprueba por separado. mode 'examen': se corrige todo al final.
-export default function Activity({ activity: given, course, term }) {
+// extra (opcional, solo práctica): algo más para mostrar en cada ítem, como la pista del sabio del modo aventura.
+export default function Activity({ activity: given, course, term, extra }) {
   const { teacher } = useAccount() // además, vuelve a dibujar cuando cambia la lista de ocultos
   const activity = applyHidden(given) // sin los ejercicios que el docente ocultó
   // Los exámenes cambiaron de casilleros: se guardan aparte de las respuestas de la versión anterior.
@@ -212,6 +213,11 @@ export default function Activity({ activity: given, course, term }) {
                 : 'Este ítem no está bien resuelto. Revisalo con tu profesor.')
               : 'Revisá los casilleros marcados en rojo y volvé a comprobar.'}
           </p>
+        )}
+        {!exam && extra && (
+          <div key={state.round || 0}>
+            {extra(item, { wrong: reveal && !ok, solved: ok, onHelp: () => setState((s) => ({ ...s, seen: { ...s.seen, [item.id]: true } })) })}
+          </div>
         )}
         {!exam && state.helped?.[item.id] && <p className="qpts">Abriste el desarrollo antes de comprobar: este ítem se registra como «con ayuda».</p>}
         {open[item.id] && (!exam || revealed) && (

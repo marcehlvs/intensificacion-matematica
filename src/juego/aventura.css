@@ -2,6 +2,9 @@
 .juego-hud { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 1.25rem; font-size: .95rem; margin: .5rem auto; padding: .4rem .75rem; max-width: 480px; border-radius: 8px; background: var(--surface, #f4f6fb); border: 1px solid var(--border-strong, #aeb9d0); }
 .juego-msg { text-align: center; min-height: 1.5rem; margin: .25rem 0; color: var(--text-muted, #525c72); font-weight: 500; }
 .dpad-wrap { display: none; }
+.sonido-btn { flex: none; width: 44px; height: 44px; border: 2px solid var(--border-strong, #aeb9d0); border-radius: 10px; background: var(--surface, #fff); font-size: 20px; cursor: pointer; }
+.juego-barra { display: flex; align-items: center; justify-content: center; gap: .5rem; max-width: 532px; width: 100%; margin: 0 auto; }
+.juego-barra .juego-hud { flex: 1; min-width: 0; }
 @media (pointer: coarse) {
   .dpad-wrap { display: grid; grid-template-columns: repeat(3, 64px) 84px; grid-template-rows: repeat(2, 64px); gap: 6px 6px; justify-content: center; margin: .5rem auto 1rem; touch-action: none; user-select: none; }
 }
@@ -55,4 +58,13 @@
 }
 @keyframes duelo-sacudir { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 @keyframes duelo-subir { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-18px); } }
-@media (max-width: 480px) { .duelo { gap: .5rem; padding: .4rem .5rem; top: 3.75rem; } .duelo-sprite { width: 54px; height: 48px; } .duelo-msg { font-size: .8rem; } }
+@media (max-width: 480px) { .duelo { gap: .5rem; padding: .4rem .5rem; top: 3.75rem; } .duelo-sprite { width: 54px; height: 48px; } .duelo .sonido-btn { width: 36px; height: 36px; font-size: 16px; } .duelo-msg { font-size: .8rem; } }
+/* Al abrir un desafío, el ejercicio queda debajo del banner y no tapado por él. */
+.duelo ~ * [id^='it-'] { scroll-margin-top: 12rem; }
+
+/* ---- El sabio ---- */
+.sabio-img { flex: none; width: 36px; height: 39px; }
+.sabio-pedir { display: flex; align-items: center; gap: .5rem; margin-top: .5rem; padding: .35rem .75rem; min-height: 48px; border: 2px dashed var(--primary, #1b3fa0); border-radius: 10px; background: var(--primary-soft, #e6ecfb); color: var(--primary, #1b3fa0); font: inherit; font-weight: 600; cursor: pointer; }
+.sabio-pista { display: flex; gap: .75rem; align-items: flex-start; margin-top: .5rem; padding: .6rem .75rem; border: 2px solid var(--primary, #1b3fa0); border-radius: 10px; background: var(--primary-soft, #e6ecfb); }
+.sabio-pista p { margin: 0 0 .25rem; }
+.sabio-pista small { color: var(--text-muted, #525c72); }

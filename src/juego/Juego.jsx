@@ -5,6 +5,10 @@ import { activityKey, activityProgress } from '../shared/progress'
 import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS } from './mapa'
 import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage } from './sprites'
 import Duelo from './Duelo'
+import Sabio from './Sabio'
+import { pistaDe } from './pistas'
+import BotonSonido from './BotonSonido'
+import { sonar, desbloquear } from './sonido'
 import './aventura.css'
 
 const BASE = '#/intensificacion'
@@ -30,6 +34,7 @@ export default function Juego({ course, sectionId, term }) {
   const [wide] = useState(() => window.matchMedia('(min-width: 900px)').matches) // la lista arranca abierta si va al costado
   const gfx = useRef(null) // por puerta: destello de golpe, daño flotante y desvanecimiento del guardián vencido
   const okPrev = useRef(null)
+  const golpeMapa = useRef(false) // hay un golpe para hacer sonar al volver al mapa
   const pad = useRef([0, 0])
   const act = useRef(false)
   const back = `${BASE}/${course.id}/${sectionId}`
@@ -75,6 +80,7 @@ export default function Juego({ course, sectionId, term }) {
     if (prev && prev.length === oks.length) {
       let last = -1
       oks.forEach((v, i) => { if (v > prev[i]) { g[i].hit = 1; g[i].dmg = 1; g[i].n = v - prev[i]; last = i } })
+      golpeMapa.current = last >= 0 && !stops[last].exam
       if (last >= 0 && !stops[last].done) { const v = vidaGuardian(oks[last], stops[last].total); setMsg(`⚔️ ¡Golpe! Al ${guards[last].nombre} le quedan ${v.left} de ${v.max}.`) }
     }
     okPrev.current = oks
@@ -88,7 +94,9 @@ export default function Juego({ course, sectionId, term }) {
       recien.forEach((i) => { flash.current[i] = 1 })
       const n = recien[recien.length - 1] + 1
       setMsg(`✨ ¡Puerta ${n} abierta!`)
-    }
+      sonar('puerta')
+    } else if (golpeMapa.current) sonar('golpe')
+    golpeMapa.current = false
     prevDones.current = dones
   }, [open, dones.join()])
 
@@ -99,6 +107,13 @@ export default function Juego({ course, sectionId, term }) {
   }, [open])
 
   useEffect(() => { loadArt().then(setArt) }, [])
+
+  // El audio se habilita con el primer toque o tecla (regla de los navegadores).
+  useEffect(() => {
+    const ev = ['pointerdown', 'pointerup', 'keydown']
+    ev.forEach((e) => window.addEventListener(e, desbloquear, true))
+    return () => ev.forEach((e) => window.removeEventListener(e, desbloquear, true))
+  }, [])
 
   // En pantallas táctiles, el mapa se acomoda arriba para que los botones queden a la vista (también al volver de un ejercicio).
   useEffect(() => {
@@ -196,7 +211,8 @@ export default function Juego({ course, sectionId, term }) {
       <>
         <p className="backlink"><button type="button" className="btn ghost small" onClick={() => setOpen(null)}>← Volver al mapa</button></p>
         <Duelo key={open.label} stop={open} guardian={guards[Math.max(0, stops.findIndex((s) => s.label === open.label))]} art={art} />
-        <Activity key={open.activity.id} activity={open.activity} course={`${course.title} «${sectionId}»`} term={term.title} />
+        <Activity key={open.activity.id} activity={open.activity} course={`${course.title} «${sectionId}»`} term={term.title}
+          extra={open.exam ? undefined : (item, estado) => <Sabio pista={pistaDe(open.activity.id, item.id)} {...estado} />} />
       </>
     )
   }
@@ -216,10 +232,13 @@ export default function Juego({ course, sectionId, term }) {
         <p className="sub">Subí por el camino. Frente a cada puerta, apretá Enter (o el botón A) para abrir su desafío. Mover: flechas o WASD; en el celular, los botones.</p></header>
       <div className="juego-layout">
         <div className="juego-stage" ref={stage}>
-          <div className="juego-hud" role="status">
-            <span>🚪 {dones.filter(Boolean).length}/{stops.length} puertas</span>
-            <span>⭐ Práctica (1.er intento): <b>{puntaje.practica}/100</b></span>
-            {puntaje.examen !== null && <span>🏆 Examen 1: <b>{puntaje.examen}/100</b></span>}
+          <div className="juego-barra">
+            <div className="juego-hud" role="status">
+              <span>🚪 {dones.filter(Boolean).length}/{stops.length} puertas</span>
+              <span>⭐ Práctica (1.er intento): <b>{puntaje.practica}/100</b></span>
+              {puntaje.examen !== null && <span>🏆 Examen 1: <b>{puntaje.examen}/100</b></span>}
+            </div>
+            <BotonSonido />
           </div>
           {art === null
             ? <p className="juego-msg" role="alert">No se pudieron cargar los dibujos del juego. Podés seguir con la lista de desafíos.</p>

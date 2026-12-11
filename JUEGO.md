@@ -2,7 +2,7 @@
 
 Estado: **prototipo, oculto** (sin mosaico para los alumnos y cargado con `lazy` para no sumar peso al resto de la app). Oculto no es bloqueado: quien tenga acceso a 1.º año y escriba la dirección puede entrar. Solo para 1.º año. Se entra por la dirección `#/intensificacion/1/A/1/juego` (primer cuatrimestre) y `.../2/juego` (segundo).
 
-Última actualización: 10 de diciembre de 2026, 17:23 (hora de Argentina).
+Última actualización: 10 de diciembre de 2026, 21:53 (hora de Argentina).
 
 Repositorio: https://github.com/marcehlvs/intensificacion-matematica
 
@@ -26,6 +26,8 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 - Sobre el guardián de la puerta actual se ve su barra de vida (`faltan/total`). Al volver de un desafío, cada ítem nuevo bien es un golpe: el guardián se sacude, sube el daño («-2») y el aviso dice cuánta vida le queda. Con un tercio o menos de vida queda aturdido; cuando se vence, cae y se desvanece mientras la puerta se abre. Si el alumno se acerca, el guardián amaga un ataque.
 - **Dentro del desafío** hay un banner fijo arriba con el guardián, su barra de vida y un mensaje; se actualiza solo al comprobar cada ítem (lee lo que la actividad guarda en el navegador). Respeta «reducir movimiento» (sin sacudida ni daño flotante) y tiene texto para lectores de pantalla.
 - **El jefe (Examen 1) no cae por entregar.** Antes de entregar no se sabe qué está bien, así que su vida mide **progreso** (ítems sin completar). Al entregar queda «esperando» a que el alumno vea su puntaje; recién ahí la vida pasa a ser lo que le falta al puntaje para 100 y **solo se vence con 70/100 o más**. Entregar en blanco (0/100) lo deja con la vida llena. La puerta se abre al entregar, como antes: no se bloquea el cofre a quien no llegó al mínimo; el resultado final ya dice si aprobó el juego.
+- **Sonido:** golpe al comprobar bien un ítem, puerta al volver al mapa con una puerta nueva, victoria al vencer a un guardián y entrada del jefe (también suena si resiste). **No hay sonido de error.** En el examen, completar un ítem no suena: antes de entregar no se sabe si está bien. Botón 🔊/🔇 en el mapa y en el banner; la elección se recuerda en el aparato. Los efectos se generan por código, sin archivos de audio.
+- **El sabio:** cuando un ítem de la práctica sale mal, aparece «Pedir una pista al sabio». La pista orienta sin dar resultados y queda a la vista mientras se corrige. No cambia el puntaje (el 1.er intento ya quedó registrado), pero ese ítem ya no suma color al avatar, igual que al abrir el desarrollo. **No aparece en los exámenes.**
 - El bloque plegable **«Desafíos del recorrido»** es la alternativa accesible sin teclado ni cruceta; ahora muestra también el guardián y su vida de cada puerta.
 
 ## Decisiones tomadas
@@ -38,6 +40,7 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 - **Aprobado o no en el juego (mínimo fijado en 70/100):** se muestra al completar todas las puertas del cuatrimestre (promediando práctica a la primera y Examen 1, cuando el puntaje del examen ya se vio). `70/100` equivale al 7 de la escuela. Es un resultado del juego, aparte de la nota oficial; para mejorarlo se repite la práctica con «Empezar de nuevo».
 - **Vida = ítems que faltan, no puntos de golpe.** Así el duelo no inventa una regla nueva: es la misma condición de siempre para abrir la puerta, contada al revés. Si el alumno edita un ítem ya comprobado, ese ítem vuelve a quedar sin comprobar y el guardián recupera esa vida (es lo que pide la puerta).
 - **Arte de villanos elegido** (de las dos versiones que se pasaron): viscoso `viscoso1`, hechicero `hechicero1` (cristal dorado, combina con las chispas), golem `golemv1` y jefe `villano1`. Se reducen con `scripts/preparar_villanos.py` a `public/juego/villanos.png` (6 poses × 4 personajes, celdas de 72×64, 28 colores por personaje). Las otras versiones (`*2`, `Golem.jpeg`) quedan fuera del repo; se pueden cambiar editando la lista del script.
+- **El sonido arranca encendido**, pero solo después de un toque o una tecla (regla de los navegadores). En algunos iPhone el modo silencio también apaga estos efectos.
 - **La hoja de guardianes es opcional:** si no carga, el juego sigue sin guardianes.
 - **Sin mosaico visible** hasta que esté pulido (regla del proyecto: nada nuevo se muestra a los alumnos sin abrirlo a propósito).
 
@@ -55,12 +58,14 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 | 10/12/2026 08:14 | **Arreglo (commit «Arreglar modo aventura»):** la app no compilaba (`sprites.js` viejo y sin `public/juego/`), faltaba importar `Suspense`, el puntaje de práctica fallaba y el del Examen 1 usaba la cantidad de ítems bien en lugar del puntaje sobre 100. Se quitaron `instalar-modo-aventura.mjs`, `aplicar-tanda1.mjs` y `JUEGO1.md`. |
 | 10/12/2026 08:38 | Desafíos a la derecha y mapa más grande en la computadora; botones visibles en el celular y botón A redondo; el destello dorado vuelve a verse con los dibujos nuevos; el resultado final espera a que se vea el puntaje del examen. |
 | 10/12/2026 17:23 | **Tanda 2 — Duelos:** guardianes frente a cada puerta con barra de vida, golpe/daño/aturdido/vencido, jefe del Examen 1, banner de duelo dentro del desafío y `scripts/preparar_villanos.py` con el arte nuevo (`public/juego/villanos.png`). |
+| 10/12/2026 21:10 | **Sonido** de golpe, puerta, victoria y jefe, con botón para silenciar. **Arreglo:** el banner del duelo tapaba el ejercicio al abrir el desafío. Probado en navegador a 375 px y 1280 px. |
+| 10/12/2026 21:53 | **El sabio:** pista escrita para cada ítem de las dos prácticas de 1.º (`src/juego/pistas.js`), solo después de un error. |
 
 ## Próximos pasos
 
-1. **Probar los duelos en el celular y en la computadora** (no se pudieron mirar en un navegador al armarlos): tamaño de los guardianes frente a la puerta, el banner fijo debajo del menú y el golpe al volver del desafío.
-2. **Pulir los duelos:** sonido de golpe, una entrada del jefe (hay un video del hechicero invocando espíritus que podría servir de intro, pero pesa 8 MB y no es una hoja de dibujos, no se integró) y la pista del sabio cuando el ítem sale mal.
-3. **Más mecánicas:** un sabio que da pistas (ya existen los pasos de resolución en los datos), cofres de repaso, objetos para el avatar.
+1. **Probar en un celular real** el volumen y el sonido (en el navegador de prueba se verificó que los efectos se disparan, no cómo se escuchan en cada aparato) y el golpe al volver al mapa.
+2. **Pulir los duelos:** una entrada visual del jefe (hay un video del hechicero invocando espíritus que podría servir de intro, pero pesa 8 MB y no es una hoja de dibujos, no se integró).
+3. **Más mecánicas:** cofres de repaso, objetos para el avatar.
 4. **Arte restante:** hojas de sprites de Leo, Sofía, Ada y Alan (parado y caminando en cuatro direcciones). Los guardianes ya están.
 5. Si convence: otros cursos (2.º, 3.º, 5.º, 6.º) y abrirlo a los alumnos.
 
@@ -68,6 +73,8 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 
 - `src/juego/Juego.jsx`: pantalla del juego, movimiento, celebración de puertas, puntaje y apertura de ejercicios.
 - `src/juego/Duelo.jsx`: banner de duelo dentro del desafío (vida del guardián en vivo).
+- `src/juego/sonido.js` y `BotonSonido.jsx`: efectos generados con Web Audio y botón para silenciar.
+- `src/juego/Sabio.jsx` y `pistas.js`: el sabio y sus pistas (se editan en `pistas.js`).
 - `scripts/preparar_villanos.py`: arma `public/juego/villanos.png` desde las láminas con fondo magenta.
 - `src/juego/mapa.js`: lógica pura (guardianes, vida y poses, nivel compacto, puertas, detección de puertas recién abiertas, avance por ejercicio y puntaje sobre 100 con mínimo 70).
 - `src/juego/sprites.js`: dibujo (suelo por código, sprites PNG propios, héroe en gris a color, puertas con destello de chispas, cofre y globo).

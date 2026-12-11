@@ -1,7 +1,9 @@
 // Banner del duelo: se ve mientras el alumno resuelve el desafío y muestra cómo le va al guardián.
 import { useEffect, useRef, useState } from 'react'
-import { vidaGuardian, poseGuardian, MIN_APROBADO } from './mapa'
+import { vidaGuardian, poseGuardian, sonidoDuelo, MIN_APROBADO } from './mapa'
 import { VIL_W, VIL_H, drawGuardian } from './sprites'
+import { sonar } from './sonido'
+import BotonSonido from './BotonSonido'
 
 const quieto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -11,6 +13,7 @@ export default function Duelo({ stop, guardian, art }) {
   const [tick, setTick] = useState(0)
   const prev = useRef(m.ok)
   const canvas = useRef(null)
+  const antes = useRef(m) // última medición que ya sonó
 
   // La actividad guarda su avance en el navegador cada vez que cambia: se mira cada medio segundo.
   useEffect(() => {
@@ -20,6 +23,19 @@ export default function Duelo({ stop, guardian, art }) {
     }, 500)
     return () => clearInterval(id)
   }, [stop])
+
+  // Entrada del jefe al abrir su desafío (si todavía no se resolvió).
+  useEffect(() => {
+    if (!stop.exam || antes.current.retirado) return
+    const id = setTimeout(() => sonar('jefe'), 0)
+    return () => clearTimeout(id)
+  }, [stop])
+
+  useEffect(() => {
+    const s = sonidoDuelo(antes.current, m, stop.exam)
+    antes.current = m
+    if (s) sonar(s)
+  }, [m, stop])
 
   useEffect(() => {
     if (m.ok > prev.current) { setGolpe(m.ok - prev.current); const id = setTimeout(() => setGolpe(0), 900); prev.current = m.ok; return () => clearTimeout(id) }
@@ -63,6 +79,7 @@ export default function Duelo({ stop, guardian, art }) {
         <small>{label}: {left} de {max}</small>
         <p className="duelo-msg" role="status" aria-live="polite">{msg}</p>
       </div>
+      <BotonSonido />
       {golpe > 0 && <span className="duelo-dmg" aria-hidden="true">-{golpe}</span>}
     </aside>
   )

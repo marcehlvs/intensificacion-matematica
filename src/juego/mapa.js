@@ -117,3 +117,11 @@ export function vidaJefe(prog) {
   const left = Math.max(0, Math.min(max, Math.round(max * (1 - prog.pct / 100))))
   return { max, left, pct: max ? left / max : 1, vencido: prog.pct >= MIN_APROBADO, esperando: false, retirado: true }
 }
+
+// Qué suena en el duelo cuando cambia la medición (null: nada).
+// En el examen no hay golpe al completar un ítem: antes de entregar no se sabe si está bien.
+export function sonidoDuelo(prev, next, exam) {
+  if (next.vence && !prev.vence) return 'victoria'
+  if (exam) return next.retirado && !prev.retirado && !next.vence ? 'jefe' : null
+  return next.ok > prev.ok ? 'golpe' : null
+}
