@@ -8,7 +8,7 @@ import EntradaJefe from './EntradaJefe'
 
 const quieto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-export default function Duelo({ stop, guardian, art }) {
+export default function Duelo({ stop, guardian, art, onVolver }) {
   const [m, setM] = useState(() => stop.medir())
   const [golpe, setGolpe] = useState(0) // cuánto daño recibió en el último golpe (0: ninguno)
   const [tick, setTick] = useState(0)
@@ -87,7 +87,12 @@ export default function Duelo({ stop, guardian, art }) {
         <small>{label}: {left} de {max}</small>
         <p className="duelo-msg" role="status" aria-live="polite">{msg}</p>
       </div>
-      <BotonSonido />
+      <div className="duelo-acciones">
+        <button type="button" className="duelo-mapa" onClick={onVolver} aria-label="Volver al mapa" title="Volver al mapa">
+          <span aria-hidden="true">🗺️</span><small aria-hidden="true">Mapa</small>
+        </button>
+        <BotonSonido />
+      </div>
       {golpe > 0 && <span className="duelo-dmg" aria-hidden="true">-{golpe}</span>}
     </aside>
     </>

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import Activity from '../intensificacion/engine/Activity'
 import { applyHidden } from '../intensificacion/data/hidden'
 import { activityKey, activityProgress } from '../shared/progress'
-import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS } from './mapa'
+import { useAccount, activityChanged } from '../account/store'
+import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS } from './mapa'
 import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso } from './sprites'
 import Duelo from './Duelo'
 import Sabio from './Sabio'
@@ -32,6 +33,7 @@ const saved = (activity) => {
 }
 
 export default function Juego({ course, sectionId, term }) {
+  const { teacher } = useAccount()
   const [open, setOpen] = useState(null)
   const [msg, setMsg] = useState('')
   const [art, setArt] = useState(undefined) // undefined: cargando · null: no se pudieron cargar los dibujos
@@ -131,9 +133,11 @@ export default function Juego({ course, sectionId, term }) {
     return () => ev.forEach((e) => window.removeEventListener(e, desbloquear, true))
   }, [])
 
-  // En pantallas táctiles, el mapa se acomoda arriba para que los botones queden a la vista (también al volver de un ejercicio).
+  // El mapa se acomoda arriba al volver de un ejercicio (sin tener que desplazarse) y, en pantallas táctiles, también al entrar.
+  const huboDesafio = useRef(false)
   useEffect(() => {
-    if (!open && art && window.matchMedia('(pointer: coarse)').matches) stage.current?.scrollIntoView({ block: 'start' })
+    if (open) { huboDesafio.current = true; return }
+    if (art !== undefined && (huboDesafio.current || window.matchMedia('(pointer: coarse)').matches)) stage.current?.scrollIntoView({ block: 'start' })
   }, [open, art])
 
   // Objetos nuevos: se anuncian y se ponen solos (si ocupaban el mismo lugar, reemplazan al anterior).
@@ -252,7 +256,7 @@ export default function Juego({ course, sectionId, term }) {
     return (
       <>
         <p className="backlink"><button type="button" className="btn ghost small" onClick={() => setOpen(null)}>← Volver al mapa</button></p>
-        <Duelo key={open.label} stop={open} guardian={guards[Math.max(0, stops.findIndex((s) => s.label === open.label))]} art={art} />
+        <Duelo key={open.label} stop={open} guardian={guards[Math.max(0, stops.findIndex((s) => s.label === open.label))]} art={art} onVolver={() => setOpen(null)} />
         <Activity key={open.activity.id} activity={open.activity} course={`${course.title} «${sectionId}»`} term={term.title}
           extra={open.exam ? undefined : (item, estado) => <Sabio pista={pistaDe(open.activity.id, item.id)} {...estado} />} />
       </>
@@ -277,6 +281,14 @@ export default function Juego({ course, sectionId, term }) {
     const next = { ...obj, puestos }
     setObj(next); guardarObj(practica.id, next)
     return true
+  }
+
+  // Solo docente: deja el Examen 1 resuelto y entregado, para probar el final sin completarlo a mano. No se registra puntaje.
+  const probarExamen = () => {
+    const a = applyHidden(examen)
+    try { localStorage.setItem(activityKey(a), JSON.stringify(examenResuelto(a, saved(a)))) } catch { setMsg('El navegador no permite guardar: no se pudo completar el examen.'); return }
+    activityChanged(examen.id, 'v2')
+    setOpen(stops[stops.length - 1])
   }
 
   const hold = (label, v) => (
@@ -337,6 +349,13 @@ export default function Juego({ course, sectionId, term }) {
             ))}
           </ul>
         </details>
+        {teacher && examen && (
+          <section className="juego-prueba" aria-labelledby="prueba">
+            <h2 id="prueba" className="juego-h2">🧪 Modo prueba (solo docente)</h2>
+            <button type="button" className="btn small" onClick={probarExamen}>Completar y entregar el Examen 1</button>
+            <small>Reemplaza tus respuestas del examen por las correctas. Después tocá «Ver mi puntaje».</small>
+          </section>
+        )}
         <Armario art={art} ganados={obj.ganados} puestos={obj.puestos} onAlternar={alternarObjeto} abierto={wide} />
         </div>
       </div>

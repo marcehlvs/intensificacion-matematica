@@ -18,6 +18,9 @@
 .juego-card h2 { font-size: 1.05rem; margin: 0 0 .35rem; }
 .juego-card p { margin: .25rem 0; }
 .juego-details { max-width: 480px; width: 100%; box-sizing: border-box; margin: 1rem auto; padding: .5rem .75rem; border: 1px solid var(--border-strong, #aeb9d0); border-radius: 8px; }
+.juego-prueba { display: grid; gap: .4rem; max-width: 480px; width: 100%; box-sizing: border-box; margin: .5rem auto; padding: .5rem .75rem; border: 2px dashed #c77700; border-radius: 8px; }
+.juego-prueba h2 { margin: 0; cursor: default; }
+.juego-prueba small { color: var(--text-muted, #525c72); }
 .juego-h2 { font-size: 1rem; cursor: pointer; font-weight: 600; }
 .juego-list { list-style: none; padding: .5rem 0 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 .juego-layout { display: flex; flex-direction: column; }
@@ -44,6 +47,9 @@
 /* ---- Duelos: banner con la vida del guardián dentro del desafío ---- */
 .duelo { position: sticky; top: 4.25rem; z-index: 10; display: flex; align-items: center; gap: .75rem; max-width: 640px; margin: .5rem auto; padding: .5rem .75rem; border-radius: 10px; border: 2px solid var(--border-strong, #aeb9d0); background: var(--surface, #fff); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
 .duelo.won { border-color: var(--ok, #17703f); background: var(--ok-bg, #e4f5ea); }
+.duelo-acciones { flex: none; display: flex; align-items: center; gap: .5rem; }
+.duelo-mapa { display: grid; place-items: center; align-content: center; width: 56px; height: 44px; padding: 0; border: 2px solid var(--primary, #1b3fa0); border-radius: 10px; background: var(--primary-soft, #e6ecfb); color: var(--primary, #1b3fa0); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.duelo .duelo-mapa small { font-size: .7rem; font-weight: 700; color: inherit; }
 .duelo-sprite { flex: none; width: 72px; height: 64px; image-rendering: pixelated; }
 .duelo-emoji { display: grid; place-items: center; font-size: 2rem; }
 .duelo-info { flex: 1; min-width: 0; display: grid; gap: .15rem; }
@@ -58,7 +64,7 @@
 }
 @keyframes duelo-sacudir { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
 @keyframes duelo-subir { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-18px); } }
-@media (max-width: 480px) { .duelo { gap: .5rem; padding: .4rem .5rem; top: 3.75rem; } .duelo-sprite { width: 54px; height: 48px; } .duelo .sonido-btn { width: 36px; height: 36px; font-size: 16px; } .duelo-msg { font-size: .8rem; } }
+@media (max-width: 480px) { .duelo { gap: .5rem; padding: .4rem .5rem; top: 3.75rem; } .duelo-sprite { width: 54px; height: 48px; } .duelo-acciones { flex-direction: column; gap: .35rem; } .duelo-mapa { width: 44px; } .duelo .sonido-btn { width: 44px; height: 36px; font-size: 16px; } .duelo-msg { font-size: .8rem; } }
 /* Al abrir un desafío, el ejercicio queda debajo del banner y no tapado por él. */
 .duelo ~ * [id^='it-'] { scroll-margin-top: 12rem; }
 

@@ -186,6 +186,8 @@ Borran solo lo de la cuenta que está en uso. Ninguno modifica los resultados qu
 Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualización de ese día.
 
 ### 10 de diciembre de 2026 (21:10)
+- **Modo aventura:** «Modo prueba» solo para docente, que completa y entrega el Examen 1.
+- **Modo aventura:** botón 🗺️ Mapa en el banner del duelo para volver sin desplazarse hasta arriba.
 - **Modo aventura:** un sabio da una pista (sin la respuesta) cuando un ítem de la práctica sale mal.
 - **Modo aventura:** efectos de sonido (golpe, puerta, victoria y jefe) con botón para silenciar, y arreglo del banner del duelo, que tapaba el ejercicio al abrirlo.
 

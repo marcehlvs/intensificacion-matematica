@@ -1,5 +1,5 @@
 // Lógica pura del modo aventura (sin React ni canvas, para poder probarla).
-import { countedItems, isItemOk, scoreOf } from '../intensificacion/engine/check'
+import { fieldsOf, countedItems, isItemOk, scoreOf } from '../intensificacion/engine/check'
 
 export const T = 32 // lado de una baldosa, en píxeles (se dibuja a este tamaño y se muestra sin suavizar)
 export const COLS = 11
@@ -152,4 +152,13 @@ export function lugarCofre(lv, i) {
   const c = cols.find((k) => lv.grid[r]?.[k] === '.')
   if (c === undefined) return null
   return { c, r, x: c * T, y: r * T, cx: c * T + T / 2, cy: r * T + T / 2 }
+}
+
+// Modo prueba del docente: estado de un examen entregado con todas las respuestas correctas (puntaje todavía sin ver).
+export function examenResuelto(activity, previo = {}) {
+  const values = {}
+  activity.exercises.forEach((e) => e.items.forEach((item) => fieldsOf(item).forEach((f) => {
+    values[f.key] = Array.isArray(f.answer) ? f.answer.map(String) : String(f.answer)
+  })))
+  return { values, checked: {}, submitted: true, round: (previo.round || 0) + 1 }
 }
