@@ -1,9 +1,9 @@
-.juego-canvas { display: block; width: 100%; max-width: min(576px, max(352px, calc((100vh - 280px) * 11 / 9))); margin: .5rem auto; border: 3px solid var(--border-strong, #aeb9d0); border-radius: 8px; image-rendering: pixelated; background: #86c06c; }
+.juego-canvas { display: block; width: 100%; max-width: min(800px, max(352px, calc((100vh - 280px) * 15 / 9))); margin: .5rem auto; border: 3px solid var(--border-strong, #aeb9d0); border-radius: 8px; image-rendering: pixelated; background: #86c06c; }
 .juego-hud { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 1.25rem; font-size: .95rem; margin: .5rem auto; padding: .4rem .75rem; max-width: 480px; border-radius: 8px; background: var(--surface, #f4f6fb); border: 1px solid var(--border-strong, #aeb9d0); }
 .juego-msg { text-align: center; min-height: 1.5rem; margin: .25rem 0; color: var(--text-muted, #525c72); font-weight: 500; }
 .dpad-wrap { display: none; }
 .sonido-btn { flex: none; width: 44px; height: 44px; border: 2px solid var(--border-strong, #aeb9d0); border-radius: 10px; background: var(--surface, #fff); font-size: 20px; cursor: pointer; }
-.juego-barra { display: flex; align-items: center; justify-content: center; gap: .5rem; max-width: 532px; width: 100%; margin: 0 auto; }
+.juego-barra { display: flex; align-items: center; justify-content: center; gap: .5rem; max-width: 800px; width: 100%; margin: 0 auto; }
 .juego-barra .juego-hud { flex: 1; min-width: 0; }
 @media (pointer: coarse) {
   .dpad-wrap { display: grid; grid-template-columns: repeat(3, 64px) 84px; grid-template-rows: repeat(2, 64px); gap: 6px 6px; justify-content: center; margin: .5rem auto 1rem; touch-action: none; user-select: none; }
@@ -28,7 +28,7 @@
 .juego-stage { min-width: 0; scroll-margin-top: 4.5rem; }
 /* Con lugar a los costados, los desafíos van a la derecha del mapa. */
 @media (min-width: 900px) {
-  .juego-layout { display: grid; grid-template-columns: minmax(0, 576px) 260px; justify-content: center; align-items: start; gap: 1.25rem; }
+  .juego-layout { display: grid; grid-template-columns: minmax(0, 800px) 280px; justify-content: center; align-items: start; gap: 1.25rem; }
   .juego-details { margin: .5rem 0; }
   .juego-list { flex-direction: column; }
   .juego-list { gap: .3rem; }

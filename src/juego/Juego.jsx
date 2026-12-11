@@ -3,7 +3,7 @@ import Activity from '../intensificacion/engine/Activity'
 import { applyHidden } from '../intensificacion/data/hidden'
 import { activityKey, activityProgress } from '../shared/progress'
 import { useAccount, activityChanged } from '../account/store'
-import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS } from './mapa'
+import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS, MARG } from './mapa'
 import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso } from './sprites'
 import Duelo from './Duelo'
 import Sabio from './Sabio'
@@ -16,7 +16,7 @@ import { sonar, desbloquear } from './sonido'
 import './aventura.css'
 
 const BASE = '#/intensificacion'
-const VIEW_W = COLS * T, VIEW_H = 9 * T
+const VIEW_H = 9 * T
 const SPEED = 104 // píxeles por segundo (poco más de 3 baldosas por segundo)
 const HB = 12 // lado del cuerpo del personaje (los pies)
 const KEYS = { ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1], ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0] }
@@ -44,6 +44,7 @@ export default function Juego({ course, sectionId, term }) {
   const flash = useRef({}) // destello que le queda a cada puerta recién abierta (1 a 0)
   const stage = useRef(null)
   const [wide] = useState(() => window.matchMedia('(min-width: 900px)').matches) // la lista arranca abierta si va al costado
+  const marg = wide ? MARG : 0, viewW = (COLS + 2 * marg) * T // en pantallas anchas se ve bosque a los costados (campo de visión más ancho)
   const gfx = useRef(null) // por puerta: destello de golpe, daño flotante y desvanecimiento del guardián vencido
   const okPrev = useRef(null)
   const golpeMapa = useRef(false) // hay un golpe para hacer sonar al volver al mapa
@@ -159,7 +160,7 @@ export default function Juego({ course, sectionId, term }) {
     if (open || cofre || !stops.length || !art) return
     const ctx = canvas.current.getContext('2d')
     ctx.imageSmoothingEnabled = false
-    const lv = nivel(stops.length), bg = buildLevel(lv, art)
+    const lv = nivel(stops.length), bg = buildLevel(lv, art, marg)
     const visibles = cofres.filter((c) => dones[c.i]).map((c) => ({ ...c, ...lugarCofre(lv, c.i) })).filter((c) => c.cx !== undefined)
     if (!pos.current) pos.current = { ...lv.start, dir: 'up' }
     const p = pos.current
@@ -189,7 +190,8 @@ export default function Juego({ course, sectionId, term }) {
     const tecla = window.matchMedia?.('(pointer: coarse)').matches ? '' : ' · Enter'
     const draw = (near, moving, nc) => {
       const cy = Math.round(cam)
-      ctx.drawImage(bg, 0, cy, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H)
+      ctx.drawImage(bg, 0, cy, viewW, VIEW_H, 0, 0, viewW, VIEW_H)
+      ctx.save(); ctx.translate(marg * T, 0) // lo que sigue se dibuja en coordenadas del mapa
       Object.entries(lv.gateAt).forEach(([r, i]) => {
         const y = r * T - cy
         if (y > -2 * T && y < VIEW_H + T) drawDoor(ctx, art, 5 * T, y, { st: states[i], label: String(i + 1), boss: i === stops.length - 1 && !!examen, open: open01[i], pulse: (Math.sin(t * 5) + 1) / 2, flash: flash.current[i] || 0 })
@@ -208,6 +210,7 @@ export default function Juego({ course, sectionId, term }) {
       drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 8), moving, dones.filter(Boolean).length / stops.length, obj.puestos)
       if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : stops[near].exam ? `¡Jefe!${tecla}` : `¡Duelo!${tecla}`)
       else if (nc >= 0) drawBubble(ctx, p.x, fy + 4, `¡Cofre!${tecla}`)
+      ctx.restore()
     }
 
     const norm = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
@@ -247,7 +250,7 @@ export default function Juego({ course, sectionId, term }) {
     raf = requestAnimationFrame(frame)
     return () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, cofre, dones.join(), abiertos.join(), obj.puestos.join(), art])
+  }, [open, cofre, dones.join(), abiertos.join(), obj.puestos.join(), art, marg])
 
   if (!practica) return null
   const listo = art !== undefined
@@ -317,7 +320,7 @@ export default function Juego({ course, sectionId, term }) {
           </div>
           {art === null
             ? <p className="juego-msg" role="alert">No se pudieron cargar los dibujos del juego. Podés seguir con la lista de desafíos.</p>
-            : <canvas ref={canvas} className="juego-canvas" width={VIEW_W} height={VIEW_H} onClick={() => { act.current = true }} role="img" aria-label="Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián" />}
+            : <canvas ref={canvas} className="juego-canvas" width={viewW} height={VIEW_H} onClick={() => { act.current = true }} role="img" aria-label="Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián" />}
           {!listo && <p className="juego-msg">Cargando el mapa…</p>}
           <div className="dpad-wrap">
             {hold('up', [0, -1])}{hold('left', [-1, 0])}{hold('right', [1, 0])}{hold('down', [0, 1])}

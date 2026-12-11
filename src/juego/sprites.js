@@ -53,15 +53,16 @@ const put = (ctx, atlas, i, cx, by, k = 1) => {
   ctx.drawImage(atlas.img, r.sx, r.sy, r.sw, r.sh, Math.round(cx - (r.sw * k) / 2), Math.round(by - r.sh * k), Math.round(r.sw * k), Math.round(r.sh * k))
 }
 
-// Fondo fijo del nivel, dibujado una sola vez.
-export function buildLevel(lv, a) {
+// Fondo fijo del nivel, dibujado una sola vez. marg = columnas extra de bosque a cada lado (campo de visión más ancho).
+export function buildLevel(lv, a, marg = 0) {
   const cv = document.createElement('canvas')
-  cv.width = COLS * T; cv.height = lv.rows * T
+  cv.width = (COLS + 2 * marg) * T; cv.height = lv.rows * T
   const ctx = cv.getContext('2d')
+  ctx.translate(marg * T, 0) // el mapa real queda en el centro; todo lo de abajo se dibuja en coordenadas del mapa
   const GRASS = ['#86c06c', '#7fb866', '#8ac671']
   ctx.save(); ctx.scale(2, 2) // el suelo se dibuja en unidades de 16 y se agranda al doble
   for (let r = 0; r < lv.rows; r++) {
-    for (let c = 0; c < COLS; c++) {
+    for (let c = -marg; c < COLS + marg; c++) {
       const x = c * 16, y = r * 16, h = hash(c, r)
       if (c >= 4 && c <= 6) { // camino de tierra
         rect(ctx, '#d8b97f', x, y, 16, 16)
@@ -85,6 +86,17 @@ export function buildLevel(lv, a) {
         if (c === 4 || c === 6) put(ctx, a.esc, 6, x + T / 2, by)
       } else if (c === 0 || c === COLS - 1 || r === 0 || h < 0.5) put(ctx, a.esc, 0, x + T / 2 + Math.round((h - 0.5) * 4), by)
       else put(ctx, a.esc, h < 0.8 ? 1 : 2, x + T / 2, by)
+    }
+  }
+  // Bosque a los costados (solo decoración, afuera del mapa).
+  for (let r = 0; r < lv.rows; r++) {
+    for (let k = 1; k <= marg; k++) {
+      for (const c of [-k, COLS - 1 + k]) {
+        const x = c * T, by = r * T + T - 1, h = hash(c * 3 + 7, r * 5 + 1)
+        if (h < 0.62) put(ctx, a.esc, 0, x + T / 2 + Math.round((h - 0.3) * 6), by)
+        else if (h < 0.78) put(ctx, a.esc, 1, x + T / 2, by)
+        else if (h < 0.85) put(ctx, a.esc, 2, x + T / 2, by)
+      }
     }
   }
   return cv

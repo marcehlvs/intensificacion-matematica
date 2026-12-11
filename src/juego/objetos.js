@@ -10,6 +10,7 @@ const AZ = '#2f5fd0', AZD = '#1d3a8a', BL = '#ffffff', M = '#141a2b'
 const G = '#ffc531', GD = '#b97a00', RJ = '#c4263f', RJD = '#8f1f33', FO = '#e0a526'
 const AC = '#d9e2ef', ACD = '#8a98b0', MA = '#8a5a2b', MAD = '#5b3a1a'
 
+const HACHA_F = [[11, 10, 2, 24, MA], [11, 10, 1, 24, MAD], [10, 9, 4, 10, ACD], [2, 9, 8, 2, AC], [3, 11, 7, 1, AC], [4, 12, 6, 4, AC], [3, 16, 7, 1, AC], [2, 17, 8, 2, AC], [2, 9, 1, 2, ACD], [2, 17, 1, 2, ACD], [5, 13, 2, 2, '#f4f8ff'], [10, 34, 4, 1, G]]
 const FR1 = '#ff5a1f', FR2 = '#ffd23f', FR3 = '#d62d20'
 const ESPADA_FUEGO_F = [[10, 10, 4, 18, FR3], [11, 11, 2, 16, FR2], [11, 9, 2, 1, FR2], [9, 8, 2, 5, FR1], [9, 6, 1, 3, FR3], [13, 7, 2, 6, FR1], [14, 5, 1, 3, FR3], [11, 4, 2, 5, FR2], [12, 2, 1, 3, FR1], [8, 14, 1, 4, FR1], [14, 16, 1, 4, FR3], [7, 28, 8, 2, G], [7, 30, 8, 1, GD], [11, 30, 2, 4, MA], [10, 34, 4, 1, G]]
 
@@ -27,13 +28,13 @@ export const PIEZAS = {
     b: { sobre: [[6, 25, 7, 9, MAD], [7, 26, 5, 7, MA], [8, 28, 3, 1, MAD], [7, 34, 5, 1, MAD], [8, 35, 3, 1, MAD]] },
     s: { sobre: [[15, 24, 6, 9, AZD], [16, 25, 4, 7, AZ], [17, 26, 1, 5, G], [16, 28, 3, 1, G], [16, 33, 4, 1, AZD], [17, 34, 2, 1, AZD]] },
   },
-  // Espada en la mano derecha del personaje (a la izquierda de la pantalla, de frente).
-  espada: {
-    f: { sobre: [[11, 14, 2, 14, AC], [11, 14, 1, 14, ACD], [11, 13, 2, 1, AC], [9, 28, 6, 1, G], [11, 29, 2, 3, MA], [11, 32, 2, 1, G]] },
-    b: { sobre: [[27, 14, 2, 14, AC], [28, 14, 1, 14, ACD], [27, 13, 2, 1, AC], [25, 28, 6, 1, G], [27, 29, 2, 3, MA], [27, 32, 2, 1, G]] },
-    s: { sobre: [[3, 27, 11, 2, AC], [3, 28, 11, 1, ACD], [14, 25, 1, 6, G]] },
+  // Hacha de guerra en la mano derecha del personaje (a la izquierda de la pantalla, de frente). De espaldas es el espejo.
+  hacha: {
+    f: { sobre: HACHA_F },
+    b: { sobre: HACHA_F.map(([x, y, w, h, c]) => [40 - x - w, y, w, h, c]) },
+    s: { sobre: [[5, 27, 10, 2, MA], [5, 28, 10, 1, MAD], [1, 22, 4, 10, AC], [0, 24, 1, 6, AC], [1, 22, 4, 1, ACD], [1, 31, 4, 1, ACD], [2, 24, 1, 4, '#f4f8ff'], [5, 26, 1, 4, ACD]] },
   },
-  // Premio mayor: espada grande con llamas (reemplaza a la espada común). De espaldas es el espejo de la de frente.
+  // Premio mayor: espada grande con llamas (ocupa el lugar del hacha). De espaldas es el espejo de la de frente.
   espadafuego: {
     f: { sobre: ESPADA_FUEGO_F },
     b: { sobre: ESPADA_FUEGO_F.map(([x, y, w, h, c]) => [40 - x - w, y, w, h, c]) },
@@ -51,9 +52,9 @@ export const PIEZAS = {
 export const OBJETOS = [
   { id: 'casco', nombre: 'Casco', slot: 'cabeza', como: 'Abrí la primera puerta.' },
   { id: 'escudo', nombre: 'Escudo', slot: 'escudo', como: 'Superá dos tercios de las puertas de la práctica.' },
-  { id: 'espada', nombre: 'Espada', slot: 'espada', como: 'Abrí todas las puertas de la práctica.' },
+  { id: 'hacha', nombre: 'Hacha de guerra', slot: 'arma', como: 'Abrí todas las puertas de la práctica.' },
   { id: 'capa', nombre: 'Capa', slot: 'espalda', como: `Vencé al jefe: Examen 1 con ${MIN_EXAMEN}/100 o más.` },
-  { id: 'espadafuego', nombre: 'Espada de fuego', slot: 'espada', como: `Premio mayor: sacate ${MIN_FUEGO}/100 o más en el Examen 1.` },
+  { id: 'espadafuego', nombre: 'Espada de fuego', slot: 'arma', como: `Premio mayor: sacate ${MIN_FUEGO}/100 o más en el Examen 1.` },
 ]
 
 // Objetos que corresponden hoy. puertas: [true/false] de las puertas de la práctica (sin el jefe);
@@ -63,7 +64,7 @@ export function objetosGanados({ puertas = [], examen = null }) {
   const g = []
   if (hechas >= 1) g.push('casco')
   if (total > 0 && hechas >= Math.ceil((total * 2) / 3)) g.push('escudo')
-  if (total > 0 && hechas === total) g.push('espada')
+  if (total > 0 && hechas === total) g.push('hacha')
   if (examen !== null && examen >= MIN_EXAMEN) g.push('capa')
   if (examen !== null && examen >= MIN_FUEGO) g.push('espadafuego')
   return g
@@ -77,12 +78,12 @@ export function ponerObjeto(puestos, id) {
   return libres.length >= MAX_PUESTOS ? null : [...libres, id]
 }
 
-// Lo guardado por una versión anterior: la gorra pasó a ser el casco, la corona pasó a ser la espada de fuego; la bufanda y los anteojos se retiraron (se descartan solos).
+// Lo guardado por una versión anterior: la gorra pasó a ser el casco, la corona pasó a ser la espada de fuego y la espada común, el hacha; la bufanda y los anteojos se retiraron (se descartan solos).
 export function migrarObjetos(guardado) {
   const ids = new Set(OBJETOS.map((o) => o.id))
-  const viejo = { gorra: 'casco', corona: 'espadafuego' } // la corona se reemplazó por la espada de fuego (mismo puntaje)
+  const viejo = { gorra: 'casco', corona: 'espadafuego', espada: 'hacha' } // la corona pasó a ser la espada de fuego y la espada común, el hacha (mismo puntaje)
   const limpio = (lista) => [...new Set((Array.isArray(lista) ? lista : []).map((id) => viejo[id] || id).filter((id) => ids.has(id)))]
-  // un solo objeto por lugar del cuerpo: si quedaron la espada y la de fuego, gana la última
+  // un solo objeto por lugar del cuerpo: si quedaron el hacha y la espada de fuego, gana la última
   const porLugar = (lista) => { const m = new Map(); lista.forEach((id) => m.set(OBJETOS.find((o) => o.id === id).slot, id)); return [...m.values()] }
   return { ganados: limpio(guardado?.ganados), puestos: porLugar(limpio(guardado?.puestos)).slice(0, MAX_PUESTOS) }
 }

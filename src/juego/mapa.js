@@ -3,6 +3,7 @@ import { fieldsOf, countedItems, isItemOk, scoreOf } from '../intensificacion/en
 
 export const T = 32 // lado de una baldosa, en píxeles (se dibuja a este tamaño y se muestra sin suavizar)
 export const COLS = 11
+export const MARG = 2 // columnas de bosque que se ven a cada lado en pantallas anchas (solo decoran: no se camina por ahí)
 const SEG = 4 // filas por tramo compacto: la fila de la puerta + 3 de piso
 const META = 3 // filas de la zona final
 export const MIN_APROBADO = 70

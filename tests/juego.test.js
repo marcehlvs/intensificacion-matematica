@@ -212,13 +212,13 @@ describe('modo aventura', () => {
     expect(objetosGanados({ ...base, puertas: [true, true, true, false] })).toEqual(['casco', 'escudo']) // 3 de 4 = dos tercios
     expect(OBJETOS.map((o) => o.id)).not.toContain('anteojos')
     const fin = { ...base, puertas: [true, true, true, true] }
-    expect(objetosGanados(fin)).toEqual(['casco', 'escudo', 'espada'])
+    expect(objetosGanados(fin)).toEqual(['casco', 'escudo', 'hacha'])
     expect(objetosGanados({ ...fin, examen: 69 })).not.toContain('capa')
     expect(objetosGanados({ ...fin, examen: 70 })).toContain('capa')
     expect(objetosGanados({ ...fin, examen: 89 })).not.toContain('espadafuego')
     expect(objetosGanados({ ...fin, examen: 90 })).toEqual(expect.arrayContaining(['capa', 'espadafuego']))
     expect(OBJETOS.map((o) => o.id)).not.toContain('corona')
-    expect(objetosGanados({ puertas: [true] })).toEqual(['casco', 'escudo', 'espada'])
+    expect(objetosGanados({ puertas: [true] })).toEqual(['casco', 'escudo', 'hacha'])
     expect(objetosGanados({ puertas: [] })).toEqual([])
   })
 
@@ -226,8 +226,8 @@ describe('modo aventura', () => {
     expect(ponerObjeto(['casco', 'capa'], 'espadafuego').sort()).toEqual(['capa', 'casco', 'espadafuego'])
     expect(ponerObjeto(['casco'], 'escudo').sort()).toEqual(['casco', 'escudo'])
     expect(ponerObjeto(['casco'], 'no-existe')).toEqual(['casco'])
-    expect(ponerObjeto(['casco', 'escudo', 'espada'], 'capa')).toBe(null) // ya lleva 3
-    expect(ponerObjeto(['casco', 'escudo', 'espada'], 'espadafuego').sort()).toEqual(['casco', 'escudo', 'espadafuego']) // reemplaza a la espada común
+    expect(ponerObjeto(['casco', 'escudo', 'hacha'], 'capa')).toBe(null) // ya lleva 3
+    expect(ponerObjeto(['casco', 'escudo', 'hacha'], 'espadafuego').sort()).toEqual(['casco', 'escudo', 'espadafuego']) // reemplaza al hacha
     expect(MAX_PUESTOS).toBe(3)
     OBJETOS.forEach((o) => ['f', 'b', 's'].forEach((v) => expect(PIEZAS[o.id][v]).toBeTruthy()))
   })
@@ -239,7 +239,9 @@ describe('modo aventura', () => {
     expect(migrarObjetos({ ganados: ['casco', 'anteojos'], puestos: ['anteojos', 'casco'] })).toEqual({ ganados: ['casco'], puestos: ['casco'] })
     expect(migrarObjetos({ ganados: ['corona'], puestos: ['corona'] })).toEqual({ ganados: ['espadafuego'], puestos: ['espadafuego'] })
     expect(migrarObjetos({ ganados: ['espada', 'corona'], puestos: ['espada', 'corona'] }).puestos).toEqual(['espadafuego'])
+    expect(migrarObjetos({ ganados: ['espada'], puestos: ['espada'] })).toEqual({ ganados: ['hacha'], puestos: ['hacha'] }) // la espada común pasó a ser el hacha
+    expect(OBJETOS.map((o) => o.id)).not.toContain('espada')
     expect(migrarObjetos(null)).toEqual({ ganados: [], puestos: [] })
-    expect(migrarObjetos({ ganados: 'x', puestos: ['casco', 'escudo', 'espada', 'capa'] }).puestos).toHaveLength(3)
+    expect(migrarObjetos({ ganados: 'x', puestos: ['casco', 'escudo', 'hacha', 'capa'] }).puestos).toHaveLength(3)
   })
 })
