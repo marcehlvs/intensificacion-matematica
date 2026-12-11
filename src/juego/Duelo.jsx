@@ -68,9 +68,8 @@ export default function Duelo({ stop, guardian, art, onVolver }) {
       : !stop.exam ? `Cada ítem comprobado bien le saca 1 de vida al ${guardian.nombre}. Si te equivocás, no pasa nada.`
         : m.esperando ? 'Entregaste. Mirá tu puntaje para ver si lo vencés.'
           : m.retirado ? `Resistió: sacaste ${m.nota}/100 y hacen falta ${MIN_APROBADO} para vencerlo. Repasá con la práctica.`
-            : left === 0 ? 'Completaste todo. Entregá cuando estés listo: ahí se ve qué estaba bien.'
-              : `Cada ítem que completás lo debilita, pero recién al entregar se sabe cuánto acertaste.`
-  const label = stop.exam && !m.retirado ? 'Ítems sin completar' : 'Vida'
+            : 'Su vida no baja mientras escribís. Entregá el examen: tu puntaje lo debilita y con 70/100 o más lo vencés.'
+  const label = 'Vida'
 
   return (
     <>

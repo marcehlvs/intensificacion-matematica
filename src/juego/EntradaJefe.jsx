@@ -48,7 +48,7 @@ export default function EntradaJefe({ guardian, art, onClose }) {
           : <span className="jefe-sprite jefe-emoji" aria-hidden="true">🛡️</span>}
         <p className="jefe-rol">Guardián del Examen 1</p>
         <h2 id="jefe-titulo">¡{guardian.nombre}!</h2>
-        <p className="jefe-texto">Cada ítem que completes lo debilita.</p>
+        <p className="jefe-texto">Tu puntaje en el examen lo debilita.</p>
         <p className="jefe-texto jefe-meta">Para vencerlo hacen falta <b>70/100</b> o más.</p>
         <button ref={boton} type="button" className="jefe-btn" onClick={(e) => { e.stopPropagation(); onClose() }}>Entrar al duelo</button>
         <span className="jefe-tiempo" aria-hidden="true" style={{ '--dur': `${DURACION}ms` }} />

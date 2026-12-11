@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { OBJETOS, MAX_PUESTOS } from './objetos'
 import { drawHero } from './sprites'
 
-const EMOJI = { casco: '🪖', escudo: '🛡️', espada: '🗡️', capa: '🦸', corona: '👑' }
+const EMOJI = { casco: '🪖', escudo: '🛡️', espada: '🗡️', capa: '🦸', espadafuego: '🔥' }
 
 export default function Armario({ art, ganados, puestos, onAlternar, abierto }) {
   const canvas = useRef(null)

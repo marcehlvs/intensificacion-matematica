@@ -122,7 +122,7 @@ describe('modo aventura', () => {
   })
 
   it('el jefe no cae por entregar en blanco ni antes de ver el puntaje', () => {
-    expect(vidaJefe({ status: 'progress', done: 3, total: 10 })).toMatchObject({ left: 7, vencido: false, retirado: false })
+    expect(vidaJefe({ status: 'progress', done: 3, total: 10 })).toMatchObject({ left: 10, pct: 1, vencido: false, retirado: false }) // escribir no lo debilita
     expect(vidaJefe({ status: 'none', done: 0, total: 10 })).toMatchObject({ left: 10, vencido: false })
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 0, hidden: true })).toMatchObject({ left: 10, esperando: true, vencido: false })
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 0, hidden: false })).toMatchObject({ left: 10, vencido: false, retirado: true })
@@ -215,18 +215,19 @@ describe('modo aventura', () => {
     expect(objetosGanados(fin)).toEqual(['casco', 'escudo', 'espada'])
     expect(objetosGanados({ ...fin, examen: 69 })).not.toContain('capa')
     expect(objetosGanados({ ...fin, examen: 70 })).toContain('capa')
-    expect(objetosGanados({ ...fin, examen: 89 })).not.toContain('corona')
-    expect(objetosGanados({ ...fin, examen: 90 })).toEqual(expect.arrayContaining(['capa', 'corona']))
+    expect(objetosGanados({ ...fin, examen: 89 })).not.toContain('espadafuego')
+    expect(objetosGanados({ ...fin, examen: 90 })).toEqual(expect.arrayContaining(['capa', 'espadafuego']))
+    expect(OBJETOS.map((o) => o.id)).not.toContain('corona')
     expect(objetosGanados({ puertas: [true] })).toEqual(['casco', 'escudo', 'espada'])
     expect(objetosGanados({ puertas: [] })).toEqual([])
   })
 
   it('un objeto reemplaza al que ocupa su lugar, se llevan 3 como máximo y todos tienen dibujo en las tres vistas', () => {
-    expect(ponerObjeto(['casco', 'capa'], 'corona').sort()).toEqual(['capa', 'corona'])
+    expect(ponerObjeto(['casco', 'capa'], 'espadafuego').sort()).toEqual(['capa', 'casco', 'espadafuego'])
     expect(ponerObjeto(['casco'], 'escudo').sort()).toEqual(['casco', 'escudo'])
     expect(ponerObjeto(['casco'], 'no-existe')).toEqual(['casco'])
     expect(ponerObjeto(['casco', 'escudo', 'espada'], 'capa')).toBe(null) // ya lleva 3
-    expect(ponerObjeto(['casco', 'escudo', 'espada'], 'corona').sort()).toEqual(['corona', 'escudo', 'espada']) // reemplaza al casco
+    expect(ponerObjeto(['casco', 'escudo', 'espada'], 'espadafuego').sort()).toEqual(['casco', 'escudo', 'espadafuego']) // reemplaza a la espada común
     expect(MAX_PUESTOS).toBe(3)
     OBJETOS.forEach((o) => ['f', 'b', 's'].forEach((v) => expect(PIEZAS[o.id][v]).toBeTruthy()))
   })
@@ -236,6 +237,8 @@ describe('modo aventura', () => {
       .toEqual({ ganados: ['casco', 'capa'], puestos: ['casco', 'capa'] })
     // lo que alguien tenía guardado con los anteojos: se descartan sin romper nada
     expect(migrarObjetos({ ganados: ['casco', 'anteojos'], puestos: ['anteojos', 'casco'] })).toEqual({ ganados: ['casco'], puestos: ['casco'] })
+    expect(migrarObjetos({ ganados: ['corona'], puestos: ['corona'] })).toEqual({ ganados: ['espadafuego'], puestos: ['espadafuego'] })
+    expect(migrarObjetos({ ganados: ['espada', 'corona'], puestos: ['espada', 'corona'] }).puestos).toEqual(['espadafuego'])
     expect(migrarObjetos(null)).toEqual({ ganados: [], puestos: [] })
     expect(migrarObjetos({ ganados: 'x', puestos: ['casco', 'escudo', 'espada', 'capa'] }).puestos).toHaveLength(3)
   })
