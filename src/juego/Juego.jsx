@@ -159,6 +159,7 @@ export default function Juego({ course, sectionId, term }) {
       const hy = probe(p.x, ny); if (hy === null) p.y = ny; else if (typeof hy === 'number') bump(hy)
     }
 
+    const tecla = window.matchMedia?.('(pointer: coarse)').matches ? '' : ' · Enter'
     const draw = (near, moving, nc) => {
       const cy = Math.round(cam)
       ctx.drawImage(bg, 0, cy, VIEW_W, VIEW_H, 0, 0, VIEW_W, VIEW_H)
@@ -178,15 +179,21 @@ export default function Juego({ course, sectionId, term }) {
       visibles.forEach((c) => drawCofreRepaso(ctx, art, c.x, c.y - cy, abiertos.includes(String(c.n)), t))
       const fy = p.y - cy + HB / 2
       drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 8), moving, dones.filter(Boolean).length / stops.length)
-      if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : stops[near].exam ? '¡Jefe!' : '¡Duelo!')
-      else if (nc >= 0) drawBubble(ctx, p.x, fy + 4, '¡Cofre!')
+      if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : stops[near].exam ? `¡Jefe!${tecla}` : `¡Duelo!${tecla}`)
+      else if (nc >= 0) drawBubble(ctx, p.x, fy + 4, `¡Cofre!${tecla}`)
     }
 
     const norm = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key)
     const onDown = (e) => {
       const k = norm(e)
       if (KEYS[k]) { held.add(k); e.preventDefault() }
-      else if ((k === 'Enter' || k === ' ' || k === 'e') && e.target === document.body) { act.current = true; e.preventDefault() }
+      else if (k === 'Enter' || k === ' ' || k === 'e') {
+        // La acción anda aunque el foco haya quedado en otro lado; solo se respeta al escribir y a los botones (Enter y Espacio los activan).
+        const t = e.target, tag = t?.tagName
+        const escribiendo = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || t?.isContentEditable
+        const nativo = k !== 'e' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')
+        if (!escribiendo && !nativo) { act.current = true; e.preventDefault() }
+      }
     }
     const onUp = (e) => held.delete(norm(e))
     window.addEventListener('keydown', onDown); window.addEventListener('keyup', onUp)
@@ -252,7 +259,7 @@ export default function Juego({ course, sectionId, term }) {
         <span><a href={BASE}>Cursos</a></span><span><a href={back}>{course.title} «{sectionId}»</a></span><span><b aria-current="page">Modo aventura</b></span>
       </nav>
       <header className="hero juego-hero"><h1>Modo aventura · {term.title}</h1>
-        <p className="sub">Subí por el camino. Frente a cada puerta, apretá Enter (o el botón A) para abrir su desafío. Mover: flechas o WASD; en el celular, los botones.</p></header>
+        <p className="sub">Subí por el camino. Frente a una puerta o un cofre, apretá Enter, Espacio o E (o hacé clic en el mapa) para abrirlo. Mover: flechas o WASD. En el celular, los botones: la cruz para moverte y la A para abrir.</p></header>
       <div className="juego-layout">
         <div className="juego-stage" ref={stage}>
           <div className="juego-barra">
@@ -266,11 +273,11 @@ export default function Juego({ course, sectionId, term }) {
           </div>
           {art === null
             ? <p className="juego-msg" role="alert">No se pudieron cargar los dibujos del juego. Podés seguir con la lista de desafíos.</p>
-            : <canvas ref={canvas} className="juego-canvas" width={VIEW_W} height={VIEW_H} role="img" aria-label="Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián" />}
+            : <canvas ref={canvas} className="juego-canvas" width={VIEW_W} height={VIEW_H} onClick={() => { act.current = true }} role="img" aria-label="Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián" />}
           {!listo && <p className="juego-msg">Cargando el mapa…</p>}
           <div className="dpad-wrap">
             {hold('up', [0, -1])}{hold('left', [-1, 0])}{hold('right', [1, 0])}{hold('down', [0, 1])}
-            <button type="button" className="dpad act" aria-label="Abrir puerta" onClick={() => { act.current = true }}>A</button>
+            <button type="button" className="dpad act" aria-label="Abrir puerta o cofre" onClick={() => { act.current = true }}>A</button>
           </div>
           <p className="juego-msg" role="status">{msg || hint}</p>
           {finished && puntaje.pendiente && (

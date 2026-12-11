@@ -2,7 +2,7 @@
 
 Estado: **prototipo, oculto** (sin mosaico para los alumnos y cargado con `lazy` para no sumar peso al resto de la app). Oculto no es bloqueado: quien tenga acceso a 1.º año y escriba la dirección puede entrar. Solo para 1.º año. Se entra por la dirección `#/intensificacion/1/A/1/juego` (primer cuatrimestre) y `.../2/juego` (segundo).
 
-Última actualización: 10 de diciembre de 2026, 23:05 (hora de Argentina).
+Última actualización: 10 de diciembre de 2026, 23:23 (hora de Argentina).
 
 Repositorio: https://github.com/marcehlvs/intensificacion-matematica
 
@@ -14,7 +14,7 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 
 - Un camino vertical compacto (`SEG = 4` filas por tramo) con una puerta por ejercicio de la práctica y, al final, una puerta del jefe (Examen 1) y un cofre en la meta.
 - El personaje camina con flechas o WASD; los botones en pantalla (`.dpad-wrap`) se muestran **solo en pantallas táctiles** (`pointer: coarse`).
-- Frente a la puerta que toca aparece «¡Abrir!»; con Enter, Espacio, `E` o el botón `A` se abre la actividad real posicionada en ese ejercicio.
+- Frente a la puerta que toca aparece «¡Abrir!»; con Enter, Espacio, `E`, un clic en el mapa o el botón `A` (solo en pantallas táctiles; en la computadora la tecla A mueve a la izquierda, como en WASD) se abre la actividad real posicionada en ese ejercicio.
 - **La puerta se abre cuando todos los ítems del ejercicio están comprobados bien** (botón «Comprobar» de cada ítem). Al volver al mapa, la puerta recién superada se desliza con un **destello dorado de chispas** y el aviso **«¡Puerta N abierta!»**.
 - En pantallas de 900 px o más, los desafíos van **a la derecha del mapa**, que se agranda hasta 576 px según el alto de la ventana. En pantallas angostas quedan debajo, plegados.
 - En el celular se ocultan las instrucciones y la pantalla se acomoda para que se vean el mapa y los botones.
@@ -64,6 +64,7 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 | 10/12/2026 21:53 | **El sabio:** pista escrita para cada ítem de las dos prácticas de 1.º (`src/juego/pistas.js`), solo después de un error. |
 | 10/12/2026 22:45 | **Entrada del jefe:** pantalla animada hecha por código (`EntradaJefe.jsx`) con el sprite del Caballero Oscuro, sin video; una vez por sesión y se puede saltar. El sonido del jefe pasó de `Duelo.jsx` a esta pantalla. |
 | 10/12/2026 23:05 | **Cofres de repaso:** cofre al costado del camino tras cada puerta con errores al 1.er intento, con el repaso y la pista del sabio (`Cofre.jsx`, `cofresRepaso` y `lugarCofre` en `mapa.js`). |
+| 10/12/2026 23:23 | **Arreglo de controles en la computadora:** Enter, Espacio y `E` actúan aunque el foco haya quedado en un botón del costado, el clic en el mapa también abre la puerta o el cofre que se tiene adelante, y el globo muestra «· Enter» si no es pantalla táctil. El botón `A` solo existe en el celular; la tecla A mueve a la izquierda. |
 
 ## Próximos pasos
 
