@@ -74,7 +74,8 @@ export function puntajeJuego(practica, statePractica = {}, examen = null, progre
     practica: Math.round(practicaScore),
     examen: examScore,
     final: pendiente ? null : finalScore,
-    aprobado: !pendiente && finalScore >= MIN_APROBADO,
+    // Aprobar el juego pide el promedio y, si hay examen, haber vencido al jefe: así la tarjeta final no contradice al mapa.
+    aprobado: !pendiente && finalScore >= MIN_APROBADO && (examScore === null || examScore >= MIN_APROBADO),
   }
 }
 
@@ -165,6 +166,15 @@ export function examenResuelto(activity, previo = {}) {
     values[f.key] = Array.isArray(f.answer) ? f.answer.map(String) : String(f.answer)
   })))
   return { values, checked: {}, submitted: true, round: (previo.round || 0) + 1 }
+}
+
+// Modo cine: cuánto se agranda el mapa para llenar la pantalla. Si un múltiplo entero queda a menos de un 10 % del máximo,
+// se usa ese (el pixel art se ve nítido); si no, se usa el máximo exacto para no dejar franjas grandes.
+export function escalaCine(w, h, vw, vh) {
+  const fit = Math.min(w / vw, h / vh)
+  if (!(fit > 0)) return 1
+  const entera = Math.floor(fit)
+  return entera >= 1 && entera >= fit * 0.9 ? entera : fit
 }
 
 // Cartel del resultado del jefe: aparece una vez, cuando el alumno ve su puntaje durante el duelo (no al reabrir un examen ya visto).

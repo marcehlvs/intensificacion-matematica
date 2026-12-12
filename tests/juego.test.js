@@ -1,7 +1,7 @@
 import { objetosGanados, ponerObjeto, migrarObjetos, OBJETOS, PIEZAS, MAX_PUESTOS, MIN_EXAMEN, MIN_FUEGO } from '../src/juego/objetos'
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, sonidoDuelo, mostrarEntradaJefe, mostrarCartelJefe, cartelJefe, cofresRepaso, lugarCofre, GUARDIANES, JEFE, POSE, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
+import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, sonidoDuelo, mostrarEntradaJefe, mostrarCartelJefe, cartelJefe, escalaCine, cofresRepaso, lugarCofre, GUARDIANES, JEFE, POSE, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
 import { EFECTOS, programar } from '../src/juego/sonido'
 import { PISTAS, pistaDe } from '../src/juego/pistas'
 import { COURSES } from '../src/intensificacion/data/courses'
@@ -74,7 +74,11 @@ describe('modo aventura', () => {
     const res = puntajeJuego(practica, { first }, { id: 'ex1' }, { status: 'done', pct: 40, hidden: true })
     expect(res).toMatchObject({ pendiente: true, examen: null, final: null, aprobado: false })
     const visto = puntajeJuego(practica, { first }, { id: 'ex1' }, { status: 'done', pct: 40, hidden: false })
-    expect(visto).toMatchObject({ pendiente: false, examen: 40, final: 70, aprobado: true })
+    expect(visto).toMatchObject({ pendiente: false, examen: 40, final: 70, aprobado: false }) // el promedio alcanza, pero el jefe sigue vivo
+    const ex = (pct) => puntajeJuego(practica, { first }, { id: 'ex1' }, { status: 'done', pct, hidden: false })
+    expect(ex(59)).toMatchObject({ final: 80, aprobado: false }) // práctica perfecta + 59 en el examen: no aprueba
+    expect(ex(60)).toMatchObject({ final: 80, aprobado: true })
+    expect(puntajeJuego(practica, { first }, null, null)).toMatchObject({ aprobado: true }) // sin examen en el cuatrimestre, cuenta la práctica
   })
   it('el mínimo del juego es 60 y la capa usa el mismo', () => {
     expect(MIN_APROBADO).toBe(60)
@@ -96,6 +100,30 @@ describe('modo aventura', () => {
     expect(src).toContain('fade: s.vence ? 0 : 1')
     expect(src).toContain('g.fade = stops[i].vence ?')
     expect(src).not.toMatch(/fade[^\n]*retirado/)
+  })
+  it('modo cine: escala entera si queda cerca del máximo y exacta si no; nunca pasa de la pantalla', () => {
+    expect(escalaCine(1280, 672, 480, 288)).toBeCloseTo(2.333, 2) // 2 dejaría más de un 10 % sin usar: se usa el máximo exacto
+    expect(escalaCine(960, 576, 480, 288)).toBe(2) // calza justo
+    expect(escalaCine(1000, 600, 352, 288)).toBe(2) // 2,08: el entero 2 está a menos del 10 %
+    expect(escalaCine(300, 200, 352, 288)).toBeCloseTo(0.694, 2) // más chico que el dibujo: se achica entero
+    expect(escalaCine(0, 0, 352, 288)).toBe(1) // sin medir todavía
+    for (const [w, h] of [[844, 340], [390, 700], [1920, 1000], [1280, 672]]) {
+      const e = escalaCine(w, h, 480, 288)
+      expect(480 * e).toBeLessThanOrEqual(w + 0.001)
+      expect(288 * e).toBeLessThanOrEqual(h + 0.001)
+    }
+  })
+  it('modo cine: botón accesible, salida con Esc y con el navegador, y debajo de los carteles', () => {
+    const src = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
+    expect(src).toContain('aria-pressed={cine}')
+    expect(src).toContain("addEventListener('fullscreenchange'")
+    expect(src).toContain("e.key === 'Escape'")
+    expect(src).toContain('webkitRequestFullscreen') // iPad
+    const css = fs.readFileSync('src/juego/aventura.css', 'utf8')
+    const z = (sel) => Number(new RegExp(`${sel.replace(/\./g, '\\.')}[^{]*\\{[^}]*z-index:\\s*(\\d+)`).exec(css)?.[1])
+    expect(z('.juego-stage.cine')).toBeLessThan(z('.cofre-fondo'))
+    expect(z('.cofre-fondo')).toBeLessThan(z('.jefe-entrada'))
+    expect(z('.jefe-entrada')).toBe(z('.jefe-res')) // el cartel del jefe queda por encima del mapa en cine
   })
   it('el mosaico del juego sigue oculto en Intensificacion.jsx', () => {
     const src = fs.readFileSync('src/intensificacion/Intensificacion.jsx', 'utf8')

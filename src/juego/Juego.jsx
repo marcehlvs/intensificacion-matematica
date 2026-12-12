@@ -3,7 +3,7 @@ import Activity from '../intensificacion/engine/Activity'
 import { applyHidden } from '../intensificacion/data/hidden'
 import { activityKey, activityProgress } from '../shared/progress'
 import { useAccount, activityChanged } from '../account/store'
-import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS, MARG } from './mapa'
+import { escalaCine, estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS, MARG } from './mapa'
 import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso } from './sprites'
 import Duelo from './Duelo'
 import Sabio from './Sabio'
@@ -45,7 +45,12 @@ export default function Juego({ course, sectionId, term }) {
   const flash = useRef({}) // destello que le queda a cada puerta recién abierta (1 a 0)
   const stage = useRef(null)
   const [wide] = useState(() => window.matchMedia('(min-width: 900px)').matches) // la lista arranca abierta si va al costado
-  const marg = wide ? MARG : 0, viewW = (COLS + 2 * marg) * T // en pantallas anchas se ve bosque a los costados (campo de visión más ancho)
+  const [cine, setCine] = useState(false) // modo cine: el mapa ocupa toda la pantalla
+  const [apaisado, setApaisado] = useState(() => window.matchMedia('(orientation: landscape)').matches)
+  const [caja, setCaja] = useState(null) // tamaño disponible para el mapa en modo cine
+  const api = useRef(false) // true si el navegador concedió la pantalla completa (si no, es la versión simulada)
+  const area = useRef(null)
+  const marg = wide || (cine && apaisado) ? MARG : 0, viewW = (COLS + 2 * marg) * T // en pantallas anchas se ve bosque a los costados (campo de visión más ancho)
   const gfx = useRef(null) // por puerta: destello de golpe, daño flotante y desvanecimiento del guardián vencido
   const okPrev = useRef(null)
   const golpeMapa = useRef(false) // hay un golpe para hacer sonar al volver al mapa
@@ -127,6 +132,60 @@ export default function Juego({ course, sectionId, term }) {
   }, [open])
 
   useEffect(() => { loadArt().then(setArt) }, [])
+
+  // Modo cine. Con pantalla completa del navegador si la hay (computadora, Android, iPad); en el iPhone, que no la ofrece,
+  // la página simplemente ocupa todo el alto visible. La pantalla completa es de toda la página, así los desafíos se resuelven sin salir.
+  const salirPantalla = () => {
+    if (!api.current) return
+    api.current = false
+    try { (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}) } catch { /* ya había salido */ }
+  }
+  const salirCine = () => { setCine(false); salirPantalla() }
+  const alternarCine = () => {
+    if (cine) { salirCine(); return }
+    setCine(true)
+    const el = document.documentElement
+    const pedir = el.requestFullscreen || el.webkitRequestFullscreen
+    if (!pedir) return
+    try { api.current = true; pedir.call(el)?.catch?.(() => { api.current = false }) } catch { api.current = false }
+  }
+  useEffect(() => {
+    // El navegador sale de la pantalla completa por su cuenta (Esc, gesto): el modo cine se apaga con ella.
+    const cambio = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement && api.current) { api.current = false; setCine(false) } }
+    document.addEventListener('fullscreenchange', cambio); document.addEventListener('webkitfullscreenchange', cambio)
+    const mq = window.matchMedia('(orientation: landscape)'), giro = () => setApaisado(mq.matches)
+    mq.addEventListener?.('change', giro)
+    return () => {
+      document.removeEventListener('fullscreenchange', cambio); document.removeEventListener('webkitfullscreenchange', cambio)
+      mq.removeEventListener?.('change', giro)
+      salirPantalla()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    if (!cine) return
+    const root = document.documentElement
+    root.classList.add('cine-activo') // sin barras de desplazamiento detrás
+    const onKey = (e) => { if (e.key === 'Escape' && !open && !cofre) salirCine() }
+    window.addEventListener('keydown', onKey)
+    return () => { root.classList.remove('cine-activo'); window.removeEventListener('keydown', onKey) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cine, open, cofre])
+  useEffect(() => {
+    // Lo que queda detrás del mapa no se alcanza con Tab ni con lectores de pantalla mientras dura el modo cine.
+    if (!cine || open) return
+    const detras = [...document.querySelectorAll('.nav-wrap, .crumbs, .juego-hero, .juego-lado, .backlink')]
+    detras.forEach((el) => { el.inert = true })
+    return () => detras.forEach((el) => { el.inert = false })
+  }, [cine, open])
+  useEffect(() => {
+    const el = area.current
+    if (!cine || open || !el || typeof ResizeObserver === 'undefined') return
+    const medir = () => setCaja({ w: el.clientWidth, h: el.clientHeight })
+    medir()
+    const ro = new ResizeObserver(medir); ro.observe(el)
+    return () => ro.disconnect()
+  }, [cine, open, art])
 
   // El audio se habilita con el primer toque o tecla (regla de los navegadores).
   useEffect(() => {
@@ -320,7 +379,7 @@ export default function Juego({ course, sectionId, term }) {
       <header className="hero juego-hero"><h1>Modo aventura · {term.title}</h1>
         <p className="sub">Subí por el camino. Moverte: flechas o WASD. Abrir una puerta o un cofre: Enter, Espacio, E o un clic. En el celular: la cruz y la A.</p></header>
       <div className="juego-layout">
-        <div className="juego-stage" ref={stage}>
+        <div className={`juego-stage${cine ? ' cine' : ''}`} ref={stage}>
           <div className="juego-barra">
             <div className="juego-hud" role="status">
               <span>🚪 {dones.filter(Boolean).length}/{stops.length} puertas</span>
@@ -329,16 +388,21 @@ export default function Juego({ course, sectionId, term }) {
               {puntaje.examen !== null && <span>🏆 Examen 1: <b>{puntaje.examen}/100</b></span>}
             </div>
             <BotonSonido />
+            <button type="button" className="cine-btn" aria-pressed={cine} aria-label="Pantalla completa" title={cine ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa'} onClick={alternarCine}>
+              <span aria-hidden="true">{cine ? '✕' : '⛶'}</span><span className="cine-txt"> {cine ? 'Salir' : 'Pantalla completa'}</span>
+            </button>
           </div>
+          <div className="juego-area" ref={area}>
           {art === null
             ? <p className="juego-msg" role="alert">No se pudieron cargar los dibujos del juego. Podés seguir con la lista de desafíos.</p>
-            : <canvas ref={canvas} className="juego-canvas" width={viewW} height={VIEW_H} onClick={() => { act.current = true }} role="img" aria-label="Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián" />}
+            : <canvas ref={canvas} className="juego-canvas" width={viewW} height={VIEW_H} style={cine && caja ? { width: viewW * escalaCine(caja.w, caja.h, viewW, VIEW_H), height: VIEW_H * escalaCine(caja.w, caja.h, viewW, VIEW_H) } : undefined} onClick={() => { act.current = true }} role="img" aria-label="Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián" />}
           {!listo && <p className="juego-msg">Cargando el mapa…</p>}
           <div className="dpad-wrap">
             {hold('up', [0, -1])}{hold('left', [-1, 0])}{hold('right', [1, 0])}{hold('down', [0, 1])}
             <button type="button" className="dpad act" aria-label="Abrir puerta o cofre" onClick={() => { act.current = true }}>A</button>
           </div>
-          <p className="juego-msg" role="status">{msg || hint}</p>
+          </div>
+          <p className="juego-msg" role="status" title={msg || hint}>{msg || hint}</p>
           {finished && puntaje.pendiente && (
             <section className="juego-card warn" aria-live="polite">
               <h2>🔒 Cofre cerrado con tu puntaje</h2>
