@@ -1,7 +1,7 @@
-import { objetosGanados, ponerObjeto, migrarObjetos, OBJETOS, PIEZAS, MAX_PUESTOS } from '../src/juego/objetos'
+import { objetosGanados, ponerObjeto, migrarObjetos, OBJETOS, PIEZAS, MAX_PUESTOS, MIN_EXAMEN, MIN_FUEGO } from '../src/juego/objetos'
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, sonidoDuelo, mostrarEntradaJefe, cofresRepaso, lugarCofre, GUARDIANES, JEFE, POSE, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
+import { estados, nivel, exerciseCount, newlyOpened, puntajeJuego, guardianDe, vidaGuardian, vidaJefe, poseGuardian, sonidoDuelo, mostrarEntradaJefe, mostrarCartelJefe, cartelJefe, cofresRepaso, lugarCofre, GUARDIANES, JEFE, POSE, MIN_APROBADO, T, COLS } from '../src/juego/mapa'
 import { EFECTOS, programar } from '../src/juego/sonido'
 import { PISTAS, pistaDe } from '../src/juego/pistas'
 import { COURSES } from '../src/intensificacion/data/courses'
@@ -58,13 +58,13 @@ describe('modo aventura', () => {
     expect(size('escenario.png')).toEqual([224, 112]) // 4×2 celdas de 56
     expect(size('objetos.png')).toEqual([160, 80]) // 4×2 celdas de 40
   })
-  it('detecta puertas recién abiertas y calcula el puntaje sobre 100 con mínimo 70', () => {
+  it('detecta puertas recién abiertas y calcula el puntaje sobre 100 con mínimo 60', () => {
     expect(newlyOpened([true, false, false], [true, true, false])).toEqual([1])
     const practica = COURSES[0].sections.A.terms[0].activities.find((a) => a.mode === 'practica')
     const allIds = practica.exercises.flatMap((e) => e.items.map((i) => i.id))
     const first = Object.fromEntries(allIds.map((id, idx) => [id, idx < Math.ceil(allIds.length * 0.8)]))
     const res = puntajeJuego(practica, { first }, { id: 'ex1' }, { status: 'done', score: 8, pct: 80 })
-    expect(res.practica).toBeGreaterThanOrEqual(70)
+    expect(res.practica).toBeGreaterThanOrEqual(MIN_APROBADO)
     expect(res.final).toBeGreaterThanOrEqual(MIN_APROBADO)
     expect(res.aprobado).toBe(true)
   })
@@ -75,6 +75,27 @@ describe('modo aventura', () => {
     expect(res).toMatchObject({ pendiente: true, examen: null, final: null, aprobado: false })
     const visto = puntajeJuego(practica, { first }, { id: 'ex1' }, { status: 'done', pct: 40, hidden: false })
     expect(visto).toMatchObject({ pendiente: false, examen: 40, final: 70, aprobado: true })
+  })
+  it('el mínimo del juego es 60 y la capa usa el mismo', () => {
+    expect(MIN_APROBADO).toBe(60)
+    expect(MIN_EXAMEN).toBe(MIN_APROBADO)
+  })
+  it('el cartel del jefe sale una sola vez, al ver el puntaje, y dice si lo venció', () => {
+    const espera = { retirado: false, esperando: true }
+    const visto = { retirado: true, esperando: false }
+    expect(mostrarCartelJefe(espera, visto, true)).toBe(true) // entregó y tocó «Ver mi puntaje»
+    expect(mostrarCartelJefe(visto, visto, true)).toBe(false) // al reabrir un examen ya visto no vuelve a salir
+    expect(mostrarCartelJefe(espera, visto, false)).toBe(false) // solo el jefe, no los guardianes de la práctica
+    expect(cartelJefe(59)).toEqual({ vence: false, nota: 59, capa: false, fuego: false })
+    expect(cartelJefe(60)).toMatchObject({ vence: true, capa: true, fuego: false })
+    expect(cartelJefe(MIN_FUEGO - 1).fuego).toBe(false)
+    expect(cartelJefe(MIN_FUEGO)).toMatchObject({ vence: true, capa: true, fuego: true })
+  })
+  it('el jefe solo se desvanece del mapa si se lo venció (no por resistir)', () => {
+    const src = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
+    expect(src).toContain('fade: s.vence ? 0 : 1')
+    expect(src).toContain('g.fade = stops[i].vence ?')
+    expect(src).not.toMatch(/fade[^\n]*retirado/)
   })
   it('el mosaico del juego sigue oculto en Intensificacion.jsx', () => {
     const src = fs.readFileSync('src/intensificacion/Intensificacion.jsx', 'utf8')
@@ -126,7 +147,8 @@ describe('modo aventura', () => {
     expect(vidaJefe({ status: 'none', done: 0, total: 10 })).toMatchObject({ left: 10, vencido: false })
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 0, hidden: true })).toMatchObject({ left: 10, esperando: true, vencido: false })
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 0, hidden: false })).toMatchObject({ left: 10, vencido: false, retirado: true })
-    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 60, hidden: false })).toMatchObject({ left: 4, vencido: false, retirado: true })
+    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 59, hidden: false })).toMatchObject({ left: 4, vencido: false, retirado: true }) // 59 no alcanza
+    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 60, hidden: false })).toMatchObject({ left: 4, vencido: true, retirado: true }) // 60 lo vence
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 70, hidden: false })).toMatchObject({ left: 3, vencido: true })
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 100, hidden: false })).toMatchObject({ left: 0, vencido: true })
   })
@@ -213,8 +235,8 @@ describe('modo aventura', () => {
     expect(OBJETOS.map((o) => o.id)).not.toContain('anteojos')
     const fin = { ...base, puertas: [true, true, true, true] }
     expect(objetosGanados(fin)).toEqual(['casco', 'escudo', 'hacha'])
-    expect(objetosGanados({ ...fin, examen: 69 })).not.toContain('capa')
-    expect(objetosGanados({ ...fin, examen: 70 })).toContain('capa')
+    expect(objetosGanados({ ...fin, examen: 59 })).not.toContain('capa')
+    expect(objetosGanados({ ...fin, examen: 60 })).toContain('capa')
     expect(objetosGanados({ ...fin, examen: 89 })).not.toContain('espadafuego')
     expect(objetosGanados({ ...fin, examen: 90 })).toEqual(expect.arrayContaining(['capa', 'espadafuego']))
     expect(OBJETOS.map((o) => o.id)).not.toContain('corona')

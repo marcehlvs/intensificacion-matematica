@@ -2,7 +2,7 @@
 // Cada pieza es un rectángulo [x, y, ancho, alto, color] en la celda de 40×40 del héroe.
 // Vistas: f = de frente, b = de espaldas, s = de costado (mira a la izquierda; la derecha es el espejo).
 // «atras» se dibuja antes del héroe y «sobre» después. Las piezas con cabeza:true suben 1 px en los pasos de costado.
-export const MIN_EXAMEN = 70 // mismo mínimo que usa el juego para aprobar
+export const MIN_EXAMEN = 60 // mismo mínimo que usa el juego para aprobar (MIN_APROBADO en mapa.js; un test lo vigila)
 export const MIN_FUEGO = 90 // premio mayor: la espada de fuego
 export const MAX_PUESTOS = 3 // más que eso lo disfraza demasiado
 

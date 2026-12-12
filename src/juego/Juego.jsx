@@ -36,6 +36,7 @@ export default function Juego({ course, sectionId, term }) {
   const { teacher } = useAccount()
   const [open, setOpen] = useState(null)
   const [msg, setMsg] = useState('')
+  const [intento, setIntento] = useState(0) // sube al volver a intentar el examen: la actividad se arma de nuevo, en blanco
   const [art, setArt] = useState(undefined) // undefined: cargando · null: no se pudieron cargar los dibujos
   const canvas = useRef(null)
   const pos = useRef(null) // el personaje conserva su lugar al volver del ejercicio
@@ -90,7 +91,7 @@ export default function Juego({ course, sectionId, term }) {
   const hint = finished || !cur ? '' : cur.exam
     ? `${guards[current].nombre}: entregá el examen para abrir la última puerta; para vencerlo hace falta sacar ${MIN_APROBADO}/100 o más.`
     : `${cur.label}: el ${guards[current].nombre} tiene ${vida.left} de ${vida.max} de vida. Cada ítem comprobado bien (botón «Comprobar») le saca 1; equivocarte no te resta nada.`
-  const nuevoGfx = () => stops.map((s) => ({ fade: s.retirado ? 0 : 1, hit: 0, dmg: 0, n: 0 }))
+  const nuevoGfx = () => stops.map((s) => ({ fade: s.vence ? 0 : 1, hit: 0, dmg: 0, n: 0 }))
 
   // Al volver de un desafío: cada ítem comprobado bien desde la última vez es un golpe al guardián.
   useEffect(() => {
@@ -240,7 +241,7 @@ export default function Juego({ course, sectionId, term }) {
       const nc = near >= 0 ? -1 : visibles.findIndex((c) => Math.hypot(p.x - c.cx, p.y - c.cy) < 1.2 * T)
       if (act.current) { act.current = false; if (near >= 0 && states[near] !== 'locked') { setMsg(''); setOpen(stops[near]); return } else if (near >= 0) bump(near); else if (nc >= 0) { setMsg(''); setCofre(visibles[nc]); return } }
       open01.forEach((v, i) => { open01[i] = Math.max(0, Math.min(1, v + ((dones[i] ? 1 : -1) * dt) / 0.6)) })
-      gfx.current.forEach((g, i) => { g.hit = Math.max(0, g.hit - dt / 0.8); g.dmg = Math.max(0, g.dmg - dt / 1.1); g.fade = stops[i].retirado ? Math.max(0, g.fade - dt / 1.6) : 1 })
+      gfx.current.forEach((g, i) => { g.hit = Math.max(0, g.hit - dt / 0.8); g.dmg = Math.max(0, g.dmg - dt / 1.1); g.fade = stops[i].vence ? Math.max(0, g.fade - dt / 1.6) : 1 })
       Object.keys(flash.current).forEach((i) => { flash.current[i] = Math.max(0, flash.current[i] - dt / 1.4) })
       cam += (camTarget() - cam) * Math.min(1, dt * 6)
       if (finished && p.y < 2.5 * T) setMsg('¡Recorriste todo el mapa!')
@@ -259,8 +260,8 @@ export default function Juego({ course, sectionId, term }) {
     return (
       <>
         <p className="backlink"><button type="button" className="btn ghost small" onClick={() => setOpen(null)}>← Volver al mapa</button></p>
-        <Duelo key={open.label} stop={open} guardian={guards[Math.max(0, stops.findIndex((s) => s.label === open.label))]} art={art} onVolver={() => setOpen(null)} />
-        <Activity key={open.activity.id} activity={open.activity} course={`${course.title} «${sectionId}»`} term={term.title}
+        <Duelo key={open.label} stop={open} guardian={guards[Math.max(0, stops.findIndex((s) => s.label === open.label))]} art={art} onVolver={() => setOpen(null)} onReintentar={reintentarExamen} />
+        <Activity key={`${open.activity.id}:${intento}`} activity={open.activity} course={`${course.title} «${sectionId}»`} term={term.title}
           extra={open.exam ? undefined : (item, estado) => <Sabio pista={pistaDe(open.activity.id, item.id)} {...estado} />} />
       </>
     )
@@ -292,6 +293,17 @@ export default function Juego({ course, sectionId, term }) {
     try { localStorage.setItem(activityKey(a), JSON.stringify(examenResuelto(a, saved(a)))) } catch { setMsg('El navegador no permite guardar: no se pudo completar el examen.'); return }
     activityChanged(examen.id, 'v2')
     setOpen(stops[stops.length - 1])
+  }
+
+  // Volver a intentar el mismo examen: igual que «Empezar de nuevo» de la actividad (respuestas en blanco, ronda nueva).
+  // En el panel del docente sigue contando el primer examen corregido; los reintentos son práctica.
+  const reintentarExamen = () => {
+    const a = applyHidden(examen)
+    try { localStorage.setItem(activityKey(a), JSON.stringify({ values: {}, checked: {}, submitted: false, round: (saved(a).round || 0) + 1 })) } catch { setMsg('El navegador no permite guardar: no se pudo empezar de nuevo.'); return }
+    activityChanged(examen.id, 'v2')
+    setIntento((n) => n + 1)
+    setOpen(stops[stops.length - 1])
+    window.scrollTo(0, 0)
   }
 
   const hold = (label, v) => (
@@ -339,6 +351,9 @@ export default function Juego({ course, sectionId, term }) {
               <h2>{puntaje.aprobado ? '🎉 ¡Cuatrimestre completado!' : '📦 Cofre abierto — Seguí practicando'}</h2>
               <p>Resultado del recorrido: <strong>{puntaje.final} / 100</strong> (mínimo en el juego: {MIN_APROBADO}/100).</p>
               <p className="sub">Este puntaje es solo del juego y no reemplaza la nota oficial. Para mejorar tu marca al 1.er intento, usá «Empezar de nuevo» en la práctica.</p>
+              {examen && !stops[stops.length - 1].vence && (
+                <button type="button" className="btn small" onClick={reintentarExamen}>El jefe resistió: volver a intentar el Examen 1</button>
+              )}
             </section>
           )}
         </div>

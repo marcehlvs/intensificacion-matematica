@@ -1,12 +1,13 @@
 // Lógica pura del modo aventura (sin React ni canvas, para poder probarla).
 import { fieldsOf, countedItems, isItemOk, scoreOf } from '../intensificacion/engine/check'
+import { MIN_FUEGO } from './objetos'
 
 export const T = 32 // lado de una baldosa, en píxeles (se dibuja a este tamaño y se muestra sin suavizar)
 export const COLS = 11
 export const MARG = 2 // columnas de bosque que se ven a cada lado en pantallas anchas (solo decoran: no se camina por ahí)
 const SEG = 4 // filas por tramo compacto: la fila de la puerta + 3 de piso
 const META = 3 // filas de la zona final
-export const MIN_APROBADO = 70
+export const MIN_APROBADO = 60 // mínimo del juego (cambió de 70 a 60 el 11/12/2026): vence al jefe y cuenta como aprobado
 
 // dones: un booleano por puerta, en orden. Se avanza de a una: la actual es la primera sin superar.
 export function estados(dones) {
@@ -112,7 +113,7 @@ export function poseGuardian({ vencido = false, golpeado = false, pct = 1, amena
 
 // Vida del jefe (Examen 1). Antes de entregar queda llena: escribir no lo debilita, porque no se sabe qué está bien
 // (el avance de los ítems ya lo muestra la barra de abajo del examen). Al entregar NO cae solo: entregar en blanco no lo vence. Mientras el alumno no vea su puntaje queda en espera,
-// y al verlo la vida es lo que le falta al puntaje para 100; solo se vence con el mínimo del juego (70/100).
+// y al verlo la vida es lo que le falta al puntaje para 100; solo se vence con el mínimo del juego (`MIN_APROBADO`).
 export function vidaJefe(prog) {
   const max = prog?.total || 0
   if (!prog || prog.status !== 'done') return { max, left: max, pct: 1, vencido: false, esperando: false, retirado: false }
@@ -164,4 +165,13 @@ export function examenResuelto(activity, previo = {}) {
     values[f.key] = Array.isArray(f.answer) ? f.answer.map(String) : String(f.answer)
   })))
   return { values, checked: {}, submitted: true, round: (previo.round || 0) + 1 }
+}
+
+// Cartel del resultado del jefe: aparece una vez, cuando el alumno ve su puntaje durante el duelo (no al reabrir un examen ya visto).
+export const mostrarCartelJefe = (prev, next, exam) => Boolean(exam && !prev?.retirado && next?.retirado)
+
+// Qué dice el cartel: vence con el mínimo del juego; la capa es del jefe vencido y la espada de fuego, del premio mayor.
+export function cartelJefe(nota) {
+  const vence = nota >= MIN_APROBADO
+  return { vence, nota, capa: vence, fuego: nota >= MIN_FUEGO }
 }

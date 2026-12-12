@@ -2,7 +2,7 @@
 // Se muestra una vez por sesión y por actividad, dura unos 10 s (el texto aparece escalonado, con tiempo para leerlo), se puede saltar y respeta «reducir movimiento».
 import { useEffect, useRef } from 'react'
 import { VIL_W, VIL_H, drawGuardian } from './sprites'
-import { POSE } from './mapa'
+import { POSE, MIN_APROBADO } from './mapa'
 import { sonar } from './sonido'
 
 const DURACION = 10000 // ms hasta que se cierra sola (con movimiento normal): da tiempo a leer sin apuro
@@ -49,7 +49,7 @@ export default function EntradaJefe({ guardian, art, onClose }) {
         <p className="jefe-rol">Guardián del Examen 1</p>
         <h2 id="jefe-titulo">¡{guardian.nombre}!</h2>
         <p className="jefe-texto">Tu puntaje en el examen lo debilita.</p>
-        <p className="jefe-texto jefe-meta">Para vencerlo hacen falta <b>70/100</b> o más.</p>
+        <p className="jefe-texto jefe-meta">Para vencerlo hacen falta <b>{MIN_APROBADO}/100</b> o más.</p>
         <button ref={boton} type="button" className="jefe-btn" onClick={(e) => { e.stopPropagation(); onClose() }}>Entrar al duelo</button>
         <span className="jefe-tiempo" aria-hidden="true" style={{ '--dur': `${DURACION}ms` }} />
       </div>

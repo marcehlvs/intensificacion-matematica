@@ -1,17 +1,19 @@
 // Banner del duelo: se ve mientras el alumno resuelve el desafío y muestra cómo le va al guardián.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { vidaGuardian, poseGuardian, sonidoDuelo, mostrarEntradaJefe, MIN_APROBADO } from './mapa'
+import { vidaGuardian, poseGuardian, sonidoDuelo, mostrarEntradaJefe, mostrarCartelJefe, MIN_APROBADO } from './mapa'
 import { VIL_W, VIL_H, drawGuardian } from './sprites'
 import { sonar } from './sonido'
 import BotonSonido from './BotonSonido'
 import EntradaJefe from './EntradaJefe'
+import ResultadoJefe from './ResultadoJefe'
 
 const quieto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-export default function Duelo({ stop, guardian, art, onVolver }) {
+export default function Duelo({ stop, guardian, art, onVolver, onReintentar }) {
   const [m, setM] = useState(() => stop.medir())
   const [golpe, setGolpe] = useState(0) // cuánto daño recibió en el último golpe (0: ninguno)
   const [tick, setTick] = useState(0)
+  const [cartel, setCartel] = useState(false) // resultado del jefe, justo después de ver el puntaje
   const prev = useRef(m.ok)
   const canvas = useRef(null)
   const antes = useRef(m) // última medición que ya sonó
@@ -39,6 +41,7 @@ export default function Duelo({ stop, guardian, art, onVolver }) {
 
   useEffect(() => {
     const s = sonidoDuelo(antes.current, m, stop.exam)
+    if (mostrarCartelJefe(antes.current, m, stop.exam)) setCartel(true)
     antes.current = m
     if (s) sonar(s)
   }, [m, stop])
@@ -67,13 +70,14 @@ export default function Duelo({ stop, guardian, art, onVolver }) {
     : golpe > 0 && !stop.exam ? `¡Golpe! Al ${guardian.nombre} le quedan ${left} de ${max}.`
       : !stop.exam ? `Cada ítem comprobado bien le saca 1 de vida al ${guardian.nombre}. Si te equivocás, no pasa nada.`
         : m.esperando ? 'Entregaste. Mirá tu puntaje para ver si lo vencés.'
-          : m.retirado ? `Resistió: sacaste ${m.nota}/100 y hacen falta ${MIN_APROBADO} para vencerlo. Repasá con la práctica.`
-            : 'Su vida no baja mientras escribís. Entregá el examen: tu puntaje lo debilita y con 70/100 o más lo vencés.'
+          : m.retirado ? `Resistió: sacaste ${m.nota}/100 y hacen falta ${MIN_APROBADO} para vencerlo. Podés volver a intentarlo.`
+            : `Su vida no baja mientras escribís. Entregá el examen: tu puntaje lo debilita y con ${MIN_APROBADO}/100 o más lo vencés.`
   const label = 'Vida'
 
   return (
     <>
     {entrada && <EntradaJefe guardian={guardian} art={art} onClose={cerrarEntrada} />}
+    {cartel && <ResultadoJefe guardian={guardian} art={art} nota={m.nota} onCerrar={() => setCartel(false)} onMapa={() => { setCartel(false); onVolver() }} onReintentar={() => { setCartel(false); onReintentar() }} />}
     <aside className={`duelo${golpe ? ' hit' : ''}${m.vence ? ' won' : ''}`} aria-label={`Duelo contra ${guardian.nombre}`}>
       {art?.vil
         ? <canvas ref={canvas} className="duelo-sprite" width={VIL_W} height={VIL_H} aria-hidden="true" />
