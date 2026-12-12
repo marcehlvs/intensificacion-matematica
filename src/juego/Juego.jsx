@@ -6,6 +6,7 @@ import { useAccount, activityChanged } from '../account/store'
 import { escalaCine, estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS, MARG } from './mapa'
 import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso } from './sprites'
 import Duelo from './Duelo'
+import Dialog from '../shared/Dialog'
 import Sabio from './Sabio'
 import Cofre from './Cofre'
 import Armario from './Armario'
@@ -36,6 +37,7 @@ export default function Juego({ course, sectionId, term }) {
   const { teacher } = useAccount()
   const [open, setOpen] = useState(null)
   const [msg, setMsg] = useState('')
+  const [reiniciar, setReiniciar] = useState(null) // pide confirmación: 'juego' | 'todo' | null
   const [intento, setIntento] = useState(0) // sube al volver a intentar el examen: la actividad se arma de nuevo, en blanco
   const [art, setArt] = useState(undefined) // undefined: cargando · null: no se pudieron cargar los dibujos
   const canvas = useRef(null)
@@ -315,6 +317,40 @@ export default function Juego({ course, sectionId, term }) {
   if (!practica) return null
   const listo = art !== undefined
 
+  // Volver a intentar el mismo examen: igual que «Empezar de nuevo» de la actividad (respuestas en blanco, ronda nueva).
+  // En el panel del docente sigue contando el primer examen corregido; los reintentos son práctica.
+  const reintentarExamen = () => {
+    const a = applyHidden(examen)
+    try { localStorage.setItem(activityKey(a), JSON.stringify({ values: {}, checked: {}, submitted: false, round: (saved(a).round || 0) + 1 })) } catch { setMsg('El navegador no permite guardar: no se pudo empezar de nuevo.'); return }
+    activityChanged(examen.id, 'v2')
+    setIntento((n) => n + 1)
+    setOpen(stops[stops.length - 1])
+    window.scrollTo(0, 0)
+  }
+
+  // Empezar el juego de nuevo sin pasar por los desafíos: deja en blanco la práctica y el examen (como «Empezar de nuevo» de cada
+  // actividad, en todos los dispositivos), cierra los cofres, devuelve a los guardianes y al personaje a la salida y vuelve a mostrar
+  // la entrada del jefe. Los objetos ganados se conservan; solo `todo` (modo prueba del docente) también los borra.
+  const reiniciarJuego = (todo) => {
+    const blanco = (a) => ({ values: {}, checked: {}, submitted: false, round: (saved(a).round || 0) + 1 })
+    try {
+      const p = applyHidden(practica)
+      localStorage.setItem(activityKey(p), JSON.stringify(blanco(p)))
+      if (examen) { const e = applyHidden(examen); localStorage.setItem(activityKey(e), JSON.stringify(blanco(e))) }
+      localStorage.removeItem(COFRES + practica.id)
+      if (todo) localStorage.removeItem(OBJ + practica.id)
+      Object.keys(sessionStorage).filter((k) => k.startsWith('juego-jefe:')).forEach((k) => sessionStorage.removeItem(k))
+    } catch { setMsg('El navegador no permite guardar: no se pudo reiniciar el juego.'); setReiniciar(null); return }
+    activityChanged(practica.id, 'v1')
+    if (examen) activityChanged(examen.id, 'v2')
+    setAbiertos([])
+    if (todo) setObj(leerObj(practica.id))
+    gfx.current = null; okPrev.current = null; pos.current = null
+    setIntento((n) => n + 1)
+    setReiniciar(null)
+    setMsg(todo ? '↺ Juego reiniciado desde cero (también objetos y cofres).' : '↺ Juego reiniciado: los guardianes volvieron. Conservás tus objetos.')
+  }
+
   if (open) {
     return (
       <>
@@ -352,17 +388,6 @@ export default function Juego({ course, sectionId, term }) {
     try { localStorage.setItem(activityKey(a), JSON.stringify(examenResuelto(a, saved(a)))) } catch { setMsg('El navegador no permite guardar: no se pudo completar el examen.'); return }
     activityChanged(examen.id, 'v2')
     setOpen(stops[stops.length - 1])
-  }
-
-  // Volver a intentar el mismo examen: igual que «Empezar de nuevo» de la actividad (respuestas en blanco, ronda nueva).
-  // En el panel del docente sigue contando el primer examen corregido; los reintentos son práctica.
-  const reintentarExamen = () => {
-    const a = applyHidden(examen)
-    try { localStorage.setItem(activityKey(a), JSON.stringify({ values: {}, checked: {}, submitted: false, round: (saved(a).round || 0) + 1 })) } catch { setMsg('El navegador no permite guardar: no se pudo empezar de nuevo.'); return }
-    activityChanged(examen.id, 'v2')
-    setIntento((n) => n + 1)
-    setOpen(stops[stops.length - 1])
-    window.scrollTo(0, 0)
   }
 
   const hold = (label, v) => (
@@ -431,17 +456,31 @@ export default function Juego({ course, sectionId, term }) {
             ))}
           </ul>
         </details>
+        <button type="button" className="btn ghost small juego-reiniciar" onClick={() => setReiniciar('juego')}>↺ Empezar el juego de nuevo</button>
         {teacher && examen && (
           <details className="juego-prueba">
             <summary className="juego-h2">🧪 Modo prueba (solo docente)</summary>
             <button type="button" className="btn small" onClick={probarExamen}>Completar y entregar el Examen 1</button>
             <small>Reemplaza tus respuestas del examen por las correctas. Después tocá «Ver mi puntaje».</small>
+            <button type="button" className="btn ghost small" onClick={() => setReiniciar('todo')}>↺ Reiniciar todo (incluye objetos y cofres)</button>
           </details>
         )}
         <Armario art={art} ganados={obj.ganados} puestos={obj.puestos} onAlternar={alternarObjeto} abierto={wide} />
         </div>
       </div>
       <p className="backlink"><a href={back}>← Volver a {course.title} «{sectionId}»</a></p>
+      {reiniciar && (
+        <Dialog
+          title={reiniciar === 'todo' ? '¿Reiniciar todo el juego?' : '¿Empezar el juego de nuevo?'}
+          confirmLabel="Sí, empezar de nuevo"
+          onCancel={() => setReiniciar(null)}
+          onConfirm={() => reiniciarJuego(reiniciar === 'todo')}
+        >
+          {reiniciar === 'todo'
+            ? 'Se borran las respuestas de la práctica y del Examen 1, los cofres abiertos y también los objetos ganados.'
+            : 'Se borran tus respuestas de la práctica y del Examen 1 (en todos tus dispositivos) y los guardianes vuelven. Conservás los objetos que ganaste. En el panel de tu docente sigue contando tu primer examen corregido.'}
+        </Dialog>
+      )}
       {cofre && <Cofre cofre={cofre} actividad={practica.id} onClose={() => cerrarCofre(false)} onRepasar={() => cerrarCofre(true)} />}
     </>
   )

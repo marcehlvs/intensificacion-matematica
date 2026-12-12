@@ -113,6 +113,21 @@ describe('modo aventura', () => {
       expect(288 * e).toBeLessThanOrEqual(h + 0.001)
     }
   })
+  it('reintentarExamen se define antes del return de los desafíos (si no, abrir el jefe rompe la página)', () => {
+    const src = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
+    expect(src.indexOf('const reintentarExamen')).toBeGreaterThan(0)
+    expect(src.indexOf('const reintentarExamen')).toBeLessThan(src.indexOf('  if (open) {\n'))
+  })
+  it('reiniciar el juego: se define antes del return de los desafíos, pide confirmación y limpia práctica, examen, cofres y entrada del jefe', () => {
+    const src = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
+    const f = src.indexOf('const reiniciarJuego')
+    expect(f).toBeGreaterThan(0)
+    expect(f).toBeLessThan(src.indexOf('  if (open) {\n'))
+    const cuerpo = src.slice(f, src.indexOf('  if (open) {\n'))
+    for (const parte of ['activityKey(p)', 'activityKey(e)', 'COFRES + practica.id', "'juego-jefe:'", "activityChanged(practica.id, 'v1')", "activityChanged(examen.id, 'v2')", 'pos.current = null']) expect(cuerpo).toContain(parte)
+    expect(cuerpo).toContain('if (todo) localStorage.removeItem(OBJ') // los objetos solo se borran desde el modo prueba
+    expect(src).toContain("setReiniciar('juego')") // botón para todos, con diálogo
+  })
   it('modo cine: botón accesible, salida con Esc y con el navegador, y debajo de los carteles', () => {
     const src = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
     expect(src).toContain('aria-pressed={cine}')
