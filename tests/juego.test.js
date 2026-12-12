@@ -6,6 +6,9 @@ import { EFECTOS, programar } from '../src/juego/sonido'
 import { PISTAS, pistaDe } from '../src/juego/pistas'
 import { COURSES } from '../src/intensificacion/data/courses'
 
+// Los archivos pueden tener saltos de línea de Windows (\r\n): las pruebas de código fuente los normalizan.
+const leerFuente = (ruta) => fs.readFileSync(ruta, 'utf8').replace(/\r\n/g, '\n')
+
 describe('modo aventura', () => {
   it('la puerta actual es la primera sin superar', () => {
     const r = estados([true, true, false, false])
@@ -96,7 +99,7 @@ describe('modo aventura', () => {
     expect(cartelJefe(MIN_FUEGO)).toMatchObject({ vence: true, capa: true, fuego: true })
   })
   it('el jefe solo se desvanece del mapa si se lo venció (no por resistir)', () => {
-    const src = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
+    const src = leerFuente('src/juego/Juego.jsx')
     expect(src).toContain('fade: s.vence ? 0 : 1')
     expect(src).toContain('g.fade = stops[i].vence ?')
     expect(src).not.toMatch(/fade[^\n]*retirado/)
@@ -114,12 +117,12 @@ describe('modo aventura', () => {
     }
   })
   it('reintentarExamen se define antes del return de los desafíos (si no, abrir el jefe rompe la página)', () => {
-    const src = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
+    const src = leerFuente('src/juego/Juego.jsx')
     expect(src.indexOf('const reintentarExamen')).toBeGreaterThan(0)
     expect(src.indexOf('const reintentarExamen')).toBeLessThan(src.indexOf('  if (open) {\n'))
   })
   it('reiniciar el juego: se define antes del return de los desafíos, pide confirmación y limpia práctica, examen, cofres y entrada del jefe', () => {
-    const src = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
+    const src = leerFuente('src/juego/Juego.jsx')
     const f = src.indexOf('const reiniciarJuego')
     expect(f).toBeGreaterThan(0)
     expect(f).toBeLessThan(src.indexOf('  if (open) {\n'))
@@ -129,12 +132,12 @@ describe('modo aventura', () => {
     expect(src).toContain("setReiniciar('juego')") // botón para todos, con diálogo
   })
   it('modo cine: botón accesible, salida con Esc y con el navegador, y debajo de los carteles', () => {
-    const src = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
+    const src = leerFuente('src/juego/Juego.jsx')
     expect(src).toContain('aria-pressed={cine}')
     expect(src).toContain("addEventListener('fullscreenchange'")
     expect(src).toContain("e.key === 'Escape'")
     expect(src).toContain('webkitRequestFullscreen') // iPad
-    const css = fs.readFileSync('src/juego/aventura.css', 'utf8')
+    const css = leerFuente('src/juego/aventura.css')
     const z = (sel) => Number(new RegExp(`${sel.replace(/\./g, '\\.')}[^{]*\\{[^}]*z-index:\\s*(\\d+)`).exec(css)?.[1])
     expect(z('.juego-stage.cine')).toBeLessThan(z('.cofre-fondo'))
     expect(z('.cofre-fondo')).toBeLessThan(z('.jefe-entrada'))
