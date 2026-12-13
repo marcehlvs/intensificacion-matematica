@@ -169,7 +169,9 @@ export default function Juego({ course, sectionId, term }) {
   useEffect(() => {
     if (!cine) return
     const root = document.documentElement
-    root.classList.add('cine-activo') // sin barras de desplazamiento detrás
+    // Sin barras de desplazamiento detrás del mapa. Solo con el mapa a la vista: dentro de un ejercicio la página tiene que poder
+    // desplazarse, porque la barra de arriba y el panel del duelo (con «Mapa») son `sticky` y con `overflow: hidden` se van con el scroll.
+    if (!open) root.classList.add('cine-activo')
     const onKey = (e) => { if (e.key === 'Escape' && !open && !cofre) salirCine() }
     window.addEventListener('keydown', onKey)
     return () => { root.classList.remove('cine-activo'); window.removeEventListener('keydown', onKey) }

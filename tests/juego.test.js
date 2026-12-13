@@ -186,6 +186,14 @@ describe('modo aventura', () => {
       expect(288 * e).toBeLessThanOrEqual(h + 0.001)
     }
   })
+  it('modo cine: dentro de un ejercicio no se bloquea el scroll (la barra y el panel «Mapa» son sticky)', () => {
+    const src = leerFuente('src/juego/Juego.jsx')
+    expect(src).toContain("if (!open) root.classList.add('cine-activo')")
+    expect(src).not.toMatch(/\n\s*root\.classList\.add\('cine-activo'\)/) // nunca sin la condición
+    const css = leerFuente('src/juego/aventura.css')
+    expect(css).toContain('html.cine-activo, html.cine-activo body { overflow: hidden; }') // el bloqueo existe, pero solo para el mapa
+    expect(leerFuente('src/juego/aventura.css')).toMatch(/\.duelo \{ position: sticky/)
+  })
   it('reintentarExamen se define antes del return de los desafíos (si no, abrir el jefe rompe la página)', () => {
     const src = leerFuente('src/juego/Juego.jsx')
     expect(src.indexOf('const reintentarExamen')).toBeGreaterThan(0)
