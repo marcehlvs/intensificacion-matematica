@@ -1,8 +1,8 @@
 # Modo aventura (juego de la intensificación)
 
-Estado: **prototipo, oculto** (sin mosaico para los alumnos y cargado con `lazy` para no sumar peso al resto de la app). Oculto no es bloqueado: quien tenga acceso a 1.º año y escriba la dirección puede entrar. Solo para 1.º año. Se entra por la dirección `#/intensificacion/1/A/1/juego` (primer cuatrimestre) y `.../2/juego` (segundo).
+Estado: **prototipo, oculto** (sin mosaico para los alumnos y cargado con `lazy` para no sumar peso al resto de la app). Oculto no es bloqueado: quien tenga acceso al curso y escriba la dirección puede entrar. Se habilita curso por curso en `src/juego/cursos.js`: hoy **1.º año** (bosque, completo) y **2.º año** (cueva de cristales, con el escenario propio y los guardianes de 1.º prestados hasta tener los suyos). Se entra por `#/intensificacion/1/A/1/juego` (primer cuatrimestre) y `.../2/juego` (segundo), o `#/intensificacion/2/A/1/juego` para 2.º. Un curso que no figura en `cursos.js` muestra la página común.
 
-Última actualización: 12 de diciembre de 2026 (hora de Argentina).
+Última actualización: 12 de diciembre de 2026 (hora de Argentina; datos por curso).
 
 Repositorio: https://github.com/marcehlvs/intensificacion-matematica
 
@@ -56,6 +56,9 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 - **La hoja de guardianes es opcional:** si no carga, el juego sigue sin guardianes.
 - **Sin mosaico visible** hasta que esté pulido (regla del proyecto: nada nuevo se muestra a los alumnos sin abrirlo a propósito).
 
+- **Datos por curso (12/12/2026):** todo lo que cambia de un curso a otro está en `src/juego/cursos.js`: hoja de escenario, hoja de guardianes, **colores del suelo** (el suelo se pinta por código: pasto en tres tonos, senda y destellos; el bosque conserva los suyos y la cueva usa azul grisáceo con senda marrón, sacados del mapa de referencia), guardianes (nombre y fila) y jefe. El héroe, los objetos, las reglas y el puntaje son iguales para todos. `loadArt(cursoId)` carga el arte de cada curso (el héroe y los objetos, una sola vez) y la ruta se habilita con `cursoConJuego`. 1.º quedó exactamente como estaba (mismas hojas, mismo suelo).
+- **Cuántos guardianes por curso:** al menos tantos como puertas de práctica del cuatrimestre más largo, para que no se repita ninguno (una prueba lo vigila). 1.º: 5; 2.º: 5; 3.º y 5.º: 6; 6.º: 9 (reservado).
+
 ## Registro de avances
 
 | Fecha | Qué se hizo |
@@ -81,6 +84,7 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 | 11/12/2026 14:30 | **Pantalla más corta y villanos nuevos:** objetos del personaje en fichas de un ícono (sin lista de botones), modo prueba plegable, encabezado de una línea y desafíos más compactos; se quitaron los anteojos; hombre lobo y momia como guardianes 4 y 5; la entrada del jefe pasó de 3,4 s a 10 s con el texto escalonado y una barra de tiempo. |
 | 11/12/2026 19:40 | **Arreglos:** la vida del jefe ya no baja al escribir respuestas (antes medía ítems completados aunque estuvieran mal); la corona pasó a ser la **espada de fuego** (90/100 o más en el Examen 1). |
 | 11/12/2026 21:00 | **Mapa más ancho** en la computadora (bosque a los costados, canvas de hasta 800 px y panel lateral de 280 px) y **hacha de guerra** en lugar de la espada común. |
+| 12/12/2026 | **Consulta A — datos por curso:** `cursos.js` (escenario, suelo, guardianes y jefe por curso), `loadArt(cursoId)`, ruta habilitada por curso, `scripts/preparar_laminas.py` (arregla las líneas divisorias gruesas) y escenario de 2.º (`escenario-2.png`, cueva de cristales) con guardianes de 1.º prestados. 1.º sin cambios. |
 | 12/12/2026 | **Reinicio del juego** (botón con confirmación; «Reiniciar todo» en modo prueba) y arreglo de un error del patch 1: abrir el jefe fallaba por una función definida después de usarse (`reintentarExamen`; ahora hay una prueba que lo vigila). |
 | 11/12/2026 23:30 | **Paso 2:** modo cine (pantalla completa) y aprobar el juego exige vencer al jefe (examen ≥ 60). |
 | 11/12/2026 22:30 | **El jefe, segunda vuelta:** mínimo de 60/100 (antes 70; también para la capa), cartel de resultado (`ResultadoJefe.jsx`), el jefe ya no se desvanece si resiste y se puede volver a intentar el mismo examen. |
@@ -92,7 +96,14 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 2. **Pulir los duelos:** la entrada del jefe ya está (por código). Falta decidir si se le suma el video del hechicero invocando espíritus (pesa 8 MB y no es una hoja de dibujos, no se integró) y probar la pantalla en un celular real.
 3. **Probar en un celular real:** cofres, objetos y entrada del jefe en pantalla chica (los objetos ya están; solo cambian al personaje del mapa).
 4. **Arte restante:** hojas de sprites de Leo, Sofía, Ada y Alan (parado y caminando en cuatro direcciones). Los guardianes ya están.
-5. Si convence: otros cursos (2.º, 3.º, 5.º, 6.º) y abrirlo a los alumnos. **Decidido (11/12/2026):** cada curso llevará su propio escenario (otro mapa, otro fondo y otros guardianes), no el mismo recorrido. Hoy el escenario está atado a 1.º (`escenario.png`, `villanos.png` y el dibujo del suelo en `sprites.js`); habrá que pasarlo a datos por curso antes de sumar el segundo.
+5. Si convence: otros cursos (2.º, 3.º, 5.º, 6.º) y abrirlo a los alumnos. **Decidido (11/12/2026):** cada curso lleva su propio escenario (otro mapa, otro fondo y otros guardianes). **Hecho (12/12/2026):** el escenario ya es un dato por curso (`cursos.js`). **Falta, para 2.º:** las láminas de sus 5 guardianes y el jefe (el jefe de prueba salió realista y detallado: conviene regenerarlo en proporciones chibi, como el de 1.º) y pasar `villanos`, `guardianes` y `jefe` de 2.º a los propios. Después 3.º y 5.º; 6.º cuando su contenido esté estable.
+
+## Cómo sumar un curso (láminas y datos)
+
+1. **Generar las láminas con la IA** (prompts en el documento «Modo aventura: plan de la próxima consulta»): una de escenario (4 columnas × 2 filas, fondo `#FF00FF`) y una por guardián y por jefe (3×2, 6 poses). Guardalas como `esc-N.jpg`, `g-N-1.jpg` … (en el orden de las puertas) y `jefe-N.jpg`. Para que se lean bien al tamaño del juego, los personajes se piden en proporciones **chibi** (2,5 cabezas, formas grandes y simples, pocos detalles chicos) y se adjunta la hoja del jefe de 1.º como referencia de estilo.
+2. **Prepararlas:** `python3 scripts/preparar_laminas.py N CARPETA --ver` (usa `--guardianes K` si el curso tiene más o menos de 5 puertas comunes). Escribe `public/juego/escenario-N.png` y `villanos-N.png` y, con `--ver`, vistas ampliadas en `/tmp`. Se puede correr de nuevo con una sola lámina: conserva las otras filas.
+3. **Datos:** en `src/juego/cursos.js` agregar o actualizar la entrada del curso (hojas, `suelo`, nombres y filas de los guardianes; los comunes en las filas 0…K-1 y el jefe en la K). Los colores del suelo se sacan de una imagen de referencia del mapa.
+4. **Probar:** `npm test` (revisa tamaños de hojas, filas y cantidad de guardianes) y entrar por `#/intensificacion/N/A/1/juego`.
 
 ## Archivos
 
@@ -105,10 +116,12 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 - `src/juego/EntradaJefe.jsx`: pantalla de entrada del jefe antes del Examen 1 (decide `mostrarEntradaJefe` en `mapa.js`).
 - `src/juego/sonido.js` y `BotonSonido.jsx`: efectos generados con Web Audio y botón para silenciar.
 - `src/juego/Sabio.jsx` y `pistas.js`: el sabio y sus pistas (se editan en `pistas.js`).
-- `scripts/preparar_villanos.py`: arma `public/juego/villanos.png` desde las láminas con fondo magenta.
-- `src/juego/mapa.js`: lógica pura (guardianes, vida y poses, nivel compacto, puertas, detección de puertas recién abiertas, avance por ejercicio y puntaje sobre 100 con mínimo 70).
+- `scripts/preparar_villanos.py`: arma `public/juego/villanos.png` (la hoja de 1.º) desde las láminas con fondo magenta. No se tocó.
+- `scripts/preparar_laminas.py`: arma `escenario-N.png` y `villanos-N.png` de **cualquier curso** (nombres `esc-N`, `g-N-1…`, `jefe-N`), borrando las líneas divisorias gruesas antes de recortar y conservando las filas que no se vuelven a hacer.
+- `src/juego/cursos.js`: datos por curso (hojas, colores del suelo, guardianes y jefe) y `cursoConJuego`.
+- `src/juego/mapa.js`: lógica pura (guardianes, vida y poses, nivel compacto, puertas, detección de puertas recién abiertas, avance por ejercicio y puntaje sobre 100 con mínimo 60).
 - `src/juego/sprites.js`: dibujo (suelo por código, sprites PNG propios, héroe en gris a color, puertas con destello de chispas, cofre y globo).
-- `public/juego/*.png`: hojas de dibujos (héroe 3×3 de 40 px, escenario 4×2 de 56 px, objetos 4×2 de 40 px, villanos 6×6 de 72×64 px).
+- `public/juego/*.png`: hojas de dibujos (héroe 3×3 de 40 px y objetos 4×2 de 40 px, compartidos; por curso: `escenario[-N].png` 4×2 de 56 px y `villanos[-N].png` de 6 poses de 72×64 por personaje).
 - `src/juego/aventura.css`: estilos (HUD, controles táctiles con `pointer: coarse`, tarjeta final y desafíos plegables).
 - `tests/juego.test.js`: pruebas de la lógica, del puntaje y de que el mosaico permanezca oculto.
 - Ruta: `src/intensificacion/Intensificacion.jsx` (`slug === 'juego'`, cargado con `lazy`).

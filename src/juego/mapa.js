@@ -1,6 +1,7 @@
 // Lógica pura del modo aventura (sin React ni canvas, para poder probarla).
 import { fieldsOf, countedItems, isItemOk, scoreOf } from '../intensificacion/engine/check'
 import { MIN_FUEGO } from './objetos'
+import { CURSOS_JUEGO } from './cursos'
 
 export const T = 32 // lado de una baldosa, en píxeles (se dibuja a este tamaño y se muestra sin suavizar)
 export const COLS = 11
@@ -80,21 +81,16 @@ export function puntajeJuego(practica, statePractica = {}, examen = null, progre
 }
 
 // ---- Duelos (Tanda 2) ----
-// Cada puerta la cuida un guardián. La fila es la de la hoja public/juego/villanos.png.
-export const GUARDIANES = [
-  { id: 'viscoso', nombre: 'Viscoso', fila: 0 },
-  { id: 'hechicero', nombre: 'Hechicero', fila: 1 },
-  { id: 'golem', nombre: 'Golem', fila: 2 },
-  { id: 'lobo', nombre: 'Hombre lobo', fila: 4 },
-  { id: 'momia', nombre: 'Momia', fila: 5 },
-]
-export const JEFE = { id: 'jefe', nombre: 'Caballero Oscuro', fila: 3 }
+// Cada puerta la cuida un guardián. Los de cada curso están en cursos.js; GUARDIANES y JEFE son los de 1.º (la hoja public/juego/villanos.png).
+export const GUARDIANES = CURSOS_JUEGO[1].guardianes
+export const JEFE = CURSOS_JUEGO[1].jefe
 // Columnas (poses) de la hoja: parado A y B, ataque, golpeado, aturdido, vencido.
 export const POSE = { A: 0, B: 1, ATAQUE: 2, GOLPE: 3, ATURDIDO: 4, VENCIDO: 5 }
 
-// Guardián de la puerta i (0 = la primera). Los cinco comunes se repiten en orden (con las 4 puertas de una práctica no se repite ninguno); el jefe cuida la puerta del examen.
-export function guardianDe(i, total, hayJefe) {
-  return hayJefe && i === total - 1 ? JEFE : GUARDIANES[i % GUARDIANES.length]
+// Guardián de la puerta i (0 = la primera) del curso `cfg` (por defecto el de 1.º). Los comunes se repiten en orden (si hay tantos como
+// puertas de práctica no se repite ninguno); el jefe cuida la puerta del examen.
+export function guardianDe(i, total, hayJefe, cfg = CURSOS_JUEGO[1]) {
+  return hayJefe && i === total - 1 ? cfg.jefe : cfg.guardianes[i % cfg.guardianes.length]
 }
 
 // Vida del guardián = lo que falta para abrir la puerta (ítems sin comprobar bien). Equivocarse no resta nada.

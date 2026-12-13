@@ -1,3 +1,4 @@
+import { CURSOS_JUEGO, juegoDelCurso, cursoConJuego, genero, SUELO_BOSQUE, SUELO_CUEVA } from '../src/juego/cursos'
 import { objetosGanados, ponerObjeto, migrarObjetos, OBJETOS, PIEZAS, MAX_PUESTOS, MIN_EXAMEN, MIN_FUEGO } from '../src/juego/objetos'
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
@@ -103,6 +104,75 @@ describe('modo aventura', () => {
     expect(src).toContain('fade: s.vence ? 0 : 1')
     expect(src).toContain('g.fade = stops[i].vence ?')
     expect(src).not.toMatch(/fade[^\n]*retirado/)
+  })
+  describe('datos por curso (cursos.js)', () => {
+    const png = (f) => { const b = fs.readFileSync(`public/juego/${f}`); return [b.readUInt32BE(16), b.readUInt32BE(20)] }
+    it('1.º queda exactamente como era y los cursos sin láminas no tienen juego', () => {
+      expect(juegoDelCurso('1')).toMatchObject({ escenario: 'escenario.png', villanos: 'villanos.png', suelo: SUELO_BOSQUE })
+      expect(GUARDIANES).toBe(CURSOS_JUEGO[1].guardianes)
+      expect(JEFE).toBe(CURSOS_JUEGO[1].jefe)
+      expect(SUELO_BOSQUE.pasto).toEqual(['#86c06c', '#7fb866', '#8ac671']) // el suelo del bosque no cambió
+      expect(cursoConJuego('1')).toBe(true)
+      expect(cursoConJuego(1)).toBe(true)
+      expect(cursoConJuego('3')).toBe(false)
+      expect(cursoConJuego('constructor')).toBe(false)
+    })
+    it('cada curso con juego tiene sus hojas con el tamaño que espera el juego y guardianes de sobra', () => {
+      for (const [id, cfg] of Object.entries(CURSOS_JUEGO)) {
+        const curso = COURSES.find((c) => c.id === id)
+        expect(curso, `el curso ${id} existe`).toBeTruthy()
+        expect(png(cfg.escenario)).toEqual([224, 112]) // 4×2 objetos de 56
+        const [ancho, alto] = png(cfg.villanos)
+        expect(ancho).toBe(432) // 6 poses de 72
+        const filas = [...cfg.guardianes, cfg.jefe].map((g) => g.fila)
+        expect(new Set(filas).size).toBe(filas.length)
+        expect(Math.max(...filas)).toBeLessThan(alto / 64)
+        // con tantos guardianes como puertas de práctica del cuatrimestre más largo, no se repite ninguno
+        const puertas = Math.max(...Object.values(curso.sections).flatMap((s) => s.terms.map((t) => t.activities.find((a) => a.mode === 'practica')?.exercises.length || 0)))
+        expect(cfg.guardianes.length, `curso ${id}: puertas ${puertas}`).toBeGreaterThanOrEqual(puertas)
+        for (const col of [...cfg.suelo.pasto, cfg.suelo.mancha, cfg.suelo.camino, cfg.suelo.caminoOsc, cfg.suelo.caminoClaro, ...cfg.suelo.destellos]) expect(col).toMatch(/^#[0-9a-f]{6}$/i)
+        expect(cfg.suelo.pasto).toHaveLength(3)
+        expect(cfg.suelo.destellos).toHaveLength(2)
+      }
+    })
+    it('el suelo de la cueva es distinto al del bosque y guardianDe usa los guardianes del curso', () => {
+      expect(juegoDelCurso('2').suelo).toBe(SUELO_CUEVA)
+      expect(SUELO_CUEVA.pasto).not.toEqual(SUELO_BOSQUE.pasto)
+      const cfg = { guardianes: [{ id: 'a', fila: 0 }, { id: 'b', fila: 1 }], jefe: { id: 'j', fila: 2 } }
+      expect(guardianDe(0, 3, true, cfg).id).toBe('a')
+      expect(guardianDe(2, 3, true, cfg).id).toBe('j')
+      expect(guardianDe(2, 3, false, cfg).id).toBe('a') // sin jefe, los comunes se repiten
+      expect(guardianDe(0, 5, true)).toBe(GUARDIANES[0]) // sin cfg: los de 1.º
+    })
+    it('2.º tiene sus propios guardianes (Cueva de cristales) y ya no usa los de 1.º', () => {
+      const c = juegoDelCurso('2')
+      expect(c.villanos).toBe('villanos-2.png')
+      expect(c.provisional).toBeUndefined()
+      expect(c.guardianes.map((g) => g.nombre)).toEqual(['Murciélago', 'Araña', 'Esqueleto minero', 'Escorpión de cristal', 'Trol'])
+      expect(c.jefe).toMatchObject({ nombre: 'Rey Minotauro', fila: 5 })
+      expect(png('villanos-2.png')).toEqual([432, 384]) // 6 personajes × 6 poses de 72×64
+      const ids = [...c.guardianes, c.jefe].map((g) => g.id)
+      expect(new Set(ids).size).toBe(ids.length)
+      const de1 = new Set([...CURSOS_JUEGO[1].guardianes, CURSOS_JUEGO[1].jefe].map((g) => g.nombre))
+      for (const g of [...c.guardianes, c.jefe]) expect(de1.has(g.nombre)).toBe(false) // no se repite ninguno de 1.º
+    })
+    it('las frases concuerdan en género: «la Araña», «la Momia», pero «el Golem»', () => {
+      const araña = juegoDelCurso('2').guardianes[1], momia = GUARDIANES.find((g) => g.id === 'momia'), golem = GUARDIANES.find((g) => g.id === 'golem')
+      expect(araña.f && momia.f).toBe(true)
+      expect(golem.f).toBeUndefined()
+      expect([genero(araña, 'el'), genero(araña, 'El'), genero(araña, 'al'), genero(araña, 'Al'), genero(araña, 'del'), genero(araña, 'lo'), genero(araña, 'vencido')]).toEqual(['la', 'La', 'a la', 'A la', 'de la', 'la', 'vencida'])
+      expect([genero(golem, 'el'), genero(golem, 'El'), genero(golem, 'al'), genero(golem, 'Al'), genero(golem, 'del'), genero(golem, 'lo'), genero(golem, 'vencido')]).toEqual(['el', 'El', 'al', 'Al', 'del', 'lo', 'vencido'])
+      for (const f of ['Juego', 'Duelo', 'ResultadoJefe']) expect(leerFuente(`src/juego/${f}.jsx`)).not.toMatch(/\b(el|El|al|Al|del) \$\{[^}]*nombre\}/) // ningún artículo fijo delante del nombre
+    })
+    it('la ruta del juego se habilita por curso (no está fija en 1.º) y el juego pide el arte de su curso', () => {
+      const ruta = leerFuente('src/intensificacion/Intensificacion.jsx')
+      expect(ruta).toContain('cursoConJuego(course.id)')
+      expect(ruta).not.toContain("course.id === '1') return (")
+      const juego = leerFuente('src/juego/Juego.jsx')
+      expect(juego).toContain('loadArt(course.id)')
+      expect(juego).toContain('guardianDe(i, stops.length, !!examen, cfgCurso)')
+      expect(leerFuente('src/juego/sprites.js')).toContain('const porCurso = new Map()')
+    })
   })
   it('modo cine: escala entera si queda cerca del máximo y exacta si no; nunca pasa de la pantalla', () => {
     expect(escalaCine(1280, 672, 480, 288)).toBeCloseTo(2.333, 2) // 2 dejaría más de un 10 % sin usar: se usa el máximo exacto

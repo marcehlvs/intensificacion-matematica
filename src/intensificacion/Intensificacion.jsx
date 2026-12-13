@@ -15,6 +15,7 @@ import { useAccount, wipeBackups } from '../account/store'
 import { examen2Id } from '../account/progressData'
 import { unpack } from '../firebase/privateMaterial'
 import { allowedGroups, groupId } from '../account/access'
+import { cursoConJuego } from '../juego/cursos' // solo datos (sin dibujo ni lógica): no suma peso
 
 const Juego = lazy(() => import('../juego/Juego'))
 
@@ -188,8 +189,9 @@ export default function Intensificacion({ rest = [] }) {
 
   if (section && term && slug === 'examen-2') return <Examen2Page course={course} sectionId={sectionId} term={term} />
 
-  // Modo aventura (prototipo oculto, ver JUEGO.md): sin mosaico para alumnos; se entra por #/intensificacion/1/A/1/juego
-  if (section && term && slug === 'juego' && course.id === '1') return (
+  // Modo aventura (prototipo oculto, ver JUEGO.md): sin mosaico para alumnos; se entra por #/intensificacion/1/A/1/juego.
+  // Se habilita curso por curso: solo los que figuran en src/juego/cursos.js.
+  if (section && term && slug === 'juego' && cursoConJuego(course.id)) return (
       <Suspense fallback={<p className="juego-msg">Cargando modo aventura…</p>}>
         <Juego course={course} sectionId={sectionId} term={term} />
       </Suspense>

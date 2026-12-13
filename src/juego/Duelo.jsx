@@ -6,6 +6,7 @@ import { sonar } from './sonido'
 import BotonSonido from './BotonSonido'
 import EntradaJefe from './EntradaJefe'
 import ResultadoJefe from './ResultadoJefe'
+import { genero } from './cursos'
 
 const quieto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -66,9 +67,9 @@ export default function Duelo({ stop, guardian, art, onVolver, onReintentar }) {
 
   if (!max) return null
   const msg = m.vence
-    ? `¡${guardian.nombre} vencido! Volvé al mapa.`
-    : golpe > 0 && !stop.exam ? `¡Golpe! Al ${guardian.nombre} le quedan ${left} de ${max}.`
-      : !stop.exam ? `Cada ítem comprobado bien le saca 1 de vida al ${guardian.nombre}. Si te equivocás, no pasa nada.`
+    ? `¡${guardian.nombre} ${genero(guardian, 'vencido')}! Volvé al mapa.`
+    : golpe > 0 && !stop.exam ? `¡Golpe! ${genero(guardian, 'Al')} ${guardian.nombre} le quedan ${left} de ${max}.`
+      : !stop.exam ? `Cada ítem comprobado bien le saca 1 de vida ${genero(guardian, 'al')} ${guardian.nombre}. Si te equivocás, no pasa nada.`
         : m.esperando ? 'Entregaste. Mirá tu puntaje para ver si lo vencés.'
           : m.retirado ? `Resistió: sacaste ${m.nota}/100 y hacen falta ${MIN_APROBADO} para vencerlo. Podés volver a intentarlo.`
             : `Su vida no baja mientras escribís. Entregá el examen: tu puntaje lo debilita y con ${MIN_APROBADO}/100 o más lo vencés.`
@@ -84,7 +85,7 @@ export default function Duelo({ stop, guardian, art, onVolver, onReintentar }) {
         : <span className="duelo-sprite duelo-emoji" aria-hidden="true">⚔️</span>}
       <div className="duelo-info">
         <b>{guardian.nombre}</b>
-        <div className="duelo-bar" role="progressbar" aria-label={`${label} del ${guardian.nombre}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={left}>
+        <div className="duelo-bar" role="progressbar" aria-label={`${label} ${genero(guardian, 'del')} ${guardian.nombre}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={left}>
           <span style={{ width: `${pct * 100}%` }} />
         </div>
         <small>{label}: {left} de {max}</small>

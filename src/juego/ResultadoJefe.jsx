@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import { VIL_W, VIL_H, drawGuardian } from './sprites'
 import { POSE, MIN_APROBADO, cartelJefe } from './mapa'
 import { MIN_FUEGO } from './objetos'
+import { genero } from './cursos'
 
 export default function ResultadoJefe({ guardian, art, nota, onCerrar, onMapa, onReintentar }) {
   const canvas = useRef(null)
@@ -42,7 +43,7 @@ export default function ResultadoJefe({ guardian, art, nota, onCerrar, onMapa, o
           ? <canvas ref={canvas} className="jefe-res-sprite" width={VIL_W} height={VIL_H} aria-hidden="true" />
           : <span className="jefe-res-sprite jefe-res-emoji" aria-hidden="true">{r.vence ? '🏆' : '🛡️'}</span>}
         <p className="jefe-res-rol">{r.vence ? 'Examen 1 · vencido' : 'Examen 1 · no alcanzó'}</p>
-        <h2 id="jefe-res-titulo">{r.vence ? `¡Venciste al ${guardian.nombre}!` : `El ${guardian.nombre} resistió`}</h2>
+        <h2 id="jefe-res-titulo">{r.vence ? `¡Venciste ${genero(guardian, 'al')} ${guardian.nombre}!` : `${genero(guardian, 'El')} ${guardian.nombre} resistió`}</h2>
         <p className="jefe-res-nota"><b>{nota}</b><small> / 100</small></p>
         <p id="jefe-res-texto" className="jefe-res-texto">
           {r.vence

@@ -2,6 +2,7 @@
 // el suelo se dibuja por código. Todo se muestra sin suavizar.
 import { T, COLS } from './mapa'
 import { PIEZAS } from './objetos'
+import { juegoDelCurso, SUELO_BOSQUE } from './cursos'
 
 export const VIL_COLS = 6, VIL_W = 72, VIL_H = 64 // hoja de guardianes: 6 poses × 4 personajes
 
@@ -38,12 +39,19 @@ function grayOf(img) { // el héroe empieza en gris y gana color con el avance
   return c
 }
 
-let art
-export function loadArt() {
-  // La hoja de guardianes es opcional: si falta, el juego sigue sin ellos.
-  art ||= Promise.all(['heroe.png', 'escenario.png', 'objetos.png', 'villanos.png'].map(load)).then(([heroe, esc, obj, vil]) =>
-    heroe && esc && obj ? { heroe, gris: grayOf(heroe), esc: trims(esc, 4, 56, 56), obj: trims(obj, 4, 40, 40), vil: vil ? trims(vil, VIL_COLS, VIL_W, VIL_H) : null } : null)
-  return art
+// El héroe y los objetos son iguales en todos los cursos (se cargan una sola vez); el escenario, el suelo y los guardianes son de cada curso.
+let compartido
+const porCurso = new Map()
+export function loadArt(cursoId = '1') {
+  const cfg = juegoDelCurso(cursoId)
+  if (!cfg) return Promise.resolve(null)
+  if (!porCurso.has(cursoId)) {
+    compartido ||= Promise.all([load('heroe.png'), load('objetos.png')])
+    // La hoja de guardianes es opcional: si falta, el juego sigue sin ellos.
+    porCurso.set(cursoId, Promise.all([compartido, load(cfg.escenario), cfg.villanos ? load(cfg.villanos) : null]).then(([[heroe, obj], esc, vil]) =>
+      heroe && esc && obj ? { heroe, gris: grayOf(heroe), esc: trims(esc, 4, 56, 56), obj: trims(obj, 4, 40, 40), vil: vil ? trims(vil, VIL_COLS, VIL_W, VIL_H) : null, suelo: cfg.suelo || SUELO_BOSQUE } : null))
+  }
+  return porCurso.get(cursoId)
 }
 
 // escenario: 0 árbol, 1 arbusto, 2 roca, 3 muro, 4 puerta cerrada, 5 puerta abierta, 6 farol, 7 cartel
@@ -59,19 +67,19 @@ export function buildLevel(lv, a, marg = 0) {
   cv.width = (COLS + 2 * marg) * T; cv.height = lv.rows * T
   const ctx = cv.getContext('2d')
   ctx.translate(marg * T, 0) // el mapa real queda en el centro; todo lo de abajo se dibuja en coordenadas del mapa
-  const GRASS = ['#86c06c', '#7fb866', '#8ac671']
+  const S = a.suelo || SUELO_BOSQUE
   ctx.save(); ctx.scale(2, 2) // el suelo se dibuja en unidades de 16 y se agranda al doble
   for (let r = 0; r < lv.rows; r++) {
     for (let c = -marg; c < COLS + marg; c++) {
       const x = c * 16, y = r * 16, h = hash(c, r)
       if (c >= 4 && c <= 6) { // camino de tierra
-        rect(ctx, '#d8b97f', x, y, 16, 16)
-        if (h > 0.5) rect(ctx, '#c19f63', x + (Math.floor(h * 97) % 13) + 1, y + (Math.floor(h * 53) % 13) + 1, 2, 0.5)
-        if (h > 0.8) rect(ctx, '#e6cd9c', x + (Math.floor(h * 71) % 13) + 1, y + (Math.floor(h * 31) % 13) + 1, 1, 0.5)
+        rect(ctx, S.camino, x, y, 16, 16)
+        if (h > 0.5) rect(ctx, S.caminoOsc, x + (Math.floor(h * 97) % 13) + 1, y + (Math.floor(h * 53) % 13) + 1, 2, 0.5)
+        if (h > 0.8) rect(ctx, S.caminoClaro, x + (Math.floor(h * 71) % 13) + 1, y + (Math.floor(h * 31) % 13) + 1, 1, 0.5)
       } else {
-        rect(ctx, GRASS[Math.floor(h * 3) % 3], x, y, 16, 16)
-        if (h > 0.6) rect(ctx, '#6aa355', x + (Math.floor(h * 40) % 12) + 2, y + (Math.floor(h * 70) % 12) + 2, 2, 0.5)
-        if (h > 0.94) rect(ctx, h > 0.97 ? '#ffffff' : '#ffd84a', x + (Math.floor(h * 90) % 13) + 1, y + (Math.floor(h * 30) % 13) + 1, 1, 0.5)
+        rect(ctx, S.pasto[Math.floor(h * 3) % 3], x, y, 16, 16)
+        if (h > 0.6) rect(ctx, S.mancha, x + (Math.floor(h * 40) % 12) + 2, y + (Math.floor(h * 70) % 12) + 2, 2, 0.5)
+        if (h > 0.94) rect(ctx, h > 0.97 ? S.destellos[0] : S.destellos[1], x + (Math.floor(h * 90) % 13) + 1, y + (Math.floor(h * 30) % 13) + 1, 1, 0.5)
       }
     }
   }

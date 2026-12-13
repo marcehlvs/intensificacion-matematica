@@ -5,6 +5,7 @@ import { activityKey, activityProgress } from '../shared/progress'
 import { useAccount, activityChanged } from '../account/store'
 import { escalaCine, estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS, MARG } from './mapa'
 import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso } from './sprites'
+import { juegoDelCurso, genero } from './cursos'
 import Duelo from './Duelo'
 import Dialog from '../shared/Dialog'
 import Sabio from './Sabio'
@@ -92,12 +93,13 @@ export default function Juego({ course, sectionId, term }) {
   const puntaje = puntajeJuego(practica ? applyHidden(practica) : null, statePractica, examen, progExamen)
   const cur = stops[current]
   const ganadosAhora = objetosGanados({ puertas: stops.filter((s) => !s.exam).map((s) => s.done), examen: puntaje.examen })
-  const guards = stops.map((s, i) => guardianDe(i, stops.length, !!examen))
+  const cfgCurso = juegoDelCurso(course.id)
+  const guards = stops.map((s, i) => guardianDe(i, stops.length, !!examen, cfgCurso))
   const oks = stops.map((s) => s.ok)
   const vida = cur ? vidaGuardian(cur.ok, cur.total) : null
   const hint = finished || !cur ? '' : cur.exam
-    ? `${guards[current].nombre}: entregá el examen para abrir la última puerta; para vencerlo hace falta sacar ${MIN_APROBADO}/100 o más.`
-    : `${cur.label}: el ${guards[current].nombre} tiene ${vida.left} de ${vida.max} de vida. Cada ítem comprobado bien (botón «Comprobar») le saca 1; equivocarte no te resta nada.`
+    ? `${guards[current].nombre}: entregá el examen para abrir la última puerta; para vencer${genero(guards[current], 'lo')} hace falta sacar ${MIN_APROBADO}/100 o más.`
+    : `${cur.label}: ${genero(guards[current], 'el')} ${guards[current].nombre} tiene ${vida.left} de ${vida.max} de vida. Cada ítem comprobado bien (botón «Comprobar») le saca 1; equivocarte no te resta nada.`
   const nuevoGfx = () => stops.map((s) => ({ fade: s.vence ? 0 : 1, hit: 0, dmg: 0, n: 0 }))
 
   // Al volver de un desafío: cada ítem comprobado bien desde la última vez es un golpe al guardián.
@@ -108,7 +110,7 @@ export default function Juego({ course, sectionId, term }) {
       let last = -1
       oks.forEach((v, i) => { if (v > prev[i]) { g[i].hit = 1; g[i].dmg = 1; g[i].n = v - prev[i]; last = i } })
       golpeMapa.current = last >= 0 && !stops[last].exam
-      if (last >= 0 && !stops[last].done) { const v = vidaGuardian(oks[last], stops[last].total); setMsg(`⚔️ ¡Golpe! Al ${guards[last].nombre} le quedan ${v.left} de ${v.max}.`) }
+      if (last >= 0 && !stops[last].done) { const v = vidaGuardian(oks[last], stops[last].total); setMsg(`⚔️ ¡Golpe! ${genero(guards[last], 'Al')} ${guards[last].nombre} le quedan ${v.left} de ${v.max}.`) }
     }
     okPrev.current = oks
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -133,7 +135,7 @@ export default function Juego({ course, sectionId, term }) {
     if (el) el.scrollIntoView(); else window.scrollTo(0, 0)
   }, [open])
 
-  useEffect(() => { loadArt().then(setArt) }, [])
+  useEffect(() => { loadArt(course.id).then(setArt) }, [course.id])
 
   // Modo cine. Con pantalla completa del navegador si la hay (computadora, Android, iPad); en el iPhone, que no la ofrece,
   // la página simplemente ocupa todo el alto visible. La pantalla completa es de toda la página, así los desafíos se resuelven sin salir.
@@ -452,7 +454,7 @@ export default function Juego({ course, sectionId, term }) {
           <ul className="juego-list">
             {stops.map((s, i) => (
               <li key={s.label}><button type="button" className="btn small" disabled={states[i] === 'locked'} onClick={() => setOpen(s)}>
-                {s.label} · {guards[i].nombre} · {states[i] === 'locked' ? 'bloqueado' : s.done ? 'vencido' : s.exam ? 'siguiente' : `vida ${s.total - s.ok}/${s.total}`}</button></li>
+                {s.label} · {guards[i].nombre} · {states[i] === 'locked' ? 'bloqueado' : s.done ? genero(guards[i], 'vencido') : s.exam ? 'siguiente' : `vida ${s.total - s.ok}/${s.total}`}</button></li>
             ))}
           </ul>
         </details>
