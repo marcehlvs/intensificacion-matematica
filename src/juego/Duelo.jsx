@@ -1,12 +1,13 @@
 // Banner del duelo: se ve mientras el alumno resuelve el desafío y muestra cómo le va al guardián.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { vidaGuardian, poseGuardian, sonidoDuelo, mostrarEntradaJefe, mostrarCartelJefe, MIN_APROBADO } from './mapa'
+import { vidaGuardian, poseGuardian, sonidoDuelo, mostrarEntradaJefe, mostrarCartelJefe, MIN_APROBADO, poseCaida, sacudidaCaida } from './mapa'
 import { VIL_W, VIL_H, drawGuardian } from './sprites'
 import { sonar } from './sonido'
 import BotonSonido from './BotonSonido'
 import EntradaJefe from './EntradaJefe'
 import ResultadoJefe from './ResultadoJefe'
 import { genero } from './cursos'
+import useCaida from './useCaida'
 
 const quieto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
@@ -55,15 +56,17 @@ export default function Duelo({ stop, guardian, art, onVolver, onReintentar }) {
   useEffect(() => { if (quieto() || m.vence) return; const id = setInterval(() => setTick((t) => t + 1), 600); return () => clearInterval(id) }, [m.vence])
 
   const { max, left, pct } = vidaGuardian(m.ok, m.total)
-  const pose = poseGuardian({ vencido: m.vence, golpeado: golpe > 0, pct, t: tick * 0.5 })
+  const caida = useCaida(m.vence)
+  const pose = caida !== null ? poseCaida(caida) : poseGuardian({ vencido: m.vence, golpeado: golpe > 0, pct, t: tick * 0.5 })
+  const dx = caida !== null ? sacudidaCaida(caida) : 0
 
   useEffect(() => {
     const c = canvas.current
     if (!c || !art?.vil) return
     const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false
     ctx.clearRect(0, 0, VIL_W, VIL_H)
-    drawGuardian(ctx, art, guardian.fila, pose, VIL_W / 2, VIL_H - 2)
-  }, [art, guardian, pose])
+    drawGuardian(ctx, art, guardian.fila, pose, VIL_W / 2, VIL_H - 2, { dx })
+  }, [art, guardian, pose, dx])
 
   if (!max) return null
   const msg = m.vence

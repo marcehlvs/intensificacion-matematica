@@ -1,7 +1,7 @@
 // Objetos del personaje del mapa: se ganan jugando y se pueden poner o sacar. Solo afectan al dibujo del héroe del juego.
-// Cada pieza es un rectángulo [x, y, ancho, alto, color] en la celda de 40×40 del héroe.
+// Cada pieza es un rectángulo [x, y, ancho, alto, color] en la celda de 48×48 del héroe.
 // Vistas: f = de frente, b = de espaldas, s = de costado (mira a la izquierda; la derecha es el espejo).
-// «atras» se dibuja antes del héroe y «sobre» después. Las piezas con cabeza:true suben 1 px en los pasos de costado.
+// «atras» se dibuja antes del héroe y «sobre» después.
 export const MIN_EXAMEN = 60 // mismo mínimo que usa el juego para aprobar (MIN_APROBADO en mapa.js; un test lo vigila)
 export const MIN_FUEGO = 90 // premio mayor: la espada de fuego
 export const MAX_PUESTOS = 3 // más que eso lo disfraza demasiado
@@ -10,41 +10,43 @@ const AZ = '#2f5fd0', AZD = '#1d3a8a', BL = '#ffffff', M = '#141a2b'
 const G = '#ffc531', GD = '#b97a00', RJ = '#c4263f', RJD = '#8f1f33', FO = '#e0a526'
 const AC = '#d9e2ef', ACD = '#8a98b0', MA = '#8a5a2b', MAD = '#5b3a1a'
 
-const HACHA_F = [[11, 10, 2, 24, MA], [11, 10, 1, 24, MAD], [10, 9, 4, 10, ACD], [2, 9, 8, 2, AC], [3, 11, 7, 1, AC], [4, 12, 6, 4, AC], [3, 16, 7, 1, AC], [2, 17, 8, 2, AC], [2, 9, 1, 2, ACD], [2, 17, 1, 2, ACD], [5, 13, 2, 2, '#f4f8ff'], [10, 34, 4, 1, G]]
+const mover = (piezas, dx, dy) => piezas.map(([x, y, w, h, c]) => [x + dx, y + dy, w, h, c])
+const espejo = (piezas) => piezas.map(([x, y, w, h, c]) => [48 - x - w, y, w, h, c])
+
+const HACHA_F = mover([[11, 10, 2, 24, MA], [11, 10, 1, 24, MAD], [10, 9, 4, 10, ACD], [2, 9, 8, 2, AC], [3, 11, 7, 1, AC], [4, 12, 6, 4, AC], [3, 16, 7, 1, AC], [2, 17, 8, 2, AC], [2, 9, 1, 2, ACD], [2, 17, 1, 2, ACD], [5, 13, 2, 2, '#f4f8ff'], [10, 34, 4, 1, G]], 1, 8)
 const FR1 = '#ff5a1f', FR2 = '#ffd23f', FR3 = '#d62d20'
-const ESPADA_FUEGO_F = [[10, 10, 4, 18, FR3], [11, 11, 2, 16, FR2], [11, 9, 2, 1, FR2], [9, 8, 2, 5, FR1], [9, 6, 1, 3, FR3], [13, 7, 2, 6, FR1], [14, 5, 1, 3, FR3], [11, 4, 2, 5, FR2], [12, 2, 1, 3, FR1], [8, 14, 1, 4, FR1], [14, 16, 1, 4, FR3], [7, 28, 8, 2, G], [7, 30, 8, 1, GD], [11, 30, 2, 4, MA], [10, 34, 4, 1, G]]
+const ESPADA_FUEGO_F = mover([[10, 10, 4, 18, FR3], [11, 11, 2, 16, FR2], [11, 9, 2, 1, FR2], [9, 8, 2, 5, FR1], [9, 6, 1, 3, FR3], [13, 7, 2, 6, FR1], [14, 5, 1, 3, FR3], [11, 4, 2, 5, FR2], [12, 2, 1, 3, FR1], [8, 14, 1, 4, FR1], [14, 16, 1, 4, FR3], [7, 28, 8, 2, G], [7, 30, 8, 1, GD], [11, 30, 2, 4, MA], [10, 34, 4, 1, G]], 1, 5)
 
 export const PIEZAS = {
   // Casco moderno de cara abierta: cubre la cabeza y las orejas, deja ver el rostro.
   casco: {
-    cabeza: true,
-    f: { sobre: [[17, 5, 8, 1, AZ], [15, 6, 12, 1, AZ], [13, 7, 15, 3, AZ], [13, 10, 15, 1, AZD], [19, 5, 3, 5, BL], [13, 11, 2, 7, AZ], [26, 11, 2, 7, AZ], [14, 18, 1, 3, M], [26, 18, 1, 3, M]] },
-    b: { sobre: [[17, 5, 8, 1, AZ], [15, 6, 12, 1, AZ], [13, 7, 15, 7, AZ], [13, 14, 15, 1, AZD], [19, 5, 3, 9, BL]] },
-    s: { sobre: [[16, 5, 7, 1, AZ], [14, 6, 11, 1, AZ], [13, 7, 13, 3, AZ], [11, 10, 5, 1, AZD], [18, 5, 2, 5, BL], [19, 10, 7, 8, AZ], [22, 18, 1, 3, M]] },
+    f: { sobre: [[20, 2, 8, 1, AZ], [17, 3, 14, 1, AZ], [15, 4, 18, 1, AZ], [14, 5, 20, 4, AZ], [14, 9, 20, 1, AZD], [22, 2, 4, 6, BL], [13, 10, 2, 8, AZ], [33, 10, 2, 8, AZ], [15, 18, 1, 3, M], [32, 18, 1, 3, M]] },
+    b: { sobre: [[20, 2, 8, 1, AZ], [17, 3, 14, 1, AZ], [15, 4, 18, 1, AZ], [14, 5, 20, 10, AZ], [14, 15, 20, 1, AZD], [22, 2, 4, 12, BL]] },
+    s: { sobre: [[20, 2, 8, 1, AZ], [18, 3, 13, 1, AZ], [16, 4, 17, 1, AZ], [15, 5, 19, 4, AZ], [13, 9, 8, 1, AZD], [22, 2, 3, 6, BL], [26, 9, 8, 9, AZ], [27, 18, 1, 3, M]] },
   },
   // Escudo en el brazo izquierdo del personaje (a la derecha de la pantalla, de frente).
   escudo: {
-    f: { sobre: [[27, 25, 7, 9, AZD], [28, 26, 5, 7, AZ], [30, 27, 1, 5, G], [29, 29, 3, 1, G], [28, 34, 5, 1, AZD], [29, 35, 3, 1, AZD]] },
-    b: { sobre: [[6, 25, 7, 9, MAD], [7, 26, 5, 7, MA], [8, 28, 3, 1, MAD], [7, 34, 5, 1, MAD], [8, 35, 3, 1, MAD]] },
-    s: { sobre: [[15, 24, 6, 9, AZD], [16, 25, 4, 7, AZ], [17, 26, 1, 5, G], [16, 28, 3, 1, G], [16, 33, 4, 1, AZD], [17, 34, 2, 1, AZD]] },
+    f: { sobre: [[31, 27, 9, 11, AZD], [32, 28, 7, 9, AZ], [35, 29, 1, 7, G], [33, 32, 5, 1, G], [32, 38, 7, 1, AZD], [34, 39, 3, 1, AZD]] },
+    b: { sobre: [[8, 27, 9, 11, MAD], [9, 28, 7, 9, MA], [10, 32, 5, 1, MAD], [9, 38, 7, 1, MAD], [11, 39, 3, 1, MAD]] },
+    s: { sobre: [[20, 27, 8, 10, AZD], [21, 28, 6, 8, AZ], [23, 29, 1, 6, G], [22, 31, 4, 1, G], [21, 37, 6, 1, AZD], [23, 38, 2, 1, AZD]] },
   },
   // Hacha de guerra en la mano derecha del personaje (a la izquierda de la pantalla, de frente). De espaldas es el espejo.
   hacha: {
     f: { sobre: HACHA_F },
-    b: { sobre: HACHA_F.map(([x, y, w, h, c]) => [40 - x - w, y, w, h, c]) },
-    s: { sobre: [[5, 27, 10, 2, MA], [5, 28, 10, 1, MAD], [1, 22, 4, 10, AC], [0, 24, 1, 6, AC], [1, 22, 4, 1, ACD], [1, 31, 4, 1, ACD], [2, 24, 1, 4, '#f4f8ff'], [5, 26, 1, 4, ACD]] },
+    b: { sobre: espejo(HACHA_F) },
+    s: { sobre: mover([[5, 27, 10, 2, MA], [5, 28, 10, 1, MAD], [1, 22, 4, 10, AC], [0, 24, 1, 6, AC], [1, 22, 4, 1, ACD], [1, 31, 4, 1, ACD], [2, 24, 1, 4, '#f4f8ff'], [5, 26, 1, 4, ACD]], 7, 5) },
   },
   // Premio mayor: espada grande con llamas (ocupa el lugar del hacha). De espaldas es el espejo de la de frente.
   espadafuego: {
     f: { sobre: ESPADA_FUEGO_F },
-    b: { sobre: ESPADA_FUEGO_F.map(([x, y, w, h, c]) => [40 - x - w, y, w, h, c]) },
-    s: { sobre: [[1, 26, 13, 4, FR3], [1, 27, 13, 2, FR2], [0, 27, 1, 2, FR2], [2, 22, 2, 4, FR1], [5, 21, 2, 5, FR2], [8, 23, 2, 3, FR1], [11, 22, 2, 4, FR3], [4, 30, 2, 2, FR1], [9, 30, 2, 2, FR3], [14, 24, 1, 8, G], [15, 27, 3, 2, MA]] },
+    b: { sobre: espejo(ESPADA_FUEGO_F) },
+    s: { sobre: mover([[1, 26, 13, 4, FR3], [1, 27, 13, 2, FR2], [0, 27, 1, 2, FR2], [2, 22, 2, 4, FR1], [5, 21, 2, 5, FR2], [8, 23, 2, 3, FR1], [11, 22, 2, 4, FR3], [4, 30, 2, 2, FR1], [9, 30, 2, 2, FR3], [14, 24, 1, 8, G], [15, 27, 3, 2, MA]], 6, 5) },
   },
   // Capa roja con forro dorado.
   capa: {
-    f: { atras: [[11, 22, 3, 13, RJ], [27, 22, 3, 13, RJ], [13, 22, 1, 13, FO], [27, 22, 1, 13, FO], [11, 34, 3, 1, RJD], [27, 34, 3, 1, RJD]], sobre: [[18, 21, 5, 2, G]] },
-    b: { sobre: [[12, 21, 17, 14, RJ], [16, 22, 1, 13, RJD], [21, 22, 1, 13, RJD], [25, 22, 1, 13, RJD], [12, 35, 17, 2, FO]] },
-    s: { atras: [[22, 21, 8, 15, RJ], [27, 24, 3, 12, RJD], [22, 35, 8, 1, FO]], sobre: [[17, 21, 3, 2, G]] },
+    f: { atras: [[10, 23, 6, 18, RJ], [32, 23, 6, 18, RJ], [15, 23, 1, 18, FO], [32, 23, 1, 18, FO], [10, 41, 6, 1, RJD], [32, 41, 6, 1, RJD]], sobre: [[21, 21, 6, 2, G]] },
+    b: { sobre: [[15, 22, 18, 18, RJ], [19, 23, 1, 17, RJD], [24, 23, 1, 17, RJD], [28, 23, 1, 17, RJD], [15, 40, 18, 2, FO]] },
+    s: { atras: [[26, 22, 10, 19, RJ], [32, 27, 4, 14, RJD], [26, 41, 10, 1, FO]], sobre: [[22, 21, 3, 2, G]] },
   },
 }
 

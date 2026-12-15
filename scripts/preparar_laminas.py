@@ -139,8 +139,9 @@ def hoja_escenario(ruta):
         if not bb:
             continue
         sp = sp.crop(bb)
-        if sp.width > 54 or sp.height > 54:
-            print(f'  AVISO objeto de la celda {(r, c)} mide {sp.width}×{sp.height}: no entra en 56×56, se recorta')
+        if sp.width > 54 or sp.height > 54:  # no entra en su celda: se achica solo este objeto (no se recorta)
+            sp = pv.reducir(rgb, m, k * min(54 / sp.width, 54 / sp.height))
+            sp = sp.crop(sp.getbbox())
         hoja.alpha_composite(sp, (c * 56 + (56 - sp.width) // 2, r * 56 + 55 - sp.height))
     return hoja, k
 

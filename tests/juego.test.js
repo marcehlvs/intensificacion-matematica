@@ -58,7 +58,7 @@ describe('modo aventura', () => {
   })
   it('las hojas de dibujos existen y tienen el tamaño que espera el juego', () => {
     const size = (f) => { const b = fs.readFileSync(`public/juego/${f}`); return [b.readUInt32BE(16), b.readUInt32BE(20)] }
-    expect(size('heroe.png')).toEqual([120, 120]) // 3×3 celdas de 40
+    expect(size('heroe.png')).toEqual([432, 144]) // 9×3 celdas de 48
     expect(size('escenario.png')).toEqual([224, 112]) // 4×2 celdas de 56
     expect(size('objetos.png')).toEqual([160, 80]) // 4×2 celdas de 40
   })
@@ -114,7 +114,8 @@ describe('modo aventura', () => {
       expect(SUELO_BOSQUE.pasto).toEqual(['#86c06c', '#7fb866', '#8ac671']) // el suelo del bosque no cambió
       expect(cursoConJuego('1')).toBe(true)
       expect(cursoConJuego(1)).toBe(true)
-      expect(cursoConJuego('6')).toBe(false) // 6.º todavía no tiene láminas
+      expect(cursoConJuego('6')).toBe(true)
+      expect(cursoConJuego('4')).toBe(false)
       expect(cursoConJuego('constructor')).toBe(false)
     })
     it('cada curso con juego tiene sus hojas con el tamaño que espera el juego y guardianes de sobra', () => {
@@ -424,5 +425,12 @@ describe('modo aventura', () => {
     expect(OBJETOS.map((o) => o.id)).not.toContain('espada')
     expect(migrarObjetos(null)).toEqual({ ganados: [], puestos: [] })
     expect(migrarObjetos({ ganados: 'x', puestos: ['casco', 'escudo', 'hacha', 'capa'] }).puestos).toHaveLength(3)
+  })
+})
+
+describe('caída del vencido', () => {
+  it('se lo ve parado antes de quedar en el piso', async () => {
+    const { poseCaida, POSE, FIN_CAIDA } = await import('../src/juego/mapa')
+    expect([0, 900, 1500, FIN_CAIDA].map(poseCaida)).toEqual([POSE.A, POSE.GOLPE, POSE.ATURDIDO, POSE.VENCIDO])
   })
 })

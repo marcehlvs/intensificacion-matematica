@@ -192,6 +192,7 @@ Cada entrada lleva la fecha y la hora (hora de Argentina) de la última actualiz
 - **Modo aventura:** efectos de sonido (golpe, puerta, victoria y jefe) con botón para silenciar, y arreglo del banner del duelo, que tapaba el ejercicio al abrirlo.
 
 ### 10 de diciembre de 2026 (08:38)
+- **Modo aventura (14/12/2026):** 6.º (torre helada, Rey Lich), héroe nuevo en todos los cursos y caída animada de los vencidos (parado, golpe, aturdido y al piso).
 - **Modo aventura** (`src/juego/`, prototipo sin mosaico, detalle en [JUEGO.md](JUEGO.md)): se arregló la compilación y el puntaje; los desafíos pasan a la derecha del mapa, que se agranda; en el celular se ven los botones; vuelve el destello dorado; y el resultado final espera a que el alumno vea el puntaje del Examen 1. **Tanda 2 (duelos):** cada puerta la cuida un guardián (viscoso, hechicero, golem; el Caballero Oscuro cuida el Examen 1) con barra de vida que baja al comprobar bien cada ítem, y un banner de duelo dentro del desafío; equivocarse no resta nada.
 
 ### 8 de diciembre de 2026 (16:10 — Bloque 2, paso 4)

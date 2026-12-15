@@ -1,8 +1,8 @@
 # Modo aventura (juego de la intensificación)
 
-Estado: **prototipo, oculto** (sin mosaico para los alumnos y cargado con `lazy` para no sumar peso al resto de la app). Oculto no es bloqueado: quien tenga acceso al curso y escriba la dirección puede entrar. Se habilita curso por curso en `src/juego/cursos.js`: hoy **1.º año** (bosque), **2.º año** (cueva de cristales) y **3.º año** (pantano encantado) y **5.º año** (volcán; las secciones A y B comparten), cada uno con su escenario, sus guardianes y su jefe. Se entra por `#/intensificacion/1/A/1/juego` (primer cuatrimestre) y `.../2/juego` (segundo), o `#/intensificacion/2/A/1/juego` (2.º) `#/intensificacion/3/A/1/juego` (3.º) y `#/intensificacion/5/A/1/juego` o `.../5/B/1/juego` (5.º). Un curso que no figura en `cursos.js` muestra la página común.
+Estado: **prototipo, oculto** (sin mosaico para los alumnos y cargado con `lazy` para no sumar peso al resto de la app). Oculto no es bloqueado: quien tenga acceso al curso y escriba la dirección puede entrar. Se habilita curso por curso en `src/juego/cursos.js`: hoy **1.º año** (bosque), **2.º año** (cueva de cristales) y **3.º año** (pantano encantado) y **5.º año** (volcán; las secciones A y B comparten), cada uno con su escenario, sus guardianes y su jefe. **6.º año** (torre helada: 9 guardianes y el Rey Lich) también está habilitado. Se entra por `#/intensificacion/1/A/1/juego` (primer cuatrimestre) y `.../2/juego` (segundo), o `#/intensificacion/2/A/1/juego` (2.º) `#/intensificacion/3/A/1/juego` (3.º) y `#/intensificacion/5/A/1/juego` o `.../5/B/1/juego` (5.º). Un curso que no figura en `cursos.js` muestra la página común.
 
-Última actualización: 12 de diciembre de 2026 (hora de Argentina; datos por curso).
+Última actualización: 14 de diciembre de 2026 (hora de Argentina; 6.º, héroe nuevo y caída de los vencidos).
 
 Repositorio: https://github.com/marcehlvs/intensificacion-matematica
 
@@ -93,13 +93,19 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 | 11/12/2026 22:30 | **El jefe, segunda vuelta:** mínimo de 60/100 (antes 70; también para la capa), cartel de resultado (`ResultadoJefe.jsx`), el jefe ya no se desvanece si resiste y se puede volver a intentar el mismo examen. |
 | 11/12/2026 08:20 | **Modo prueba** para docente: completa y entrega el Examen 1 para probar la caída del jefe y el cofre final. |
 
+## Cambios del 14/12/2026 (6.º, héroe y caídas)
+
+- **6.º — Torre helada:** escenario, piso de nieve, 9 guardianes y el Rey Lich. Con esto los cursos 1.º, 2.º, 3.º, 5.º y 6.º tienen juego.
+- **Héroe nuevo en todos los cursos:** celdas de 48×48 (9 columnas × 3 filas), con ciclo de 8 cuadros al caminar de costado. Se arma con `python3 scripts/preparar_heroe.py LAMINA_3x3 LAMINA_CAMINATA`. Los objetos se reacomodaron a la figura nueva. La fórmula del pecho no se lee a este tamaño.
+- **Caída del vencido:** parado → golpe → aturdido → al piso (2,4 s), en el cartel del jefe, en el banner del duelo y en el mapa. Con «reducir movimiento» se muestra directamente en el piso.
+
 ## Próximos pasos
 
 1. **Probar en un celular real** el volumen y el sonido (en el navegador de prueba se verificó que los efectos se disparan, no cómo se escuchan en cada aparato) y el golpe al volver al mapa.
 2. **Pulir los duelos:** la entrada del jefe ya está (por código). Falta decidir si se le suma el video del hechicero invocando espíritus (pesa 8 MB y no es una hoja de dibujos, no se integró) y probar la pantalla en un celular real.
 3. **Probar en un celular real:** cofres, objetos y entrada del jefe en pantalla chica (los objetos ya están; solo cambian al personaje del mapa).
 4. **Arte restante:** hojas de sprites de Leo, Sofía, Ada y Alan (parado y caminando en cuatro direcciones). Los guardianes ya están.
-5. Si convence: otros cursos (2.º, 3.º, 5.º, 6.º) y abrirlo a los alumnos. **Decidido (11/12/2026):** cada curso lleva su propio escenario (otro mapa, otro fondo y otros guardianes). **Hecho:** el escenario ya es un dato por curso (`cursos.js`, 12/12/2026) y están **1.º, 2.º (13/12/2026), 3.º y 5.º (14/12/2026)**. **Falta:** 6.º (cuando su contenido esté estable). Antes de abrirlo a los alumnos, probar cada curso completo con el «Modo prueba».
+5. Si convence: otros cursos (2.º, 3.º, 5.º, 6.º) y abrirlo a los alumnos. **Decidido (11/12/2026):** cada curso lleva su propio escenario (otro mapa, otro fondo y otros guardianes). **Hecho:** el escenario ya es un dato por curso (`cursos.js`, 12/12/2026) y están **1.º, 2.º (13/12/2026), 3.º y 5.º (14/12/2026)**. **6.º hecho (14/12/2026).** Antes de abrirlo a los alumnos, probar cada curso completo con el «Modo prueba».
 
 ## Cómo sumar un curso (láminas y datos)
 

@@ -108,6 +108,18 @@ export function poseGuardian({ vencido = false, golpeado = false, pct = 1, amena
   return Math.floor(t * 2) % 2 ? POSE.B : POSE.A
 }
 
+// Caída del vencido: primero se lo ve parado, recibe el golpe, se tambalea y recién ahí queda en el piso.
+export const FIN_CAIDA = 2400 // ms hasta que toca el piso
+export function poseCaida(ms) {
+  if (ms < 500) return POSE.A
+  if (ms < 800) return POSE.B
+  if (ms < 1300) return POSE.GOLPE
+  if (ms < FIN_CAIDA) return POSE.ATURDIDO
+  return POSE.VENCIDO
+}
+// Sacudida al recibir el golpe y vaivén del aturdido, en píxeles.
+export const sacudidaCaida = (ms) => (ms >= 800 && ms < 1300 ? Math.round(Math.sin(ms / 30) * 3) : ms >= 1300 && ms < FIN_CAIDA ? Math.round(Math.sin(ms / 110) * 2) : 0)
+
 // Vida del jefe (Examen 1). Antes de entregar queda llena: escribir no lo debilita, porque no se sabe qué está bien
 // (el avance de los ítems ya lo muestra la barra de abajo del examen). Al entregar NO cae solo: entregar en blanco no lo vence. Mientras el alumno no vea su puntaje queda en espera,
 // y al verlo la vida es lo que le falta al puntaje para 100; solo se vence con el mínimo del juego (`MIN_APROBADO`).

@@ -12,6 +12,8 @@ export const SUELO_CUEVA = { pasto: ['#344358', '#394a5e', '#2f3d52'], mancha: '
 export const SUELO_PANTANO = { pasto: ['#3d5a45', '#41604a', '#385540'], mancha: '#2f4a38', camino: '#6e5a3c', caminoOsc: '#574630', caminoClaro: '#8a7350', destellos: ['#f3ffb0', '#ffe680'] }
 // Volcán (5.º): ceniza gris violácea, más clara que el basalto y las rejas (que son casi negros) para que se destaquen; senda de roca enfriada
 // con brasas.
+// Nieve (6.º): blanco azulado con senda gris clara.
+export const SUELO_NIEVE = { pasto: ['#dce8f2', '#e4eef6', '#d4e2ee'], mancha: '#c3d5e6', camino: '#b9c0c9', caminoOsc: '#a2aab6', caminoClaro: '#d0d6de', destellos: ['#ffffff', '#7fc8f0'] }
 export const SUELO_VOLCAN = { pasto: ['#4d4a52', '#524f58', '#48454e'], mancha: '#3a373f', camino: '#6d4f40', caminoOsc: '#523a30', caminoClaro: '#a0603a', destellos: ['#ffb347', '#ff6a2b'] }
 
 // Hoja de guardianes: una fila por personaje y 6 poses (parado A y B, ataque, golpeado, aturdido, vencido).
@@ -57,6 +59,20 @@ const GUARDIANES_5 = [
 ]
 const JEFE_5 = { id: 'jefe', nombre: 'Dragón rojo', fila: 6 }
 
+// Torre helada (6.º): nueve comunes y el jefe en la fila 9.
+const GUARDIANES_6 = [
+  { id: 'yeti', nombre: 'Yeti', fila: 0 },
+  { id: 'lobohielo', nombre: 'Lobo de hielo', fila: 1 },
+  { id: 'fantasma', nombre: 'Fantasma helado', fila: 2 },
+  { id: 'escarcha', nombre: 'Elemental de escarcha', fila: 3 },
+  { id: 'oso', nombre: 'Guerrero oso polar', fila: 4 },
+  { id: 'buho', nombre: 'Búho nival', fila: 5 },
+  { id: 'mago', nombre: 'Mago de hielo', fila: 6 },
+  { id: 'caballero', nombre: 'Caballero de hielo', fila: 7 },
+  { id: 'serpiente', nombre: 'Serpiente de escarcha', fila: 8, f: true },
+]
+const JEFE_6 = { id: 'jefe', nombre: 'Rey Lich', fila: 9 }
+
 // Género gramatical del nombre, para que las frases digan «la Araña» y no «el Araña». Un guardián con `f: true` es femenino.
 const FORMAS = { el: ['el', 'la'], El: ['El', 'La'], al: ['al', 'a la'], Al: ['Al', 'A la'], del: ['del', 'de la'], lo: ['lo', 'la'], vencido: ['vencido', 'vencida'] }
 export const genero = (guardian, forma) => FORMAS[forma][guardian?.f ? 1 : 0]
@@ -67,6 +83,7 @@ export const CURSOS_JUEGO = {
   1: { nombre: 'Bosque', escenario: 'escenario.png', villanos: 'villanos.png', suelo: SUELO_BOSQUE, guardianes: GUARDIANES_1, jefe: JEFE_1 },
   2: { nombre: 'Cueva de cristales', escenario: 'escenario-2.png', villanos: 'villanos-2.png', suelo: SUELO_CUEVA, guardianes: GUARDIANES_2, jefe: JEFE_2 },
   5: { nombre: 'Volcán', escenario: 'escenario-5.png', villanos: 'villanos-5.png', suelo: SUELO_VOLCAN, guardianes: GUARDIANES_5, jefe: JEFE_5 },
+  6: { nombre: 'Torre helada', escenario: 'escenario-6.png', villanos: 'villanos-6.png', suelo: SUELO_NIEVE, guardianes: GUARDIANES_6, jefe: JEFE_6 },
   3: { nombre: 'Pantano encantado', escenario: 'escenario-3.png', villanos: 'villanos-3.png', suelo: SUELO_PANTANO, guardianes: GUARDIANES_3, jefe: JEFE_3 },
 }
 

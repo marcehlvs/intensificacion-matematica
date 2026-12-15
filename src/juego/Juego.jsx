@@ -3,7 +3,7 @@ import Activity from '../intensificacion/engine/Activity'
 import { applyHidden } from '../intensificacion/data/hidden'
 import { activityKey, activityProgress } from '../shared/progress'
 import { useAccount, activityChanged } from '../account/store'
-import { escalaCine, estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, MIN_APROBADO, T, COLS, MARG } from './mapa'
+import { escalaCine, estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, poseCaida, sacudidaCaida, FIN_CAIDA, MIN_APROBADO, T, COLS, MARG } from './mapa'
 import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso } from './sprites'
 import { juegoDelCurso, genero } from './cursos'
 import Duelo from './Duelo'
@@ -100,7 +100,7 @@ export default function Juego({ course, sectionId, term }) {
   const hint = finished || !cur ? '' : cur.exam
     ? `${guards[current].nombre}: entregá el examen para abrir la última puerta; para vencer${genero(guards[current], 'lo')} hace falta sacar ${MIN_APROBADO}/100 o más.`
     : `${cur.label}: ${genero(guards[current], 'el')} ${guards[current].nombre} tiene ${vida.left} de ${vida.max} de vida. Cada ítem comprobado bien (botón «Comprobar») le saca 1; equivocarte no te resta nada.`
-  const nuevoGfx = () => stops.map((s) => ({ fade: s.vence ? 0 : 1, hit: 0, dmg: 0, n: 0 }))
+  const nuevoGfx = () => stops.map((s) => ({ fade: s.vence ? 0 : 1, caida: 0, hit: 0, dmg: 0, n: 0 }))
 
   // Al volver de un desafío: cada ítem comprobado bien desde la última vez es un golpe al guardián.
   useEffect(() => {
@@ -253,6 +253,7 @@ export default function Juego({ course, sectionId, term }) {
       const hy = probe(p.x, ny); if (hy === null) p.y = ny; else if (typeof hy === 'number') bump(hy)
     }
 
+    const sinMovimiento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const tecla = window.matchMedia?.('(pointer: coarse)').matches ? '' : ' · Enter'
     const draw = (near, moving, nc) => {
       const cy = Math.round(cam)
@@ -264,8 +265,9 @@ export default function Juego({ course, sectionId, term }) {
         const g = gfx.current[i]
         if (art.vil && g.fade > 0 && y > -3 * T && y < VIEW_H + T) { // el guardián se para frente a su puerta
           const cx = 5 * T + T / 2, by = y + T - 1, v = vidaGuardian(stops[i].ok, stops[i].total)
-          const pose = poseGuardian({ vencido: stops[i].vence, golpeado: g.hit > 0, pct: v.pct, amenaza: near === i && states[i] === 'current', t })
-          const h = drawGuardian(ctx, art, guards[i].fila, pose, cx, by, { alpha: g.fade, dx: g.hit > 0 ? Math.round(Math.sin(t * 50) * 2 * g.hit) : 0 })
+          const cayendo = stops[i].vence && !sinMovimiento && g.caida < FIN_CAIDA
+          const pose = cayendo ? poseCaida(g.caida) : poseGuardian({ vencido: stops[i].vence, golpeado: g.hit > 0, pct: v.pct, amenaza: near === i && states[i] === 'current', t })
+          const h = drawGuardian(ctx, art, guards[i].fila, pose, cx, by, { alpha: g.fade, dx: cayendo ? sacudidaCaida(g.caida) : g.hit > 0 ? Math.round(Math.sin(t * 50) * 2 * g.hit) : 0 })
           if (states[i] === 'current') drawHp(ctx, cx - 8, by - h - 9, v.left, v.max)
           if (g.dmg > 0) drawDamage(ctx, cx, by - h - 12, g.n, g.dmg)
         }
@@ -273,7 +275,7 @@ export default function Juego({ course, sectionId, term }) {
       drawChest(ctx, art, 5 * T, T - cy, finished)
       visibles.forEach((c) => drawCofreRepaso(ctx, art, c.x, c.y - cy, abiertos.includes(String(c.n)), t))
       const fy = p.y - cy + HB / 2
-      drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 8), moving, dones.filter(Boolean).length / stops.length, obj.puestos)
+      drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 16), moving, dones.filter(Boolean).length / stops.length, obj.puestos)
       if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : stops[near].exam ? `¡Jefe!${tecla}` : `¡Duelo!${tecla}`)
       else if (nc >= 0) drawBubble(ctx, p.x, fy + 4, `¡Cofre!${tecla}`)
       ctx.restore()
@@ -306,7 +308,9 @@ export default function Juego({ course, sectionId, term }) {
       const nc = near >= 0 ? -1 : visibles.findIndex((c) => Math.hypot(p.x - c.cx, p.y - c.cy) < 1.2 * T)
       if (act.current) { act.current = false; if (near >= 0 && states[near] !== 'locked') { setMsg(''); setOpen(stops[near]); return } else if (near >= 0) bump(near); else if (nc >= 0) { setMsg(''); setCofre(visibles[nc]); return } }
       open01.forEach((v, i) => { open01[i] = Math.max(0, Math.min(1, v + ((dones[i] ? 1 : -1) * dt) / 0.6)) })
-      gfx.current.forEach((g, i) => { g.hit = Math.max(0, g.hit - dt / 0.8); g.dmg = Math.max(0, g.dmg - dt / 1.1); g.fade = stops[i].vence ? Math.max(0, g.fade - dt / 1.6) : 1 })
+      gfx.current.forEach((g, i) => { g.hit = Math.max(0, g.hit - dt / 0.8); g.dmg = Math.max(0, g.dmg - dt / 1.1); g.caida = stops[i].vence ? g.caida + dt * 1000 : 0
+        // se desvanece recién cuando ya estuvo un momento en el piso
+        g.fade = stops[i].vence ? (sinMovimiento || g.caida > FIN_CAIDA + 700 ? Math.max(0, g.fade - dt / 1.6) : g.fade) : 1 })
       Object.keys(flash.current).forEach((i) => { flash.current[i] = Math.max(0, flash.current[i] - dt / 1.4) })
       cam += (camTarget() - cam) * Math.min(1, dt * 6)
       if (finished && p.y < 2.5 * T) setMsg('¡Recorriste todo el mapa!')

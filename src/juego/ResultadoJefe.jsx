@@ -3,14 +3,16 @@
 // Respeta «reducir movimiento» (sin animaciones) y mantiene el foco dentro del cartel.
 import { useEffect, useRef } from 'react'
 import { VIL_W, VIL_H, drawGuardian } from './sprites'
-import { POSE, MIN_APROBADO, cartelJefe } from './mapa'
+import { POSE, MIN_APROBADO, cartelJefe, poseCaida, sacudidaCaida } from './mapa'
 import { MIN_FUEGO } from './objetos'
 import { genero } from './cursos'
+import useCaida from './useCaida'
 
 export default function ResultadoJefe({ guardian, art, nota, onCerrar, onMapa, onReintentar }) {
   const canvas = useRef(null)
   const principal = useRef(null)
   const r = cartelJefe(nota)
+  const caida = useCaida(r.vence, true) // parado → golpe → aturdido → al piso
 
   useEffect(() => {
     principal.current?.focus()
@@ -33,8 +35,9 @@ export default function ResultadoJefe({ guardian, art, nota, onCerrar, onMapa, o
     if (!c || !art?.vil) return
     const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false
     ctx.clearRect(0, 0, VIL_W, VIL_H)
-    drawGuardian(ctx, art, guardian.fila, r.vence ? POSE.VENCIDO : POSE.A, VIL_W / 2, VIL_H - 2)
-  }, [art, guardian, r.vence])
+    const pose = !r.vence ? POSE.A : caida === null ? POSE.VENCIDO : poseCaida(caida)
+    drawGuardian(ctx, art, guardian.fila, pose, VIL_W / 2, VIL_H - 2, { dx: caida === null ? 0 : sacudidaCaida(caida) })
+  }, [art, guardian, r.vence, caida])
 
   return (
     <div className={`jefe-res ${r.vence ? 'gana' : 'resiste'}`} role="alertdialog" aria-modal="true" aria-labelledby="jefe-res-titulo" aria-describedby="jefe-res-texto">
