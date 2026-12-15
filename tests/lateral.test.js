@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { nivelLateral, limiteX, puertaCerca, lugarCofreLateral, avanzar, propsLateral, respiracion, sacudida, sacudidaJefe, DURACION_DESTELLO, SEGW, VW } from '../src/juego/lateral'
+import { nivelLateral, limiteX, puertaCerca, lugarCofreLateral, avanzar, propsLateral, respiracion, marcasOrientacion, sacudida, sacudidaJefe, DURACION_DESTELLO, SEGW, VW } from '../src/juego/lateral'
 import { juegoDelCurso } from '../src/juego/cursos'
 
 const nuevo = (x = 90) => ({ x, jy: 0, vy: 0, dir: 'right' })
@@ -112,6 +112,20 @@ describe('modo aventura lateral (6.º)', () => {
     expect(max).toBeGreaterThan(2)
     expect(max).toBeLessThan(4)
     expect(DURACION_DESTELLO.jefe).toBeGreaterThan(DURACION_DESTELLO.puerta)
+  })
+
+  it('la barrita de orientación pone las puertas en orden, entre la salida y la meta, y sigue al héroe', () => {
+    const lv = nivelLateral(5)
+    const m = marcasOrientacion(lv, lv.startX)
+    expect(m.heroe).toBe(0)
+    expect(m.meta).toBe(1)
+    expect(m.puertas).toHaveLength(5)
+    m.puertas.forEach((f, i) => { expect(f).toBeGreaterThan(0); expect(f).toBeLessThan(1); if (i) expect(f).toBeGreaterThan(m.puertas[i - 1]) })
+    expect(marcasOrientacion(lv, lv.metaX).heroe).toBe(1)
+    expect(marcasOrientacion(lv, -50).heroe).toBe(0) // nunca se sale del riel
+    expect(marcasOrientacion(lv, lv.ancho + 100).heroe).toBe(1)
+    const mid = marcasOrientacion(lv, (lv.startX + lv.metaX) / 2).heroe
+    expect(mid).toBeCloseTo(0.5, 5)
   })
 
   it('el cofre de repaso queda del otro lado de su puerta, en el piso, y el paisaje deja libres puertas, cofres y salida', () => {

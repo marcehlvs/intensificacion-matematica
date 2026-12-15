@@ -55,6 +55,12 @@ export function avanzar(p, { dx = 0, salto = false, pulso = false }, dt, lv, don
   return suceso
 }
 
+// Barrita de orientación: dónde están las puertas, la meta y el héroe, como fracciones (0 a 1) del recorrido que va de la salida a la meta.
+export function marcasOrientacion(lv, x) {
+  const span = Math.max(1, lv.metaX - lv.startX), f = (v) => Math.max(0, Math.min(1, (v - lv.startX) / span))
+  return { puertas: lv.gateX.map(f), heroe: f(x), meta: 1 }
+}
+
 // Que se sienta vivo (funciones puras: se prueban sin navegador).
 // Respiración del guardián: un leve estiramiento vertical, con la fase distinta en cada uno.
 export const respiracion = (t, i) => { const w = Math.sin(t * 2.2 + i * 1.3); return { sx: 1 - 0.012 * w, sy: 1 + 0.026 * w } }
@@ -87,15 +93,18 @@ const capasPorArte = new WeakMap()
 function capas(art) {
   if (capasPorArte.has(art)) return capasPorArte.get(art)
   const s = art.s || 1
-  const lienzo = (w, h) => {
-    const cv = document.createElement('canvas'); cv.width = w * s; cv.height = h * s
-    const c = cv.getContext('2d'); c.scale(s, s); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'
+  // k = resolución del lienzo. Las capas lejanas (montañas y pinos, que se mueven despacio y llevan bruma) se guardan a 2× como
+  // máximo: ahorran la mitad de la memoria (unos 8 MB menos en 6.º) y no se nota a esa distancia.
+  const lienzo = (w, h, k = s) => {
+    const cv = document.createElement('canvas'); cv.width = w * k; cv.height = h * k; cv._k = k
+    const c = cv.getContext('2d'); c.scale(k, k); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'
     return [cv, c]
   }
+  const KLEJOS = Math.min(s, 2)
   const TW = 960
 
   // Montañas nevadas y, entre ellas, la torre helada a lo lejos (con ventanas encendidas). Se repite sin costura cada 960 px.
-  const [lejos, f] = lienzo(TW, SUELO + 22)
+  const [lejos, f] = lienzo(TW, SUELO + 22, KLEJOS)
   const cresta = (base, a1, k1, p1, a2, k2, p2) => (x) => base - (a1 * (Math.sin((2 * Math.PI * k1 * x) / TW + p1) + 1)) / 2 - (a2 * (Math.sin((2 * Math.PI * k2 * x) / TW + p2) + 1)) / 2
   const rango = (fy, top, c0, c1) => {
     const g = f.createLinearGradient(0, top, 0, SUELO + 22); g.addColorStop(0, c0); g.addColorStop(1, c1)
@@ -114,7 +123,7 @@ function capas(art) {
   rango(cresta(212, 46, 4, 0.4, 14, 9, 1.3), 140, '#d3e2f3', '#8fabd1')
 
   // Pinos lejanos teñidos de azul y bruma a ras del suelo.
-  const [medio, m] = lienzo(TW, SUELO + 22)
+  const [medio, m] = lienzo(TW, SUELO + 22, KLEJOS)
   const pinos = Array.from({ length: 19 }, (_, k) => ({ x: k * 50.5 + hash(k, 1) * 22, by: 212 + hash(k, 2) * 9, k: 1.05 + hash(k, 3) * 0.75 })).sort((a, b) => a.by - b.by)
   pinos.forEach((p) => { for (const dx of [-TW, 0, TW]) put(m, art.esc, 0, p.x + dx, p.by, p.k) })
   m.globalCompositeOperation = 'source-atop'; m.fillStyle = 'rgba(132, 168, 214, 0.55)'; m.fillRect(0, 0, TW, SUELO + 22)
@@ -189,6 +198,30 @@ function efectoJefe(ctx, gx, f, t, quieto) {
   ctx.restore()
 }
 
+// Dibuja la barrita arriba de la pantalla: un riel con un círculo numerado por puerta (dorado si ya se abrió, la actual late, el del jefe
+// lleva ★), la meta y una cabecita que marca dónde está el héroe. No tapa el juego: queda en el cielo, arriba del todo.
+function drawOrientacion(ctx, lv, stops, dones, x, t, hd, quieto) {
+  const m = marcasOrientacion(lv, x), x0 = 72, x1 = VW - 72, y = 12, px = (f) => x0 + (x1 - x0) * f
+  const actual = dones.findIndex((d) => !d)
+  ctx.save()
+  ctx.fillStyle = 'rgba(18, 34, 58, 0.55)'; rrect(ctx, x0 - 20, y - 9, x1 - x0 + 40, 18, 9); ctx.fill()
+  ctx.strokeStyle = 'rgba(214, 232, 250, 0.55)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke()
+  ctx.strokeStyle = '#ffd25a'; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(px(m.heroe), y); ctx.stroke() // lo ya recorrido
+  ctx.font = `bold ${hd ? 6.5 : 7}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+  m.puertas.forEach((f, i) => {
+    const jefe = !!stops[i]?.exam, hecha = !!dones[i], late = i === actual && !quieto ? 0.6 + 0.4 * Math.sin(t * 5) : 1, cx = px(f)
+    ctx.beginPath(); ctx.arc(cx, y, jefe ? 6.2 : 5, 0, Math.PI * 2)
+    ctx.fillStyle = hecha ? '#ffd25a' : i === actual ? `rgba(255, 255, 255, ${late.toFixed(3)})` : '#9fb6d0'; ctx.fill()
+    ctx.strokeStyle = '#142238'; ctx.lineWidth = 1; ctx.stroke()
+    ctx.fillStyle = '#142238'; ctx.fillText(jefe ? '★' : String(i + 1), cx, y + 0.4)
+  })
+  ctx.fillStyle = dones.every(Boolean) ? '#ffd25a' : '#9fb6d0'; ctx.fillRect(px(m.meta) + 7, y - 3.5, 7, 7) // cofre de la meta
+  ctx.strokeStyle = '#142238'; ctx.lineWidth = 1; ctx.strokeRect(px(m.meta) + 7, y - 3.5, 7, 7)
+  const hx = px(m.heroe) // cabecita del héroe
+  ctx.beginPath(); ctx.moveTo(hx, y - 4.5); ctx.lineTo(hx - 3.2, y - 9); ctx.lineTo(hx + 3.2, y - 9); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#142238'; ctx.lineWidth = 0.8; ctx.stroke()
+  ctx.restore()
+}
+
 // ---------- ciclo de dibujo y entrada ----------
 
 const TECLAS = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }
@@ -219,7 +252,7 @@ export function iniciarLateral(e) {
   const gCielo = ctx.createLinearGradient(0, 0, 0, SUELO + 22)
   gCielo.addColorStop(0, '#4d7cb6'); gCielo.addColorStop(0.55, '#a9cbe8'); gCielo.addColorStop(1, '#e6f2fb')
   const capa = (cv, ancho, desp, y = 0) => {
-    const o = Math.round((-(((desp % ancho) + ancho) % ancho)) * s) / s, w = cv.width / s, h = cv.height / s
+    const o = Math.round((-(((desp % ancho) + ancho) % ancho)) * s) / s, w = cv.width / (cv._k || s), h = cv.height / (cv._k || s)
     for (let x = o; x < VW; x += ancho) ctx.drawImage(cv, x, y, w, h)
   }
 
@@ -387,6 +420,7 @@ export function iniciarLateral(e) {
     cam += (objetivo() - cam) * Math.min(1, dt * 5)
     if (finished && p.x > lv.metaX - 70) setMsg('¡Recorriste toda la torre!')
     draw(near, dx !== 0, nc)
+    ctx.setTransform(s, 0, 0, s, 0, 0); drawOrientacion(ctx, lv, stops, dones, p.x, t, hd, sinMovimiento)
     raf = requestAnimationFrame(frame)
   }
   raf = requestAnimationFrame(frame)
