@@ -4,7 +4,7 @@ import { applyHidden } from '../intensificacion/data/hidden'
 import { activityKey, activityProgress } from '../shared/progress'
 import { useAccount, activityChanged } from '../account/store'
 import { escalaCine, estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, poseCaida, sacudidaCaida, FIN_CAIDA, MIN_APROBADO, T, COLS, MARG } from './mapa'
-import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso } from './sprites'
+import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso, drawAmbiente } from './sprites'
 import { juegoDelCurso, genero } from './cursos'
 import Duelo from './Duelo'
 import Dialog from '../shared/Dialog'
@@ -224,8 +224,9 @@ export default function Juego({ course, sectionId, term }) {
 
   useEffect(() => {
     if (open || cofre || !stops.length || !art) return
-    const ctx = canvas.current.getContext('2d')
-    ctx.imageSmoothingEnabled = false
+    const ctx = canvas.current.getContext('2d'), s = art.s || 1, hd = !!art.hd
+    ctx.imageSmoothingEnabled = hd
+    if (hd) ctx.imageSmoothingQuality = 'high'
     const lv = nivel(stops.length), bg = buildLevel(lv, art, marg)
     const visibles = cofres.filter((c) => dones[c.i]).map((c) => ({ ...c, ...lugarCofre(lv, c.i) })).filter((c) => c.cx !== undefined)
     if (!pos.current) pos.current = { ...lv.start, dir: 'up' }
@@ -256,8 +257,9 @@ export default function Juego({ course, sectionId, term }) {
     const sinMovimiento = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     const tecla = window.matchMedia?.('(pointer: coarse)').matches ? '' : ' · Enter'
     const draw = (near, moving, nc) => {
-      const cy = Math.round(cam)
-      ctx.drawImage(bg, 0, cy, viewW, VIEW_H, 0, 0, viewW, VIEW_H)
+      const cy = Math.round(cam * s) / s
+      ctx.drawImage(bg, 0, Math.round(cy * s), viewW * s, VIEW_H * s, 0, 0, viewW * s, VIEW_H * s)
+      ctx.save(); ctx.scale(s, s)
       ctx.save(); ctx.translate(marg * T, 0) // lo que sigue se dibuja en coordenadas del mapa
       Object.entries(lv.gateAt).forEach(([r, i]) => {
         const y = r * T - cy
@@ -268,16 +270,22 @@ export default function Juego({ course, sectionId, term }) {
           const cayendo = stops[i].vence && !sinMovimiento && g.caida < FIN_CAIDA
           const pose = cayendo ? poseCaida(g.caida) : poseGuardian({ vencido: stops[i].vence, golpeado: g.hit > 0, pct: v.pct, amenaza: near === i && states[i] === 'current', t })
           const h = drawGuardian(ctx, art, guards[i].fila, pose, cx, by, { alpha: g.fade, dx: cayendo ? sacudidaCaida(g.caida) : g.hit > 0 ? Math.round(Math.sin(t * 50) * 2 * g.hit) : 0 })
-          if (states[i] === 'current') drawHp(ctx, cx - 8, by - h - 9, v.left, v.max)
-          if (g.dmg > 0) drawDamage(ctx, cx, by - h - 12, g.n, g.dmg)
+          if (states[i] === 'current') drawHp(ctx, cx - 8, by - h - 9, v.left, v.max, hd)
+          if (g.dmg > 0) drawDamage(ctx, cx, by - h - 12, g.n, g.dmg, hd)
         }
       })
       drawChest(ctx, art, 5 * T, T - cy, finished)
       visibles.forEach((c) => drawCofreRepaso(ctx, art, c.x, c.y - cy, abiertos.includes(String(c.n)), t))
       const fy = p.y - cy + HB / 2
       drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 16), moving, obj.puestos)
-      if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : stops[near].exam ? `¡Jefe!${tecla}` : `¡Duelo!${tecla}`)
-      else if (nc >= 0) drawBubble(ctx, p.x, fy + 4, `¡Cofre!${tecla}`)
+      ctx.restore()
+      drawAmbiente(ctx, art, bg, viewW, VIEW_H, cy, marg, t, sinMovimiento)
+      if (near >= 0 || nc >= 0) {
+        ctx.save(); ctx.translate(marg * T, 0)
+        if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : stops[near].exam ? `¡Jefe!${tecla}` : `¡Duelo!${tecla}`, hd)
+        else drawBubble(ctx, p.x, fy + 4, `¡Cofre!${tecla}`, hd)
+        ctx.restore()
+      }
       ctx.restore()
     }
 
@@ -323,7 +331,7 @@ export default function Juego({ course, sectionId, term }) {
   }, [open, cofre, dones.join(), abiertos.join(), obj.puestos.join(), art, marg])
 
   if (!practica) return null
-  const listo = art !== undefined
+  const listo = art !== undefined, esc = art?.s || 1
 
   // Volver a intentar el mismo examen: igual que «Empezar de nuevo» de la actividad (respuestas en blanco, ronda nueva).
   // En el panel del docente sigue contando el primer examen corregido; los reintentos son práctica.
@@ -428,7 +436,7 @@ export default function Juego({ course, sectionId, term }) {
           <div className="juego-area" ref={area}>
           {art === null
             ? <p className="juego-msg" role="alert">No se pudieron cargar los dibujos del juego. Podés seguir con la lista de desafíos.</p>
-            : <canvas ref={canvas} className="juego-canvas" width={viewW} height={VIEW_H} style={cine && caja ? { width: viewW * escalaCine(caja.w, caja.h, viewW, VIEW_H), height: VIEW_H * escalaCine(caja.w, caja.h, viewW, VIEW_H) } : undefined} onClick={() => { act.current = true }} role="img" aria-label="Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián" />}
+            : <canvas ref={canvas} className={`juego-canvas${art?.hd ? ' hd' : ''}`} width={viewW * esc} height={VIEW_H * esc} style={{ ...(art?.suelo?.pasto?.[0] ? { backgroundColor: art.suelo.pasto[0] } : null), ...(cine && caja ? { width: viewW * escalaCine(caja.w, caja.h, viewW, VIEW_H), height: VIEW_H * escalaCine(caja.w, caja.h, viewW, VIEW_H) } : null) }} onClick={() => { act.current = true }} role="img" aria-label="Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián" />}
           {!listo && <p className="juego-msg">Cargando el mapa…</p>}
           <div className="dpad-wrap">
             {hold('up', [0, -1])}{hold('left', [-1, 0])}{hold('right', [1, 0])}{hold('down', [0, 1])}

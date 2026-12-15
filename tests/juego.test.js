@@ -1,4 +1,4 @@
-import { CURSOS_JUEGO, juegoDelCurso, cursoConJuego, genero, SUELO_BOSQUE, SUELO_CUEVA, SUELO_PANTANO, SUELO_VOLCAN } from '../src/juego/cursos'
+import { CURSOS_JUEGO, juegoDelCurso, cursoConJuego, genero, SUELO_BOSQUE, SUELO_CUEVA, SUELO_PANTANO, SUELO_VOLCAN, SUELO_NIEVE } from '../src/juego/cursos'
 import { objetosGanados, ponerObjeto, migrarObjetos, OBJETOS, PIEZAS, MAX_PUESTOS, MIN_EXAMEN, MIN_FUEGO } from '../src/juego/objetos'
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
@@ -122,12 +122,14 @@ describe('modo aventura', () => {
       for (const [id, cfg] of Object.entries(CURSOS_JUEGO)) {
         const curso = COURSES.find((c) => c.id === id)
         expect(curso, `el curso ${id} existe`).toBeTruthy()
-        expect(png(cfg.escenario)).toEqual([224, 112]) // 4×2 objetos de 56
+        const k = cfg.escala || 1
+        expect(png(cfg.escenario)).toEqual([224 * k, 112 * k]) // 4×2 objetos de 56×k
+        if (cfg.heroe) expect(png(cfg.heroe)).toEqual([432 * k, 144 * k]) // 9×3 celdas de 48×k
         const [ancho, alto] = png(cfg.villanos)
-        expect(ancho).toBe(432) // 6 poses de 72
+        expect(ancho).toBe(432 * k) // 6 poses de 72×k
         const filas = [...cfg.guardianes, cfg.jefe].map((g) => g.fila)
         expect(new Set(filas).size).toBe(filas.length)
-        expect(Math.max(...filas)).toBeLessThan(alto / 64)
+        expect(Math.max(...filas)).toBeLessThan(alto / (64 * k))
         // con tantos guardianes como puertas de práctica del cuatrimestre más largo, no se repite ninguno
         const puertas = Math.max(...Object.values(curso.sections).flatMap((s) => s.terms.map((t) => t.activities.find((a) => a.mode === 'practica')?.exercises.length || 0)))
         expect(cfg.guardianes.length, `curso ${id}: puertas ${puertas}`).toBeGreaterThanOrEqual(puertas)
@@ -178,6 +180,30 @@ describe('modo aventura', () => {
       expect(['A', 'B'].every((s) => COURSES.find((x) => x.id === '5').sections[s])).toBe(true) // una sola entrada sirve a las dos secciones
       expect(genero(c.guardianes[2], 'el')).toBe('la') // la Salamandra
       expect(genero(c.jefe, 'vencido')).toBe('vencido')
+    })
+    it('6.º (Torre helada) corre en alta definición 3x ilustrada con 9 guardianes, el Rey Lich y ambiente de nieve', () => {
+      const c = juegoDelCurso('6')
+      expect(c).toMatchObject({
+        nombre: 'Torre helada',
+        escenario: 'escenario-6.png',
+        villanos: 'villanos-6.png',
+        heroe: 'heroe-hd.png',
+        escala: 3,
+        ambiente: 'nieve',
+        suelo: SUELO_NIEVE,
+      })
+      expect(c.guardianes.map((g) => g.nombre)).toEqual([
+        'Yeti', 'Lobo de hielo', 'Fantasma helado', 'Elemental de escarcha', 'Guerrero oso polar',
+        'Búho nival', 'Mago de hielo', 'Caballero de hielo', 'Serpiente de escarcha',
+      ])
+      expect(c.jefe).toMatchObject({ nombre: 'Rey Lich', fila: 9 })
+      expect(genero(c.guardianes[8], 'el')).toBe('la') // la Serpiente de escarcha
+      expect(png('heroe-hd.png')).toEqual([1296, 432]) // 9×3 celdas de 144×144
+      expect(png('escenario-6.png')).toEqual([672, 336]) // 4×2 celdas de 168×168
+      expect(png('villanos-6.png')).toEqual([1296, 1920]) // 6×10 celdas de 216×192
+      for (const id of ['1', '2', '3', '5']) expect(juegoDelCurso(id).escala).toBeUndefined() // los demás cursos siguen en pixel art 1x
+      expect(leerFuente('src/juego/sprites.js')).toContain('export function drawAmbiente')
+      expect(leerFuente('src/juego/aventura.css')).toContain('.juego-canvas.hd')
     })
     it('las frases concuerdan en género: «la Araña», «la Momia», pero «el Golem»', () => {
       const araña = juegoDelCurso('2').guardianes[1], momia = GUARDIANES.find((g) => g.id === 'momia'), golem = GUARDIANES.find((g) => g.id === 'golem')

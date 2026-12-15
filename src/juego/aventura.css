@@ -190,3 +190,8 @@ html.cine-activo, html.cine-activo body { overflow: hidden; }
   .juego-stage.cine .juego-card { z-index: 4; }
 }
 .juego-reiniciar { margin-top: .6rem; }
+/* Modo alta definición 2D ilustrada (6.º año, Torre helada): suavizado natural en lugar de píxeles duros. */
+.juego-canvas.hd, .duelo-sprite.hd, .jefe-sprite.hd, .jefe-res-sprite.hd, .armario-vista.hd { image-rendering: auto; }
+.jefe-entrada.hielo { background: radial-gradient(circle at 50% 45%, rgba(18, 68, 112, .94), rgba(7, 14, 28, .98) 72%); }
+.jefe-entrada.hielo .jefe-sprite { filter: drop-shadow(0 0 22px rgba(96, 212, 255, .7)); }
+.jefe-entrada.hielo .jefe-rol { color: #b8ecff; }

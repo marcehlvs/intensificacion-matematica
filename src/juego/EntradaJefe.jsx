@@ -24,10 +24,15 @@ export default function EntradaJefe({ guardian, art, onClose }) {
     return () => { window.removeEventListener('keydown', onKey); if (id) clearTimeout(id) }
   }, [onClose])
 
+  const esc = art?.s || 1, hd = !!art?.hd, hielo = art?.ambiente === 'nieve'
+
   useEffect(() => {
     const c = canvas.current
     if (!c || !art?.vil) return
-    const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false
+    const ctx = c.getContext('2d')
+    ctx.setTransform(esc, 0, 0, esc, 0, 0)
+    ctx.imageSmoothingEnabled = hd
+    if (hd) ctx.imageSmoothingQuality = 'high'
     let t = 0, raf = 0
     const dibujar = () => {
       ctx.clearRect(0, 0, VIL_W, VIL_H)
@@ -37,14 +42,14 @@ export default function EntradaJefe({ guardian, art, onClose }) {
     }
     dibujar()
     return () => cancelAnimationFrame(raf)
-  }, [art, guardian])
+  }, [art, guardian, esc, hd])
 
   return (
-    <div className="jefe-entrada" role="dialog" aria-modal="true" aria-labelledby="jefe-titulo" onClick={onClose}>
+    <div className={`jefe-entrada${hielo ? ' hielo' : ''}`} role="dialog" aria-modal="true" aria-labelledby="jefe-titulo" onClick={onClose}>
       <div className="jefe-flash" aria-hidden="true" />
       <div className="jefe-cuerpo">
         {art?.vil
-          ? <canvas ref={canvas} className="jefe-sprite" width={VIL_W} height={VIL_H} aria-hidden="true" />
+          ? <canvas ref={canvas} className={`jefe-sprite${hd ? ' hd' : ''}`} width={VIL_W * esc} height={VIL_H * esc} aria-hidden="true" />
           : <span className="jefe-sprite jefe-emoji" aria-hidden="true">🛡️</span>}
         <p className="jefe-rol">Guardián del Examen 1</p>
         <h2 id="jefe-titulo">¡{guardian.nombre}!</h2>

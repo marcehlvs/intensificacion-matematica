@@ -30,20 +30,25 @@ export default function ResultadoJefe({ guardian, art, nota, onCerrar, onMapa, o
     return () => window.removeEventListener('keydown', onKey)
   }, [onCerrar])
 
+  const esc = art?.s || 1, hd = !!art?.hd
+
   useEffect(() => {
     const c = canvas.current
     if (!c || !art?.vil) return
-    const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false
+    const ctx = c.getContext('2d')
+    ctx.setTransform(esc, 0, 0, esc, 0, 0)
+    ctx.imageSmoothingEnabled = hd
+    if (hd) ctx.imageSmoothingQuality = 'high'
     ctx.clearRect(0, 0, VIL_W, VIL_H)
     const pose = !r.vence ? POSE.A : caida === null ? POSE.VENCIDO : poseCaida(caida)
     drawGuardian(ctx, art, guardian.fila, pose, VIL_W / 2, VIL_H - 2, { dx: caida === null ? 0 : sacudidaCaida(caida) })
-  }, [art, guardian, r.vence, caida])
+  }, [art, guardian, r.vence, caida, esc, hd])
 
   return (
     <div className={`jefe-res ${r.vence ? 'gana' : 'resiste'}`} role="alertdialog" aria-modal="true" aria-labelledby="jefe-res-titulo" aria-describedby="jefe-res-texto">
       <div className="jefe-res-cuerpo">
         {art?.vil
-          ? <canvas ref={canvas} className="jefe-res-sprite" width={VIL_W} height={VIL_H} aria-hidden="true" />
+          ? <canvas ref={canvas} className={`jefe-res-sprite${hd ? ' hd' : ''}`} width={VIL_W * esc} height={VIL_H * esc} aria-hidden="true" />
           : <span className="jefe-res-sprite jefe-res-emoji" aria-hidden="true">{r.vence ? '🏆' : '🛡️'}</span>}
         <p className="jefe-res-rol">{r.vence ? 'Examen 1 · vencido' : 'Examen 1 · no alcanzó'}</p>
         <h2 id="jefe-res-titulo">{r.vence ? `¡Venciste ${genero(guardian, 'al')} ${guardian.nombre}!` : `${genero(guardian, 'El')} ${guardian.nombre} resistió`}</h2>

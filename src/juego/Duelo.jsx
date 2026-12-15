@@ -59,14 +59,18 @@ export default function Duelo({ stop, guardian, art, onVolver, onReintentar }) {
   const caida = useCaida(m.vence)
   const pose = caida !== null ? poseCaida(caida) : poseGuardian({ vencido: m.vence, golpeado: golpe > 0, pct, t: tick * 0.5 })
   const dx = caida !== null ? sacudidaCaida(caida) : 0
+  const esc = art?.s || 1, hd = !!art?.hd
 
   useEffect(() => {
     const c = canvas.current
     if (!c || !art?.vil) return
-    const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false
+    const ctx = c.getContext('2d')
+    ctx.setTransform(esc, 0, 0, esc, 0, 0)
+    ctx.imageSmoothingEnabled = hd
+    if (hd) ctx.imageSmoothingQuality = 'high'
     ctx.clearRect(0, 0, VIL_W, VIL_H)
     drawGuardian(ctx, art, guardian.fila, pose, VIL_W / 2, VIL_H - 2, { dx })
-  }, [art, guardian, pose, dx])
+  }, [art, guardian, pose, dx, esc, hd])
 
   if (!max) return null
   const msg = m.vence
@@ -84,7 +88,7 @@ export default function Duelo({ stop, guardian, art, onVolver, onReintentar }) {
     {cartel && <ResultadoJefe guardian={guardian} art={art} nota={m.nota} onCerrar={() => setCartel(false)} onMapa={() => { setCartel(false); onVolver() }} onReintentar={() => { setCartel(false); onReintentar() }} />}
     <aside className={`duelo${golpe ? ' hit' : ''}${m.vence ? ' won' : ''}`} aria-label={`Duelo contra ${guardian.nombre}`}>
       {art?.vil
-        ? <canvas ref={canvas} className="duelo-sprite" width={VIL_W} height={VIL_H} aria-hidden="true" />
+        ? <canvas ref={canvas} className={`duelo-sprite${hd ? ' hd' : ''}`} width={VIL_W * esc} height={VIL_H * esc} aria-hidden="true" />
         : <span className="duelo-sprite duelo-emoji" aria-hidden="true">⚔️</span>}
       <div className="duelo-info">
         <b>{guardian.nombre}</b>

@@ -10,13 +10,18 @@ export default function Armario({ art, ganados, puestos, onAlternar, abierto }) 
   const canvas = useRef(null)
   const [aviso, setAviso] = useState('')
 
+  const esc = art?.s || 1, hd = !!art?.hd
+
   useEffect(() => {
     const c = canvas.current
     if (!c || !art) return
-    const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false
-    ctx.clearRect(0, 0, c.width, c.height)
+    const ctx = c.getContext('2d')
+    ctx.setTransform(esc, 0, 0, esc, 0, 0)
+    ctx.imageSmoothingEnabled = hd
+    if (hd) ctx.imageSmoothingQuality = 'high'
+    ctx.clearRect(0, 0, 48, 49)
     drawHero(ctx, art, 24, 47, 'down', 0, false, puestos)
-  }, [art, puestos.join()])
+  }, [art, puestos.join(), esc, hd])
 
   const nombres = OBJETOS.filter((o) => puestos.includes(o.id)).map((o) => o.nombre)
   const proximo = OBJETOS.find((o) => !ganados.includes(o.id))
@@ -25,7 +30,7 @@ export default function Armario({ art, ganados, puestos, onAlternar, abierto }) 
     <details className="juego-details" open={abierto}>
       <summary className="juego-h2">Objetos del personaje ({ganados.length}/{OBJETOS.length})</summary>
       <div className="armario">
-        {art && <canvas ref={canvas} className="armario-vista" width={48} height={49} role="img"
+        {art && <canvas ref={canvas} className={`armario-vista${hd ? ' hd' : ''}`} width={48 * esc} height={49 * esc} style={art?.suelo?.pasto?.[0] ? { backgroundColor: art.suelo.pasto[0] } : undefined} role="img"
           aria-label={nombres.length ? `Tu personaje lleva: ${nombres.join(', ')}` : 'Tu personaje, sin objetos puestos'} />}
         <ul className="armario-lista">
           {OBJETOS.map((o) => {

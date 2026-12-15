@@ -83,7 +83,7 @@ export const CURSOS_JUEGO = {
   1: { nombre: 'Bosque', escenario: 'escenario.png', villanos: 'villanos.png', suelo: SUELO_BOSQUE, guardianes: GUARDIANES_1, jefe: JEFE_1 },
   2: { nombre: 'Cueva de cristales', escenario: 'escenario-2.png', villanos: 'villanos-2.png', suelo: SUELO_CUEVA, guardianes: GUARDIANES_2, jefe: JEFE_2 },
   5: { nombre: 'Volcán', escenario: 'escenario-5.png', villanos: 'villanos-5.png', suelo: SUELO_VOLCAN, guardianes: GUARDIANES_5, jefe: JEFE_5 },
-  6: { nombre: 'Torre helada', escenario: 'escenario-6.png', villanos: 'villanos-6.png', suelo: SUELO_NIEVE, guardianes: GUARDIANES_6, jefe: JEFE_6 },
+  6: { nombre: 'Torre helada', escenario: 'escenario-6.png', villanos: 'villanos-6.png', heroe: 'heroe-hd.png', escala: 3, ambiente: 'nieve', suelo: SUELO_NIEVE, guardianes: GUARDIANES_6, jefe: JEFE_6 },
   3: { nombre: 'Pantano encantado', escenario: 'escenario-3.png', villanos: 'villanos-3.png', suelo: SUELO_PANTANO, guardianes: GUARDIANES_3, jefe: JEFE_3 },
 }
 
