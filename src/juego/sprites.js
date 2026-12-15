@@ -32,13 +32,6 @@ function trims(img, cols, cw, ch) {
   return { img, t: out }
 }
 
-function grayOf(img) { // el héroe empieza en gris y gana color con el avance
-  const [c, x] = scratch(img), im = x.getImageData(0, 0, c.width, c.height), d = im.data
-  for (let i = 0; i < d.length; i += 4) { const g = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; d[i] = d[i + 1] = d[i + 2] = g }
-  x.putImageData(im, 0, 0)
-  return c
-}
-
 // El héroe y los objetos son iguales en todos los cursos (se cargan una sola vez); el escenario, el suelo y los guardianes son de cada curso.
 let compartido
 const porCurso = new Map()
@@ -49,7 +42,7 @@ export function loadArt(cursoId = '1') {
     compartido ||= Promise.all([load('heroe.png'), load('objetos.png')])
     // La hoja de guardianes es opcional: si falta, el juego sigue sin ellos.
     porCurso.set(cursoId, Promise.all([compartido, load(cfg.escenario), cfg.villanos ? load(cfg.villanos) : null]).then(([[heroe, obj], esc, vil]) =>
-      heroe && esc && obj ? { heroe, gris: grayOf(heroe), esc: trims(esc, 4, 56, 56), obj: trims(obj, 4, 40, 40), vil: vil ? trims(vil, VIL_COLS, VIL_W, VIL_H) : null, suelo: cfg.suelo || SUELO_BOSQUE } : null))
+      heroe && esc && obj ? { heroe, esc: trims(esc, 4, 56, 56), obj: trims(obj, 4, 40, 40), vil: vil ? trims(vil, VIL_COLS, VIL_W, VIL_H) : null, suelo: cfg.suelo || SUELO_BOSQUE } : null))
   }
   return porCurso.get(cursoId)
 }
@@ -161,8 +154,8 @@ export function drawCofreRepaso(ctx, a, x, y, abierto, t) {
   ctx.fillStyle = '#ffc531'; ctx.fillText('✦', x + T / 2, y - 2 + dy)
 }
 
-// Héroe: 4 direcciones (la derecha es el espejo de la izquierda) y pasos. Gris al empezar, a todo color al terminar.
-export function drawHero(ctx, a, fx, fy, dir, step, moving, color, puestos = []) {
+// Héroe: 4 direcciones (la derecha es el espejo de la izquierda) y pasos. Siempre a todo color.
+export function drawHero(ctx, a, fx, fy, dir, step, moving, puestos = []) {
   const row = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, col = !moving ? 0 : row === 2 ? 1 + (step % 8) : [1, 0, 2, 0][Math.floor(step / 2) % 4] // de costado: ciclo de 8 cuadros
   const sx = col * HERO_W, sy = row * HERO_H, px = Math.round(fx), x = px - HERO_W / 2, y = Math.round(fy) - (HERO_H - 1)
   rect(ctx, 'rgba(0,0,0,.25)', px - 8, Math.round(fy) - 1, 16, 3)
@@ -174,10 +167,7 @@ export function drawHero(ctx, a, fx, fy, dir, step, moving, color, puestos = [])
     ;(o[vista]?.[capa] || []).forEach(([rx, ry, rw, rh, c]) => rect(ctx, c, x + rx, y + ry, rw, rh))
   })
   piezas('atras')
-  ctx.drawImage(a.gris, sx, sy, HERO_W, HERO_H, x, y, HERO_W, HERO_H)
-  ctx.globalAlpha = color
   ctx.drawImage(a.heroe, sx, sy, HERO_W, HERO_H, x, y, HERO_W, HERO_H)
-  ctx.globalAlpha = 1 // los objetos se ven siempre a todo color
   piezas('sobre')
   ctx.restore()
 }

@@ -38,6 +38,7 @@ def reducir(rgb, mask, k):
         plano = (((idx == i) & mask) * 255).astype(np.uint8)
         votos.append(np.array(Image.fromarray(plano).resize((nw, nh), Image.BOX), dtype=float) * peso)
     out = colores[np.argmax(np.stack(votos), 0)]
+    out = (255 * (out / 255.0) ** 0.78).astype(np.uint8)  # aclara los oscuros: el traje se veía opaco
     return Image.fromarray(np.dstack([out, np.where(cobertura > 120, 255, 0).astype(np.uint8)]), 'RGBA')
 
 

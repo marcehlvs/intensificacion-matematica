@@ -43,7 +43,7 @@ const EXERCISES = {
     return {
       ...e, title: 'Números complejos', statement: 'Escribí los ángulos en grados, con un decimal.',
       items: [
-        withFields(forms, [final(mod, 'Módulo $|z|$ ='), final(arg, 'Argumento ='), complex(re, im, 'Conjugado $\\bar{z}$ =')]),
+        withFields(forms, [final(mod, 'Módulo $|z|$ ='), final(arg, 'Argumento ='), { ...complex(re, im, 'Conjugado $\\bar{z}$ ='), aria: 'Conjugado:' }]),
         withFields(polar, [polar.fields[0], complex(polar.fields[1], polar.fields[2], 'Forma binómica:')], {
           paper: polar.prompt.replace('elegí su forma trigonométrica y escribilo en forma binómica', 'escribilo en forma trigonométrica y en forma binómica'),
         }),

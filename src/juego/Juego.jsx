@@ -275,7 +275,7 @@ export default function Juego({ course, sectionId, term }) {
       drawChest(ctx, art, 5 * T, T - cy, finished)
       visibles.forEach((c) => drawCofreRepaso(ctx, art, c.x, c.y - cy, abiertos.includes(String(c.n)), t))
       const fy = p.y - cy + HB / 2
-      drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 16), moving, dones.filter(Boolean).length / stops.length, obj.puestos)
+      drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 16), moving, obj.puestos)
       if (near >= 0) drawBubble(ctx, p.x, fy + 4, states[near] === 'locked' ? 'Bloqueada' : stops[near].exam ? `¡Jefe!${tecla}` : `¡Duelo!${tecla}`)
       else if (nc >= 0) drawBubble(ctx, p.x, fy + 4, `¡Cofre!${tecla}`)
       ctx.restore()

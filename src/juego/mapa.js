@@ -1,5 +1,5 @@
 // Lógica pura del modo aventura (sin React ni canvas, para poder probarla).
-import { fieldsOf, countedItems, isItemOk, scoreOf } from '../intensificacion/engine/check'
+import { fieldsOf, countedItems, isItemOk, scoreOf, show } from '../intensificacion/engine/check'
 import { MIN_FUEGO } from './objetos'
 import { CURSOS_JUEGO } from './cursos'
 
@@ -127,7 +127,8 @@ export function vidaJefe(prog) {
   const max = prog?.total || 0
   if (!prog || prog.status !== 'done') return { max, left: max, pct: 1, vencido: false, esperando: false, retirado: false }
   if (prog.hidden) return { max, left: max, pct: 1, vencido: false, esperando: true, retirado: false }
-  const left = Math.max(0, Math.min(max, Math.round(max * (1 - prog.pct / 100))))
+  // vencido = sin vida (la barra no puede contradecir al dibujo); si resiste, le queda lo que faltó para 100
+  const left = prog.pct >= MIN_APROBADO ? 0 : Math.max(0, Math.min(max, Math.round(max * (1 - prog.pct / 100))))
   return { max, left, pct: max ? left / max : 1, vencido: prog.pct >= MIN_APROBADO, esperando: false, retirado: true }
 }
 
@@ -167,11 +168,24 @@ export function lugarCofre(lv, i) {
   return { c, r, x: c * T, y: r * T, cx: c * T + T / 2, cy: r * T + T / 2 }
 }
 
+// La respuesta correcta de un casillero, escrita como la tipearía un alumno (cada tipo tiene su formato).
+export function respuestaDe(f) {
+  if (f.kind === 'polar' || f.kind === 'sci' || f.kind === 'angle') return f.answer.map(String)
+  if (f.kind === 'pair') return `(${f.answer[0]} ; ${f.answer[1]})`.replace(/\./g, ',')
+  if (['complex', 'surd', 'surdfrac', 'factor', 'conj'].includes(f.kind)) return show(f)
+  if (f.kind === 'numset') return f.answer === '∅' ? '∅' : f.answer.join(' ; ')
+  if (f.kind === 'line') return `0,${f.b};1,${f.m + f.b}`
+  if (f.kind === 'lines') return f.lines.map((l) => `0,${l.b};1,${l.m + l.b}`).join('|')
+  if (f.kind === 'ray') return `${f.end}|${f.closed ? 'c' : 'a'}|${f.dir}`
+  if (f.kind === 'point') return String(f.value)
+  return String(f.answer)
+}
+
 // Modo prueba del docente: estado de un examen entregado con todas las respuestas correctas (puntaje todavía sin ver).
 export function examenResuelto(activity, previo = {}) {
   const values = {}
   activity.exercises.forEach((e) => e.items.forEach((item) => fieldsOf(item).forEach((f) => {
-    values[f.key] = Array.isArray(f.answer) ? f.answer.map(String) : String(f.answer)
+    values[f.key] = respuestaDe(f)
   })))
   return { values, checked: {}, submitted: true, round: (previo.round || 0) + 1 }
 }

@@ -8,6 +8,7 @@ export const MAX_PUESTOS = 3 // más que eso lo disfraza demasiado
 
 const AZ = '#2f5fd0', AZD = '#1d3a8a', BL = '#ffffff', M = '#141a2b'
 const G = '#ffc531', GD = '#b97a00', RJ = '#c4263f', RJD = '#8f1f33', FO = '#e0a526'
+const CN = '#17131f', CNL = '#343045'
 const AC = '#d9e2ef', ACD = '#8a98b0', MA = '#8a5a2b', MAD = '#5b3a1a'
 
 const mover = (piezas, dx, dy) => piezas.map(([x, y, w, h, c]) => [x + dx, y + dy, w, h, c])
@@ -42,11 +43,11 @@ export const PIEZAS = {
     b: { sobre: espejo(ESPADA_FUEGO_F) },
     s: { sobre: mover([[1, 26, 13, 4, FR3], [1, 27, 13, 2, FR2], [0, 27, 1, 2, FR2], [2, 22, 2, 4, FR1], [5, 21, 2, 5, FR2], [8, 23, 2, 3, FR1], [11, 22, 2, 4, FR3], [4, 30, 2, 2, FR1], [9, 30, 2, 2, FR3], [14, 24, 1, 8, G], [15, 27, 3, 2, MA]], 6, 5) },
   },
-  // Capa roja con forro dorado.
+  // Capa negra con forro rojo y broche dorado: cae desde los hombros y se abre abajo.
   capa: {
-    f: { atras: [[10, 23, 6, 18, RJ], [32, 23, 6, 18, RJ], [15, 23, 1, 18, FO], [32, 23, 1, 18, FO], [10, 41, 6, 1, RJD], [32, 41, 6, 1, RJD]], sobre: [[21, 21, 6, 2, G]] },
-    b: { sobre: [[15, 22, 18, 18, RJ], [19, 23, 1, 17, RJD], [24, 23, 1, 17, RJD], [28, 23, 1, 17, RJD], [15, 40, 18, 2, FO]] },
-    s: { atras: [[26, 22, 10, 19, RJ], [32, 27, 4, 14, RJD], [26, 41, 10, 1, FO]], sobre: [[22, 21, 3, 2, G]] },
+    f: { atras: [[13, 22, 22, 4, CN], [11, 26, 26, 6, CN], [9, 32, 30, 6, CN], [8, 38, 32, 5, CN], [11, 26, 1, 6, RJ], [36, 26, 1, 6, RJ], [9, 32, 1, 6, RJ], [38, 32, 1, 6, RJ], [8, 38, 1, 5, RJ], [39, 38, 1, 5, RJ], [8, 43, 6, 1, RJ], [34, 43, 6, 1, RJ]], sobre: [[18, 21, 2, 2, G], [28, 21, 2, 2, G]] },
+    b: { sobre: [[16, 21, 16, 3, CN], [14, 24, 20, 7, CN], [13, 31, 22, 6, CN], [12, 37, 24, 5, CN], [19, 25, 1, 16, CNL], [24, 27, 1, 14, CNL], [29, 25, 1, 16, CNL], [13, 31, 1, 6, RJ], [34, 31, 1, 6, RJ], [12, 37, 1, 5, RJ], [35, 37, 1, 5, RJ], [12, 42, 24, 1, RJ]] },
+    s: { atras: [[24, 22, 6, 6, CN], [26, 28, 7, 7, CN], [27, 35, 10, 7, CN], [32, 28, 1, 7, RJ], [36, 35, 1, 7, RJ], [27, 42, 10, 1, RJ]], sobre: [[22, 21, 2, 2, G]] },
   },
 }
 

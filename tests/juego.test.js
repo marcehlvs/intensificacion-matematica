@@ -308,8 +308,8 @@ describe('modo aventura', () => {
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 0, hidden: true })).toMatchObject({ left: 10, esperando: true, vencido: false })
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 0, hidden: false })).toMatchObject({ left: 10, vencido: false, retirado: true })
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 59, hidden: false })).toMatchObject({ left: 4, vencido: false, retirado: true }) // 59 no alcanza
-    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 60, hidden: false })).toMatchObject({ left: 4, vencido: true, retirado: true }) // 60 lo vence
-    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 70, hidden: false })).toMatchObject({ left: 3, vencido: true })
+    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 60, hidden: false })).toMatchObject({ left: 0, vencido: true, retirado: true }) // 60 lo vence
+    expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 70, hidden: false })).toMatchObject({ left: 0, vencido: true })
     expect(vidaJefe({ status: 'done', done: 10, total: 10, pct: 100, hidden: false })).toMatchObject({ left: 0, vencido: true })
   })
 
@@ -432,5 +432,18 @@ describe('caída del vencido', () => {
   it('se lo ve parado antes de quedar en el piso', async () => {
     const { poseCaida, POSE, FIN_CAIDA } = await import('../src/juego/mapa')
     expect([0, 900, 1500, FIN_CAIDA].map(poseCaida)).toEqual([POSE.A, POSE.GOLPE, POSE.ATURDIDO, POSE.VENCIDO])
+  })
+})
+
+describe('modo prueba del docente', () => {
+  it('las respuestas que completa se corrigen como correctas en todos los exámenes', async () => {
+    const { examenResuelto } = await import('../src/juego/mapa')
+    const { isItemOk } = await import('../src/intensificacion/engine/check')
+    const mal = []
+    COURSES.forEach((c) => Object.values(c.sections).forEach((s) => s.terms.forEach((t) => t.activities.filter((a) => a.mode === 'examen').forEach((a) => {
+      const { values } = examenResuelto(a)
+      a.exercises.forEach((e) => e.items.forEach((i) => { if (!isItemOk(i, values)) mal.push(`${c.id} ${a.id} ${i.id}`) }))
+    }))))
+    expect(mal).toEqual([])
   })
 })

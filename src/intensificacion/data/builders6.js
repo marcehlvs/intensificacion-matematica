@@ -204,7 +204,7 @@ export function cplxPolarToBinomial(id, rad, theta, position) {
 
 const I_NAMES = ['1', 'i', `${M}1`, `${M}i`]
 export function iPowers(id, ks) {
-  return item(id, 'Calculá cada potencia de $i$.', ks.map((k) => sel(`i^${k} =`, I_NAMES, I_NAMES[((k % 4) + 4) % 4])), [
+  return item(id, 'Calculá cada potencia de $i$.', ks.map((k) => ({ ...sel(`$i^{${k}}$ =`, I_NAMES, I_NAMES[((k % 4) + 4) % 4]), aria: `i a la ${k}:` })), [
     'Las potencias de $i$ se repiten de a cuatro: $i^0 = 1$, $i^1 = i$, $i^2 = -1$, $i^3 = -i$, $i^4 = 1$, …',
     ...ks.map((k) => r`$${k} = 4 \cdot ${Math.floor(k / 4)} + ${k % 4}$, entonces $i^{${k}} = i^{${k % 4}} = ${I_NAMES[k % 4].replace(M, '-')}$.`),
   ])

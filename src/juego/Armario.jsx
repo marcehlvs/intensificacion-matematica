@@ -15,7 +15,7 @@ export default function Armario({ art, ganados, puestos, onAlternar, abierto }) 
     if (!c || !art) return
     const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = false
     ctx.clearRect(0, 0, c.width, c.height)
-    drawHero(ctx, art, 24, 47, 'down', 0, false, 1, puestos)
+    drawHero(ctx, art, 24, 47, 'down', 0, false, puestos)
   }, [art, puestos.join()])
 
   const nombres = OBJETOS.filter((o) => puestos.includes(o.id)).map((o) => o.nombre)
