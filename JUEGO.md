@@ -121,11 +121,11 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 2. ~~**Orientación**~~ **Hecha el 15/12/2026 en 6.º** (barrita arriba con las puertas, la meta y dónde está el héroe).
 3. **Celular real:** probar el tamaño de los botones, el salto y el modo cine acostado. Es lo único que no se pudo verificar; en el navegador de prueba de escritorio el salto, la deformación, el polvo y el fuego se vieron bien y sin errores en la consola. Tampoco se pudo oír cómo suenan los efectos en cada aparato.
 4. **Rendimiento:** el fondo en alta definición ocupaba unos 20 MB de memoria; el 15/12/2026 se bajaron unos 9 MB guardando las capas lejanas (montañas y pinos) a 2× en lugar de 3×. Falta **medirlo en un celular viejo**.
-5. **Otros cursos:** el estilo lateral se puede llevar a 1.º, 2.º, 3.º y 5.º, pero cada uno necesita su propio fondo (bosque, cueva, pantano, volcán). Ahí también falta darles los sonidos nuevos (pasos, viento, crepitar), que hoy son solo del modo lateral.
+5. **Otros cursos:** el estilo lateral se puede llevar a 1.º, 2.º, 3.º y 5.º, pero cada uno necesita su propio fondo (bosque, cueva, pantano, volcán) y láminas ilustradas en alta definición. **Los prompts están listos en `PROMPTS_LATERAL.md`** (15/12/2026), junto con la lámina de salto. Falta que el docente genere las láminas (un curso por vez, todas juntas); después hay que generalizar `capas()` de `lateral.js`, que hoy dibuja solo nieve, con la paleta de cada curso. Ahí también falta darles los sonidos nuevos (pasos, viento, crepitar), que hoy son solo del modo lateral.
 
 **Opcional, a decidir:**
 
-- **Lámina de salto (4 cuadros de perfil: agachado, subiendo, bajando y aterrizando)** para un resultado más fino. Hoy el salto reutiliza un cuadro de la caminata con estirón, aplastón e inclinación; si no convence, se pasa el prompt de la lámina.
+- **Lámina de salto (4 cuadros de perfil: agachado, subiendo, bajando y aterrizando; prompt en `PROMPTS_LATERAL.md`)** para un resultado más fino. Hoy el salto reutiliza un cuadro de la caminata con estirón, aplastón e inclinación; si no convence, se pasa el prompt de la lámina.
 - **Salto «de borde» (coyote time):** no se implementó porque el terreno es plano y no tiene bordes ni huecos, así que no habría diferencia; se agrega cuando haya plataformas.
 - Si se suma el video del hechicero invocando espíritus a la entrada del jefe (pesa 8 MB y no es una hoja de dibujos).
 - Hojas de sprites de Leo, Sofía, Ada y Alan (parado y caminando en cuatro direcciones). Los guardianes ya están.
@@ -143,6 +143,7 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 
 ## Archivos
 
+- `PROMPTS_LATERAL.md`: prompts de la lámina de salto, de los escenarios laterales (1.º, 2.º, 3.º y 5.º) y cómo adaptar los de guardianes.
 - `src/juego/lateral.js`: modo lateral de 6.º: lógica pura (puertas, freno delante de la puerta cerrada, salto con salto guardado, paisaje, cofres), polvo de nieve, deformación del héroe al saltar y sonidos, capas del fondo y ciclo de dibujo (`iniciarLateral`). Pruebas en `tests/lateral.test.js`.
 - `src/juego/Juego.jsx`: pantalla del juego, movimiento, celebración de puertas, puntaje y apertura de ejercicios.
 - `src/juego/Duelo.jsx`: banner de duelo dentro del desafío (vida del guardián en vivo).
