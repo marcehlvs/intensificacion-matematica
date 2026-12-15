@@ -1,4 +1,4 @@
-import { CURSOS_JUEGO, juegoDelCurso, cursoConJuego, genero, SUELO_BOSQUE, SUELO_CUEVA } from '../src/juego/cursos'
+import { CURSOS_JUEGO, juegoDelCurso, cursoConJuego, genero, SUELO_BOSQUE, SUELO_CUEVA, SUELO_PANTANO, SUELO_VOLCAN } from '../src/juego/cursos'
 import { objetosGanados, ponerObjeto, migrarObjetos, OBJETOS, PIEZAS, MAX_PUESTOS, MIN_EXAMEN, MIN_FUEGO } from '../src/juego/objetos'
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
@@ -114,7 +114,7 @@ describe('modo aventura', () => {
       expect(SUELO_BOSQUE.pasto).toEqual(['#86c06c', '#7fb866', '#8ac671']) // el suelo del bosque no cambió
       expect(cursoConJuego('1')).toBe(true)
       expect(cursoConJuego(1)).toBe(true)
-      expect(cursoConJuego('3')).toBe(false)
+      expect(cursoConJuego('6')).toBe(false) // 6.º todavía no tiene láminas
       expect(cursoConJuego('constructor')).toBe(false)
     })
     it('cada curso con juego tiene sus hojas con el tamaño que espera el juego y guardianes de sobra', () => {
@@ -156,6 +156,28 @@ describe('modo aventura', () => {
       const de1 = new Set([...CURSOS_JUEGO[1].guardianes, CURSOS_JUEGO[1].jefe].map((g) => g.nombre))
       for (const g of [...c.guardianes, c.jefe]) expect(de1.has(g.nombre)).toBe(false) // no se repite ninguno de 1.º
     })
+    it('3.º (Pantano encantado) tiene 6 guardianes comunes, la Hidra de jefe y su propio piso', () => {
+      const c = juegoDelCurso('3')
+      expect(c.nombre).toBe('Pantano encantado')
+      expect(c.guardianes.map((g) => g.nombre)).toEqual(['Rana venenosa', 'Cocodrilo', 'Bruja del pantano', 'Hongo gigante', 'Planta carnívora', 'Hombre de barro'])
+      expect(c.jefe).toMatchObject({ nombre: 'Hidra', fila: 6, f: true })
+      expect(png('villanos-3.png')).toEqual([432, 448]) // 7 personajes × 6 poses de 72×64
+      expect(c.suelo).toBe(SUELO_PANTANO)
+      expect(SUELO_PANTANO.pasto).not.toEqual(SUELO_CUEVA.pasto)
+      expect(genero(c.jefe, 'vencido')).toBe('vencida')
+    })
+    it('5.º (Volcán) tiene 6 guardianes comunes, el Dragón rojo y su propio piso (A y B comparten)', () => {
+      const c = juegoDelCurso('5')
+      expect(c.nombre).toBe('Volcán')
+      expect(c.guardianes.map((g) => g.nombre)).toEqual(['Diablillo', 'Elemental de fuego', 'Salamandra de lava', 'Cíclope', 'Gárgola', 'Ave de fuego'])
+      expect(c.jefe).toMatchObject({ nombre: 'Dragón rojo', fila: 6 })
+      expect(png('villanos-5.png')).toEqual([432, 448])
+      expect(c.suelo).toBe(SUELO_VOLCAN)
+      expect(SUELO_VOLCAN.pasto).not.toEqual(SUELO_PANTANO.pasto)
+      expect(['A', 'B'].every((s) => COURSES.find((x) => x.id === '5').sections[s])).toBe(true) // una sola entrada sirve a las dos secciones
+      expect(genero(c.guardianes[2], 'el')).toBe('la') // la Salamandra
+      expect(genero(c.jefe, 'vencido')).toBe('vencido')
+    })
     it('las frases concuerdan en género: «la Araña», «la Momia», pero «el Golem»', () => {
       const araña = juegoDelCurso('2').guardianes[1], momia = GUARDIANES.find((g) => g.id === 'momia'), golem = GUARDIANES.find((g) => g.id === 'golem')
       expect(araña.f && momia.f).toBe(true)
@@ -185,6 +207,19 @@ describe('modo aventura', () => {
       expect(480 * e).toBeLessThanOrEqual(w + 0.001)
       expect(288 * e).toBeLessThanOrEqual(h + 0.001)
     }
+  })
+  it('los prompts de 5.º y 6.º están completos: 19 láminas, sin corchetes sin reemplazar y los comunes sin corona', () => {
+    const md = leerFuente('PROMPTS_LAMINAS_5_Y_6.md')
+    const bloques = [...md.matchAll(/```\n([\s\S]*?)\n```/g)].map((m) => m[1])
+    expect(bloques).toHaveLength(19) // 5.º: escenario + 6 + jefe = 8 · 6.º: escenario + 9 + jefe = 11
+    for (const b of bloques) expect(b).not.toMatch(/\[[A-ZÑ ]{3,}\]/)
+    expect(md).toContain('--guardianes 6')
+    expect(md).toContain('--guardianes 9')
+    const comunes = bloques.filter((b) => b.includes('Regular enemy'))
+    expect(comunes).toHaveLength(15) // 6 + 9
+    for (const b of comunes) expect(b).toContain('no crown')
+    expect(bloques.filter((b) => b.includes('Boss enemy'))).toHaveLength(2)
+    expect(bloques.filter((b) => b.includes('Pixel art asset sheet'))).toHaveLength(2) // un escenario por curso
   })
   it('modo cine: dentro de un ejercicio no se bloquea el scroll (la barra y el panel «Mapa» son sticky)', () => {
     const src = leerFuente('src/juego/Juego.jsx')

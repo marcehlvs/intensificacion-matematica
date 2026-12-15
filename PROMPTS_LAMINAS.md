@@ -1,6 +1,6 @@
 # Prompts para generar las láminas del modo aventura
 
-Última actualización: 13 de diciembre de 2026. Complementa a `JUEGO.md` (sección «Cómo sumar un curso») y reemplaza a los prompts del
+Última actualización: 14 de diciembre de 2026 (prompts completos de 5.º y 6.º). Complementa a `JUEGO.md` (sección «Cómo sumar un curso») y reemplaza a los prompts del
 documento «Modo aventura: plan de la próxima consulta». Se ajustó con lo que salió bien y mal al hacer **2.º año** (Cueva de cristales).
 Los prompts van en inglés porque la IA suele responder mejor; se pegan tal cual, reemplazando lo que está entre `[corchetes]`.
 
@@ -10,8 +10,8 @@ Los prompts van en inglés porque la IA suele responder mejor; se pegan tal cual
 |---|---|---|---|---|---|
 | 1.º | hecho (bosque) | 5, hechos | hecho | 0 | — |
 | 2.º | hecho (cueva de cristales) | 5, hechos | hecho | 0 | — |
-| 3.º | 1 (pantano) | 6 | 1 | 8 | `--guardianes 6` |
-| 5.º (A y B comparten) | 1 (volcán) | 6 | 1 | 8 | `--guardianes 6` |
+| 3.º | hecho (pantano) | 6, hechos | hecho | 0 | — |
+| 5.º (A y B comparten) | hecho (volcán) | 6, hechos | hecho | 0 | — |
 | 6.º (reservado) | 1 (torre helada) | 9 | 1 | 11 | `--guardianes 9` |
 
 Los guardianes comunes son tantos como puertas de práctica del cuatrimestre más largo (así no se repite ninguno). El héroe y los objetos
@@ -22,7 +22,7 @@ opcional, 4 láminas, aparte de los cursos.
 
 - Imagen 16:9 (2576 × 1449) con **fondo magenta plano** `#FF00FF`.
 - Cuadrícula con **líneas finas oscuras, todas del mismo color**: 3 columnas × 2 filas para cada personaje y 4 × 2 para el escenario.
-  (En 2.º, la lámina de la araña salió con las líneas violetas en vez de oscuras; el script ya las detecta sea cual sea su color, pero
+  (Las líneas pueden medir de 4 a unos 15 px y salir violetas en vez de oscuras (la araña de 2.º, el diablillo de 5.º); el script ya las detecta sea cual sea su color, pero
   conviene pedirlas siempre iguales.)
 - Cada dibujo queda **dentro de su celda, sin tocar las líneas**, y **sin magenta ni rosa** (el script usa ese color para recortar).
 - Pixel art con borde oscuro de 1 píxel, unos 24 colores, bordes duros, sin suavizado, sin sombra en el piso, sin texto.
@@ -42,7 +42,9 @@ opcional, 4 láminas, aparte de los cursos.
 3. **Las poses «aturdido» necesitan estrellas grandes.** Al achicar, las chispas finas se pierden: pedir tres estrellas amarillas grandes.
 4. **Un solo personaje por lámina, siempre en la misma escala.** El script achica las 6 poses con un único factor, así que la más grande
    manda: si una pose «golpeado» abre mucho los brazos, todo el personaje queda más chico. Pedir poses de tamaño parecido.
-5. **Nombres y género.** Los nombres se dicen con artículo («el Murciélago», «la Araña»): al cargar un guardián femenino se marca
+5. **Un jefe se distingue por su tamaño y su arma, no solo por la corona.** En 3.º el primer guardián (la rana) salió con corona y
+   parece un jefe; en los comunes hay que pedir explícitamente `no crown`. La corona se reserva para el jefe.
+6. **Nombres y género.** Los nombres se dicen con artículo («el Murciélago», «la Araña»): al cargar un guardián femenino se marca
    `f: true` en `cursos.js`.
 
 ## 4. Bloques fijos
@@ -72,8 +74,8 @@ pink. Keep the whole character inside its cell with a generous margin, never
 touching the divider lines. [TAMAÑO]
 ```
 
-- Para los comunes, en `[TAMAÑO]` poné: `Regular enemy, medium-small size.`
-- Para el jefe: `Boss enemy: noticeably larger, more imposing and detailed than a regular enemy, with a crown or a distinctive weapon.`
+- Para los comunes, en `[TAMAÑO]` poné: `Regular enemy, medium-small size, NOT a boss: no crown, no royal accessories.` (la rana de 3.º salió con corona la primera vez)
+- Para el jefe: `Boss enemy: noticeably larger, more imposing and detailed than a regular enemy, with a distinctive feature (a crown, horns, wings or a big weapon).`
 - Para que mantengan el estilo, **adjuntá la hoja de un guardián que ya salió bien** (por ejemplo, la del Murciélago de 2.º).
 
 ### 4.2 Escenario (una lámina por curso)
@@ -103,7 +105,9 @@ más se confunde con el piso (en la cueva quedó de un azul parecido): pedir con
 
 El **color del piso** es el que va a pintar el juego. Para 3.º y 5.º está propuesto acá; se confirma al agregar el curso en `cursos.js`.
 
-### 3.º año: Pantano encantado (piso: verde azulado oscuro, senda de barro marrón)
+### 3.º año: Pantano encantado (HECHO el 14/12/2026; se deja como referencia)
+
+Piso: verde oliva oscuro, senda de barro marrón. La rana salió primero con corona y se regeneró sin ella (14/12/2026); para reemplazar un solo personaje alcanza con mandar su lámina: `scripts/preparar_laminas.py 3 CARPETA --guardianes 6` conserva las otras filas.
 
 **Escenario** (bloque 4.2):
 
@@ -129,7 +133,9 @@ El **color del piso** es el que va a pintar el juego. Para 3.º y 5.º está pro
 6. `g-3-6`: a mud man, a lumbering figure made of reddish-brown swamp mud and reeds, with glowing eyes
 7. `jefe-3`: a three-headed hydra, teal blue with a pale belly, each head with glowing yellow eyes
 
-### 5.º año: Volcán (piso: carbón oscuro, senda de ceniza y brasas)
+### 5.º año: Volcán (HECHO el 14/12/2026; se deja como referencia)
+
+El piso final que usa el juego es una ceniza gris violácea más clara que el basalto y las rejas: los objetos de este escenario son casi negros y sobre un piso carbón se perdían.
 
 **Escenario**:
 
@@ -167,6 +173,8 @@ oscuros**): 1. a yeti with dark blue-gray fur · 2. an ice wolf, steel blue · 3
 4. a frost elemental, saturated cyan with dark blue crystals · 5. a polar bear warrior with dark armor · 6. a giant snowy owl with
 dark brown wing tips · 7. an ice mage with a dark navy robe and a staff · 8. an ice knight in dark steel armor with frost ·
 9. a frost serpent, dark teal · Jefe: a lich king with an ice crown and a long dark cold cape.
+
+**Prompts de 5.º y 6.º ya completos** (con todos los corchetes reemplazados, uno por lámina, listos para copiar): `PROMPTS_LAMINAS_5_Y_6.md`.
 
 ## 6. Antes de mandar las láminas: lista de revisión
 

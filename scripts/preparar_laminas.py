@@ -14,7 +14,7 @@ Salida (en --salida, por defecto public/juego):
     villanos-N.png    6 poses × (K + 1) personajes de 72×64: filas 0…K-1 = guardianes, fila K = jefe (K por defecto 5)
 Lo que falte se conserva de la hoja que ya existe (así se suman guardianes de a uno). Si no hay hoja previa, esa fila queda vacía y se avisa.
 
-Las láminas pueden traer líneas divisorias gruesas (4 a 7 px) y marco: se las borra antes de recortar, para que no se confundan con parte
+Las láminas pueden traer líneas divisorias gruesas (de 4 a unos 15 px, se mide cada una) y marco: se las borra antes de recortar, para que no se confundan con parte
 del dibujo (sin esto, un dibujo que toca una línea quedaba «unido» a todas y se encogía a 16 px).
 Los personajes de un curso se ven a un tamaño parecido; el alto de la pose «parado» es 46 px para los comunes y 56 px para el jefe
 (--alto NOMBRE=PX lo cambia: g-2-3=52, jefe-2=60). Los objetos del escenario comparten una sola escala: la puerta mide 44 px de alto.
@@ -36,17 +36,24 @@ EXT = ('.jpg', '.jpeg', '.png')
 
 
 def buscar(carpeta, nombre):
-    for e in EXT:
-        ruta = os.path.join(carpeta, nombre + e)
-        if os.path.exists(ruta):
-            return ruta
+    """Busca la lámina con cualquiera de las extensiones. La de escenario también se acepta como escenario-N o escenarioN."""
+    nombres = [nombre]
+    if nombre.startswith('esc-'):
+        n = nombre[4:]
+        nombres += [f'escenario-{n}', f'escenario{n}']
+    for nom in nombres:
+        for e in EXT:
+            ruta = os.path.join(carpeta, nom + e)
+            if os.path.exists(ruta):
+                return ruta
     return None
 
 
-def quitar_divisores(rgb, mask, cols, rows, banda=8):
+def quitar_divisores(rgb, mask, cols, rows, margen=5):
     """Borra de la máscara las líneas divisorias y el marco. Las busca cerca de donde deberían estar (reparto parejo de la lámina)
     y las reconoce porque cruzan la lámina de lado a lado, sea cual sea su color (negras, violetas…): un dibujo nunca ocupa más
-    del 60 % del alto o del ancho de la lámina, y menos aún pegado a una línea."""
+    del 60 % del alto o del ancho de la lámina, y menos aún pegado a una línea. Mide el grosor real de cada línea (varía de una
+    lámina a otra: de 4 a unos 15 px) y borra un poco más allá, por el borde borroso del JPG."""
     h, w = mask.shape
     ocupado = ~pv.fondo(rgb)
     for n, tam, vertical in ((cols, w, True), (rows, h, False)):
@@ -56,7 +63,12 @@ def quitar_divisores(rgb, mask, cols, rows, banda=8):
             frac = ocupado[:, lo:hi].mean(0) if vertical else ocupado[lo:hi, :].mean(1)
             j = int(np.argmax(frac))
             if frac[j] > 0.6:
-                a, b = max(0, lo + j - banda), min(tam, lo + j + banda + 1)
+                i0, i1 = j, j
+                while i0 > 0 and frac[i0 - 1] > 0.3:
+                    i0 -= 1
+                while i1 < len(frac) - 1 and frac[i1 + 1] > 0.3:
+                    i1 += 1
+                a, b = max(0, lo + i0 - margen), min(tam, lo + i1 + margen + 1)
                 if vertical:
                     mask[:, a:b] = False
                 else:
