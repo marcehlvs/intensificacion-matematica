@@ -4,6 +4,7 @@
 // objetos): solo cambian el movimiento y el dibujo. Este archivo trae la lógica pura (se prueba sin navegador), las capas del fondo y
 // el ciclo de dibujo.
 import { T, vidaGuardian, poseGuardian, poseCaida, sacudidaCaida, FIN_CAIDA } from './mapa'
+import { sonar, viento, sincronizarViento } from './sonido'
 import { drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso, put, sombraElipse, rrect, hash } from './sprites'
 
 export const VW = 480 // ancho visible, en unidades lógicas (igual que el mapa ancho de arriba; alto: 9 baldosas)
@@ -15,6 +16,9 @@ const SPEED = 118 // píxeles por segundo
 const G = 900, V0 = 300 // salto: gravedad y velocidad inicial (sube unos 50 px y vuelve en ~0,67 s)
 const FRENO = 80 // el héroe se frena a esta distancia de la puerta cerrada (delante de su guardián)
 const ALCANCE = 46 // desde cuánto antes del freno se puede abrir el desafío
+const BUFER = 0.12 // salto apretado un poco antes de caer: se guarda este tiempo (s) y sale al tocar el piso
+const SQ = 0.16 // duración (s) del aplastón al aterrizar
+const PASO = 0.33 // segundos entre pasos (dos por ciclo de caminata)
 
 // ---------- lógica pura ----------
 
@@ -33,17 +37,22 @@ export const puertaCerca = (lv, dones, x) => { const i = primeraCerrada(dones); 
 // El cofre de repaso de la puerta i queda del otro lado de la puerta, en el piso.
 export const lugarCofreLateral = (lv, i) => (lv.gateX[i] === undefined ? null : { cx: lv.gateX[i] + 96, cy: GY - 10, x: lv.gateX[i] + 96 - T / 2, y: GY - T + 2 })
 
-// Un paso de movimiento: dx = -1, 0 o 1; salto = true si pide saltar. Modifica p = { x, jy, vy, dir }.
-export function avanzar(p, { dx = 0, salto = false }, dt, lv, dones) {
+// Un paso de movimiento: dx = -1, 0 o 1; salto = true si la tecla de salto está apretada; pulso = true solo en el instante en que se aprieta.
+// Modifica p = { x, jy, vy, dir, buf } y devuelve el suceso del paso: 'salto', 'aterrizaje' o '' (el juego lo usa para sonidos, polvo y aplastón).
+// El salto es solo de adorno: no cambia nada de lo que se registra.
+export function avanzar(p, { dx = 0, salto = false, pulso = false }, dt, lv, dones) {
   if (dx) { p.x += dx * SPEED * dt; p.dir = dx < 0 ? 'left' : 'right' }
   const lim = limiteX(lv, dones)
   if (p.x > lim) p.x = Math.max(lim, p.x - 260 * dt) // si una puerta se vuelve a cerrar con el héroe pasado, lo devuelve deslizando
   p.x = Math.max(24, Math.min(p.x, lv.ancho - 24))
-  if (salto && p.jy === 0 && p.vy === 0) p.vy = V0
+  p.buf = pulso ? BUFER : Math.max(0, (p.buf || 0) - dt) // salto apretado justo antes de caer: sale igual al aterrizar
+  let suceso = ''
+  if ((salto || p.buf > 0) && p.jy === 0 && p.vy === 0) { p.vy = V0; p.buf = 0; suceso = 'salto' }
   if (p.jy > 0 || p.vy > 0) {
     p.vy -= G * dt; p.jy += p.vy * dt
-    if (p.jy <= 0) { p.jy = 0; p.vy = 0 }
+    if (p.jy <= 0) { p.jy = 0; p.vy = 0; suceso ||= 'aterrizaje' }
   }
+  return suceso
 }
 
 // Árboles, arbustos, rocas y carteles del paisaje, repartidos con orden fijo (el mismo en cada visita). Dejan libres la salida, las
@@ -158,6 +167,13 @@ export function iniciarLateral(e) {
   const open01 = (anim.current ||= dones.map((d) => (d ? 1 : 0)))
   gfx.current ||= nuevoGfx()
   const held = new Set()
+  let pulsoSalto = false, padSalto = false, pasoT = PASO / 2, crepT = 0.5, vientoT = 0
+  const polvo = [] // partículas de polvo de nieve (despegue y aterrizaje)
+  const soplar = (x, n, fuerza) => {
+    if (sinMovimiento) return
+    for (let i = 0; i < n; i++) polvo.push({ x: x + (Math.random() - 0.5) * 8, y: GY - 1, vx: (Math.random() - 0.5) * 46 * fuerza, vy: -(8 + Math.random() * 22) * fuerza, vida: 0, max: 0.35 + Math.random() * 0.25, r: 1.2 + Math.random() * 1.6 })
+  }
+  viento(true)
   const objetivo = () => Math.max(0, Math.min(p.x - VW / 2 + (p.dir === 'right' ? 36 : -36), lv.ancho - VW))
   let cam = Math.max(0, Math.min(p.x - VW / 2, lv.ancho - VW)), t = 0, last = performance.now(), raf
 
@@ -219,10 +235,18 @@ export function iniciarLateral(e) {
     }
     visibles.forEach((c) => { if (visible(c.cx)) drawCofreRepaso(ctx, art, c.x, c.y, abiertos.includes(String(c.n)), t) })
 
-    // héroe
+    // héroe: estirón al despegar, aplastón al aterrizar y una leve inclinación según suba o baje (sin esto con «reducir movimiento»)
     const fy = GY - p.jy, aire = p.jy > 0.5
     sombraElipse(ctx, p.x, GY - 0.5, Math.max(5, 9.5 - p.jy * 0.08), 3, 'rgba(32, 52, 82, 0.30)')
-    drawHero(ctx, art, p.x, fy, p.dir, aire ? 3 : Math.floor(t * 12), moving || aire, obj.puestos, false)
+    let ex = 1, ey = 1, rot = 0
+    if (!sinMovimiento) {
+      if (p.sq > 0) { const k = p.sq / SQ; ey = 1 - 0.2 * k; ex = 1 + 0.16 * k }
+      else if (aire) { const v = p.vy / V0, e = Math.min(1, Math.abs(v)); ey = 1 + 0.14 * e; ex = 1 - 0.08 * e; rot = (p.dir === 'right' ? 1 : -1) * v * 0.1 }
+    }
+    polvo.forEach((q) => { const k = 1 - q.vida / q.max; ctx.fillStyle = `rgba(206, 224, 242, ${(0.9 * k).toFixed(3)})`; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1.3 - 0.5 * k), 0, Math.PI * 2); ctx.fill() })
+    ctx.save(); ctx.translate(p.x, fy); ctx.rotate(rot); ctx.scale(ex, ey); ctx.translate(-p.x, -fy)
+    drawHero(ctx, art, p.x, fy, p.dir, aire ? 3 : Math.floor(t * 12), moving || aire, obj.puestos, false, { t, quieto: sinMovimiento })
+    ctx.restore()
 
     // arbustos y rocas en primer plano (más cerca que el héroe)
     for (let k = 0; k * 190 < lv.ancho; k++) {
@@ -264,7 +288,10 @@ export function iniciarLateral(e) {
   const norm = (ev) => (ev.key.length === 1 ? ev.key.toLowerCase() : ev.key)
   const onDown = (ev) => {
     const k = norm(ev)
-    if (k in TECLAS || SALTOS.includes(k) || k === 's' || k === 'ArrowDown') { held.add(k); ev.preventDefault() }
+    if (k in TECLAS || SALTOS.includes(k) || k === 's' || k === 'ArrowDown') {
+      if (SALTOS.includes(k) && !held.has(k)) pulsoSalto = true
+      held.add(k); ev.preventDefault()
+    }
     else if (k === 'Enter' || k === ' ' || k === 'e') {
       const tg = ev.target, tag = tg?.tagName
       const escribiendo = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tg?.isContentEditable
@@ -280,7 +307,19 @@ export function iniciarLateral(e) {
     let dx = Math.sign(pad.current[0]), salto = pad.current[1] < 0
     held.forEach((k) => { if (k in TECLAS) dx += TECLAS[k]; if (SALTOS.includes(k)) salto = true })
     dx = Math.sign(dx)
-    avanzar(p, { dx, salto }, dt, lv, dones)
+    const padAhora = pad.current[1] < 0
+    if (padAhora && !padSalto) pulsoSalto = true
+    padSalto = padAhora
+    const x0 = p.x
+    const suceso = avanzar(p, { dx, salto, pulso: pulsoSalto }, dt, lv, dones)
+    pulsoSalto = false
+    if (suceso === 'salto') { sonar('salto'); soplar(p.x, 7, 1) }
+    else if (suceso === 'aterrizaje') { sonar('aterriza'); soplar(p.x, 10, 1.3); p.sq = SQ }
+    p.sq = Math.max(0, (p.sq || 0) - dt)
+    for (let i = polvo.length - 1; i >= 0; i--) { const q = polvo[i]; q.vida += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 40 * dt; if (q.vida >= q.max) polvo.splice(i, 1) }
+    if (p.jy === 0 && Math.abs(p.x - x0) > 0.01) { pasoT -= dt; if (pasoT <= 0) { sonar(Math.floor(t / PASO) % 2 ? 'paso' : 'paso2'); pasoT = PASO } } else pasoT = Math.min(pasoT, PASO / 2)
+    if (obj.puestos.includes('espadafuego')) { crepT -= dt; if (crepT <= 0) { sonar('chasquido'); crepT = 0.25 + Math.random() * 0.7 } }
+    vientoT -= dt; if (vientoT <= 0) { sincronizarViento(); vientoT = 1 } // el audio puede habilitarse recién con el primer toque
     const near = puertaCerca(lv, dones, p.x)
     const nc = near >= 0 ? -1 : visibles.findIndex((c) => Math.abs(p.x - c.cx) < 34 && p.jy < 10)
     if (act.current) {
@@ -300,5 +339,5 @@ export function iniciarLateral(e) {
     raf = requestAnimationFrame(frame)
   }
   raf = requestAnimationFrame(frame)
-  return () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp) }
+  return () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp); viento(false) }
 }

@@ -451,27 +451,6 @@ function drawPiezaHD(ctx, id, vista, capa, x, y) {
       ctx.fillStyle = '#ffd046'; ctx.strokeStyle = INK; ctx.lineWidth = 0.9
       ctx.beginPath(); ctx.arc(23, 22, 1.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke()
     }
-  } else if (id === 'casco' && capa === 'sobre') {
-    const g = ctx.createLinearGradient(13, 2, 35, 16)
-    g.addColorStop(0, '#5a8dee'); g.addColorStop(0.6, '#2b58c4'); g.addColorStop(1, '#1b3886')
-    if (vista === 'f') {
-      ctx.beginPath()
-      ctx.moveTo(13.5, 16.5); ctx.lineTo(13.5, 10); ctx.quadraticCurveTo(14, 2.5, 24, 2.5); ctx.quadraticCurveTo(34, 2.5, 34.5, 10)
-      ctx.lineTo(34.5, 16.5); ctx.lineTo(32.3, 16.5); ctx.lineTo(32.3, 10.2); ctx.quadraticCurveTo(24, 8.8, 15.7, 10.2); ctx.lineTo(15.7, 16.5); ctx.closePath()
-      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.15; ctx.stroke()
-      rrect(ctx, 22.3, 2.8, 3.4, 6.2, 1.3); ctx.fillStyle = '#f5f9ff'; ctx.fill()
-    } else if (vista === 'b') {
-      ctx.beginPath()
-      ctx.moveTo(13.5, 16); ctx.quadraticCurveTo(13.5, 2.5, 24, 2.5); ctx.quadraticCurveTo(34.5, 2.5, 34.5, 16); ctx.quadraticCurveTo(24, 17.2, 13.5, 16); ctx.closePath()
-      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.15; ctx.stroke()
-      rrect(ctx, 22.3, 2.8, 3.4, 12.2, 1.4); ctx.fillStyle = '#f5f9ff'; ctx.fill()
-    } else {
-      ctx.beginPath()
-      ctx.moveTo(14.5, 9.8); ctx.quadraticCurveTo(15.5, 2.5, 24.5, 2.5); ctx.quadraticCurveTo(34, 2.8, 34, 11.5)
-      ctx.lineTo(34, 17.2); ctx.lineTo(26.5, 17.2); ctx.lineTo(26.2, 10.2); ctx.closePath()
-      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.15; ctx.stroke()
-      rrect(ctx, 21.8, 2.9, 3, 6, 1.2); ctx.fillStyle = '#f5f9ff'; ctx.fill()
-    }
   } else if (id === 'escudo' && capa === 'sobre') {
     const sx = vista === 'f' ? 35.5 : vista === 'b' ? 12.5 : 24, sy = 27.5, sw = vista === 's' ? 7.6 : 9, sh = vista === 's' ? 11 : 12
     ctx.beginPath()
@@ -543,8 +522,99 @@ function drawPiezaHD(ctx, id, vista, capa, x, y) {
   ctx.restore()
 }
 
+
+// ---------- Efectos del héroe: aura y fuego de la espada ----------
+// Se dibujan en la celda de 48×48 del héroe (x, y = esquina de la celda). `anim` = { t, quieto }: t es el reloj en segundos y `quieto`
+// (reducir movimiento, o sin reloj) deja un brillo fijo, sin movimiento.
+const CHISPA = (ctx, x, y, r, color) => { // destello de cuatro puntas
+  ctx.fillStyle = color; ctx.beginPath()
+  ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.3, y - r * 0.3); ctx.lineTo(x + r, y); ctx.lineTo(x + r * 0.3, y + r * 0.3)
+  ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.3, y + r * 0.3); ctx.lineTo(x - r, y); ctx.lineTo(x - r * 0.3, y - r * 0.3); ctx.closePath(); ctx.fill()
+}
+const suave = (a, b, v) => { const k = Math.max(0, Math.min(1, (v - a) / (b - a))); return k * k * (3 - 2 * k) }
+const AURA_N = 7 // destellos que giran alrededor
+
+// Aura: halo suave detrás del cuerpo (capa 'atras': nada toca el pelo, el antifaz ni el traje) y, adelante, solo unas pocas
+// chispas chicas que pasan por los costados (capa 'sobre').
+export function drawAura(ctx, capa, x, y, anim, hd) {
+  const t = anim?.t || 0, quieto = !anim || anim.quieto
+  const cx = x + 24, cy = y + 25
+  const pulso = quieto ? 0.85 : 0.8 + 0.2 * Math.sin(t * 2.4)
+  if (capa === 'atras') {
+    if (hd) {
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(0.86, 1)
+      const g = ctx.createRadialGradient(0, 0, 3, 0, 0, 25)
+      g.addColorStop(0, `rgba(255, 240, 170, ${(0.62 * pulso).toFixed(3)})`); g.addColorStop(0.55, `rgba(255, 196, 70, ${(0.38 * pulso).toFixed(3)})`); g.addColorStop(1, 'rgba(255, 170, 60, 0)')
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 25, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+    } else { // pixel art: tres elipses planas (por filas de píxeles), sin degradado
+      for (const [k, a] of [[1, 0.14], [0.78, 0.18], [0.56, 0.22]]) {
+        ctx.fillStyle = `rgba(255, 224, 120, ${a})`
+        for (let yy = Math.ceil(cy - 23 * k); yy <= cy + 23 * k; yy++) {
+          const hw = Math.round(19 * k * Math.sqrt(Math.max(0, 1 - ((yy - cy) / (23 * k)) ** 2)))
+          if (hw > 0) ctx.fillRect(cx - hw, yy, hw * 2, 1)
+        }
+      }
+    }
+  }
+  for (let i = 0; i < AURA_N; i++) {
+    const ang = quieto ? (i / AURA_N) * Math.PI * 2 + 0.6 : t * 1.1 + (i / AURA_N) * Math.PI * 2
+    const c = Math.cos(ang), d = Math.sin(ang) // d < 0: pasa por detrás; d >= 0: por delante
+    const px = cx + c * 21, py = cy - 2 + Math.sin(ang * 0.8 + i * 1.7) * 15
+    const tw = quieto ? 1 : 0.7 + 0.3 * Math.sin(t * 5 + i * 2.1)
+    if (capa === 'atras' && d < 0) {
+      ctx.globalAlpha = 0.95 * tw
+      if (hd) CHISPA(ctx, px, py, 2.6 + (i % 3) * 0.5, i % 2 ? '#fff3b0' : '#ffd25a'); else { ctx.fillStyle = i % 2 ? '#fff3b0' : '#ffd25a'; ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3) }
+      ctx.globalAlpha = 1
+    } else if (capa === 'sobre' && d >= 0 && i % 2 === 0) {
+      const k = suave(0.72, 0.92, Math.abs(c)) // adelante solo por los costados: se apaga cuando cruza el cuerpo
+      if (k <= 0) continue
+      ctx.globalAlpha = 0.9 * tw * k
+      if (hd) CHISPA(ctx, px, py, 1.6, '#fff8d0'); else { ctx.fillStyle = '#fff8d0'; ctx.fillRect(Math.round(px), Math.round(py), 2, 2) }
+      ctx.globalAlpha = 1
+    }
+  }
+}
+
+// Fuego de la espada: pulso de luz, brasas que suben y destellos dorados y naranjas alrededor de la hoja.
+// Va después de la espada, con la misma vista (de espaldas ya viene espejada por el grupo).
+const HOJA = { f: [13, 9, 13, 33], b: [13, 9, 13, 33], s: [6, 32.5, 20, 32.5] } // [x0, y0, x1, y1] de la hoja en la celda
+export function drawFuego(ctx, vista, x, y, anim, hd) {
+  const t = anim?.t || 0, quieto = !anim || anim.quieto
+  const [x0, y0, x1, y1] = HOJA[vista] || HOJA.f
+  const mx = x + (x0 + x1) / 2, my = y + (y0 + y1) / 2, largo = Math.hypot(x1 - x0, y1 - y0)
+  const pulso = quieto ? 0.9 : 0.75 + 0.25 * Math.sin(t * 7.5) * Math.cos(t * 3.1)
+  if (hd) {
+    const r = largo * 0.62 * (0.92 + 0.12 * pulso)
+    const g = ctx.createRadialGradient(mx, my, 1, mx, my, r)
+    g.addColorStop(0, `rgba(255, 214, 90, ${(0.38 * pulso).toFixed(3)})`); g.addColorStop(0.5, `rgba(255, 120, 30, ${(0.2 * pulso).toFixed(3)})`); g.addColorStop(1, 'rgba(255, 80, 20, 0)')
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, r, 0, Math.PI * 2); ctx.fill()
+  } else { ctx.fillStyle = `rgba(255, 150, 40, ${(0.18 * pulso).toFixed(3)})`; ctx.fillRect(Math.round(mx - 6), Math.round(my - largo / 2 - 2), 12, Math.round(largo + 4)) }
+  const NB = 8
+  for (let i = 0; i < NB; i++) { // brasas que suben
+    const h = hash(i, 31), per = 1 + h * 0.9
+    const ph = quieto ? (i + 0.5) / NB : (((t / per + h * 7) % 1) + 1) % 1
+    const along = hash(i, 32), bx = x0 + (x1 - x0) * along, by = y0 + (y1 - y0) * along
+    const px = x + bx + (quieto ? (h - 0.5) * 4 : Math.sin(t * 3 + i * 1.9) * 2.2 + (h - 0.5) * 4), py = y + by - ph * 15
+    ctx.globalAlpha = quieto ? 0.8 : (1 - ph) * 0.95
+    ctx.fillStyle = ph < 0.4 ? '#ffd23f' : '#ff7a1f'
+    if (hd) { ctx.beginPath(); ctx.arc(px, py, 0.95 * (1 - ph * 0.5), 0, Math.PI * 2); ctx.fill() } else ctx.fillRect(Math.round(px), Math.round(py), 1, 1)
+    ctx.globalAlpha = 1
+  }
+  for (let i = 0; i < 3; i++) { // destellos dorados y naranjas alrededor de la hoja
+    const along = quieto ? [0.2, 0.55, 0.85][i] : 0.15 + 0.7 * hash(i, 41 + Math.floor(t * 1.7 + i))
+    const lado = i % 2 ? 1 : -1, off = 4.2 + hash(i, 5) * 2
+    const px = x + x0 + (x1 - x0) * along + (vista === 's' ? 0 : lado * off), py = y + y0 + (y1 - y0) * along + (vista === 's' ? lado * off : 0)
+    const k = quieto ? 0.8 : Math.max(0, Math.sin(Math.PI * (((t * 1.7 + i * 0.37) % 1 + 1) % 1)))
+    if (k <= 0.05) continue
+    ctx.globalAlpha = k
+    if (hd) CHISPA(ctx, px, py, 2.4 * k + 0.6, i % 2 ? '#ffb02e' : '#fff0a0'); else { ctx.fillStyle = i % 2 ? '#ffb02e' : '#fff0a0'; ctx.fillRect(Math.round(px) - 1, Math.round(py) - 1, 2, 2) }
+    ctx.globalAlpha = 1
+  }
+}
+
 // Héroe: 4 direcciones (la derecha es el espejo de la izquierda) y pasos. Siempre a todo color.
-export function drawHero(ctx, a, fx, fy, dir, step, moving, puestos = [], sombra = true) {
+export function drawHero(ctx, a, fx, fy, dir, step, moving, puestos = [], sombra = true, anim = null) {
+  const aura = puestos.includes('aura'), fuego = puestos.includes('espadafuego')
   const row = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, col = !moving ? 0 : row === 2 ? 1 + (step % 8) : [1, 0, 2, 0][Math.floor(step / 2) % 4] // de costado: ciclo de 8 cuadros
   const vista = dir === 'down' ? 'f' : dir === 'up' ? 'b' : 's'
   if (a.hd) {
@@ -554,9 +624,12 @@ export function drawHero(ctx, a, fx, fy, dir, step, moving, puestos = [], sombra
     if (sombra) sombraElipse(ctx, px, py - 0.5, 9.5, 3, 'rgba(32, 52, 82, 0.30)')
     ctx.save()
     if (dir === 'right') { ctx.translate(px * 2, 0); ctx.scale(-1, 1) }
+    if (aura) drawAura(ctx, 'atras', x, y, anim, true)
     puestos.forEach((id) => drawPiezaHD(ctx, id, vista, 'atras', x, y))
     ctx.drawImage(a.heroe, sx, sy, HERO_W * s, HERO_H * s, x, y, HERO_W, HERO_H)
     puestos.forEach((id) => drawPiezaHD(ctx, id, vista, 'sobre', x, y))
+    if (fuego) drawFuego(ctx, vista, x, y, anim, true)
+    if (aura) drawAura(ctx, 'sobre', x, y, anim, true)
     ctx.restore()
     return
   }
@@ -568,9 +641,12 @@ export function drawHero(ctx, a, fx, fy, dir, step, moving, puestos = [], sombra
     const o = PIEZAS[id]; if (!o) return
     ;(o[vista]?.[capa] || []).forEach(([rx, ry, rw, rh, c]) => rect(ctx, c, x + rx, y + ry, rw, rh))
   })
+  if (aura) drawAura(ctx, 'atras', x, y, anim, false)
   piezas('atras')
   ctx.drawImage(a.heroe, sx, sy, HERO_W, HERO_H, x, y, HERO_W, HERO_H)
   piezas('sobre')
+  if (fuego) drawFuego(ctx, vista, x, y, anim, false)
+  if (aura) drawAura(ctx, 'sobre', x, y, anim, false)
   ctx.restore()
 }
 

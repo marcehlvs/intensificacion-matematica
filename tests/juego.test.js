@@ -344,7 +344,7 @@ describe('modo aventura', () => {
     expect(sonidoDuelo(base, { ...base, ok: 2 }, false)).toBe('golpe')
     expect(sonidoDuelo(base, { ...base, ok: 0 }, false)).toBe(null)
     expect(sonidoDuelo(base, { ok: 3, vence: true, retirado: true }, false)).toBe('victoria')
-    expect(Object.keys(EFECTOS)).toEqual(['golpe', 'puerta', 'victoria', 'cofre', 'jefe'])
+    expect(Object.keys(EFECTOS)).toEqual(['golpe', 'puerta', 'victoria', 'cofre', 'jefe', 'paso', 'paso2', 'salto', 'aterriza', 'chasquido'])
   })
   it('en el examen, completar un ítem no suena (todavía no se sabe si está bien)', () => {
     const base = { ok: 1, vence: false, retirado: false }
@@ -415,42 +415,43 @@ describe('modo aventura', () => {
   it('los objetos se ganan por avance (los anteojos ya no existen)', () => {
     const base = { puertas: [false, false, false, false], examen: null }
     expect(objetosGanados(base)).toEqual([])
-    expect(objetosGanados({ ...base, puertas: [true, false, false, false] })).toEqual(['casco'])
-    expect(objetosGanados({ ...base, puertas: [true, true, false, false] })).toEqual(['casco']) // 2 de 4 no alcanza para el escudo
-    expect(objetosGanados({ ...base, puertas: [true, true, true, false] })).toEqual(['casco', 'escudo']) // 3 de 4 = dos tercios
+    expect(objetosGanados({ ...base, puertas: [true, false, false, false] })).toEqual(['aura'])
+    expect(objetosGanados({ ...base, puertas: [true, true, false, false] })).toEqual(['aura']) // 2 de 4 no alcanza para el escudo
+    expect(objetosGanados({ ...base, puertas: [true, true, true, false] })).toEqual(['aura', 'escudo']) // 3 de 4 = dos tercios
     expect(OBJETOS.map((o) => o.id)).not.toContain('anteojos')
     const fin = { ...base, puertas: [true, true, true, true] }
-    expect(objetosGanados(fin)).toEqual(['casco', 'escudo', 'hacha'])
+    expect(objetosGanados(fin)).toEqual(['aura', 'escudo', 'hacha'])
     expect(objetosGanados({ ...fin, examen: 59 })).not.toContain('capa')
     expect(objetosGanados({ ...fin, examen: 60 })).toContain('capa')
     expect(objetosGanados({ ...fin, examen: 89 })).not.toContain('espadafuego')
     expect(objetosGanados({ ...fin, examen: 90 })).toEqual(expect.arrayContaining(['capa', 'espadafuego']))
     expect(OBJETOS.map((o) => o.id)).not.toContain('corona')
-    expect(objetosGanados({ puertas: [true] })).toEqual(['casco', 'escudo', 'hacha'])
+    expect(objetosGanados({ puertas: [true] })).toEqual(['aura', 'escudo', 'hacha'])
     expect(objetosGanados({ puertas: [] })).toEqual([])
   })
 
   it('un objeto reemplaza al que ocupa su lugar, se llevan 3 como máximo y todos tienen dibujo en las tres vistas', () => {
-    expect(ponerObjeto(['casco', 'capa'], 'espadafuego').sort()).toEqual(['capa', 'casco', 'espadafuego'])
-    expect(ponerObjeto(['casco'], 'escudo').sort()).toEqual(['casco', 'escudo'])
-    expect(ponerObjeto(['casco'], 'no-existe')).toEqual(['casco'])
-    expect(ponerObjeto(['casco', 'escudo', 'hacha'], 'capa')).toBe(null) // ya lleva 3
-    expect(ponerObjeto(['casco', 'escudo', 'hacha'], 'espadafuego').sort()).toEqual(['casco', 'escudo', 'espadafuego']) // reemplaza al hacha
+    expect(ponerObjeto(['aura', 'capa'], 'espadafuego').sort()).toEqual(['aura', 'capa', 'espadafuego'])
+    expect(ponerObjeto(['aura'], 'escudo').sort()).toEqual(['aura', 'escudo'])
+    expect(ponerObjeto(['aura'], 'no-existe')).toEqual(['aura'])
+    expect(ponerObjeto(['aura', 'escudo', 'hacha'], 'capa')).toBe(null) // ya lleva 3
+    expect(ponerObjeto(['aura', 'escudo', 'hacha'], 'espadafuego').sort()).toEqual(['aura', 'escudo', 'espadafuego']) // reemplaza al hacha
     expect(MAX_PUESTOS).toBe(3)
-    OBJETOS.forEach((o) => ['f', 'b', 's'].forEach((v) => expect(PIEZAS[o.id][v]).toBeTruthy()))
+    OBJETOS.filter((o) => o.id !== 'aura').forEach((o) => ['f', 'b', 's'].forEach((v) => expect(PIEZAS[o.id][v]).toBeTruthy())) // el aura se dibuja por código, sin piezas
+    expect(PIEZAS.casco).toBeUndefined()
   })
 
   it('lo guardado con la versión anterior se adapta: la gorra pasa a casco y la bufanda se retira', () => {
     expect(migrarObjetos({ ganados: ['gorra', 'bufanda', 'capa'], puestos: ['gorra', 'bufanda', 'capa'] }))
-      .toEqual({ ganados: ['casco', 'capa'], puestos: ['casco', 'capa'] })
+      .toEqual({ ganados: ['aura', 'capa'], puestos: ['aura', 'capa'] })
     // lo que alguien tenía guardado con los anteojos: se descartan sin romper nada
-    expect(migrarObjetos({ ganados: ['casco', 'anteojos'], puestos: ['anteojos', 'casco'] })).toEqual({ ganados: ['casco'], puestos: ['casco'] })
+    expect(migrarObjetos({ ganados: ['aura', 'anteojos'], puestos: ['anteojos', 'casco'] })).toEqual({ ganados: ['aura'], puestos: ['aura'] })
     expect(migrarObjetos({ ganados: ['corona'], puestos: ['corona'] })).toEqual({ ganados: ['espadafuego'], puestos: ['espadafuego'] })
     expect(migrarObjetos({ ganados: ['espada', 'corona'], puestos: ['espada', 'corona'] }).puestos).toEqual(['espadafuego'])
     expect(migrarObjetos({ ganados: ['espada'], puestos: ['espada'] })).toEqual({ ganados: ['hacha'], puestos: ['hacha'] }) // la espada común pasó a ser el hacha
     expect(OBJETOS.map((o) => o.id)).not.toContain('espada')
     expect(migrarObjetos(null)).toEqual({ ganados: [], puestos: [] })
-    expect(migrarObjetos({ ganados: 'x', puestos: ['casco', 'escudo', 'hacha', 'capa'] }).puestos).toHaveLength(3)
+    expect(migrarObjetos({ ganados: 'x', puestos: ['aura', 'escudo', 'hacha', 'capa'] }).puestos).toHaveLength(3)
   })
 })
 

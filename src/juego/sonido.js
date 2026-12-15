@@ -9,6 +9,12 @@ export const EFECTOS = {
   victoria: [[0, 0.12, 523, 'square', 0.18], [0.12, 0.12, 659, 'square', 0.18], [0.24, 0.12, 784, 'square', 0.18], [0.36, 0.5, 1047, 'square', 0.2], [0.36, 0.5, 659, 'triangle', 0.18]],
   cofre: [[0, 0.1, 988, 'triangle', 0.2], [0.09, 0.1, 1319, 'triangle', 0.2], [0.18, 0.3, 1760, 'triangle', 0.22]],
   jefe: [[0, 0.3, 110, 'sawtooth', 0.22], [0.34, 0.3, 104, 'sawtooth', 0.22], [0.68, 0.75, 73, 'sawtooth', 0.28, 55], [0.68, 0.18, 0, 'ruido', 0.25]],
+  // Modo lateral (6.º): pasos que crujen en la nieve, salto, aterrizaje y el crepitar de la espada de fuego.
+  paso: [[0, 0.05, 0, 'ruido', 0.14], [0.045, 0.045, 0, 'ruido', 0.1], [0.085, 0.04, 0, 'ruido', 0.06]],
+  paso2: [[0, 0.04, 0, 'ruido', 0.12], [0.035, 0.055, 0, 'ruido', 0.13], [0.09, 0.035, 0, 'ruido', 0.05]],
+  salto: [[0, 0.04, 0, 'ruido', 0.07], [0, 0.17, 300, 'triangle', 0.13, 640]],
+  aterriza: [[0, 0.09, 0, 'ruido', 0.2], [0, 0.13, 150, 'sine', 0.2, 70]],
+  chasquido: [[0, 0.025, 0, 'ruido', 0.09], [0.045, 0.02, 0, 'ruido', 0.06]],
 }
 
 let ctx = null
@@ -34,6 +40,7 @@ export function cambiarSonido(si) {
   activo = si
   try { localStorage.setItem(KEY, si ? 'si' : 'no') } catch { /* sin almacenamiento: vale hasta recargar */ }
   if (si) desbloquear(); else ctx?.suspend?.()?.catch(() => {})
+  sincronizarViento()
   oyentes.forEach((f) => f())
 }
 
@@ -67,3 +74,39 @@ export function sonar(nombre) {
   const pedido = Date.now()
   ac.resume()?.then(() => { if (activo && Date.now() - pedido < 500) programar(ac, nombre) }).catch(() => {})
 }
+
+// Viento suave de fondo (solo en el modo lateral). Es ruido filtrado con un vaivén lento de volumen. Se enciende con `viento(true)`,
+// pero suena recién cuando el audio está habilitado y el sonido no está silenciado: `sincronizarViento` revisa eso
+// (se llama al activar o silenciar y de vez en cuando desde el ciclo del mapa).
+const VOL_VIENTO = 0.03
+let vientoQuiere = false, vientoNodo = null
+
+export function sincronizarViento() {
+  const debe = vientoQuiere && activo && !!ctx && ctx.state === 'running'
+  if (debe && !vientoNodo) {
+    try {
+      const n = ctx.sampleRate * 3, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0)
+      let ult = 0
+      for (let i = 0; i < n; i++) { ult = ult * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = ult * 8 } // ruido grave (rosado)
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true
+      const filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 520
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(VOL_VIENTO, ctx.currentTime + 1.5)
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13
+      const prof = ctx.createGain(); prof.gain.value = VOL_VIENTO * 0.55
+      lfo.connect(prof); prof.connect(g.gain)
+      src.connect(filtro); filtro.connect(g); g.connect(ctx.destination)
+      src.start(); lfo.start()
+      vientoNodo = { src, lfo, g }
+    } catch { vientoNodo = null }
+  } else if (!debe && vientoNodo) {
+    const { src, lfo, g } = vientoNodo
+    vientoNodo = null
+    try {
+      const t = ctx.currentTime
+      g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4)
+      src.stop(t + 0.45); lfo.stop(t + 0.45)
+    } catch { /* ya estaba detenido */ }
+  }
+}
+
+export function viento(si) { vientoQuiere = si; sincronizarViento() }

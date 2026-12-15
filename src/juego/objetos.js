@@ -6,7 +6,7 @@ export const MIN_EXAMEN = 60 // mismo mínimo que usa el juego para aprobar (MIN
 export const MIN_FUEGO = 90 // premio mayor: la espada de fuego
 export const MAX_PUESTOS = 3 // más que eso lo disfraza demasiado
 
-const AZ = '#2f5fd0', AZD = '#1d3a8a', BL = '#ffffff', M = '#141a2b'
+const AZ = '#2f5fd0', AZD = '#1d3a8a'
 const G = '#ffc531', GD = '#b97a00', RJ = '#c4263f', RJD = '#8f1f33', FO = '#e0a526'
 const CN = '#17131f', CNL = '#343045'
 const AC = '#d9e2ef', ACD = '#8a98b0', MA = '#8a5a2b', MAD = '#5b3a1a'
@@ -19,12 +19,7 @@ const FR1 = '#ff5a1f', FR2 = '#ffd23f', FR3 = '#d62d20'
 const ESPADA_FUEGO_F = mover([[10, 10, 4, 18, FR3], [11, 11, 2, 16, FR2], [11, 9, 2, 1, FR2], [9, 8, 2, 5, FR1], [9, 6, 1, 3, FR3], [13, 7, 2, 6, FR1], [14, 5, 1, 3, FR3], [11, 4, 2, 5, FR2], [12, 2, 1, 3, FR1], [8, 14, 1, 4, FR1], [14, 16, 1, 4, FR3], [7, 28, 8, 2, G], [7, 30, 8, 1, GD], [11, 30, 2, 4, MA], [10, 34, 4, 1, G]], 1, 5)
 
 export const PIEZAS = {
-  // Casco moderno de cara abierta: cubre la cabeza y las orejas, deja ver el rostro.
-  casco: {
-    f: { sobre: [[20, 2, 8, 1, AZ], [17, 3, 14, 1, AZ], [15, 4, 18, 1, AZ], [14, 5, 20, 4, AZ], [14, 9, 20, 1, AZD], [22, 2, 4, 6, BL], [13, 10, 2, 8, AZ], [33, 10, 2, 8, AZ], [15, 18, 1, 3, M], [32, 18, 1, 3, M]] },
-    b: { sobre: [[20, 2, 8, 1, AZ], [17, 3, 14, 1, AZ], [15, 4, 18, 1, AZ], [14, 5, 20, 10, AZ], [14, 15, 20, 1, AZD], [22, 2, 4, 12, BL]] },
-    s: { sobre: [[20, 2, 8, 1, AZ], [18, 3, 13, 1, AZ], [16, 4, 17, 1, AZ], [15, 5, 19, 4, AZ], [13, 9, 8, 1, AZD], [22, 2, 3, 6, BL], [26, 9, 8, 9, AZ], [27, 18, 1, 3, M]] },
-  },
+  // El aura no tiene piezas de pixel art: es un halo con destellos que se dibuja por código (drawAura en sprites.js).
   // Escudo en el brazo izquierdo del personaje (a la derecha de la pantalla, de frente).
   escudo: {
     f: { sobre: [[31, 27, 9, 11, AZD], [32, 28, 7, 9, AZ], [35, 29, 1, 7, G], [33, 32, 5, 1, G], [32, 38, 7, 1, AZD], [34, 39, 3, 1, AZD]] },
@@ -53,7 +48,7 @@ export const PIEZAS = {
 
 // Qué se necesita para ganar cada objeto (lo muestra el armario) y en qué lugar del cuerpo va.
 export const OBJETOS = [
-  { id: 'casco', nombre: 'Casco', slot: 'cabeza', como: 'Abrí la primera puerta.' },
+  { id: 'aura', nombre: 'Aura', slot: 'aura', como: 'Abrí la primera puerta.' },
   { id: 'escudo', nombre: 'Escudo', slot: 'escudo', como: 'Superá dos tercios de las puertas de la práctica.' },
   { id: 'hacha', nombre: 'Hacha de guerra', slot: 'arma', como: 'Abrí todas las puertas de la práctica.' },
   { id: 'capa', nombre: 'Capa', slot: 'espalda', como: `Vencé al jefe: Examen 1 con ${MIN_EXAMEN}/100 o más.` },
@@ -65,7 +60,7 @@ export const OBJETOS = [
 export function objetosGanados({ puertas = [], examen = null }) {
   const total = puertas.length, hechas = puertas.filter(Boolean).length
   const g = []
-  if (hechas >= 1) g.push('casco')
+  if (hechas >= 1) g.push('aura')
   if (total > 0 && hechas >= Math.ceil((total * 2) / 3)) g.push('escudo')
   if (total > 0 && hechas === total) g.push('hacha')
   if (examen !== null && examen >= MIN_EXAMEN) g.push('capa')
@@ -81,10 +76,10 @@ export function ponerObjeto(puestos, id) {
   return libres.length >= MAX_PUESTOS ? null : [...libres, id]
 }
 
-// Lo guardado por una versión anterior: la gorra pasó a ser el casco, la corona pasó a ser la espada de fuego y la espada común, el hacha; la bufanda y los anteojos se retiraron (se descartan solos).
+// Lo guardado por una versión anterior: la gorra y el casco pasaron a ser el aura (el casco tapaba el pelo y el antifaz), la corona pasó a ser la espada de fuego y la espada común, el hacha; la bufanda y los anteojos se retiraron (se descartan solos).
 export function migrarObjetos(guardado) {
   const ids = new Set(OBJETOS.map((o) => o.id))
-  const viejo = { gorra: 'casco', corona: 'espadafuego', espada: 'hacha' } // la corona pasó a ser la espada de fuego y la espada común, el hacha (mismo puntaje)
+  const viejo = { gorra: 'aura', casco: 'aura', corona: 'espadafuego', espada: 'hacha' } // la corona pasó a ser la espada de fuego y la espada común, el hacha (mismo puntaje)
   const limpio = (lista) => [...new Set((Array.isArray(lista) ? lista : []).map((id) => viejo[id] || id).filter((id) => ids.has(id)))]
   // un solo objeto por lugar del cuerpo: si quedaron el hacha y la espada de fuego, gana la última
   const porLugar = (lista) => { const m = new Map(); lista.forEach((id) => m.set(OBJETOS.find((o) => o.id === id).slot, id)); return [...m.values()] }

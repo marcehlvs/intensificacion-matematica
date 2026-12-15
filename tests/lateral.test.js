@@ -65,6 +65,34 @@ describe('modo aventura lateral (6.º)', () => {
     expect(q.vy).toBeLessThan(vy1) // en el aire solo actúa la gravedad
   })
 
+  it('avanzar avisa el despegue y el aterrizaje (para el sonido, el polvo y el aplastón)', () => {
+    const lv = nivelLateral(3), p = nuevo(), dones = [true, true, true]
+    expect(avanzar(p, {}, 0.016, lv, dones)).toBe('')
+    expect(avanzar(p, { salto: true, pulso: true }, 0.016, lv, dones)).toBe('salto')
+    const sucesos = []
+    for (let i = 0; i < 80; i++) { const s = avanzar(p, {}, 0.016, lv, dones); if (s) sucesos.push(s) }
+    expect(sucesos).toEqual(['aterrizaje'])
+    expect(p.jy).toBe(0)
+  })
+
+  it('el salto apretado un poco antes de caer sale igual al aterrizar, pero no si se apretó mucho antes', () => {
+    const lv = nivelLateral(3), dones = [true, true, true]
+    const subir = (p) => { avanzar(p, { salto: true, pulso: true }, 0.016, lv, dones) }
+    const hastaCasiCaer = (p) => { let g = 0; while (!(p.vy < 0 && p.jy < 6) && g++ < 400) avanzar(p, {}, 0.016, lv, dones) }
+    const a = nuevo(); subir(a); hastaCasiCaer(a)
+    avanzar(a, { pulso: true }, 0.016, lv, dones) // apretó justo antes de tocar el piso
+    let salto = false
+    for (let i = 0; i < 10 && !salto; i++) salto = avanzar(a, {}, 0.016, lv, dones) === 'salto'
+    expect(salto).toBe(true)
+    const b = nuevo(); subir(b)
+    for (let i = 0; i < 6; i++) avanzar(b, {}, 0.016, lv, dones)
+    avanzar(b, { pulso: true }, 0.016, lv, dones) // apretó demasiado pronto: pasan más de BUFER segundos antes de caer
+    let g = 0, vuelve = false
+    while (b.jy > 0 && g++ < 400) avanzar(b, {}, 0.016, lv, dones)
+    for (let i = 0; i < 5; i++) vuelve ||= avanzar(b, {}, 0.016, lv, dones) === 'salto'
+    expect(vuelve).toBe(false)
+  })
+
   it('el cofre de repaso queda del otro lado de su puerta, en el piso, y el paisaje deja libres puertas, cofres y salida', () => {
     const lv = nivelLateral(7)
     const c = lugarCofreLateral(lv, 2)

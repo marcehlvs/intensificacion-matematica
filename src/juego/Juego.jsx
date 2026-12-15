@@ -283,7 +283,7 @@ export default function Juego({ course, sectionId, term }) {
       drawChest(ctx, art, 5 * T, T - cy, finished)
       visibles.forEach((c) => drawCofreRepaso(ctx, art, c.x, c.y - cy, abiertos.includes(String(c.n)), t))
       const fy = p.y - cy + HB / 2
-      drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 16), moving, obj.puestos)
+      drawHero(ctx, art, p.x, fy, p.dir, Math.floor(t * 16), moving, obj.puestos, true, { t, quieto: sinMovimiento })
       ctx.restore()
       drawAmbiente(ctx, art, bg, viewW, VIEW_H, cy, marg, t, sinMovimiento)
       if (near >= 0 || nc >= 0) {

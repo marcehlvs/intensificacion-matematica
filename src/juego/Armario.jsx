@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { OBJETOS, MAX_PUESTOS } from './objetos'
 import { drawHero } from './sprites'
 
-const EMOJI = { casco: '🪖', escudo: '🛡️', hacha: '🪓', capa: '🦸', espadafuego: '🔥' }
+const EMOJI = { aura: '✨', escudo: '🛡️', hacha: '🪓', capa: '🦸', espadafuego: '🔥' }
 
 export default function Armario({ art, ganados, puestos, onAlternar, abierto }) {
   const canvas = useRef(null)
@@ -12,22 +12,38 @@ export default function Armario({ art, ganados, puestos, onAlternar, abierto }) 
 
   const esc = art?.s || 1, hd = !!art?.hd
 
+  // La vista previa solo tiene reloj mientras la ficha está abierta y hay algo animado puesto (aura o espada de fuego);
+  // con «reducir movimiento» queda un brillo fijo.
+  const [visible, setVisible] = useState(!!abierto)
+  useEffect(() => setVisible(!!abierto), [abierto])
+  const detalle = useRef(null)
+  const animado = puestos.includes('aura') || puestos.includes('espadafuego')
+  const sinMov = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
   useEffect(() => {
     const c = canvas.current
     if (!c || !art) return
     const ctx = c.getContext('2d')
-    ctx.setTransform(esc, 0, 0, esc, 0, 0)
-    ctx.imageSmoothingEnabled = hd
-    if (hd) ctx.imageSmoothingQuality = 'high'
-    ctx.clearRect(0, 0, 48, 49)
-    drawHero(ctx, art, 24, 47, 'down', 0, false, puestos)
-  }, [art, puestos.join(), esc, hd])
+    const dibujar = (t) => {
+      ctx.setTransform(esc, 0, 0, esc, 0, 0)
+      ctx.imageSmoothingEnabled = hd
+      if (hd) ctx.imageSmoothingQuality = 'high'
+      ctx.clearRect(0, 0, 48, 49)
+      drawHero(ctx, art, 24, 47, 'down', 0, false, puestos, true, { t, quieto: sinMov })
+    }
+    dibujar(0)
+    if (!animado || sinMov || !visible) return undefined
+    let raf, t0 = performance.now()
+    const bucle = (now) => { if (!document.hidden) dibujar((now - t0) / 1000); raf = requestAnimationFrame(bucle) }
+    raf = requestAnimationFrame(bucle)
+    return () => cancelAnimationFrame(raf)
+  }, [art, puestos.join(), esc, hd, animado, sinMov, visible])
 
   const nombres = OBJETOS.filter((o) => puestos.includes(o.id)).map((o) => o.nombre)
   const proximo = OBJETOS.find((o) => !ganados.includes(o.id))
   const sugerencia = proximo ? `Próximo: ${proximo.nombre}. ${proximo.como}` : '¡Ganaste todos los objetos!'
   return (
-    <details className="juego-details" open={abierto}>
+    <details ref={detalle} className="juego-details" open={abierto} onToggle={(e) => setVisible(e.currentTarget.open)}>
       <summary className="juego-h2">Objetos del personaje ({ganados.length}/{OBJETOS.length})</summary>
       <div className="armario">
         {art && <canvas ref={canvas} className={`armario-vista${hd ? ' hd' : ''}`} width={48 * esc} height={49 * esc} style={art?.suelo?.pasto?.[0] ? { backgroundColor: art.suelo.pasto[0] } : undefined} role="img"

@@ -15,7 +15,7 @@ Los prompts van en inglés porque la IA suele responder mejor; se pegan tal cual
 | 6.º (reservado) | 1 (torre helada) | 9 | 1 | 11 | `--guardianes 9` |
 
 Los guardianes comunes son tantos como puertas de práctica del cuatrimestre más largo (así no se repite ninguno). El héroe y los objetos
-(casco, escudo, hacha, capa, espada de fuego) se comparten entre cursos: 0 láminas. Hoja de héroe por avatar (Leo, Sofía, Ada, Alan):
+(aura, escudo, hacha, capa, espada de fuego) se comparten entre cursos: 0 láminas. Hoja de héroe por avatar (Leo, Sofía, Ada, Alan):
 opcional, 4 láminas, aparte de los cursos.
 
 ## 2. Reglas que valen para todas las láminas
