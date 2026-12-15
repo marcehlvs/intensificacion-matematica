@@ -10,7 +10,7 @@ const BASE = import.meta.env.BASE_URL
 export const HERO_W = 48, HERO_H = 48 // tamaño lógico de cada celda del héroe: 9 columnas × 3 filas
 const FONT_HD = '700 10.5px Figtree, system-ui, -apple-system, sans-serif'
 const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h) }
-const hash = (a, b) => {
+export const hash = (a, b) => {
   let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295
@@ -62,14 +62,14 @@ export function loadArt(cursoId = '1') {
 
 // escenario: 0 árbol, 1 arbusto, 2 roca, 3 muro, 4 puerta cerrada, 5 puerta abierta, 6 farol, 7 cartel
 // objetos: 0 llave, 1 cofre cerrado, 2 cofre abierto, 3 candado, 4 humo, 5 estrella, 6 corazón, 7 escudo
-const put = (ctx, atlas, i, cx, by, k = 1) => {
+export const put = (ctx, atlas, i, cx, by, k = 1) => {
   const r = atlas.t[i]; if (!r) return
   const as = atlas.s || 1, w = (r.sw / as) * k, h = (r.sh / as) * k
   const snap = (v) => Math.round(v * as) / as
   ctx.drawImage(atlas.img, r.sx, r.sy, r.sw, r.sh, snap(cx - w / 2), snap(by - h), snap(w), snap(h))
 }
 
-const rrect = (ctx, x, y, w, h, r) => {
+export const rrect = (ctx, x, y, w, h, r) => {
   const rad = Math.min(r, w / 2, h / 2)
   ctx.beginPath()
   if (ctx.roundRect) ctx.roundRect(x, y, w, h, rad)
@@ -83,7 +83,7 @@ const rrect = (ctx, x, y, w, h, r) => {
   }
 }
 
-const sombraElipse = (ctx, cx, cy, rx, ry, color = 'rgba(56, 84, 118, 0.28)') => {
+export const sombraElipse = (ctx, cx, cy, rx, ry, color = 'rgba(56, 84, 118, 0.28)') => {
   ctx.save()
   ctx.fillStyle = color
   ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill()
@@ -544,14 +544,14 @@ function drawPiezaHD(ctx, id, vista, capa, x, y) {
 }
 
 // Héroe: 4 direcciones (la derecha es el espejo de la izquierda) y pasos. Siempre a todo color.
-export function drawHero(ctx, a, fx, fy, dir, step, moving, puestos = []) {
+export function drawHero(ctx, a, fx, fy, dir, step, moving, puestos = [], sombra = true) {
   const row = dir === 'down' ? 0 : dir === 'up' ? 1 : 2, col = !moving ? 0 : row === 2 ? 1 + (step % 8) : [1, 0, 2, 0][Math.floor(step / 2) % 4] // de costado: ciclo de 8 cuadros
   const vista = dir === 'down' ? 'f' : dir === 'up' ? 'b' : 's'
   if (a.hd) {
     const s = a.s || 3, snap = (v) => Math.round(v * s) / s
     const sx = col * HERO_W * s, sy = row * HERO_H * s, px = snap(fx), py = snap(fy)
     const x = px - HERO_W / 2, y = py - (HERO_H - 1)
-    sombraElipse(ctx, px, py - 0.5, 9.5, 3, 'rgba(32, 52, 82, 0.30)')
+    if (sombra) sombraElipse(ctx, px, py - 0.5, 9.5, 3, 'rgba(32, 52, 82, 0.30)')
     ctx.save()
     if (dir === 'right') { ctx.translate(px * 2, 0); ctx.scale(-1, 1) }
     puestos.forEach((id) => drawPiezaHD(ctx, id, vista, 'atras', x, y))
@@ -561,7 +561,7 @@ export function drawHero(ctx, a, fx, fy, dir, step, moving, puestos = []) {
     return
   }
   const sx = col * HERO_W, sy = row * HERO_H, px = Math.round(fx), x = px - HERO_W / 2, y = Math.round(fy) - (HERO_H - 1)
-  rect(ctx, 'rgba(0,0,0,.25)', px - 8, Math.round(fy) - 1, 16, 3)
+  if (sombra) rect(ctx, 'rgba(0,0,0,.25)', px - 8, Math.round(fy) - 1, 16, 3)
   ctx.save()
   if (dir === 'right') { ctx.translate(px * 2, 0); ctx.scale(-1, 1) }
   const piezas = (capa) => puestos.forEach((id) => {

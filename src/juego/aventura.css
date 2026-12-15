@@ -195,3 +195,5 @@ html.cine-activo, html.cine-activo body { overflow: hidden; }
 .jefe-entrada.hielo { background: radial-gradient(circle at 50% 45%, rgba(18, 68, 112, .94), rgba(7, 14, 28, .98) 72%); }
 .jefe-entrada.hielo .jefe-sprite { filter: drop-shadow(0 0 22px rgba(96, 212, 255, .7)); }
 .jefe-entrada.hielo .jefe-rol { color: #b8ecff; }
+/* Estilo lateral (6.º): la cruz sirve para caminar y saltar; abajo no hace nada. */
+.dpad-wrap.lateral .dpad.down { visibility: hidden; }

@@ -1,0 +1,304 @@
+// Modo aventura, estilo lateral (plataforma de costado). Lo usan los cursos con `estilo: 'lateral'` en cursos.js (hoy 6.º, Torre helada).
+// El héroe camina de izquierda a derecha por un pasillo de la torre; cada puerta cierra el paso hasta superar su desafío y su guardián se
+// para delante, mirando al héroe. Las reglas son las de siempre (vida = ítems que faltan, puntaje sobre 100, jefe, cofres de repaso,
+// objetos): solo cambian el movimiento y el dibujo. Este archivo trae la lógica pura (se prueba sin navegador), las capas del fondo y
+// el ciclo de dibujo.
+import { T, vidaGuardian, poseGuardian, poseCaida, sacudidaCaida, FIN_CAIDA } from './mapa'
+import { drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso, put, sombraElipse, rrect, hash } from './sprites'
+
+export const VW = 480 // ancho visible, en unidades lógicas (igual que el mapa ancho de arriba; alto: 9 baldosas)
+export const VH = 9 * T
+export const GY = 236 // altura de los pies del héroe, de los guardianes y de las puertas
+export const SUELO = 208 // dónde empieza el terreno (arriba: cielo, montañas y pinos lejanos)
+export const SEGW = 250 // distancia entre puertas
+const SPEED = 118 // píxeles por segundo
+const G = 900, V0 = 300 // salto: gravedad y velocidad inicial (sube unos 50 px y vuelve en ~0,67 s)
+const FRENO = 80 // el héroe se frena a esta distancia de la puerta cerrada (delante de su guardián)
+const ALCANCE = 46 // desde cuánto antes del freno se puede abrir el desafío
+
+// ---------- lógica pura ----------
+
+export function nivelLateral(n) {
+  const gateX = Array.from({ length: n }, (_, i) => 300 + i * SEGW)
+  const metaX = (gateX[n - 1] ?? 300) + 190
+  return { n, gateX, startX: 90, metaX, ancho: metaX + 230 }
+}
+
+const primeraCerrada = (dones) => dones.findIndex((d) => !d)
+
+// Hasta dónde puede avanzar: delante de la primera puerta sin superar (o hasta el final si están todas abiertas).
+export const limiteX = (lv, dones) => { const i = primeraCerrada(dones); return i < 0 ? lv.ancho - 30 : lv.gateX[i] - FRENO }
+// Índice de la puerta que se puede abrir desde x (la primera sin superar, si se está lo bastante cerca), o -1.
+export const puertaCerca = (lv, dones, x) => { const i = primeraCerrada(dones); return i >= 0 && x >= lv.gateX[i] - FRENO - ALCANCE ? i : -1 }
+// El cofre de repaso de la puerta i queda del otro lado de la puerta, en el piso.
+export const lugarCofreLateral = (lv, i) => (lv.gateX[i] === undefined ? null : { cx: lv.gateX[i] + 96, cy: GY - 10, x: lv.gateX[i] + 96 - T / 2, y: GY - T + 2 })
+
+// Un paso de movimiento: dx = -1, 0 o 1; salto = true si pide saltar. Modifica p = { x, jy, vy, dir }.
+export function avanzar(p, { dx = 0, salto = false }, dt, lv, dones) {
+  if (dx) { p.x += dx * SPEED * dt; p.dir = dx < 0 ? 'left' : 'right' }
+  const lim = limiteX(lv, dones)
+  if (p.x > lim) p.x = Math.max(lim, p.x - 260 * dt) // si una puerta se vuelve a cerrar con el héroe pasado, lo devuelve deslizando
+  p.x = Math.max(24, Math.min(p.x, lv.ancho - 24))
+  if (salto && p.jy === 0 && p.vy === 0) p.vy = V0
+  if (p.jy > 0 || p.vy > 0) {
+    p.vy -= G * dt; p.jy += p.vy * dt
+    if (p.jy <= 0) { p.jy = 0; p.vy = 0 }
+  }
+}
+
+// Árboles, arbustos, rocas y carteles del paisaje, repartidos con orden fijo (el mismo en cada visita). Dejan libres la salida, las
+// puertas con su guardián, los cofres de repaso y la meta.
+export function propsLateral(lv) {
+  const out = []
+  for (let x = 40; x < lv.ancho; x += 46) {
+    const h = hash(x, 9)
+    const libre = lv.gateX.some((g) => Math.abs(x - g) < 96 || Math.abs(x - (g + 96)) < 44) || Math.abs(x - lv.metaX) < 70 || Math.abs(x - lv.startX) < 36
+    if (libre) continue
+    const tipo = h < 0.3 ? 0 : h < 0.5 ? 1 : h < 0.62 ? 2 : h < 0.66 ? 7 : -1
+    if (tipo < 0) continue
+    out.push({ tipo, x: Math.round(x + (hash(x, 3) - 0.5) * 20), by: Math.round(219 + hash(x, 5) * 7), k: tipo === 0 ? 1.15 + hash(x, 7) * 0.5 : 1 })
+  }
+  out.push({ tipo: 7, x: lv.startX + 70, by: 224, k: 1 }) // cartel junto a la salida
+  return out.sort((a, b) => a.by - b.by)
+}
+
+// ---------- capas del fondo (se arman una sola vez por curso) ----------
+
+const capasPorArte = new WeakMap()
+function capas(art) {
+  if (capasPorArte.has(art)) return capasPorArte.get(art)
+  const s = art.s || 1
+  const lienzo = (w, h) => {
+    const cv = document.createElement('canvas'); cv.width = w * s; cv.height = h * s
+    const c = cv.getContext('2d'); c.scale(s, s); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'
+    return [cv, c]
+  }
+  const TW = 960
+
+  // Montañas nevadas y, entre ellas, la torre helada a lo lejos (con ventanas encendidas). Se repite sin costura cada 960 px.
+  const [lejos, f] = lienzo(TW, SUELO + 22)
+  const cresta = (base, a1, k1, p1, a2, k2, p2) => (x) => base - (a1 * (Math.sin((2 * Math.PI * k1 * x) / TW + p1) + 1)) / 2 - (a2 * (Math.sin((2 * Math.PI * k2 * x) / TW + p2) + 1)) / 2
+  const rango = (fy, top, c0, c1) => {
+    const g = f.createLinearGradient(0, top, 0, SUELO + 22); g.addColorStop(0, c0); g.addColorStop(1, c1)
+    f.fillStyle = g; f.beginPath(); f.moveTo(0, SUELO + 22)
+    for (let x = 0; x <= TW; x += 6) f.lineTo(x, fy(x))
+    f.lineTo(TW, SUELO + 22); f.closePath(); f.fill()
+  }
+  rango(cresta(196, 78, 3, 1, 26, 7, 2), 110, '#f2f8ff', '#a8c2e0')
+  const tx = 640
+  f.fillStyle = '#93add0'; f.fillRect(tx - 28, 92, 56, 140)
+  f.fillStyle = '#a3bbdb'; f.fillRect(tx - 28, 92, 14, 140)
+  for (let k = 0; k < 4; k++) f.fillRect(tx - 28 + k * 15, 84, 10, 10) // almenas
+  f.fillStyle = '#93add0'; f.beginPath(); f.moveTo(tx - 20, 84); f.lineTo(tx, 36); f.lineTo(tx + 20, 84); f.closePath(); f.fill()
+  f.fillStyle = 'rgba(255, 226, 150, 0.85)'
+  for (const [wx, wy] of [[-10, 110], [6, 110], [-10, 140], [6, 140], [-2, 170]]) { rrect(f, tx + wx, wy, 6, 12, 3); f.fill() }
+  rango(cresta(212, 46, 4, 0.4, 14, 9, 1.3), 140, '#d3e2f3', '#8fabd1')
+
+  // Pinos lejanos teñidos de azul y bruma a ras del suelo.
+  const [medio, m] = lienzo(TW, SUELO + 22)
+  const pinos = Array.from({ length: 19 }, (_, k) => ({ x: k * 50.5 + hash(k, 1) * 22, by: 212 + hash(k, 2) * 9, k: 1.05 + hash(k, 3) * 0.75 })).sort((a, b) => a.by - b.by)
+  pinos.forEach((p) => { for (const dx of [-TW, 0, TW]) put(m, art.esc, 0, p.x + dx, p.by, p.k) })
+  m.globalCompositeOperation = 'source-atop'; m.fillStyle = 'rgba(132, 168, 214, 0.55)'; m.fillRect(0, 0, TW, SUELO + 22)
+  m.globalCompositeOperation = 'source-over'
+  const bruma = m.createLinearGradient(0, SUELO - 38, 0, SUELO + 22); bruma.addColorStop(0, 'rgba(236, 246, 255, 0)'); bruma.addColorStop(1, 'rgba(236, 246, 255, 0.7)')
+  m.fillStyle = bruma; m.fillRect(0, SUELO - 38, TW, 60)
+
+  // Terreno: manto de nieve con lomadas, senda de lajas heladas por donde camina el héroe y nieve honda adelante. Se repite cada 480 px.
+  const TG = 480, HG = VH - SUELO
+  const [suelo, g] = lienzo(TG, HG)
+  const ola = (x) => 3 + 2 * Math.sin((2 * Math.PI * 3 * x) / TG) + 1.2 * Math.sin((2 * Math.PI * 8 * x) / TG + 1)
+  const gAtras = g.createLinearGradient(0, 0, 0, 16); gAtras.addColorStop(0, '#f5faff'); gAtras.addColorStop(1, '#e1ecf7')
+  g.fillStyle = gAtras; g.beginPath(); g.moveTo(0, 20)
+  for (let x = 0; x <= TG; x += 4) g.lineTo(x, ola(x))
+  g.lineTo(TG, 20); g.closePath(); g.fill()
+  const gFrente = g.createLinearGradient(0, 14, 0, HG); gFrente.addColorStop(0, '#dde9f5'); gFrente.addColorStop(1, '#bccfe3')
+  g.fillStyle = gFrente; g.fillRect(0, 14, TG, HG - 14)
+  const y0 = 14, banda = 30 // la senda ocupa de y=14 a y=44 (relativo al terreno): los pies del héroe quedan en el medio
+  g.fillStyle = 'rgba(120, 146, 176, 0.45)'; g.fillRect(0, y0 - 2, TG, banda + 4)
+  const ton = ['#b9c5d3', '#c3cedb', '#aebbc9', '#cad4e0']
+  const lw = TG / 14
+  for (let r = 0; r < 2; r++) {
+    for (let i = -1; i <= 14; i++) {
+      const x = i * lw + (r % 2) * (lw / 2), y = y0 + r * (banda / 2) + 0.8, hh = hash(i + 5, r + 11)
+      rrect(g, x + 0.8, y + 0.8, lw - 2.4, banda / 2 - 1.4, 3.4); g.fillStyle = 'rgba(98, 114, 134, 0.36)'; g.fill()
+      rrect(g, x + 0.8, y, lw - 2.4, banda / 2 - 1.8, 3.4); g.fillStyle = ton[Math.floor(hh * ton.length) % ton.length]; g.fill()
+      g.strokeStyle = 'rgba(104, 121, 142, 0.5)'; g.lineWidth = 0.7; g.stroke()
+      g.strokeStyle = 'rgba(248, 252, 255, 0.7)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x + 4, y + 1.3); g.lineTo(x + lw - 5, y + 1.3); g.stroke()
+    }
+  }
+  for (let i = 0; i < 24; i++) { // nieve que pisa los bordes de la senda, para fundirla con el paisaje
+    const h = hash(i * 3 + 1, 41), x = i * (TG / 24) + h * 8, r = 5 + h * 5
+    for (const d of [-TG, 0, TG]) { sombraElipse(g, x + d, y0 - 1, r, r * 0.5, '#eaf2fa'); sombraElipse(g, x + d + 4, y0 + banda + 1, r, r * 0.5, '#e7f0f9') }
+  }
+  for (let i = 0; i < 16; i++) { // montículos de nieve y destellos de escarcha
+    const h = hash(i * 7 + 2, 17), x = i * (TG / 16) + h * 20
+    for (const d of [-TG, 0, TG]) sombraElipse(g, x + d, HG - 6 - h * 14, 22 + h * 18, 6 + h * 4, 'rgba(255, 255, 255, 0.5)') // se repite a los lados para que no haya costura
+    if (h > 0.4) { const sx = (x + 40) % TG, sy = y0 + banda + 8 + h * 22; g.fillStyle = '#fff'; g.beginPath(); g.moveTo(sx, sy - 2); g.lineTo(sx + 0.8, sy - 0.8); g.lineTo(sx + 2, sy); g.lineTo(sx + 0.8, sy + 0.8); g.lineTo(sx, sy + 2); g.lineTo(sx - 0.8, sy + 0.8); g.lineTo(sx - 2, sy); g.lineTo(sx - 0.8, sy - 0.8); g.closePath(); g.fill() }
+  }
+
+  const res = { lejos, medio, suelo, TW, TG }
+  capasPorArte.set(art, res)
+  return res
+}
+
+// ---------- ciclo de dibujo y entrada ----------
+
+const TECLAS = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }
+const SALTOS = ['ArrowUp', 'w']
+
+// Arranca el ciclo del mapa lateral. `e` trae el contexto, el arte, los desafíos y las referencias que comparte con Juego.jsx;
+// devuelve la función que lo detiene.
+export function iniciarLateral(e) {
+  const { ctx, art, stops, states, dones, guards, finished, examen, cofres, abiertos, obj, pos, anim, gfx, flash, pad, act, nuevoGfx, setMsg, setOpen, setCofre, sinMovimiento, tecla } = e
+  const s = art.s || 1, hd = !!art.hd
+  const lv = nivelLateral(stops.length), cp = capas(art), props = propsLateral(lv)
+  const visibles = cofres.filter((c) => dones[c.i]).map((c) => ({ ...c, ...lugarCofreLateral(lv, c.i) })).filter((c) => c.cx !== undefined)
+  if (!pos.current) pos.current = { x: lv.startX, jy: 0, vy: 0, dir: 'right' }
+  const p = pos.current
+  const open01 = (anim.current ||= dones.map((d) => (d ? 1 : 0)))
+  gfx.current ||= nuevoGfx()
+  const held = new Set()
+  const objetivo = () => Math.max(0, Math.min(p.x - VW / 2 + (p.dir === 'right' ? 36 : -36), lv.ancho - VW))
+  let cam = Math.max(0, Math.min(p.x - VW / 2, lv.ancho - VW)), t = 0, last = performance.now(), raf
+
+  const gCielo = ctx.createLinearGradient(0, 0, 0, SUELO + 22)
+  gCielo.addColorStop(0, '#4d7cb6'); gCielo.addColorStop(0.55, '#a9cbe8'); gCielo.addColorStop(1, '#e6f2fb')
+  const capa = (cv, ancho, desp, y = 0) => {
+    const o = Math.round((-(((desp % ancho) + ancho) % ancho)) * s) / s, w = cv.width / s, h = cv.height / s
+    for (let x = o; x < VW; x += ancho) ctx.drawImage(cv, x, y, w, h)
+  }
+
+  const draw = (near, moving, nc) => {
+    ctx.setTransform(s, 0, 0, s, 0, 0)
+    ctx.fillStyle = gCielo; ctx.fillRect(0, 0, VW, VH)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)' // nubes que pasan despacio
+    for (let i = 0; i < 5; i++) {
+      const x = ((((i * 210 + t * 5 - cam * 0.05) % (VW + 220)) + VW + 220) % (VW + 220)) - 110
+      ctx.beginPath(); ctx.ellipse(x, 28 + ((i * 37) % 70), 46 + (i % 3) * 16, 8 + (i % 2) * 3, 0, 0, Math.PI * 2); ctx.fill()
+    }
+    capa(cp.lejos, cp.TW, cam * 0.12)
+    capa(cp.medio, cp.TW, cam * 0.32)
+    capa(cp.suelo, cp.TG, cam, SUELO)
+    const camR = Math.round(cam * s) / s
+    ctx.save(); ctx.translate(-camR, 0)
+    const visible = (x, margen = 80) => x > camR - margen && x < camR + VW + margen
+
+    // paisaje detrás de la senda
+    props.forEach((q) => {
+      if (!visible(q.x, 50)) return
+      sombraElipse(ctx, q.x, q.by - 1, q.tipo === 0 ? 14 * q.k : 14, 4.4)
+      put(ctx, art.esc, q.tipo, q.x, q.by, q.k)
+    })
+
+    // muros de hielo con las puertas, faroles y guardianes
+    const muro = art.esc.t[3]
+    lv.gateX.forEach((gx, i) => {
+      if (!visible(gx, 120)) return
+      sombraElipse(ctx, gx, GY + 1, 50, 5, 'rgba(62, 88, 118, 0.3)')
+      if (muro) for (let r = 0; r < 9; r++) for (const dx of [-48, 0]) ctx.drawImage(art.esc.img, muro.sx, muro.sy, muro.sw, muro.sh, gx + dx - 0.4, GY - 30 * (r + 1) - 2, 48.8, 36)
+      put(ctx, art.esc, 6, gx - 36, GY - 56, 0.9) // farol colgado junto a la puerta
+      drawDoor(ctx, art, gx - T / 2, GY - T + 1, { st: states[i], label: String(i + 1), boss: i === stops.length - 1 && !!examen, open: open01[i], pulse: (Math.sin(t * 5) + 1) / 2, flash: flash.current[i] || 0 })
+      const g = gfx.current[i]
+      if (art.vil && g.fade > 0) { // el guardián se para delante de su puerta, mirando al héroe (las láminas lo dibujan mirando a la derecha)
+        const cx = gx - 34, v = vidaGuardian(stops[i].ok, stops[i].total)
+        const cayendo = stops[i].vence && !sinMovimiento && g.caida < FIN_CAIDA
+        const pose = cayendo ? poseCaida(g.caida) : poseGuardian({ vencido: stops[i].vence, golpeado: g.hit > 0, pct: v.pct, amenaza: near === i && states[i] === 'current', t })
+        ctx.save(); ctx.translate(cx * 2, 0); ctx.scale(-1, 1)
+        const h = drawGuardian(ctx, art, guards[i].fila, pose, cx, GY, { alpha: g.fade, dx: cayendo ? sacudidaCaida(g.caida) : g.hit > 0 ? Math.round(Math.sin(t * 50) * 2 * g.hit) : 0 })
+        ctx.restore()
+        if (states[i] === 'current') drawHp(ctx, cx, GY - h - 9, v.left, v.max, hd)
+        if (g.dmg > 0) drawDamage(ctx, cx, GY - h - 12, g.n, g.dmg, hd)
+      }
+    })
+
+    // meta y cofres de repaso
+    if (visible(lv.metaX)) {
+      sombraElipse(ctx, lv.metaX, GY + 1, 18, 4.5)
+      drawChest(ctx, art, lv.metaX - T / 2, GY - T + 2, finished)
+      if (finished && !sinMovimiento) { ctx.save(); ctx.globalAlpha = 0.3 + 0.2 * Math.sin(t * 4); sombraElipse(ctx, lv.metaX, GY - 14, 30, 24, 'rgba(255, 224, 120, 0.8)'); ctx.restore() }
+    }
+    visibles.forEach((c) => { if (visible(c.cx)) drawCofreRepaso(ctx, art, c.x, c.y, abiertos.includes(String(c.n)), t) })
+
+    // héroe
+    const fy = GY - p.jy, aire = p.jy > 0.5
+    sombraElipse(ctx, p.x, GY - 0.5, Math.max(5, 9.5 - p.jy * 0.08), 3, 'rgba(32, 52, 82, 0.30)')
+    drawHero(ctx, art, p.x, fy, p.dir, aire ? 3 : Math.floor(t * 12), moving || aire, obj.puestos, false)
+
+    // arbustos y rocas en primer plano (más cerca que el héroe)
+    for (let k = 0; k * 190 < lv.ancho; k++) {
+      const x = 110 + k * 190 + hash(k, 77) * 60
+      if (visible(x, 60)) put(ctx, art.esc, hash(k, 78) < 0.7 ? 1 : 2, x, VH + 3, 1.5)
+    }
+    // luz de los faroles
+    lv.gateX.forEach((gx, i) => {
+      if (!visible(gx, 60)) return
+      const lx = gx - 36, ly = GY - 70, pulso = sinMovimiento ? 0.85 : 0.78 + 0.22 * Math.sin(t * 6.8 + i * 1.9) * Math.cos(t * 3.7 + i * 0.7), rad = 26 + pulso * 6
+      const gl = ctx.createRadialGradient(lx, ly, 1.5, lx, ly, rad)
+      gl.addColorStop(0, `rgba(255, 232, 148, ${(0.4 * pulso).toFixed(3)})`); gl.addColorStop(0.45, `rgba(255, 186, 76, ${(0.18 * pulso).toFixed(3)})`); gl.addColorStop(1, 'rgba(255, 166, 56, 0)')
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, rad, 0, Math.PI * 2); ctx.fill()
+    })
+    if (near >= 0) drawBubble(ctx, p.x, GY + 4, stops[near].exam ? `¡Jefe!${tecla}` : `¡Duelo!${tecla}`, hd)
+    else if (nc >= 0) drawBubble(ctx, p.x, GY + 4, `¡Cofre!${tecla}`, hd)
+    ctx.restore()
+
+    // brisa y nieve que cae (en pantalla, con un poco de paralaje)
+    if (!sinMovimiento) {
+      ctx.lineCap = 'round'
+      for (let w = 0; w < 3; w++) {
+        const x0 = ((t * (30 + w * 8) + w * 190) % (VW + 180)) - 90, y0 = ((w * 61 + 70) % (SUELO - 20)) + 10, amp = 4.5 + w * 1.5, len = 62 + w * 16
+        const gw = ctx.createLinearGradient(x0, y0, x0 + len, y0); gw.addColorStop(0, 'rgba(235, 248, 255, 0)'); gw.addColorStop(0.5, 'rgba(255, 255, 255, 0.4)'); gw.addColorStop(1, 'rgba(235, 248, 255, 0)')
+        ctx.strokeStyle = gw; ctx.lineWidth = 2 - w * 0.3
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.bezierCurveTo(x0 + len * 0.33, y0 - amp, x0 + len * 0.66, y0 + amp, x0 + len, y0 - 1.5); ctx.stroke()
+      }
+      const dv = (cam * 10) % 1e5
+      for (let i = 0; i < 44; i++) {
+        const h1 = hash(i, 101), h2 = hash(i, 211), cerca = i % 3 === 0, vy = (cerca ? 30 : 18) + h1 * 12, vx = 8 + h2 * 8
+        const px = ((((h1 * (VW + 16) + t * vx + Math.sin(t * (1.4 + h2) + i) * (cerca ? 7 : 4) - dv * (cerca ? 0.06 : 0.03)) % (VW + 16)) + VW + 16) % (VW + 16)) - 8
+        const py = ((((h2 * (VH + 16) + t * vy) % (VH + 16)) + VH + 16) % (VH + 16)) - 8
+        ctx.fillStyle = `rgba(255, 255, 255, ${cerca ? 0.9 : 0.65})`
+        ctx.beginPath(); ctx.arc(px, py, cerca ? 1.5 + h1 * 0.9 : 0.9 + h2 * 0.6, 0, Math.PI * 2); ctx.fill()
+      }
+    }
+  }
+
+  const norm = (ev) => (ev.key.length === 1 ? ev.key.toLowerCase() : ev.key)
+  const onDown = (ev) => {
+    const k = norm(ev)
+    if (k in TECLAS || SALTOS.includes(k) || k === 's' || k === 'ArrowDown') { held.add(k); ev.preventDefault() }
+    else if (k === 'Enter' || k === ' ' || k === 'e') {
+      const tg = ev.target, tag = tg?.tagName
+      const escribiendo = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tg?.isContentEditable
+      const nativo = k !== 'e' && (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY')
+      if (!escribiendo && !nativo) { act.current = true; ev.preventDefault() }
+    }
+  }
+  const onUp = (ev) => held.delete(norm(ev))
+  window.addEventListener('keydown', onDown); window.addEventListener('keyup', onUp)
+
+  const frame = (now) => {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt
+    let dx = Math.sign(pad.current[0]), salto = pad.current[1] < 0
+    held.forEach((k) => { if (k in TECLAS) dx += TECLAS[k]; if (SALTOS.includes(k)) salto = true })
+    dx = Math.sign(dx)
+    avanzar(p, { dx, salto }, dt, lv, dones)
+    const near = puertaCerca(lv, dones, p.x)
+    const nc = near >= 0 ? -1 : visibles.findIndex((c) => Math.abs(p.x - c.cx) < 34 && p.jy < 10)
+    if (act.current) {
+      act.current = false
+      if (near >= 0) { setMsg(''); setOpen(stops[near]); return }
+      if (nc >= 0) { setMsg(''); setCofre(visibles[nc]); return }
+    }
+    open01.forEach((v, i) => { open01[i] = Math.max(0, Math.min(1, v + ((dones[i] ? 1 : -1) * dt) / 0.6)) })
+    gfx.current.forEach((g, i) => {
+      g.hit = Math.max(0, g.hit - dt / 0.8); g.dmg = Math.max(0, g.dmg - dt / 1.1); g.caida = stops[i].vence ? g.caida + dt * 1000 : 0
+      g.fade = stops[i].vence ? (sinMovimiento || g.caida > FIN_CAIDA + 700 ? Math.max(0, g.fade - dt / 1.6) : g.fade) : 1 // se desvanece cuando ya estuvo un momento en el piso
+    })
+    Object.keys(flash.current).forEach((i) => { flash.current[i] = Math.max(0, flash.current[i] - dt / 1.4) })
+    cam += (objetivo() - cam) * Math.min(1, dt * 5)
+    if (finished && p.x > lv.metaX - 70) setMsg('¡Recorriste toda la torre!')
+    draw(near, dx !== 0, nc)
+    raf = requestAnimationFrame(frame)
+  }
+  raf = requestAnimationFrame(frame)
+  return () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', onDown); window.removeEventListener('keyup', onUp) }
+}

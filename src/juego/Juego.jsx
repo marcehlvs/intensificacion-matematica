@@ -6,6 +6,7 @@ import { useAccount, activityChanged } from '../account/store'
 import { escalaCine, estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, poseCaida, sacudidaCaida, FIN_CAIDA, MIN_APROBADO, T, COLS, MARG } from './mapa'
 import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso, drawAmbiente } from './sprites'
 import { juegoDelCurso, genero } from './cursos'
+import { iniciarLateral } from './lateral'
 import Duelo from './Duelo'
 import Dialog from '../shared/Dialog'
 import Sabio from './Sabio'
@@ -53,7 +54,8 @@ export default function Juego({ course, sectionId, term }) {
   const [caja, setCaja] = useState(null) // tamaño disponible para el mapa en modo cine
   const api = useRef(false) // true si el navegador concedió la pantalla completa (si no, es la versión simulada)
   const area = useRef(null)
-  const marg = wide || (cine && apaisado) ? MARG : 0, viewW = (COLS + 2 * marg) * T // en pantallas anchas se ve bosque a los costados (campo de visión más ancho)
+  const lateral = juegoDelCurso(course.id)?.estilo === 'lateral' // plataforma de costado (6.º): siempre el campo de visión ancho
+  const marg = lateral || wide || (cine && apaisado) ? MARG : 0, viewW = (COLS + 2 * marg) * T // en pantallas anchas se ve bosque a los costados (campo de visión más ancho)
   const gfx = useRef(null) // por puerta: destello de golpe, daño flotante y desvanecimiento del guardián vencido
   const okPrev = useRef(null)
   const golpeMapa = useRef(false) // hay un golpe para hacer sonar al volver al mapa
@@ -227,6 +229,10 @@ export default function Juego({ course, sectionId, term }) {
     const ctx = canvas.current.getContext('2d'), s = art.s || 1, hd = !!art.hd
     ctx.imageSmoothingEnabled = hd
     if (hd) ctx.imageSmoothingQuality = 'high'
+    if (lateral) {
+      return iniciarLateral({ ctx, art, stops, states, dones, guards, finished, examen, cofres, abiertos, obj, pos, anim, gfx, flash, pad, act, nuevoGfx, setMsg, setOpen, setCofre,
+        sinMovimiento: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, tecla: window.matchMedia?.('(pointer: coarse)').matches ? '' : ' · Enter' })
+    }
     const lv = nivel(stops.length), bg = buildLevel(lv, art, marg)
     const visibles = cofres.filter((c) => dones[c.i]).map((c) => ({ ...c, ...lugarCofre(lv, c.i) })).filter((c) => c.cx !== undefined)
     if (!pos.current) pos.current = { ...lv.start, dir: 'up' }
@@ -418,7 +424,7 @@ export default function Juego({ course, sectionId, term }) {
         <span><a href={BASE}>Cursos</a></span><span><a href={back}>{course.title} «{sectionId}»</a></span><span><b aria-current="page">Modo aventura</b></span>
       </nav>
       <header className="hero juego-hero"><h1>Modo aventura · {term.title}</h1>
-        <p className="sub">Subí por el camino. Moverte: flechas o WASD. Abrir una puerta o un cofre: Enter, Espacio, E o un clic. En el celular: la cruz y la A.</p></header>
+        <p className="sub">{lateral ? 'Avanzá por la torre. Moverte: ← → o A y D; saltar: ↑ o W. Abrir una puerta o un cofre: Enter, Espacio, E o un clic. En el celular: las flechas y la A.' : 'Subí por el camino. Moverte: flechas o WASD. Abrir una puerta o un cofre: Enter, Espacio, E o un clic. En el celular: la cruz y la A.'}</p></header>
       <div className="juego-layout">
         <div className={`juego-stage${cine ? ' cine' : ''}`} ref={stage}>
           <div className="juego-barra">
@@ -436,9 +442,9 @@ export default function Juego({ course, sectionId, term }) {
           <div className="juego-area" ref={area}>
           {art === null
             ? <p className="juego-msg" role="alert">No se pudieron cargar los dibujos del juego. Podés seguir con la lista de desafíos.</p>
-            : <canvas ref={canvas} className={`juego-canvas${art?.hd ? ' hd' : ''}`} width={viewW * esc} height={VIEW_H * esc} style={{ ...(art?.suelo?.pasto?.[0] ? { backgroundColor: art.suelo.pasto[0] } : null), ...(cine && caja ? { width: viewW * escalaCine(caja.w, caja.h, viewW, VIEW_H), height: VIEW_H * escalaCine(caja.w, caja.h, viewW, VIEW_H) } : null) }} onClick={() => { act.current = true }} role="img" aria-label="Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián" />}
+            : <canvas ref={canvas} className={`juego-canvas${art?.hd ? ' hd' : ''}`} width={viewW * esc} height={VIEW_H * esc} style={{ ...(art?.suelo?.pasto?.[0] ? { backgroundColor: art.suelo.pasto[0] } : null), ...(cine && caja ? { width: viewW * escalaCine(caja.w, caja.h, viewW, VIEW_H), height: VIEW_H * escalaCine(caja.w, caja.h, viewW, VIEW_H) } : null) }} onClick={() => { act.current = true }} role="img" aria-label={lateral ? 'Escenario lateral de la torre: un pasillo con puertas numeradas, cada una custodiada por un guardián' : 'Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián'} />}
           {!listo && <p className="juego-msg">Cargando el mapa…</p>}
-          <div className="dpad-wrap">
+          <div className={`dpad-wrap${lateral ? ' lateral' : ''}`}>
             {hold('up', [0, -1])}{hold('left', [-1, 0])}{hold('right', [1, 0])}{hold('down', [0, 1])}
             <button type="button" className="dpad act" aria-label="Abrir puerta o cofre" onClick={() => { act.current = true }}>A</button>
           </div>

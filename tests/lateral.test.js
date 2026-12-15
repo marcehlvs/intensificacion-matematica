@@ -1,0 +1,87 @@
+import { describe, it, expect } from 'vitest'
+import fs from 'node:fs'
+import { nivelLateral, limiteX, puertaCerca, lugarCofreLateral, avanzar, propsLateral, SEGW, VW } from '../src/juego/lateral'
+import { juegoDelCurso } from '../src/juego/cursos'
+
+const nuevo = (x = 90) => ({ x, jy: 0, vy: 0, dir: 'right' })
+
+describe('modo aventura lateral (6.º)', () => {
+  it('solo 6.º usa el estilo lateral; los demás cursos siguen con el mapa de arriba', () => {
+    expect(juegoDelCurso('6').estilo).toBe('lateral')
+    for (const id of ['1', '2', '3', '5']) expect(juegoDelCurso(id).estilo).toBeUndefined()
+  })
+
+  it('las puertas van de izquierda a derecha, separadas por SEGW, y la meta queda después de la última', () => {
+    const lv = nivelLateral(7)
+    expect(lv.gateX).toHaveLength(7)
+    lv.gateX.forEach((g, i) => i && expect(g - lv.gateX[i - 1]).toBe(SEGW))
+    expect(lv.metaX).toBeGreaterThan(lv.gateX[6])
+    expect(lv.ancho).toBeGreaterThan(lv.metaX)
+    expect(lv.startX).toBeLessThan(lv.gateX[0])
+  })
+
+  it('no se puede pasar de la primera puerta sin superar; con todas abiertas se llega hasta el final', () => {
+    const lv = nivelLateral(3)
+    expect(limiteX(lv, [false, false, false])).toBeLessThan(lv.gateX[0])
+    expect(limiteX(lv, [true, false, false])).toBeGreaterThan(lv.gateX[0])
+    expect(limiteX(lv, [true, false, false])).toBeLessThan(lv.gateX[1])
+    expect(limiteX(lv, [true, true, true])).toBeGreaterThan(lv.metaX)
+    const p = nuevo()
+    for (let i = 0; i < 400; i++) avanzar(p, { dx: 1 }, 0.016, lv, [false, false, false])
+    expect(p.x).toBeCloseTo(limiteX(lv, [false, false, false]), 5)
+    expect(p.dir).toBe('right')
+  })
+
+  it('no se sale por la izquierda y mira para donde camina', () => {
+    const lv = nivelLateral(3), p = nuevo(30)
+    for (let i = 0; i < 100; i++) avanzar(p, { dx: -1 }, 0.016, lv, [true, true, true])
+    expect(p.x).toBe(24)
+    expect(p.dir).toBe('left')
+  })
+
+  it('el desafío se puede abrir solo estando cerca de la puerta que sigue', () => {
+    const lv = nivelLateral(3), dones = [true, false, false]
+    expect(puertaCerca(lv, dones, lv.startX)).toBe(-1)
+    expect(puertaCerca(lv, dones, limiteX(lv, dones))).toBe(1) // la que sigue: nunca una bloqueada más adelante
+    expect(puertaCerca(lv, [true, true, true], lv.gateX[2])).toBe(-1)
+  })
+
+  it('si una puerta se vuelve a cerrar con el héroe ya del otro lado, lo devuelve deslizando (no queda trabado)', () => {
+    const lv = nivelLateral(3), p = nuevo(lv.gateX[0] + 120)
+    for (let i = 0; i < 100; i++) avanzar(p, {}, 0.016, lv, [false, false, false])
+    expect(p.x).toBeCloseTo(limiteX(lv, [false, false, false]), 5)
+  })
+
+  it('el salto sube, vuelve al piso y no se puede repetir en el aire', () => {
+    const lv = nivelLateral(3), p = nuevo(), dones = [true, true, true]
+    avanzar(p, { salto: true }, 0.016, lv, dones)
+    expect(p.jy).toBeGreaterThan(0)
+    let max = 0, picos = 0
+    for (let i = 0; i < 80; i++) { const vy = p.vy; avanzar(p, { salto: true }, 0.016, lv, dones); max = Math.max(max, p.jy); if (vy > 0 && p.vy <= 0) picos++ }
+    expect(max).toBeGreaterThan(30)
+    expect(max).toBeLessThan(70)
+    expect(picos).toBeLessThanOrEqual(2) // al aterrizar con la tecla apretada vuelve a saltar, pero no hay salto doble
+    const q = nuevo(); avanzar(q, { salto: true }, 0.016, lv, dones); const vy1 = q.vy; avanzar(q, { salto: true }, 0.016, lv, dones)
+    expect(q.vy).toBeLessThan(vy1) // en el aire solo actúa la gravedad
+  })
+
+  it('el cofre de repaso queda del otro lado de su puerta, en el piso, y el paisaje deja libres puertas, cofres y salida', () => {
+    const lv = nivelLateral(7)
+    const c = lugarCofreLateral(lv, 2)
+    expect(c.cx).toBeGreaterThan(lv.gateX[2])
+    expect(c.cx).toBeLessThan(lv.gateX[3])
+    expect(lugarCofreLateral(lv, 99)).toBeNull()
+    for (const q of propsLateral(lv).filter((q) => q.x !== lv.startX + 70)) {
+      lv.gateX.forEach((g) => { expect(Math.abs(q.x - g)).toBeGreaterThan(80); expect(Math.abs(q.x - (g + 96))).toBeGreaterThan(30) })
+      expect(Math.abs(q.x - lv.metaX)).toBeGreaterThan(55)
+    }
+    expect(propsLateral(lv)).toEqual(propsLateral(lv)) // siempre el mismo paisaje
+  })
+
+  it('Juego.jsx usa el ciclo lateral solo con estilo lateral y mantiene el campo de visión ancho', () => {
+    const src = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
+    expect(src).toContain("estilo === 'lateral'")
+    expect(src).toContain('iniciarLateral(')
+    expect(VW).toBe(480)
+  })
+})

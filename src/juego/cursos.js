@@ -1,6 +1,7 @@
 // Modo aventura: lo que cambia de un curso a otro (escenario, suelo, guardianes y jefe). Todo lo demás —héroe, objetos, reglas, puntaje—
 // es igual para todos. Para sumar un curso: preparar sus láminas con `scripts/preparar_laminas.py` (ver JUEGO.md) y agregar una entrada
 // en CURSOS_JUEGO. Un curso que no figura acá no tiene modo aventura: su dirección `#/intensificacion/N/…/juego` muestra la página común.
+// `estilo: 'lateral'` (6.º) cambia el mapa de vista desde arriba por una plataforma de costado (lateral.js); sin él, el mapa es el de siempre.
 // Este archivo no importa nada del juego (lo usan mapa.js, sprites.js y la ruta), así no hay ciclos.
 
 // Colores del suelo, que se pinta por código. pasto = piso en tres tonos; mancha = motas del piso; camino = senda central (base, oscuro, claro);
@@ -83,7 +84,7 @@ export const CURSOS_JUEGO = {
   1: { nombre: 'Bosque', escenario: 'escenario.png', villanos: 'villanos.png', suelo: SUELO_BOSQUE, guardianes: GUARDIANES_1, jefe: JEFE_1 },
   2: { nombre: 'Cueva de cristales', escenario: 'escenario-2.png', villanos: 'villanos-2.png', suelo: SUELO_CUEVA, guardianes: GUARDIANES_2, jefe: JEFE_2 },
   5: { nombre: 'Volcán', escenario: 'escenario-5.png', villanos: 'villanos-5.png', suelo: SUELO_VOLCAN, guardianes: GUARDIANES_5, jefe: JEFE_5 },
-  6: { nombre: 'Torre helada', escenario: 'escenario-6.png', villanos: 'villanos-6.png', heroe: 'heroe-hd.png', escala: 3, ambiente: 'nieve', suelo: SUELO_NIEVE, guardianes: GUARDIANES_6, jefe: JEFE_6 },
+  6: { nombre: 'Torre helada', escenario: 'escenario-6.png', villanos: 'villanos-6.png', heroe: 'heroe-hd.png', escala: 3, ambiente: 'nieve', estilo: 'lateral', suelo: SUELO_NIEVE, guardianes: GUARDIANES_6, jefe: JEFE_6 },
   3: { nombre: 'Pantano encantado', escenario: 'escenario-3.png', villanos: 'villanos-3.png', suelo: SUELO_PANTANO, guardianes: GUARDIANES_3, jefe: JEFE_3 },
 }
 
