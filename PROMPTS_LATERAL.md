@@ -61,17 +61,9 @@ High-quality 2D illustrated asset sheet for a side-scrolling platform game. Them
 
 ## Guardianes y jefe (para cada curso lateral)
 
-Se usan **los mismos prompts** de `PROMPTS_LAMINAS.md` (1.º, 2.º, 3.º) y `PROMPTS_LAMINAS_5_Y_6.md` (5.º) con **tres cambios**. Hacer los cambios en el bloque antes de pegarlo:
+**Los prompts completos están en `PROMPTS_LATERAL_GUARDIANES.md`** (26 láminas: 1.º, 2.º, 3.º y 5.º, ya con el estilo ilustrado, de perfil mirando a la derecha y sin corchetes). Sirven tal cual: no hay que hacer reemplazos a mano. En 1.º y 2.º piden redibujar el personaje que ya existe, adjuntando su lámina original.
 
-1. Cambiar `Pixel art sprite sheet of a single video-game enemy` por `High-quality 2D illustrated sprite sheet of a single video-game enemy`.
-2. Cambiar `seen from the front in a 3/4 top-down classic 16-bit fantasy RPG style (like Zelda or Pokemon enemies)` por `seen in side profile facing RIGHT, in a polished 2D illustrated platformer style`.
-3. Cambiar `Clean 1-pixel dark outlines, limited palette of about 24 colors, crisp hard pixel edges, no anti-aliasing, no blur` por `Clean thin dark outlines, soft shading, rich colors, smooth edges`. Y cambiar `that still reads clearly when shrunk to 56 pixels tall` por `that still reads clearly when shrunk to about 70 pixels tall`.
-
-El resto (6 cuadros: parado A, parado B, ataque, golpeado, aturdido con tres estrellas, vencido; fondo magenta plano; nada toca las líneas; sin corona en los comunes) queda igual. Una vez listas: `node scripts/preparar_hd.mjs --curso N --villanos g1,g2,...,jefe`.
-
-**Lista de revisión de cada lámina** (la misma de siempre): fondo magenta plano y líneas divisorias finas del mismo color; nada toca las líneas ni hay rosa o magenta en el dibujo; mismo personaje y tamaño en las seis celdas; todos miran a la derecha; los guardianes comunes no tienen corona ni accesorios reales.
-
----
+Una vez listas: `node scripts/preparar_hd.mjs --curso N --villanos g1,g2,...,jefe`.
 
 ## Cuando estén las láminas
 

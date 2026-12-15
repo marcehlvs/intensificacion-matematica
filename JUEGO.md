@@ -144,6 +144,7 @@ Convertir la práctica y el Examen 1 de cada cuatrimestre en un recorrido de jue
 ## Archivos
 
 - `PROMPTS_LATERAL.md`: prompts de la lámina de salto, de los escenarios laterales (1.º, 2.º, 3.º y 5.º) y cómo adaptar los de guardianes.
+- `PROMPTS_LATERAL_GUARDIANES.md`: los 26 prompts de guardianes y jefes (1.º, 2.º, 3.º y 5.º) para el modo lateral, completos y listos para pegar.
 - `src/juego/lateral.js`: modo lateral de 6.º: lógica pura (puertas, freno delante de la puerta cerrada, salto con salto guardado, paisaje, cofres), polvo de nieve, deformación del héroe al saltar y sonidos, capas del fondo y ciclo de dibujo (`iniciarLateral`). Pruebas en `tests/lateral.test.js`.
 - `src/juego/Juego.jsx`: pantalla del juego, movimiento, celebración de puertas, puntaje y apertura de ejercicios.
 - `src/juego/Duelo.jsx`: banner de duelo dentro del desafío (vida del guardián en vivo).
