@@ -344,7 +344,7 @@ describe('modo aventura', () => {
     expect(sonidoDuelo(base, { ...base, ok: 2 }, false)).toBe('golpe')
     expect(sonidoDuelo(base, { ...base, ok: 0 }, false)).toBe(null)
     expect(sonidoDuelo(base, { ok: 3, vence: true, retirado: true }, false)).toBe('victoria')
-    expect(Object.keys(EFECTOS)).toEqual(['golpe', 'puerta', 'victoria', 'cofre', 'jefe', 'paso', 'paso2', 'salto', 'aterriza', 'chasquido'])
+    expect(Object.keys(EFECTOS)).toEqual(['golpe', 'puerta', 'victoria', 'cofre', 'jefe', 'puertaJefe', 'paso', 'paso2', 'salto', 'aterriza', 'chasquido'])
   })
   it('en el examen, completar un ítem no suena (todavía no se sabe si está bien)', () => {
     const base = { ok: 1, vence: false, retirado: false }

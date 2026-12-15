@@ -55,6 +55,16 @@ export function avanzar(p, { dx = 0, salto = false, pulso = false }, dt, lv, don
   return suceso
 }
 
+// Que se sienta vivo (funciones puras: se prueban sin navegador).
+// Respiración del guardián: un leve estiramiento vertical, con la fase distinta en cada uno.
+export const respiracion = (t, i) => { const w = Math.sin(t * 2.2 + i * 1.3); return { sx: 1 - 0.012 * w, sy: 1 + 0.026 * w } }
+// Sacudón de cámara: `hit` es el golpe del guardián (1 → 0 en 0,8 s); solo se siente el primer tramo (~0,35 s). Devuelve el desplazamiento en píxeles.
+// («+ 0» evita el -0)
+export function sacudida(hit, t, fuerza = 1) { const k = Math.max(0, Math.min(1, (hit - 0.55) / 0.45)) * fuerza; return { dx: Math.sin(t * 70) * 2.4 * k + 0, dy: Math.cos(t * 53) * 1.5 * k + 0 } }
+// Al abrirse la puerta del jefe (destello 1 → 0) tiembla un poco más que con un golpe, solo al principio.
+export const sacudidaJefe = (f, t) => sacudida(0.55 + 0.45 * Math.max(0, (f - 0.7) / 0.3), t, 1.3)
+export const DURACION_DESTELLO = { puerta: 1.4, jefe: 2.6 } // segundos que dura el destello de una puerta; el del jefe es más largo
+
 // Árboles, arbustos, rocas y carteles del paisaje, repartidos con orden fijo (el mismo en cada visita). Dejan libres la salida, las
 // puertas con su guardián, los cofres de repaso y la meta.
 export function propsLateral(lv) {
@@ -150,6 +160,35 @@ function capas(art) {
   return res
 }
 
+// Efecto grande al abrirse la puerta del jefe: halo de luz, dos ondas que se expanden, rayos que giran y chispas.
+// f = destello restante (1 → 0). Con «reducir movimiento» queda solo el halo que se apaga.
+function efectoJefe(ctx, gx, f, t, quieto) {
+  const p = 1 - f, cy = GY - 45
+  ctx.save()
+  const r = 44 + p * 110, g = ctx.createRadialGradient(gx, cy, 4, gx, cy, r)
+  g.addColorStop(0, `rgba(255, 246, 190, ${(0.7 * f).toFixed(3)})`); g.addColorStop(0.5, `rgba(255, 190, 70, ${(0.38 * f).toFixed(3)})`); g.addColorStop(1, 'rgba(255, 150, 40, 0)')
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, cy, r, 0, Math.PI * 2); ctx.fill()
+  if (!quieto) {
+    ctx.fillStyle = '#ffe27a'; ctx.globalAlpha = Math.min(1, f * 1.3) * 0.5
+    for (let k = 0; k < 14; k++) { // rayos finos que giran
+      const a = (k / 14) * Math.PI * 2 + t * 0.6, len = 40 + p * 150, w = 0.07
+      ctx.beginPath(); ctx.moveTo(gx, cy); ctx.lineTo(gx + Math.cos(a - w) * len, cy + Math.sin(a - w) * len); ctx.lineTo(gx + Math.cos(a + w) * len, cy + Math.sin(a + w) * len); ctx.closePath(); ctx.fill()
+    }
+    ctx.globalAlpha = 1; ctx.lineWidth = 2.2
+    for (const [off, col] of [[0, '255, 236, 160'], [0.22, '255, 160, 60']]) { // ondas
+      const q = Math.max(0, p - off) / (1 - off)
+      if (q <= 0) continue
+      ctx.strokeStyle = `rgba(${col}, ${(0.85 * (1 - q)).toFixed(3)})`; ctx.beginPath(); ctx.ellipse(gx, cy, 20 + q * 150, 14 + q * 95, 0, 0, Math.PI * 2); ctx.stroke()
+    }
+    for (let k = 0; k < 20; k++) { // chispas que salen disparadas
+      const h = hash(k, 61), a = (k / 20) * Math.PI * 2 + h, d = 24 + p * (70 + h * 90)
+      ctx.globalAlpha = Math.min(1, f * 1.6); ctx.fillStyle = k % 2 ? '#fff3b0' : '#ffb02e'
+      ctx.beginPath(); ctx.arc(gx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7 - p * 12, 1.6 + h * 1.4, 0, Math.PI * 2); ctx.fill()
+    }
+  }
+  ctx.restore()
+}
+
 // ---------- ciclo de dibujo y entrada ----------
 
 const TECLAS = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }
@@ -196,7 +235,14 @@ export function iniciarLateral(e) {
     capa(cp.medio, cp.TW, cam * 0.32)
     capa(cp.suelo, cp.TG, cam, SUELO)
     const camR = Math.round(cam * s) / s
-    ctx.save(); ctx.translate(-camR, 0)
+    let sk = { dx: 0, dy: 0 } // sacudón de cámara (solo el mundo; el cielo y los fondos lejanos quedan quietos)
+    if (!sinMovimiento) {
+      const golpe = Math.max(0, ...gfx.current.map((g) => g.hit))
+      const jefe = Math.max(0, ...stops.map((st, i) => (st.exam ? flash.current[i] || 0 : 0)))
+      const a = sacudida(golpe, t), b = sacudidaJefe(jefe, t)
+      sk = { dx: a.dx + b.dx, dy: a.dy + b.dy }
+    }
+    ctx.save(); ctx.translate(-camR + Math.round(sk.dx * s) / s, Math.round(sk.dy * s) / s)
     const visible = (x, margen = 80) => x > camR - margen && x < camR + VW + margen
 
     // paisaje detrás de la senda
@@ -213,13 +259,16 @@ export function iniciarLateral(e) {
       sombraElipse(ctx, gx, GY + 1, 50, 5, 'rgba(62, 88, 118, 0.3)')
       if (muro) for (let r = 0; r < 9; r++) for (const dx of [-48, 0]) ctx.drawImage(art.esc.img, muro.sx, muro.sy, muro.sw, muro.sh, gx + dx - 0.4, GY - 30 * (r + 1) - 2, 48.8, 36)
       put(ctx, art.esc, 6, gx - 36, GY - 56, 0.9) // farol colgado junto a la puerta
+      if (stops[i].exam && (flash.current[i] || 0) > 0) efectoJefe(ctx, gx, flash.current[i], t, sinMovimiento)
       drawDoor(ctx, art, gx - T / 2, GY - T + 1, { st: states[i], label: String(i + 1), boss: i === stops.length - 1 && !!examen, open: open01[i], pulse: (Math.sin(t * 5) + 1) / 2, flash: flash.current[i] || 0 })
       const g = gfx.current[i]
       if (art.vil && g.fade > 0) { // el guardián se para delante de su puerta, mirando al héroe (las láminas lo dibujan mirando a la derecha)
         const cx = gx - 34, v = vidaGuardian(stops[i].ok, stops[i].total)
         const cayendo = stops[i].vence && !sinMovimiento && g.caida < FIN_CAIDA
         const pose = cayendo ? poseCaida(g.caida) : poseGuardian({ vencido: stops[i].vence, golpeado: g.hit > 0, pct: v.pct, amenaza: near === i && states[i] === 'current', t })
-        ctx.save(); ctx.translate(cx * 2, 0); ctx.scale(-1, 1)
+        ctx.save()
+        if (!sinMovimiento && !stops[i].vence) { const r = respiracion(t, i); ctx.translate(cx, GY); ctx.scale(r.sx, r.sy); ctx.translate(-cx, -GY) } // respira (los vencidos no)
+        ctx.translate(cx * 2, 0); ctx.scale(-1, 1)
         const h = drawGuardian(ctx, art, guards[i].fila, pose, cx, GY, { alpha: g.fade, dx: cayendo ? sacudidaCaida(g.caida) : g.hit > 0 ? Math.round(Math.sin(t * 50) * 2 * g.hit) : 0 })
         ctx.restore()
         if (states[i] === 'current') drawHp(ctx, cx, GY - h - 9, v.left, v.max, hd)
@@ -265,6 +314,8 @@ export function iniciarLateral(e) {
     else if (nc >= 0) drawBubble(ctx, p.x, GY + 4, `¡Cofre!${tecla}`, hd)
     ctx.restore()
 
+    const fj = Math.max(0, ...stops.map((st, i) => (st.exam ? flash.current[i] || 0 : 0)))
+    if (fj > 0.88) { ctx.fillStyle = `rgba(255, 244, 200, ${(((fj - 0.88) / 0.12) * 0.5).toFixed(3)})`; ctx.fillRect(0, 0, VW, VH) } // fogonazo de pantalla al abrirse
     // brisa y nieve que cae (en pantalla, con un poco de paralaje)
     if (!sinMovimiento) {
       ctx.lineCap = 'round'
@@ -332,7 +383,7 @@ export function iniciarLateral(e) {
       g.hit = Math.max(0, g.hit - dt / 0.8); g.dmg = Math.max(0, g.dmg - dt / 1.1); g.caida = stops[i].vence ? g.caida + dt * 1000 : 0
       g.fade = stops[i].vence ? (sinMovimiento || g.caida > FIN_CAIDA + 700 ? Math.max(0, g.fade - dt / 1.6) : g.fade) : 1 // se desvanece cuando ya estuvo un momento en el piso
     })
-    Object.keys(flash.current).forEach((i) => { flash.current[i] = Math.max(0, flash.current[i] - dt / 1.4) })
+    Object.keys(flash.current).forEach((i) => { flash.current[i] = Math.max(0, flash.current[i] - dt / (stops[i]?.exam ? DURACION_DESTELLO.jefe : DURACION_DESTELLO.puerta)) })
     cam += (objetivo() - cam) * Math.min(1, dt * 5)
     if (finished && p.x > lv.metaX - 70) setMsg('¡Recorriste toda la torre!')
     draw(near, dx !== 0, nc)

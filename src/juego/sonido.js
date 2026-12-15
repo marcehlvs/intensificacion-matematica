@@ -9,6 +9,7 @@ export const EFECTOS = {
   victoria: [[0, 0.12, 523, 'square', 0.18], [0.12, 0.12, 659, 'square', 0.18], [0.24, 0.12, 784, 'square', 0.18], [0.36, 0.5, 1047, 'square', 0.2], [0.36, 0.5, 659, 'triangle', 0.18]],
   cofre: [[0, 0.1, 988, 'triangle', 0.2], [0.09, 0.1, 1319, 'triangle', 0.2], [0.18, 0.3, 1760, 'triangle', 0.22]],
   jefe: [[0, 0.3, 110, 'sawtooth', 0.22], [0.34, 0.3, 104, 'sawtooth', 0.22], [0.68, 0.75, 73, 'sawtooth', 0.28, 55], [0.68, 0.18, 0, 'ruido', 0.25]],
+  puertaJefe: [[0, 0.55, 80, 'sawtooth', 0.2, 42], [0, 0.3, 0, 'ruido', 0.3], [0.22, 0.2, 392, 'triangle', 0.24], [0.4, 0.2, 523, 'triangle', 0.24], [0.58, 0.2, 659, 'triangle', 0.24], [0.76, 0.8, 1047, 'triangle', 0.27], [0.76, 0.8, 784, 'triangle', 0.18]],
   // Modo lateral (6.º): pasos que crujen en la nieve, salto, aterrizaje y el crepitar de la espada de fuego.
   paso: [[0, 0.05, 0, 'ruido', 0.14], [0.045, 0.045, 0, 'ruido', 0.1], [0.085, 0.04, 0, 'ruido', 0.06]],
   paso2: [[0, 0.04, 0, 'ruido', 0.12], [0.035, 0.055, 0, 'ruido', 0.13], [0.09, 0.035, 0, 'ruido', 0.05]],

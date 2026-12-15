@@ -125,7 +125,7 @@ export default function Juego({ course, sectionId, term }) {
       recien.forEach((i) => { flash.current[i] = 1 })
       const n = recien[recien.length - 1] + 1
       setMsg(`✨ ¡Puerta ${n} abierta!`)
-      sonar('puerta')
+      sonar(recien.some((i) => stops[i].exam) ? 'puertaJefe' : 'puerta') // la del jefe suena más grande
     } else if (golpeMapa.current) sonar('golpe')
     golpeMapa.current = false
     prevDones.current = dones

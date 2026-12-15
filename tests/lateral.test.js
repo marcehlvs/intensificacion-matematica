@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { nivelLateral, limiteX, puertaCerca, lugarCofreLateral, avanzar, propsLateral, SEGW, VW } from '../src/juego/lateral'
+import { nivelLateral, limiteX, puertaCerca, lugarCofreLateral, avanzar, propsLateral, respiracion, sacudida, sacudidaJefe, DURACION_DESTELLO, SEGW, VW } from '../src/juego/lateral'
 import { juegoDelCurso } from '../src/juego/cursos'
 
 const nuevo = (x = 90) => ({ x, jy: 0, vy: 0, dir: 'right' })
@@ -91,6 +91,27 @@ describe('modo aventura lateral (6.º)', () => {
     while (b.jy > 0 && g++ < 400) avanzar(b, {}, 0.016, lv, dones)
     for (let i = 0; i < 5; i++) vuelve ||= avanzar(b, {}, 0.016, lv, dones) === 'salto'
     expect(vuelve).toBe(false)
+  })
+
+  it('los guardianes respiran suave (cada uno con su fase) y el sacudón solo se siente al principio del golpe', () => {
+    for (let t = 0; t < 6; t += 0.1) { const r = respiracion(t, 2); expect(r.sy).toBeGreaterThan(0.97); expect(r.sy).toBeLessThan(1.03) }
+    expect(respiracion(1, 0).sy).not.toBe(respiracion(1, 1).sy)
+    expect(sacudida(0, 1)).toEqual({ dx: 0, dy: 0 })
+    expect(sacudida(0.5, 1)).toEqual({ dx: 0, dy: 0 }) // ya pasó el tramo fuerte
+    let max = 0
+    for (let t = 0; t < 1; t += 0.01) { const a = sacudida(1, t); max = Math.max(max, Math.abs(a.dx), Math.abs(a.dy)) }
+    expect(max).toBeGreaterThan(1)
+    expect(max).toBeLessThanOrEqual(2.4) // nunca marea
+  })
+
+  it('al abrirse la puerta del jefe tiembla un instante y el destello dura más que el de una puerta común', () => {
+    expect(sacudidaJefe(0, 1)).toEqual({ dx: 0, dy: 0 })
+    expect(sacudidaJefe(0.5, 1)).toEqual({ dx: 0, dy: 0 })
+    let max = 0
+    for (let t = 0; t < 1; t += 0.01) { const a = sacudidaJefe(1, t); max = Math.max(max, Math.abs(a.dx)) }
+    expect(max).toBeGreaterThan(2)
+    expect(max).toBeLessThan(4)
+    expect(DURACION_DESTELLO.jefe).toBeGreaterThan(DURACION_DESTELLO.puerta)
   })
 
   it('el cofre de repaso queda del otro lado de su puerta, en el piso, y el paisaje deja libres puertas, cofres y salida', () => {
