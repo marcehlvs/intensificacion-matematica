@@ -1,14 +1,43 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { nivelLateral, limiteX, puertaCerca, lugarCofreLateral, avanzar, propsLateral, respiracion, marcasOrientacion, sacudida, sacudidaJefe, DURACION_DESTELLO, SEGW, VW } from '../src/juego/lateral'
+import { nivelLateral, limiteX, puertaCerca, lugarCofreLateral, avanzar, cuadroSalto, temaLateral, propsLateral, respiracion, marcasOrientacion, sacudida, sacudidaJefe, DURACION_DESTELLO, SEGW, VW } from '../src/juego/lateral'
 import { juegoDelCurso } from '../src/juego/cursos'
 
 const nuevo = (x = 90) => ({ x, jy: 0, vy: 0, dir: 'right' })
 
-describe('modo aventura lateral (6.º)', () => {
-  it('solo 6.º usa el estilo lateral; los demás cursos siguen con el mapa de arriba', () => {
-    expect(juegoDelCurso('6').estilo).toBe('lateral')
-    for (const id of ['1', '2', '3', '5']) expect(juegoDelCurso(id).estilo).toBeUndefined()
+describe('modo aventura lateral (1.º, 2.º, 3.º, 5.º y 6.º)', () => {
+  it('los 5 cursos con juego (1.º, 2.º, 3.º, 5.º y 6.º) usan el estilo lateral en HD con hoja de salto', () => {
+    for (const id of ['1', '2', '3', '5', '6']) {
+      expect(juegoDelCurso(id).estilo).toBe('lateral')
+      expect(juegoDelCurso(id).escala).toBe(3)
+      expect(juegoDelCurso(id).salto).toBe('heroe-salto.png')
+    }
+  })
+
+  it('el salto recorre en orden los 4 cuadros de heroe-salto.png (impulso, subida, caída y aterrizaje) y vuelve a null', () => {
+    const lv = nivelLateral(3), p = nuevo(), dones = [true, true, true]
+    expect(cuadroSalto(p)).toBeNull()
+    avanzar(p, { salto: true, pulso: true }, 0.016, lv, dones)
+    const vistos = [cuadroSalto(p)]
+    for (let i = 0; i < 80; i++) {
+      const s = avanzar(p, {}, 0.016, lv, dones)
+      if (s === 'aterrizaje') p.sq = 0.16
+      const c = cuadroSalto(p)
+      if (c !== vistos[vistos.length - 1]) vistos.push(c)
+      p.sq = Math.max(0, (p.sq || 0) - 0.016)
+    }
+    expect(vistos).toEqual([0, 1, 2, 3, null])
+  })
+
+  it('cada ambiente lateral tiene su propia paleta y rasgos (Bosque, Cueva, Pantano, Volcán y Torre helada)', () => {
+    const bosque = temaLateral('bosque'), cueva = temaLateral('cueva'), pantano = temaLateral('pantano'), volcan = temaLateral('volcan'), nieve = temaLateral('nieve')
+    expect(bosque).toMatchObject({ id: 'bosque', rayos: true, ruina: true, cueva: false, pantano: false, fin: '¡Recorriste todo el bosque!' })
+    expect(cueva).toMatchObject({ id: 'cueva', nubes: null, rayos: false, ruina: false, cueva: true, pantano: false, fin: '¡Recorriste toda la cueva!' })
+    expect(pantano).toMatchObject({ id: 'pantano', rayos: false, ruina: true, cueva: false, pantano: true, volcan: false, fin: '¡Recorriste todo el pantano!' })
+    expect(volcan).toMatchObject({ id: 'volcan', rayos: false, ruina: false, cueva: false, pantano: false, volcan: true, fin: '¡Recorriste todo el volcán!' })
+    expect(nieve).toMatchObject({ id: 'nieve', rayos: false, ruina: false, cueva: false, pantano: false, fin: '¡Recorriste toda la torre!' })
+    expect(new Set([bosque.cielo[0], cueva.cielo[0], pantano.cielo[0], volcan.cielo[0], nieve.cielo[0]]).size).toBe(5)
+    expect(temaLateral('desconocido')).toBe(nieve)
   })
 
   it('las puertas van de izquierda a derecha, separadas por SEGW, y la meta queda después de la última', () => {

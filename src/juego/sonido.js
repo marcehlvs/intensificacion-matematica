@@ -80,20 +80,22 @@ export function sonar(nombre) {
 // pero suena recién cuando el audio está habilitado y el sonido no está silenciado: `sincronizarViento` revisa eso
 // (se llama al activar o silenciar y de vez en cuando desde el ciclo del mapa).
 const VOL_VIENTO = 0.03
-let vientoQuiere = false, vientoNodo = null
+let vientoQuiere = false, vientoModo = 'nieve', vientoNodo = null
 
 export function sincronizarViento() {
   const debe = vientoQuiere && activo && !!ctx && ctx.state === 'running'
   if (debe && !vientoNodo) {
     try {
+      const esBosque = vientoModo === 'bosque', esCueva = vientoModo === 'cueva', esPantano = vientoModo === 'pantano', esVolcan = vientoModo === 'volcan'
+      const vol = esBosque ? 0.022 : esCueva ? 0.024 : esPantano ? 0.023 : esVolcan ? 0.026 : VOL_VIENTO
       const n = ctx.sampleRate * 3, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0)
       let ult = 0
       for (let i = 0; i < n; i++) { ult = ult * 0.96 + (Math.random() * 2 - 1) * 0.04; d[i] = ult * 8 } // ruido grave (rosado)
       const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true
-      const filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 520
-      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(VOL_VIENTO, ctx.currentTime + 1.5)
-      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.13
-      const prof = ctx.createGain(); prof.gain.value = VOL_VIENTO * 0.55
+      const filtro = ctx.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = esBosque ? 740 : esCueva ? 280 : esPantano ? 410 : esVolcan ? 210 : 520
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + 1.5)
+      const lfo = ctx.createOscillator(); lfo.frequency.value = esBosque ? 0.09 : esCueva ? 0.07 : esPantano ? 0.11 : esVolcan ? 0.08 : 0.13
+      const prof = ctx.createGain(); prof.gain.value = vol * 0.55
       lfo.connect(prof); prof.connect(g.gain)
       src.connect(filtro); filtro.connect(g); g.connect(ctx.destination)
       src.start(); lfo.start()
@@ -110,4 +112,7 @@ export function sincronizarViento() {
   }
 }
 
-export function viento(si) { vientoQuiere = si; sincronizarViento() }
+export function viento(si, modo = 'nieve') {
+  if (si && vientoModo !== modo && vientoNodo) { vientoQuiere = false; sincronizarViento() }
+  vientoModo = modo; vientoQuiere = si; sincronizarViento()
+}

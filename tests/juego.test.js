@@ -1,4 +1,4 @@
-import { CURSOS_JUEGO, juegoDelCurso, cursoConJuego, genero, SUELO_BOSQUE, SUELO_CUEVA, SUELO_PANTANO, SUELO_VOLCAN, SUELO_NIEVE } from '../src/juego/cursos'
+import { CURSOS_JUEGO, juegoDelCurso, cursoConJuego, cursoJuegoNuevo, genero, SUELO_BOSQUE, SUELO_CUEVA, SUELO_PANTANO, SUELO_VOLCAN, SUELO_NIEVE } from '../src/juego/cursos'
 import { objetosGanados, ponerObjeto, migrarObjetos, OBJETOS, PIEZAS, MAX_PUESTOS, MIN_EXAMEN, MIN_FUEGO } from '../src/juego/objetos'
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
@@ -107,8 +107,21 @@ describe('modo aventura', () => {
   })
   describe('datos por curso (cursos.js)', () => {
     const png = (f) => { const b = fs.readFileSync(`public/juego/${f}`); return [b.readUInt32BE(16), b.readUInt32BE(20)] }
-    it('1.º queda exactamente como era y los cursos sin láminas no tienen juego', () => {
-      expect(juegoDelCurso('1')).toMatchObject({ escenario: 'escenario.png', villanos: 'villanos.png', suelo: SUELO_BOSQUE })
+    it('1.º pasa a plataforma lateral HD (Bosque) conservando sus guardianes y los cursos sin láminas no tienen juego', () => {
+      expect(juegoDelCurso('1')).toMatchObject({
+        nombre: 'Bosque',
+        escenario: 'escenario-1.png',
+        villanos: 'villanos-1.png',
+        heroe: 'heroe-hd.png',
+        salto: 'heroe-salto.png',
+        escala: 3,
+        ambiente: 'bosque',
+        estilo: 'lateral',
+        suelo: SUELO_BOSQUE,
+      })
+      expect(png('escenario-1.png')).toEqual([672, 336]) // 4×2 celdas de 168×168
+      expect(png('villanos-1.png')).toEqual([1296, 1152]) // 6×6 celdas de 216×192 (Caballero Oscuro en fila 3)
+      expect(png('heroe-salto.png')).toEqual([576, 144]) // 4×1 celdas de 144×144
       expect(GUARDIANES).toBe(CURSOS_JUEGO[1].guardianes)
       expect(JEFE).toBe(CURSOS_JUEGO[1].jefe)
       expect(SUELO_BOSQUE.pasto).toEqual(['#86c06c', '#7fb866', '#8ac671']) // el suelo del bosque no cambió
@@ -125,6 +138,7 @@ describe('modo aventura', () => {
         const k = cfg.escala || 1
         expect(png(cfg.escenario)).toEqual([224 * k, 112 * k]) // 4×2 objetos de 56×k
         if (cfg.heroe) expect(png(cfg.heroe)).toEqual([432 * k, 144 * k]) // 9×3 celdas de 48×k
+        if (cfg.salto) expect(png(cfg.salto)).toEqual([192 * k, 48 * k]) // 4×1 celdas de 48×k
         const [ancho, alto] = png(cfg.villanos)
         expect(ancho).toBe(432 * k) // 6 poses de 72×k
         const filas = [...cfg.guardianes, cfg.jefe].map((g) => g.fila)
@@ -147,35 +161,66 @@ describe('modo aventura', () => {
       expect(guardianDe(2, 3, false, cfg).id).toBe('a') // sin jefe, los comunes se repiten
       expect(guardianDe(0, 5, true)).toBe(GUARDIANES[0]) // sin cfg: los de 1.º
     })
-    it('2.º tiene sus propios guardianes (Cueva de cristales) y ya no usa los de 1.º', () => {
+    it('2.º (Cueva de cristales) corre en plataforma lateral HD 3x con sus propios guardianes y el Rey Minotauro', () => {
       const c = juegoDelCurso('2')
-      expect(c.villanos).toBe('villanos-2.png')
+      expect(c).toMatchObject({
+        nombre: 'Cueva de cristales',
+        escenario: 'escenario-2.png',
+        villanos: 'villanos-2.png',
+        heroe: 'heroe-hd.png',
+        salto: 'heroe-salto.png',
+        escala: 3,
+        ambiente: 'cueva',
+        estilo: 'lateral',
+        suelo: SUELO_CUEVA,
+      })
       expect(c.provisional).toBeUndefined()
       expect(c.guardianes.map((g) => g.nombre)).toEqual(['Murciélago', 'Araña', 'Esqueleto minero', 'Escorpión de cristal', 'Trol'])
       expect(c.jefe).toMatchObject({ nombre: 'Rey Minotauro', fila: 5 })
-      expect(png('villanos-2.png')).toEqual([432, 384]) // 6 personajes × 6 poses de 72×64
+      expect(png('escenario-2.png')).toEqual([672, 336]) // 4×2 celdas de 168×168
+      expect(png('villanos-2.png')).toEqual([1296, 1152]) // 6 personajes × 6 poses de 216×192
       const ids = [...c.guardianes, c.jefe].map((g) => g.id)
       expect(new Set(ids).size).toBe(ids.length)
       const de1 = new Set([...CURSOS_JUEGO[1].guardianes, CURSOS_JUEGO[1].jefe].map((g) => g.nombre))
       for (const g of [...c.guardianes, c.jefe]) expect(de1.has(g.nombre)).toBe(false) // no se repite ninguno de 1.º
     })
-    it('3.º (Pantano encantado) tiene 6 guardianes comunes, la Hidra de jefe y su propio piso', () => {
+    it('3.º (Pantano encantado) corre en plataforma lateral HD 3x con 6 guardianes comunes, la Hidra y su propio ambiente', () => {
       const c = juegoDelCurso('3')
-      expect(c.nombre).toBe('Pantano encantado')
+      expect(c).toMatchObject({
+        nombre: 'Pantano encantado',
+        escenario: 'escenario-3.png',
+        villanos: 'villanos-3.png',
+        heroe: 'heroe-hd.png',
+        salto: 'heroe-salto.png',
+        escala: 3,
+        ambiente: 'pantano',
+        estilo: 'lateral',
+        suelo: SUELO_PANTANO,
+      })
       expect(c.guardianes.map((g) => g.nombre)).toEqual(['Rana venenosa', 'Cocodrilo', 'Bruja del pantano', 'Hongo gigante', 'Planta carnívora', 'Hombre de barro'])
       expect(c.jefe).toMatchObject({ nombre: 'Hidra', fila: 6, f: true })
-      expect(png('villanos-3.png')).toEqual([432, 448]) // 7 personajes × 6 poses de 72×64
-      expect(c.suelo).toBe(SUELO_PANTANO)
+      expect(png('escenario-3.png')).toEqual([672, 336]) // 4×2 celdas de 168×168
+      expect(png('villanos-3.png')).toEqual([1296, 1344]) // 7 personajes × 6 poses de 216×192
       expect(SUELO_PANTANO.pasto).not.toEqual(SUELO_CUEVA.pasto)
       expect(genero(c.jefe, 'vencido')).toBe('vencida')
     })
-    it('5.º (Volcán) tiene 6 guardianes comunes, el Dragón rojo y su propio piso (A y B comparten)', () => {
+    it('5.º (Volcán) corre en plataforma lateral HD 3x con 6 guardianes comunes, el Dragón rojo y su propio ambiente (A y B comparten)', () => {
       const c = juegoDelCurso('5')
-      expect(c.nombre).toBe('Volcán')
+      expect(c).toMatchObject({
+        nombre: 'Volcán',
+        escenario: 'escenario-5.png',
+        villanos: 'villanos-5.png',
+        heroe: 'heroe-hd.png',
+        salto: 'heroe-salto.png',
+        escala: 3,
+        ambiente: 'volcan',
+        estilo: 'lateral',
+        suelo: SUELO_VOLCAN,
+      })
       expect(c.guardianes.map((g) => g.nombre)).toEqual(['Diablillo', 'Elemental de fuego', 'Salamandra de lava', 'Cíclope', 'Gárgola', 'Ave de fuego'])
       expect(c.jefe).toMatchObject({ nombre: 'Dragón rojo', fila: 6 })
-      expect(png('villanos-5.png')).toEqual([432, 448])
-      expect(c.suelo).toBe(SUELO_VOLCAN)
+      expect(png('escenario-5.png')).toEqual([672, 336]) // 4×2 celdas de 168×168
+      expect(png('villanos-5.png')).toEqual([1296, 1344]) // 7 personajes × 6 poses de 216×192
       expect(SUELO_VOLCAN.pasto).not.toEqual(SUELO_PANTANO.pasto)
       expect(['A', 'B'].every((s) => COURSES.find((x) => x.id === '5').sections[s])).toBe(true) // una sola entrada sirve a las dos secciones
       expect(genero(c.guardianes[2], 'el')).toBe('la') // la Salamandra
@@ -199,9 +244,10 @@ describe('modo aventura', () => {
       expect(c.jefe).toMatchObject({ nombre: 'Rey Lich', fila: 9 })
       expect(genero(c.guardianes[8], 'el')).toBe('la') // la Serpiente de escarcha
       expect(png('heroe-hd.png')).toEqual([1296, 432]) // 9×3 celdas de 144×144
+      expect(png('heroe-salto.png')).toEqual([576, 144]) // 4×1 celdas de 144×144
       expect(png('escenario-6.png')).toEqual([672, 336]) // 4×2 celdas de 168×168
       expect(png('villanos-6.png')).toEqual([1296, 1920]) // 6×10 celdas de 216×192
-      for (const id of ['1', '2', '3', '5']) expect(juegoDelCurso(id).escala).toBeUndefined() // los demás cursos siguen en pixel art 1x
+      expect(Object.values(CURSOS_JUEGO).every((x) => x.escala === 3 && x.estilo === 'lateral')).toBe(true) // los 5 cursos con juego corren en HD lateral
       expect(leerFuente('src/juego/sprites.js')).toContain('export function drawAmbiente')
       expect(leerFuente('src/juego/aventura.css')).toContain('.juego-canvas.hd')
     })
@@ -283,9 +329,13 @@ describe('modo aventura', () => {
     expect(z('.cofre-fondo')).toBeLessThan(z('.jefe-entrada'))
     expect(z('.jefe-entrada')).toBe(z('.jefe-res')) // el cartel del jefe queda por encima del mapa en cine
   })
-  it('el mosaico del juego sigue oculto en Intensificacion.jsx', () => {
+  it('el mosaico de Modo aventura lleva la etiqueta «Nuevo» en la solapa del curso solo para los niveles laterales creados', () => {
+    for (const id of ['1', '2', '3', '5', '6']) expect(cursoJuegoNuevo(id)).toBe(true)
+    for (const id of ['4', 'constructor']) expect(cursoJuegoNuevo(id)).toBe(false)
     const src = fs.readFileSync('src/intensificacion/Intensificacion.jsx', 'utf8')
-    expect(src).not.toContain('Jugar<Arrow')
+    expect(src).toContain('cursoJuegoNuevo(course.id)')
+    expect(src).toContain('Modo aventura <span className="av-chip av-chip-new">Nuevo</span>')
+    expect(src).toContain('Jugar<Arrow')
     expect(src).toContain("slug === 'juego'")
     expect(src).toContain('lazy(')
   })

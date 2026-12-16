@@ -229,9 +229,9 @@ export function extractCells(file, cols, rows) {
           const i = y * cw + x
           if (ext[i]) continue
           const si = ((y0 + y) * W + (x0 + x)) * 3
-          if (rgb[si] > 180 && rgb[si + 2] > 170 && rgb[si + 1] < 85 && Math.min(rgb[si], rgb[si + 2]) - rgb[si + 1] > 105) {
+          if (rgb[si] > 165 && rgb[si + 2] > 165 && rgb[si + 1] < 68 && Math.abs(rgb[si] - rgb[si + 2]) <= 30 && Math.min(rgb[si], rgb[si + 2]) - rgb[si + 1] >= 112) {
             ext[i] = 1
-            // Y expandimos ese hueco cerrado por píxeles magenta contiguos.
+            // Y expandimos ese hueco cerrado por píxeles magenta puros contiguos.
             qh = 0; qt = 0; q[qt++] = i
             while (qh < qt) {
               const cur = q[qh++]
@@ -241,7 +241,7 @@ export function extractCells(file, cols, rows) {
                 if (nx < 0 || nx >= cw || ny < 0 || ny >= ch) continue
                 const ni = ny * cw + nx
                 const nsi = ((y0 + ny) * W + (x0 + nx)) * 3
-                if (!ext[ni] && rgb[nsi] > 195 && rgb[nsi + 2] > 185 && rgb[nsi + 1] < 85) { ext[ni] = 1; q[qt++] = ni }
+                if (!ext[ni] && rgb[nsi] > 150 && rgb[nsi + 2] > 150 && rgb[nsi + 1] < 75 && Math.abs(rgb[nsi] - rgb[nsi + 2]) <= 34 && Math.min(rgb[nsi], rgb[nsi + 2]) - rgb[nsi + 1] >= 95) { ext[ni] = 1; q[qt++] = ni }
               }
             }
           }
@@ -298,20 +298,43 @@ export function extractCells(file, cols, rows) {
           const si = ((y0 + y) * W + (x0 + x)) * 3
           let pr = rgb[si], pg = rgb[si + 1], pb = rgb[si + 2]
 
-          // ¿Está a <= 2 px del fondo magenta?
-          let nearBg = false
-          for (let dy = -2; dy <= 2 && !nearBg; dy++) {
+          // ¿Está cerca del fondo magenta? (2 px para bordes comunes; hasta 10 px para halos suaves de fuego/luz fundidos con #FF00FF).
+          let distBg = 99
+          for (let dy = -2; dy <= 2 && distBg > 2; dy++) {
             for (let dx = -2; dx <= 2; dx++) {
               const nx = x + dx, ny = y + dy
-              if (nx < 0 || nx >= cw || ny < 0 || ny >= ch || ext[ny * cw + nx]) { nearBg = true; break }
+              if (nx < 0 || nx >= cw || ny < 0 || ny >= ch || ext[ny * cw + nx]) { distBg = Math.max(Math.abs(dx), Math.abs(dy)); break }
+            }
+          }
+          const warmGlowSpill = pr > 175 && pr >= pb - 12 && pg < 110 && pb - pg > 34
+          if (distBg > 2 && warmGlowSpill) {
+            for (let rDist = 3; rDist <= 12 && distBg > 12; rDist++) {
+              for (let dy = -rDist; dy <= rDist; dy++) {
+                const ny = y + dy
+                if (ny < 0 || ny >= ch) { distBg = rDist; break }
+                const step = Math.abs(dy) === rDist ? 1 : rDist * 2
+                for (let dx = -rDist; dx <= rDist; dx += step) {
+                  const nx = x + dx
+                  if (nx < 0 || nx >= cw || ext[ny * cw + nx]) { distBg = rDist; break }
+                }
+                if (distBg <= 12) break
+              }
             }
           }
 
           let alpha = 255
-          if (nearBg) {
-            // Exceso de magenta = cuánto predomina R y B simultáneamente sobre G.
-            const excess = Math.min(pr, pb) - pg
-            if (excess > 24) {
+          if (distBg <= 12 && (warmGlowSpill || (distBg > 2 ? false : Math.min(pr, pb) - pg > 24))) {
+            if (warmGlowSpill) {
+              // Desmezcla exacta de resplandor cálido (fuego/brasas, donde B_real ≈ 0.18·G_real) pintado sobre #FF00FF.
+              const m = Math.min(0.96, Math.max(0, (pb - 0.18 * pg) / 255))
+              const a = 1 - m
+              pr = Math.max(0, Math.min(255, Math.round((pr - 255 * m) / a)))
+              pb = Math.max(0, Math.min(255, Math.round((pb - 255 * m) / a)))
+              pg = Math.max(0, Math.min(255, Math.round(pg / a)))
+              alpha = Math.round(a * 255)
+            } else {
+              // Exceso de magenta = cuánto predomina R y B simultáneamente sobre G.
+              const excess = Math.min(pr, pb) - pg
               const m = Math.min(0.96, (excess - 24) / 195)
               const a = 1 - m
               pr = Math.max(0, Math.min(255, Math.round((pr - 255 * m) / a)))
@@ -319,6 +342,18 @@ export function extractCells(file, cols, rows) {
               pg = Math.max(0, Math.min(255, Math.round(pg / a)))
               alpha = Math.round(a * 255)
             }
+          } else if (
+            (pr > 185 && pr >= pb - 10 && pg < 85 && pb - pg > 62) ||
+            (pr > 120 && pb > 105 && pg < 72 && Math.abs(pr - pb) <= 55 && Math.min(pr, pb) - pg > 58)
+          ) {
+            // Hueco interior teñido por resplandor naranja o sombra oscura sobre #FF00FF (p. ej. entre las volutas del brasero).
+            const excess = Math.min(pr, pb) - 0.25 * pg
+            const m = Math.min(0.98, Math.max(0, pb > pr ? excess / 220 : (pb - 0.18 * pg) / 255))
+            const a = 1 - m
+            pr = Math.max(0, Math.min(255, Math.round((pr - 255 * m) / a)))
+            pb = Math.max(0, Math.min(255, Math.round((pb - 255 * m) / a)))
+            pg = Math.max(0, Math.min(255, Math.round(pg / a)))
+            alpha = Math.round(a * 255)
           }
           if (alpha < 14) continue
           rgba[i * 4] = pr
@@ -446,6 +481,32 @@ export function buildHeroHd(sheet3x3, sheetWalk4x2, outPath, S = 3) {
   console.log(`Héroe HD: ${outPath} (${W}×${H}, ${Math.round(fs.statSync(outPath).size / 1024)} KB)`)
 }
 
+export function buildSaltoHd(sheetJump4x1, outPath, S = 3) {
+  const C = 48 * S, ALTO = 44 * S, COLS = 4
+  const jump = extractCells(sheetJump4x1, 4, 1)
+  const keys = ['0,0', '0,1', '0,2', '0,3']
+  for (const k of keys) if (!jump.has(k)) throw new Error(`Falta cuadro de salto ${k} en ${sheetJump4x1}`)
+  // Usamos una sola escala común basada en la figura estirada para conservar la proporción exacta de cabeza y cuerpo
+  // entre los cuadros agachados (0 y 3) y los cuadros en el aire (1 y 2).
+  const maxH = Math.max(...keys.map((k) => jump.get(k).h))
+  let baseScale = (ALTO * 1.02) / maxH
+  for (const k of keys) {
+    const sp = jump.get(k)
+    baseScale = Math.min(baseScale, (C - 2 * S) / sp.w, (C - 2 * S) / sp.h)
+  }
+  const W = C * COLS, H = C
+  const canvas = new Uint8Array(W * H * 4)
+  keys.forEach((key, col) => {
+    const rs = resizePremultiplied(jump.get(key), baseScale, true) // espejado para mirar a la izquierda como la fila 2 de heroe-hd.png
+    const ox = col * C + Math.floor((C - rs.w) / 2)
+    const oy = C - S - rs.h
+    blit(canvas, W, rs, ox, oy)
+  })
+  fs.mkdirSync(path.dirname(outPath), { recursive: true })
+  fs.writeFileSync(outPath, encodePng(W, H, canvas))
+  console.log(`Salto HD: ${outPath} (${W}×${H}, ${Math.round(fs.statSync(outPath).size / 1024)} KB)`)
+}
+
 export function buildEscenarioHd(escFile, outPath, S = 3) {
   const C = 56 * S, ALTO_PUERTA = 45 * S
   const cells = extractCells(escFile, 4, 2)
@@ -473,7 +534,7 @@ export function buildEscenarioHd(escFile, outPath, S = 3) {
   console.log(`Escenario HD: ${outPath} (${W}×${H}, ${Math.round(fs.statSync(outPath).size / 1024)} KB)`)
 }
 
-export function buildVillanosHd(files, outPath, S = 3) {
+export function buildVillanosHd(files, outPath, S = 3, bossFila = files.length - 1, flipRows = new Set()) {
   const CW = 72 * S, CH = 64 * S, POSES = 6
   const ALTO_COMUN = 47 * S, ALTO_JEFE = 57 * S
   const ORDEN = ['0,0', '0,1', '0,2', '1,0', '1,1', '1,2']
@@ -481,7 +542,8 @@ export function buildVillanosHd(files, outPath, S = 3) {
   const canvas = new Uint8Array(W * H * 4)
 
   files.forEach((file, fila) => {
-    const isBoss = fila === files.length - 1
+    const isBoss = fila === bossFila
+    const flip = flipRows.has(fila)
     const targetH = isBoss ? ALTO_JEFE : ALTO_COMUN
     const cells = extractCells(file, 3, 2)
     for (const k of ORDEN) if (!cells.has(k)) throw new Error(`Falta pose ${k} en ${file}`)
@@ -491,7 +553,7 @@ export function buildVillanosHd(files, outPath, S = 3) {
       scale = Math.min(scale, (CH - 2 * S) / sp.h, (CW - 2 * S) / sp.w)
     }
     ORDEN.forEach((k, col) => {
-      const rs = resizePremultiplied(cells.get(k), scale)
+      const rs = resizePremultiplied(cells.get(k), scale, flip)
       const ox = col * CW + Math.floor((CW - rs.w) / 2)
       const oy = fila * CH + CH - 2 * S - rs.h
       blit(canvas, W, rs, ox, oy)
@@ -515,6 +577,9 @@ if (process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\
     const i = args.indexOf('--heroe')
     buildHeroHd(args[i + 1], args[i + 2], getOpt('--salida', 'public/juego/heroe-hd.png'), S)
   }
+  if (args.includes('--salto')) {
+    buildSaltoHd(getOpt('--salto'), getOpt('--salida', 'public/juego/heroe-salto.png'), S)
+  }
   if (args.includes('--esc')) {
     const curso = getOpt('--curso', '6')
     const dir = getOpt('--dir', 'public/juego')
@@ -524,6 +589,9 @@ if (process.argv[1] && import.meta.url === `file:///${process.argv[1].replace(/\
     const curso = getOpt('--curso', '6')
     const dir = getOpt('--dir', 'public/juego')
     const list = getOpt('--villanos').split(',').map((s) => s.trim()).filter(Boolean)
-    buildVillanosHd(list, path.join(dir, `villanos-${curso}.png`), S)
+    const jefeFila = Number(getOpt('--jefe-fila', String(list.length - 1)))
+    const flipOpt = getOpt('--espejar-filas', '')
+    const flipRows = new Set(flipOpt ? flipOpt.split(',').map((n) => Number(n.trim())) : [])
+    buildVillanosHd(list, path.join(dir, `villanos-${curso}.png`), S, jefeFila, flipRows)
   }
 }

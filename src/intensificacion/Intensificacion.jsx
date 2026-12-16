@@ -15,7 +15,7 @@ import { useAccount, wipeBackups } from '../account/store'
 import { examen2Id } from '../account/progressData'
 import { unpack } from '../firebase/privateMaterial'
 import { allowedGroups, groupId } from '../account/access'
-import { cursoConJuego } from '../juego/cursos' // solo datos (sin dibujo ni lógica): no suma peso
+import { cursoConJuego, cursoJuegoNuevo, juegoDelCurso } from '../juego/cursos' // solo datos (sin dibujo ni lógica): no suma peso
 
 const Juego = lazy(() => import('../juego/Juego'))
 
@@ -200,29 +200,41 @@ export default function Intensificacion({ rest = [] }) {
   if (activity) return <ActivityView course={course} sectionId={sectionId} term={term} activity={activity} />
 
   if (section) {
+    const juego = cursoJuegoNuevo(course.id) ? juegoDelCurso(course.id) : null
     return (
       <>
         <Crumbs trail={[['Cursos', BASE], [`${course.title} ${sectionId}`]]} />
         <Header title={`${course.title} «${sectionId}»`} sub="Elegí el cuatrimestre que necesitás recuperar." />
-        {section.terms.map((t) => (
-          <section key={t.id} className="section" aria-labelledby={`term-${t.id}`}>
-            <h2 id={`term-${t.id}`}>{t.title}<em>{t.topics}</em></h2>
-            <div className="tiles tight">
-              {t.activities.map((a) => {
-                const prog = activityProgress(a)
-                return (
-                  <a key={a.slug} className="tile" href={`${BASE}/${course.id}/${sectionId}/${t.id}/${a.slug}`}>
-                    <h3>{a.title}</h3>
-                    <p>{a.description}</p>
-                    <Status p={prog} />
-                    <span className="cta">{prog.status === 'none' ? 'Empezar' : prog.status === 'done' ? 'Repasar' : 'Continuar'}<Arrow /></span>
+        {section.terms.map((t) => {
+          const practica = juego ? t.activities.find((a) => a.mode === 'practica') : null
+          return (
+            <section key={t.id} className="section" aria-labelledby={`term-${t.id}`}>
+              <h2 id={`term-${t.id}`}>{t.title}<em>{t.topics}</em></h2>
+              <div className="tiles tight">
+                {t.activities.map((a) => {
+                  const prog = activityProgress(a)
+                  return (
+                    <a key={a.slug} className="tile" href={`${BASE}/${course.id}/${sectionId}/${t.id}/${a.slug}`}>
+                      <h3>{a.title}</h3>
+                      <p>{a.description}</p>
+                      <Status p={prog} />
+                      <span className="cta">{prog.status === 'none' ? 'Empezar' : prog.status === 'done' ? 'Repasar' : 'Continuar'}<Arrow /></span>
+                    </a>
+                  )
+                })}
+                <Examen2Tile base={`${BASE}/${course.id}/${sectionId}`} term={t} />
+                {practica && (
+                  <a className="tile tile-juego" href={`${BASE}/${course.id}/${sectionId}/${t.id}/juego`}>
+                    <h3>Modo aventura <span className="av-chip av-chip-new">Nuevo</span></h3>
+                    <p>Recorré {juego.nombre.toLowerCase()} superando la práctica y el Examen 1.</p>
+                    <Status p={activityProgress(practica)} />
+                    <span className="cta">Jugar<Arrow /></span>
                   </a>
-                )
-              })}
-              <Examen2Tile base={`${BASE}/${course.id}/${sectionId}`} term={t} />
-            </div>
-          </section>
-        ))}
+                )}
+              </div>
+            </section>
+          )
+        })}
         {teacher && <ResetProgress onDone={() => refresh((n) => n + 1)} />}
         <Video />
       </>

@@ -56,7 +56,7 @@ export default function ResultadoJefe({ guardian, art, nota, onCerrar, onMapa, o
         <p id="jefe-res-texto" className="jefe-res-texto">
           {r.vence
             ? (r.fuego ? 'Ganaste la capa 🦸 y la espada de fuego 🔥.' : `Ganaste la capa 🦸. Con ${MIN_FUEGO}/100 o más, también la espada de fuego 🔥.`)
-            : `Hacen falta ${MIN_APROBADO}/100 para vencerlo. Podés volver a intentar el mismo examen, en blanco.`}
+            : `Hacen falta ${MIN_APROBADO}/100 para vencer${genero(guardian, 'lo')}. Podés volver a intentar el mismo examen, en blanco.`}
         </p>
         {!r.vence && <p className="jefe-res-chico">Para tu docente cuenta tu primer examen; los reintentos son práctica.</p>}
         <div className="jefe-res-botones">

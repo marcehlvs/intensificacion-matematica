@@ -1,7 +1,7 @@
 // Modo aventura: lo que cambia de un curso a otro (escenario, suelo, guardianes y jefe). Todo lo demás —héroe, objetos, reglas, puntaje—
 // es igual para todos. Para sumar un curso: preparar sus láminas con `scripts/preparar_laminas.py` (ver JUEGO.md) y agregar una entrada
 // en CURSOS_JUEGO. Un curso que no figura acá no tiene modo aventura: su dirección `#/intensificacion/N/…/juego` muestra la página común.
-// `estilo: 'lateral'` (6.º) cambia el mapa de vista desde arriba por una plataforma de costado (lateral.js); sin él, el mapa es el de siempre.
+// `estilo: 'lateral'` (1.º, 2.º, 3.º, 5.º y 6.º) cambia el mapa de vista desde arriba por una plataforma de costado (lateral.js); sin él, el mapa es el de siempre.
 // Este archivo no importa nada del juego (lo usan mapa.js, sprites.js y la ruta), así no hay ciclos.
 
 // Colores del suelo, que se pinta por código. pasto = piso en tres tonos; mancha = motas del piso; camino = senda central (base, oscuro, claro);
@@ -81,12 +81,13 @@ export const genero = (guardian, forma) => FORMAS[forma][guardian?.f ? 1 : 0]
 // escenario: hoja de 4×2 objetos de 56 px (árbol/obstáculo, arbusto, roca, muro, puerta cerrada, puerta abierta, farol, cartel).
 // villanos: hoja de guardianes. Debe haber al menos tantos guardianes comunes como puertas de práctica del cuatrimestre más largo del curso.
 export const CURSOS_JUEGO = {
-  1: { nombre: 'Bosque', escenario: 'escenario.png', villanos: 'villanos.png', suelo: SUELO_BOSQUE, guardianes: GUARDIANES_1, jefe: JEFE_1 },
-  2: { nombre: 'Cueva de cristales', escenario: 'escenario-2.png', villanos: 'villanos-2.png', suelo: SUELO_CUEVA, guardianes: GUARDIANES_2, jefe: JEFE_2 },
-  5: { nombre: 'Volcán', escenario: 'escenario-5.png', villanos: 'villanos-5.png', suelo: SUELO_VOLCAN, guardianes: GUARDIANES_5, jefe: JEFE_5 },
-  6: { nombre: 'Torre helada', escenario: 'escenario-6.png', villanos: 'villanos-6.png', heroe: 'heroe-hd.png', escala: 3, ambiente: 'nieve', estilo: 'lateral', suelo: SUELO_NIEVE, guardianes: GUARDIANES_6, jefe: JEFE_6 },
-  3: { nombre: 'Pantano encantado', escenario: 'escenario-3.png', villanos: 'villanos-3.png', suelo: SUELO_PANTANO, guardianes: GUARDIANES_3, jefe: JEFE_3 },
+  1: { nombre: 'Bosque', escenario: 'escenario-1.png', villanos: 'villanos-1.png', heroe: 'heroe-hd.png', salto: 'heroe-salto.png', escala: 3, ambiente: 'bosque', estilo: 'lateral', suelo: SUELO_BOSQUE, guardianes: GUARDIANES_1, jefe: JEFE_1 },
+  2: { nombre: 'Cueva de cristales', escenario: 'escenario-2.png', villanos: 'villanos-2.png', heroe: 'heroe-hd.png', salto: 'heroe-salto.png', escala: 3, ambiente: 'cueva', estilo: 'lateral', suelo: SUELO_CUEVA, guardianes: GUARDIANES_2, jefe: JEFE_2 },
+  5: { nombre: 'Volcán', escenario: 'escenario-5.png', villanos: 'villanos-5.png', heroe: 'heroe-hd.png', salto: 'heroe-salto.png', escala: 3, ambiente: 'volcan', estilo: 'lateral', suelo: SUELO_VOLCAN, guardianes: GUARDIANES_5, jefe: JEFE_5 },
+  6: { nombre: 'Torre helada', escenario: 'escenario-6.png', villanos: 'villanos-6.png', heroe: 'heroe-hd.png', salto: 'heroe-salto.png', escala: 3, ambiente: 'nieve', estilo: 'lateral', suelo: SUELO_NIEVE, guardianes: GUARDIANES_6, jefe: JEFE_6 },
+  3: { nombre: 'Pantano encantado', escenario: 'escenario-3.png', villanos: 'villanos-3.png', heroe: 'heroe-hd.png', salto: 'heroe-salto.png', escala: 3, ambiente: 'pantano', estilo: 'lateral', suelo: SUELO_PANTANO, guardianes: GUARDIANES_3, jefe: JEFE_3 },
 }
 
 export const juegoDelCurso = (cursoId) => (Object.prototype.hasOwnProperty.call(CURSOS_JUEGO, String(cursoId)) ? CURSOS_JUEGO[String(cursoId)] : null)
 export const cursoConJuego = (cursoId) => juegoDelCurso(cursoId) !== null
+export const cursoJuegoNuevo = (cursoId) => juegoDelCurso(cursoId)?.estilo === 'lateral'

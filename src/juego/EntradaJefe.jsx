@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { VIL_W, VIL_H, drawGuardian } from './sprites'
 import { POSE, MIN_APROBADO } from './mapa'
+import { genero } from './cursos'
 import { sonar } from './sonido'
 
 const DURACION = 10000 // ms hasta que se cierra sola (con movimiento normal): da tiempo a leer sin apuro
@@ -24,7 +25,8 @@ export default function EntradaJefe({ guardian, art, onClose }) {
     return () => { window.removeEventListener('keydown', onKey); if (id) clearTimeout(id) }
   }, [onClose])
 
-  const esc = art?.s || 1, hd = !!art?.hd, hielo = art?.ambiente === 'nieve'
+  const esc = art?.s || 1, hd = !!art?.hd
+  const temaJefe = art?.ambiente === 'nieve' ? ' hielo' : art?.ambiente === 'cueva' ? ' cueva' : art?.ambiente === 'pantano' ? ' pantano' : art?.ambiente === 'volcan' ? ' volcan' : ''
 
   useEffect(() => {
     const c = canvas.current
@@ -45,7 +47,7 @@ export default function EntradaJefe({ guardian, art, onClose }) {
   }, [art, guardian, esc, hd])
 
   return (
-    <div className={`jefe-entrada${hielo ? ' hielo' : ''}`} role="dialog" aria-modal="true" aria-labelledby="jefe-titulo" onClick={onClose}>
+    <div className={`jefe-entrada${temaJefe}`} role="dialog" aria-modal="true" aria-labelledby="jefe-titulo" onClick={onClose}>
       <div className="jefe-flash" aria-hidden="true" />
       <div className="jefe-cuerpo">
         {art?.vil
@@ -53,8 +55,8 @@ export default function EntradaJefe({ guardian, art, onClose }) {
           : <span className="jefe-sprite jefe-emoji" aria-hidden="true">🛡️</span>}
         <p className="jefe-rol">Guardián del Examen 1</p>
         <h2 id="jefe-titulo">¡{guardian.nombre}!</h2>
-        <p className="jefe-texto">Tu puntaje en el examen lo debilita.</p>
-        <p className="jefe-texto jefe-meta">Para vencerlo hacen falta <b>{MIN_APROBADO}/100</b> o más.</p>
+        <p className="jefe-texto">Tu puntaje en el examen {genero(guardian, 'lo')} debilita.</p>
+        <p className="jefe-texto jefe-meta">Para vencer{genero(guardian, 'lo')} hacen falta <b>{MIN_APROBADO}/100</b> o más.</p>
         <button ref={boton} type="button" className="jefe-btn" onClick={(e) => { e.stopPropagation(); onClose() }}>Entrar al duelo</button>
         <span className="jefe-tiempo" aria-hidden="true" style={{ '--dur': `${DURACION}ms` }} />
       </div>

@@ -195,5 +195,14 @@ html.cine-activo, html.cine-activo body { overflow: hidden; }
 .jefe-entrada.hielo { background: radial-gradient(circle at 50% 45%, rgba(18, 68, 112, .94), rgba(7, 14, 28, .98) 72%); }
 .jefe-entrada.hielo .jefe-sprite { filter: drop-shadow(0 0 22px rgba(96, 212, 255, .7)); }
 .jefe-entrada.hielo .jefe-rol { color: #b8ecff; }
+.jefe-entrada.cueva { background: radial-gradient(circle at 50% 45%, rgba(56, 30, 108, .94), rgba(10, 12, 26, .98) 72%); }
+.jefe-entrada.cueva .jefe-sprite { filter: drop-shadow(0 0 22px rgba(170, 128, 255, .72)); }
+.jefe-entrada.cueva .jefe-rol { color: #d8c4ff; }
+.jefe-entrada.pantano { background: radial-gradient(circle at 50% 45%, rgba(22, 82, 54, .94), rgba(7, 16, 14, .98) 72%); }
+.jefe-entrada.pantano .jefe-sprite { filter: drop-shadow(0 0 22px rgba(164, 244, 112, .70)); }
+.jefe-entrada.pantano .jefe-rol { color: #d8ffb8; }
+.jefe-entrada.volcan { background: radial-gradient(circle at 50% 45%, rgba(132, 30, 14, .94), rgba(18, 8, 10, .98) 72%); }
+.jefe-entrada.volcan .jefe-sprite { filter: drop-shadow(0 0 24px rgba(255, 132, 48, .76)); }
+.jefe-entrada.volcan .jefe-rol { color: #ffd4a8; }
 /* Estilo lateral (6.º): la cruz sirve para caminar y saltar; abajo no hace nada. */
 .dpad-wrap.lateral .dpad.down { visibility: hidden; }

@@ -33,21 +33,24 @@ function trims(img, cols, cw, ch, s = 1) {
   return { img, t: out, s }
 }
 
-// Los objetos y cada variante de héroe (pixel art o HD) se cargan una sola vez; el escenario, el suelo y los guardianes son de cada curso.
+// Los objetos y cada variante de héroe/salto (pixel art o HD) se cargan una sola vez; el escenario, el suelo y los guardianes son de cada curso.
 let objetosP
 const heroesP = new Map()
+const saltosP = new Map()
 const porCurso = new Map()
 export function loadArt(cursoId = '1') {
   const cfg = juegoDelCurso(cursoId)
   if (!cfg) return Promise.resolve(null)
   if (!porCurso.has(cursoId)) {
-    const s = cfg.escala || 1, hd = s > 1, hFile = cfg.heroe || 'heroe.png'
+    const s = cfg.escala || 1, hd = s > 1, hFile = cfg.heroe || 'heroe.png', jFile = cfg.salto || null
     objetosP ||= load('objetos.png')
     if (!heroesP.has(hFile)) heroesP.set(hFile, load(hFile))
-    // La hoja de guardianes es opcional: si falta, el juego sigue sin ellos.
-    porCurso.set(cursoId, Promise.all([heroesP.get(hFile), objetosP, load(cfg.escenario), cfg.villanos ? load(cfg.villanos) : null]).then(([heroe, obj, esc, vil]) =>
+    if (jFile && !saltosP.has(jFile)) saltosP.set(jFile, load(jFile))
+    // La hoja de guardianes y la de salto son opcionales: si faltan, el juego sigue sin ellas.
+    porCurso.set(cursoId, Promise.all([heroesP.get(hFile), objetosP, load(cfg.escenario), cfg.villanos ? load(cfg.villanos) : null, jFile ? saltosP.get(jFile) : null]).then(([heroe, obj, esc, vil, salto]) =>
       heroe && esc && obj ? {
         heroe,
+        salto: salto || null,
         esc: trims(esc, 4, 56 * s, 56 * s, s),
         obj: trims(obj, 4, 40, 40, 1),
         vil: vil ? trims(vil, VIL_COLS, VIL_W * s, VIL_H * s, s) : null,
@@ -306,7 +309,7 @@ export function drawDoor(ctx, a, x, y, { st, label, boss, open, pulse, flash = 0
   if (open > 0) put(ctx, a.esc, 5, cx, by)
   if (open < 1) {
     ctx.save(); ctx.globalAlpha = 1 - open
-    if (st === 'current') { ctx.shadowColor = a.hd ? '#7fd8ff' : '#ffe566'; ctx.shadowBlur = (3 + 7 * pulse) * (a.hd ? a.s : 1) }
+    if (st === 'current') { ctx.shadowColor = a.hd ? (a.ambiente === 'nieve' ? '#7fd8ff' : a.ambiente === 'cueva' ? '#b794ff' : a.ambiente === 'pantano' ? '#c8ff7a' : a.ambiente === 'volcan' ? '#ff8c3a' : '#ffe566') : '#ffe566'; ctx.shadowBlur = (3 + 7 * pulse) * (a.hd ? a.s : 1) }
     put(ctx, a.esc, 4, cx, by)
     ctx.restore()
     if (st === 'current') { // el número tapa el candado: esta puerta ya se puede abrir
@@ -336,9 +339,10 @@ export function drawDoor(ctx, a, x, y, { st, label, boss, open, pulse, flash = 0
   if (open > 0 && open < 1) {
     ctx.save(); ctx.globalAlpha = Math.sin(open * Math.PI)
     if (a.hd) {
+      const humoCol = a.ambiente === 'cueva' ? 'rgba(198, 182, 255, 0.70)' : a.ambiente === 'pantano' ? 'rgba(208, 246, 168, 0.70)' : a.ambiente === 'volcan' ? 'rgba(255, 188, 128, 0.72)' : a.ambiente === 'bosque' ? 'rgba(255, 245, 206, 0.72)' : 'rgba(225, 244, 255, 0.72)'
       for (let k = 0; k < 5; k++) {
         const ang = (k / 5) * Math.PI * 2 + open * 2.5, r = 4 + open * 11
-        sombraElipse(ctx, cx + Math.cos(ang) * r, by - 14 + Math.sin(ang) * r * 0.6, 5.5 - open * 2, 4.2 - open * 1.5, 'rgba(225, 244, 255, 0.72)')
+        sombraElipse(ctx, cx + Math.cos(ang) * r, by - 14 + Math.sin(ang) * r * 0.6, 5.5 - open * 2, 4.2 - open * 1.5, humoCol)
       }
     } else put(ctx, a.obj, 4, cx, by - 4, 1.2)
     ctx.restore()
@@ -619,17 +623,20 @@ export function drawHero(ctx, a, fx, fy, dir, step, moving, puestos = [], sombra
   const vista = dir === 'down' ? 'f' : dir === 'up' ? 'b' : 's'
   if (a.hd) {
     const s = a.s || 3, snap = (v) => Math.round(v * s) / s
-    const sx = col * HERO_W * s, sy = row * HERO_H * s, px = snap(fx), py = snap(fy)
+    const cuadroS = anim?.salto, usaSalto = cuadroS !== null && cuadroS !== undefined && !!a.salto && row === 2
+    const sx = (usaSalto ? cuadroS : col) * HERO_W * s, sy = (usaSalto ? 0 : row) * HERO_H * s
+    const px = snap(fx), py = snap(fy)
     const x = px - HERO_W / 2, y = py - (HERO_H - 1)
+    const dyEq = usaSalto ? (cuadroS === 0 || cuadroS === 3 ? 3.5 : -1.5) : 0
     if (sombra) sombraElipse(ctx, px, py - 0.5, 9.5, 3, 'rgba(32, 52, 82, 0.30)')
     ctx.save()
     if (dir === 'right') { ctx.translate(px * 2, 0); ctx.scale(-1, 1) }
-    if (aura) drawAura(ctx, 'atras', x, y, anim, true)
-    puestos.forEach((id) => drawPiezaHD(ctx, id, vista, 'atras', x, y))
-    ctx.drawImage(a.heroe, sx, sy, HERO_W * s, HERO_H * s, x, y, HERO_W, HERO_H)
-    puestos.forEach((id) => drawPiezaHD(ctx, id, vista, 'sobre', x, y))
-    if (fuego) drawFuego(ctx, vista, x, y, anim, true)
-    if (aura) drawAura(ctx, 'sobre', x, y, anim, true)
+    if (aura) drawAura(ctx, 'atras', x, y + dyEq, anim, true)
+    puestos.forEach((id) => drawPiezaHD(ctx, id, vista, 'atras', x, y + dyEq))
+    ctx.drawImage(usaSalto ? a.salto : a.heroe, sx, sy, HERO_W * s, HERO_H * s, x, y, HERO_W, HERO_H)
+    puestos.forEach((id) => drawPiezaHD(ctx, id, vista, 'sobre', x, y + dyEq))
+    if (fuego) drawFuego(ctx, vista, x, y + dyEq, anim, true)
+    if (aura) drawAura(ctx, 'sobre', x, y + dyEq, anim, true)
     ctx.restore()
     return
   }

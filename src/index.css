@@ -313,6 +313,8 @@ fieldset.card > legend + * { clear: both; }
 }
 .tile:hover { border-color: var(--primary); box-shadow: var(--sh-2); transform: translateY(-2px); }
 .tile h2, .tile h3 { margin: var(--s-3) 0 0; font-size: var(--fs-xl); color: var(--text); }
+.tile-juego { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); }
+.tile-juego h3 { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .tile p { margin: 0; font-size: var(--fs-md); color: var(--text-muted); max-width: 40ch; }
 .tile .cta { margin-top: auto; padding-top: var(--s-4); display: inline-flex; align-items: center; gap: var(--s-2); font-weight: 700; font-size: var(--fs-sm); color: var(--primary); }
 .tile .cta svg { width: 16px; height: 16px; transition: transform var(--ease); }
