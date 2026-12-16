@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
-import { nivelLateral, limiteX, puertaCerca, lugarCofreLateral, avanzar, cuadroSalto, temaLateral, propsLateral, respiracion, marcasOrientacion, sacudida, sacudidaJefe, DURACION_DESTELLO, SEGW, VW } from '../src/juego/lateral'
+import { nivelLateral, limiteX, puertaCerca, lugarCofreLateral, avanzar, combinarToques, cuadroSalto, temaLateral, propsLateral, respiracion, marcasOrientacion, sacudida, sacudidaJefe, DURACION_DESTELLO, SEGW, VW } from '../src/juego/lateral'
 import { juegoDelCurso } from '../src/juego/cursos'
 
 const nuevo = (x = 90) => ({ x, jy: 0, vy: 0, dir: 'right' })
@@ -175,5 +175,41 @@ describe('modo aventura lateral (1.º, 2.º, 3.º, 5.º y 6.º)', () => {
     expect(src).toContain("estilo === 'lateral'")
     expect(src).toContain('iniciarLateral(')
     expect(VW).toBe(480)
+  })
+
+  it('en el celular permite saltar en diagonal hacia adelante y hacia atrás (con flechas propias o dos dedos) y en horizontal ocupa la pantalla', () => {
+    const lv = nivelLateral(3), dones = [true, true, true]
+    // Salto diagonal hacia adelante [1, -1] y hacia atrás [-1, -1]
+    const adelante = nuevo(120)
+    expect(avanzar(adelante, { dx: 1, salto: true, pulso: true }, 0.016, lv, dones)).toBe('salto')
+    expect(adelante.x).toBeGreaterThan(120)
+    expect(adelante.jy).toBeGreaterThan(0)
+    expect(adelante.dir).toBe('right')
+
+    const atras = nuevo(120)
+    expect(avanzar(atras, { dx: -1, salto: true, pulso: true }, 0.016, lv, dones)).toBe('salto')
+    expect(atras.x).toBeLessThan(120)
+    expect(atras.jy).toBeGreaterThan(0)
+    expect(atras.dir).toBe('left')
+
+    // combinarToques: un solo botón diagonal o dos dedos simultáneos (▶ + ▲) sin perder la carrera al soltar el salto
+    expect(combinarToques(new Map([[1, [1, -1]]]))).toEqual([1, -1])
+    expect(combinarToques(new Map([[1, [-1, -1]]]))).toEqual([-1, -1])
+    const dosDedos = new Map([[1, [1, 0]], [2, [0, -1]]])
+    expect(combinarToques(dosDedos)).toEqual([1, -1])
+    dosDedos.delete(2)
+    expect(combinarToques(dosDedos)).toEqual([1, 0])
+    dosDedos.clear()
+    expect(combinarToques(dosDedos)).toEqual([0, 0])
+
+    // Botones diagonales y modo horizontal automático en celular
+    const jsx = fs.readFileSync('src/juego/Juego.jsx', 'utf8')
+    const css = fs.readFileSync('src/juego/aventura.css', 'utf8')
+    expect(jsx).toContain("hold('upleft', 'Saltar hacia atrás', [-1, -1])")
+    expect(jsx).toContain("hold('upright', 'Saltar hacia adelante', [1, -1])")
+    expect(jsx).toContain('(pointer: coarse) and (orientation: landscape) and (max-height: 560px)')
+    expect(css).toContain('.dpad.upleft')
+    expect(css).toContain('.dpad.upright')
+    expect(css).toContain('@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px)')
   })
 })

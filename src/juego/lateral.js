@@ -54,6 +54,13 @@ export function avanzar(p, { dx = 0, salto = false, pulso = false }, dt, lv, don
   return suceso
 }
 
+// Combina todos los dedos apoyados en la cruceta táctil (incluidas las flechas diagonales [-1,-1] y [1,-1]).
+export function combinarToques(toques) {
+  let x = 0, y = 0
+  for (const [dx, dy] of toques.values()) { x += dx; y += dy }
+  return [Math.sign(x) + 0, Math.sign(y) + 0]
+}
+
 // Cuadro de `heroe-salto.png` (4×1: 0 impulso agachado, 1 subiendo, 2 bajando, 3 aterrizando) o `null` si camina/está parado en el piso.
 export function cuadroSalto(p) {
   if (p.jy > 0.5) {

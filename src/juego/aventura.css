@@ -11,7 +11,11 @@
 .dpad { border: 2px solid var(--border-strong, #aeb9d0); border-radius: 12px; background: var(--surface, #fff); color: var(--primary, #1b3fa0); font-size: 24px; touch-action: none; }
 .dpad:active { background: var(--primary-soft, #e6ecfb); }
 .dpad.up { grid-area: 1 / 2; } .dpad.left { grid-area: 2 / 1; } .dpad.down { grid-area: 2 / 2; } .dpad.right { grid-area: 2 / 3; }
+.dpad.upleft { grid-area: 1 / 1; } .dpad.upright { grid-area: 1 / 3; }
 .dpad.up::before { content: '▲'; } .dpad.left::before { content: '◀'; } .dpad.down::before { content: '▼'; } .dpad.right::before { content: '▶'; }
+.dpad.upleft::before, .dpad.upright::before { content: '▲'; display: inline-block; font-size: 19px; opacity: .92; }
+.dpad.upleft::before { transform: rotate(-45deg); }
+.dpad.upright::before { transform: rotate(45deg); }
 .dpad.act { grid-area: 1 / 4 / 3 / 5; width: 84px; height: 84px; align-self: center; margin-left: 10px; border-radius: 50%; font-weight: 700; font-size: 28px; background: var(--primary, #1b3fa0); color: var(--on-primary, #fff); }
 .juego-card { max-width: 480px; margin: .75rem auto; padding: .9rem 1rem; border-radius: 10px; border: 2px solid #2e7d32; background: #eef8f0; text-align: center; }
 .juego-card.warn { border-color: #c77700; background: #fff8eb; }
@@ -176,7 +180,7 @@ html.cine-activo, html.cine-activo body { overflow: hidden; }
 .juego-stage.cine .juego-area { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
 .juego-stage.cine .juego-canvas { max-width: none; margin: 0; border: 0; border-radius: 0; }
 .juego-stage.cine .juego-msg { flex: none; min-height: 1.4rem; margin: 0; color: #d6dcec; font-size: .9rem; }
-.juego-stage.cine .dpad-wrap { position: absolute; inset: auto 6px 6px 6px; margin: 0; pointer-events: none; grid-template-columns: repeat(3, 56px) 1fr; grid-template-rows: repeat(2, 56px); justify-content: stretch; }
+.juego-stage.cine .dpad-wrap { position: absolute; inset: auto max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); margin: 0; pointer-events: none; grid-template-columns: repeat(3, 56px) 1fr; grid-template-rows: repeat(2, 56px); justify-content: stretch; }
 .juego-stage.cine .dpad { pointer-events: auto; opacity: .85; background: rgba(15, 22, 48, .7); color: #fff; border-color: rgba(255, 255, 255, .65); }
 .juego-stage.cine .dpad.act { justify-self: end; width: 76px; height: 76px; margin-left: 0; background: var(--primary, #1b3fa0); }
 .juego-stage.cine .juego-card { position: absolute; top: 3.6rem; left: 50%; transform: translateX(-50%); z-index: 3; width: min(92vw, 28rem); max-height: calc(100% - 5rem); overflow: auto; margin: 0; color: #141a2b; }
@@ -184,10 +188,26 @@ html.cine-activo, html.cine-activo body { overflow: hidden; }
 .jefe-res .jefe-btn { animation: none; opacity: 1; } /* los botones del cartel no heredan la demora de la entrada del jefe */
 .juego-stage.cine .cine-btn, .juego-stage.cine .sonido-btn { background: rgba(255, 255, 255, .12); color: #f1f4fb; border-color: rgba(255, 255, 255, .55); }
 .juego-stage.cine .cine-btn:focus-visible { outline-color: #ffd166; }
-/* En celular acostado el alto es lo escaso: el aviso va encima del mapa, sin restarle lugar. */
-@media (orientation: landscape) and (max-height: 520px) {
-  .juego-stage.cine .juego-msg { position: absolute; top: 3.6rem; left: 50%; transform: translateX(-50%); z-index: 2; width: max-content; max-width: min(80%, 40rem); padding: .15rem .6rem; border-radius: 8px; background: rgba(11, 16, 32, .82); font-size: .85rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
-  .juego-stage.cine .juego-card { z-index: 4; }
+/* En celular acostado el alto es lo escaso: la barra se afina, el aviso va encima del mapa y, aun si se sale de pantalla completa, el escenario sigue ocupando casi toda la vista con los controles superpuestos. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .juego-stage.cine .juego-barra { gap: .35rem; }
+  .juego-stage.cine .juego-hud { font-size: .8rem; padding: .15rem .5rem; gap: .2rem .65rem; }
+  .juego-stage.cine .cine-btn, .juego-stage.cine .sonido-btn { height: 36px; min-width: 38px; font-size: 17px; }
+  .juego-stage.cine .dpad-wrap { grid-template-columns: repeat(3, 50px) 1fr; grid-template-rows: repeat(2, 50px); gap: 5px; }
+  .juego-stage.cine .dpad { font-size: 20px; }
+  .juego-stage.cine .dpad.upleft::before, .juego-stage.cine .dpad.upright::before { font-size: 16px; }
+  .juego-stage.cine .dpad.act { width: 68px; height: 68px; font-size: 24px; }
+  .juego-stage.cine .juego-msg { position: absolute; top: 3rem; left: 50%; transform: translateX(-50%); z-index: 2; width: max-content; max-width: min(80%, 40rem); padding: .15rem .6rem; border-radius: 8px; background: rgba(11, 16, 32, .82); font-size: .82rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .juego-stage.cine .juego-card { z-index: 4; top: 3rem; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  .juego-hero { margin-block: .2rem; }
+  .juego-stage:not(.cine) .juego-area { position: relative; display: grid; place-items: center; }
+  .juego-stage:not(.cine) .juego-canvas { max-width: min(100%, max(360px, calc((100svh - 78px) * 15 / 9))); margin: .25rem auto; }
+  .juego-stage:not(.cine) .dpad-wrap { position: absolute; inset: auto 8px 8px 8px; margin: 0; pointer-events: none; grid-template-columns: repeat(3, 50px) 1fr; grid-template-rows: repeat(2, 50px); gap: 5px; justify-content: stretch; }
+  .juego-stage:not(.cine) .dpad { pointer-events: auto; opacity: .85; font-size: 20px; background: rgba(15, 22, 48, .72); color: #fff; border-color: rgba(255, 255, 255, .68); }
+  .juego-stage:not(.cine) .dpad.upleft::before, .juego-stage:not(.cine) .dpad.upright::before { font-size: 16px; }
+  .juego-stage:not(.cine) .dpad.act { justify-self: end; width: 68px; height: 68px; margin-left: 0; font-size: 24px; background: var(--primary, #1b3fa0); }
 }
 .juego-reiniciar { margin-top: .6rem; }
 /* Modo alta definición 2D ilustrada (6.º año, Torre helada): suavizado natural en lugar de píxeles duros. */

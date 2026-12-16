@@ -6,7 +6,7 @@ import { useAccount, activityChanged } from '../account/store'
 import { escalaCine, estados, nivel, exerciseCount, newlyOpened, puntajeJuego, cofresRepaso, lugarCofre, examenResuelto, guardianDe, vidaGuardian, vidaJefe, poseGuardian, poseCaida, sacudidaCaida, FIN_CAIDA, MIN_APROBADO, T, COLS, MARG } from './mapa'
 import { loadArt, buildLevel, drawDoor, drawChest, drawHero, drawBubble, drawGuardian, drawHp, drawDamage, drawCofreRepaso, drawAmbiente } from './sprites'
 import { juegoDelCurso, genero } from './cursos'
-import { iniciarLateral } from './lateral'
+import { iniciarLateral, combinarToques } from './lateral'
 import Duelo from './Duelo'
 import Dialog from '../shared/Dialog'
 import Sabio from './Sabio'
@@ -35,6 +35,8 @@ const saved = (activity) => {
   try { return JSON.parse(localStorage.getItem(activityKey(activity))) || {} } catch { return {} }
 }
 
+const movilApaisado = () => !!window.matchMedia?.('(pointer: coarse) and (orientation: landscape) and (max-height: 560px)').matches
+
 export default function Juego({ course, sectionId, term }) {
   const { teacher } = useAccount()
   const [open, setOpen] = useState(null)
@@ -48,9 +50,10 @@ export default function Juego({ course, sectionId, term }) {
   const prevDones = useRef(null)
   const flash = useRef({}) // destello que le queda a cada puerta recién abierta (1 a 0)
   const stage = useRef(null)
-  const [wide] = useState(() => window.matchMedia('(min-width: 900px)').matches) // la lista arranca abierta si va al costado
-  const [cine, setCine] = useState(false) // modo cine: el mapa ocupa toda la pantalla
-  const [apaisado, setApaisado] = useState(() => window.matchMedia('(orientation: landscape)').matches)
+  const [wide] = useState(() => !!window.matchMedia?.('(min-width: 900px)').matches) // la lista arranca abierta si va al costado
+  const cineAuto = useRef(movilApaisado()) // true si el modo cine se encendió solo por girar el celular en horizontal
+  const [cine, setCine] = useState(() => cineAuto.current) // modo cine: el mapa ocupa toda la pantalla
+  const [apaisado, setApaisado] = useState(() => !!window.matchMedia?.('(orientation: landscape)').matches)
   const [caja, setCaja] = useState(null) // tamaño disponible para el mapa en modo cine
   const api = useRef(false) // true si el navegador concedió la pantalla completa (si no, es la versión simulada)
   const area = useRef(null)
@@ -60,6 +63,7 @@ export default function Juego({ course, sectionId, term }) {
   const okPrev = useRef(null)
   const golpeMapa = useRef(false) // hay un golpe para hacer sonar al volver al mapa
   const pad = useRef([0, 0])
+  const toquesPad = useRef(new Map()) // pointerId -> [dx, dy] para permitir salto diagonal con un botón o con dos dedos a la vez
   const act = useRef(false)
   const back = `${BASE}/${course.id}/${sectionId}`
   const practica = term.activities.find((a) => a.mode === 'practica')
@@ -146,9 +150,10 @@ export default function Juego({ course, sectionId, term }) {
     api.current = false
     try { (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}) } catch { /* ya había salido */ }
   }
-  const salirCine = () => { setCine(false); salirPantalla() }
+  const salirCine = () => { cineAuto.current = false; setCine(false); salirPantalla() }
   const alternarCine = () => {
     if (cine) { salirCine(); return }
+    cineAuto.current = false
     setCine(true)
     const el = document.documentElement
     const pedir = el.requestFullscreen || el.webkitRequestFullscreen
@@ -157,13 +162,24 @@ export default function Juego({ course, sectionId, term }) {
   }
   useEffect(() => {
     // El navegador sale de la pantalla completa por su cuenta (Esc, gesto): el modo cine se apaga con ella.
-    const cambio = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement && api.current) { api.current = false; setCine(false) } }
+    const cambio = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement && api.current) { api.current = false; cineAuto.current = false; setCine(false) } }
     document.addEventListener('fullscreenchange', cambio); document.addEventListener('webkitfullscreenchange', cambio)
-    const mq = window.matchMedia('(orientation: landscape)'), giro = () => setApaisado(mq.matches)
-    mq.addEventListener?.('change', giro)
+    const mq = window.matchMedia?.('(orientation: landscape)')
+    const mqMovil = window.matchMedia?.('(pointer: coarse) and (orientation: landscape) and (max-height: 560px)')
+    const giro = () => {
+      if (mq) setApaisado(mq.matches)
+      if (mqMovil?.matches) { cineAuto.current = true; setCine(true) }
+      else if (cineAuto.current) { cineAuto.current = false; setCine(false); salirPantalla() }
+    }
+    mq?.addEventListener?.('change', giro)
+    mqMovil?.addEventListener?.('change', giro)
+    const limpiarToques = () => { if (toquesPad.current.size) { toquesPad.current.clear(); pad.current = [0, 0] } }
+    window.addEventListener('blur', limpiarToques)
     return () => {
       document.removeEventListener('fullscreenchange', cambio); document.removeEventListener('webkitfullscreenchange', cambio)
-      mq.removeEventListener?.('change', giro)
+      mq?.removeEventListener?.('change', giro)
+      mqMovil?.removeEventListener?.('change', giro)
+      window.removeEventListener('blur', limpiarToques)
       salirPantalla()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -205,8 +221,8 @@ export default function Juego({ course, sectionId, term }) {
   // El mapa se acomoda arriba al volver de un ejercicio (sin tener que desplazarse) y, en pantallas táctiles, también al entrar.
   const huboDesafio = useRef(false)
   useEffect(() => {
-    if (open) { huboDesafio.current = true; return }
-    if (art !== undefined && (huboDesafio.current || window.matchMedia('(pointer: coarse)').matches)) stage.current?.scrollIntoView({ block: 'start' })
+    if (open) { huboDesafio.current = true; if (toquesPad.current.size) { toquesPad.current.clear(); pad.current = [0, 0] } return }
+    if (art !== undefined && (huboDesafio.current || window.matchMedia?.('(pointer: coarse)').matches)) stage.current?.scrollIntoView({ block: 'start' })
   }, [open, art])
 
   // Objetos nuevos: se anuncian y se ponen solos (si ocupaban el mismo lugar, reemplazan al anterior).
@@ -412,10 +428,21 @@ export default function Juego({ course, sectionId, term }) {
     setOpen(stops[stops.length - 1])
   }
 
-  const hold = (label, v) => (
-    <button type="button" aria-label={label} className={`dpad ${label}`}
-      onPointerDown={(e) => { e.preventDefault(); pad.current = v }}
-      onPointerUp={() => { pad.current = [0, 0] }} onPointerLeave={() => { pad.current = [0, 0] }} onPointerCancel={() => { pad.current = [0, 0] }} />
+  const soltarToque = (id) => {
+    if (toquesPad.current.delete(id)) pad.current = combinarToques(toquesPad.current)
+  }
+  const hold = (cls, label, v) => (
+    <button type="button" aria-label={label} className={`dpad ${cls}`}
+      onPointerDown={(e) => {
+        e.preventDefault()
+        e.currentTarget.setPointerCapture?.(e.pointerId)
+        toquesPad.current.set(e.pointerId, v)
+        pad.current = combinarToques(toquesPad.current)
+      }}
+      onPointerUp={(e) => soltarToque(e.pointerId)}
+      onPointerCancel={(e) => soltarToque(e.pointerId)}
+      onLostPointerCapture={(e) => soltarToque(e.pointerId)}
+      onPointerLeave={(e) => { if (!e.currentTarget.hasPointerCapture?.(e.pointerId)) soltarToque(e.pointerId) }} />
   )
 
   return (
@@ -445,7 +472,12 @@ export default function Juego({ course, sectionId, term }) {
             : <canvas ref={canvas} className={`juego-canvas${art?.hd ? ' hd' : ''}`} width={viewW * esc} height={VIEW_H * esc} style={{ ...(art?.suelo?.pasto?.[0] ? { backgroundColor: art.suelo.pasto[0] } : null), ...(cine && caja ? { width: viewW * escalaCine(caja.w, caja.h, viewW, VIEW_H), height: VIEW_H * escalaCine(caja.w, caja.h, viewW, VIEW_H) } : null) }} onClick={() => { act.current = true }} role="img" aria-label={lateral ? `Escenario lateral (${cfgCurso?.nombre || 'recorrido'}): un sendero con puertas numeradas, cada una custodiada por un guardián` : 'Mapa del juego: un camino con puertas numeradas, cada una custodiada por un guardián'} />}
           {!listo && <p className="juego-msg">Cargando el mapa…</p>}
           <div className={`dpad-wrap${lateral ? ' lateral' : ''}`}>
-            {hold('up', [0, -1])}{hold('left', [-1, 0])}{hold('right', [1, 0])}{hold('down', [0, 1])}
+            {lateral && hold('upleft', 'Saltar hacia atrás', [-1, -1])}
+            {hold('up', lateral ? 'Saltar' : 'up', [0, -1])}
+            {lateral && hold('upright', 'Saltar hacia adelante', [1, -1])}
+            {hold('left', lateral ? 'Izquierda' : 'left', [-1, 0])}
+            {hold('right', lateral ? 'Derecha' : 'right', [1, 0])}
+            {!lateral && hold('down', 'down', [0, 1])}
             <button type="button" className="dpad act" aria-label="Abrir puerta o cofre" onClick={() => { act.current = true }}>A</button>
           </div>
           </div>
