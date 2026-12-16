@@ -1,4 +1,4 @@
-// Periodos jerárquicos y notas por materia (paso 4 de docs/ROLES.md). Lógica sin Firebase: los ids y los límites
+// Periodos jerárquicos y notas por materia (paso 4 de README.md). Lógica sin Firebase: los ids y los límites
 // coinciden con lo que exigen las reglas (firestore.rules: periodos, notasMateria y boletinPublicaciones).
 // Modelo tomado de `Periodo`, `Nota`, `NotaCalculadora` y `BoletinPublicacion` del proyecto en C#
 // (marcehlvs/proyecto-pagos-administracion, rama notas-boletin). Convive con `calificaciones` (t1/t2): no la reemplaza.

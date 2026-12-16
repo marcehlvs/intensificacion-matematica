@@ -6,7 +6,7 @@ Ejemplo (2.º año, con las láminas en ~/laminas-2):
     python3 scripts/preparar_laminas.py 2 ~/laminas-2 --ver
 
 Entrada, en CARPETA (jpg, jpeg o png; no hace falta tenerlas todas):
-    esc-N        lámina de escenario, 4 columnas × 2 filas (ver JUEGO.md, «Cómo preparar las láminas de un curso»)
+    esc-N        lámina de escenario, 4 columnas × 2 filas (ver README.md, «Cómo preparar las láminas de un curso»)
     g-N-1 …      un guardián por puerta, en el orden de las puertas, 3 columnas × 2 filas (6 poses)
     jefe-N       el jefe, 3 columnas × 2 filas
 Salida (en --salida, por defecto public/juego):

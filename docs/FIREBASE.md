@@ -37,7 +37,7 @@ Sirve para ver la app como la ve un alumno, incluidas las herramientas todavía 
 3. **Firestore → Data:** creá la colección `pruebas` con un documento cuyo ID sea ese UID (campo `rol`, texto, `prueba`). Solo se crea a mano: las reglas no dejan escribirla desde la app.
 4. Publicá las reglas (`npm run deploy`) y recargá con esa cuenta: arriba aparece «Cuenta de prueba» con el selector de curso.
 5. Sus datos figuran como «Cuenta de prueba» en el panel y no cuentan en las estadísticas. Para limpiarlos: **Panel docente → Alumnos → Ver detalle → Borrar su registro** (no borra `pruebas/{UID}`).
-Más en [ROLES.md](ROLES.md).
+Más en [README.md](../README.md).
 
 ## 3 ter. Abrir Consultas y Entrega de trabajos a los alumnos
 Son las dos herramientas donde el alumno escribe, así que tienen un candado en las reglas además de estar ocultas en la pantalla. Solo hace falta cuando quieras abrirlas; mientras tanto el alumno no puede escribir ahí aunque arme la petición a mano.
@@ -48,7 +48,7 @@ Son las dos herramientas donde el alumno escribe, así que tienen un candado en 
 4. `npm run deploy`. Para cerrarla de nuevo, poné el campo en `false` (alcanza con eso: el alumno deja de poder escribir al instante).
 
 ## 3 quáter. Abrir el boletín de la escuela a alumnos y familias (todavía no)
-Es el candado de las notas por materia y el boletín publicado (paso 4 de docs/ROLES.md). **No lo abras todavía**: no hay pantalla que lo use y los roles están apagados. Cuando exista:
+Es el candado de las notas por materia y el boletín publicado (ver README.md). **No lo abras todavía**: no hay pantalla que lo use y los roles están apagados. Cuando exista:
 1. **Firestore → Data → colección `config` → documento `herramientas`** (si no existe, creálo con ese ID exacto): agregá el campo `boletinEscuela`, tipo **boolean**, en `true`. Ausente o en `false` deja todo cerrado.
 2. Además, el boletín de cada curso tiene que estar **publicado** (`boletinPublicaciones`); hasta entonces ni el alumno ni la familia ven nada, aunque el candado esté abierto.
 3. `npm run deploy` publica las reglas. Para cerrarlo de nuevo, poné el campo en `false`.

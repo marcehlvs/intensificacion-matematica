@@ -3,7 +3,7 @@
 // con la valoración preliminar y la calificación de cada cuatrimestre, la nota del año, diciembre y febrero, más los días
 // hábiles y las inasistencias de cada cuatrimestre.
 //
-// Reglas de lo que entra al boletín (docs/ROLES.md):
+// Reglas de lo que entra al boletín (README.md):
 //   - solo entra lo que el preceptor APROBÓ; lo «cargada» o «a revisar» queda afuera y se cuenta como pendiente;
 //   - las faltas son las del boletín (asistenciaBoletin, con la regla de Educación Física), no las de cada materia;
 //   - los días hábiles salen del calendario escolar; sin fechas cargadas quedan en blanco.

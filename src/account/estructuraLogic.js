@@ -1,4 +1,4 @@
-// Estructura de la escuela (paso 2 de docs/ROLES.md): cursos, materias, qué docente dicta cada materia en cada curso e
+// Estructura de la escuela (paso 2 de README.md): cursos, materias, qué docente dicta cada materia en cada curso e
 // inscripciones. Lógica sin Firebase: los ids tienen que coincidir con lo que exigen las reglas (firestore.rules).
 
 export const NIVELES = [{ id: 'primaria', label: 'Primaria' }, { id: 'secundaria', label: 'Secundaria' }]

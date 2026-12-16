@@ -281,19 +281,6 @@ describe('modo aventura', () => {
       expect(288 * e).toBeLessThanOrEqual(h + 0.001)
     }
   })
-  it('los prompts de 5.º y 6.º están completos: 19 láminas, sin corchetes sin reemplazar y los comunes sin corona', () => {
-    const md = leerFuente('PROMPTS_LAMINAS_5_Y_6.md')
-    const bloques = [...md.matchAll(/```\n([\s\S]*?)\n```/g)].map((m) => m[1])
-    expect(bloques).toHaveLength(19) // 5.º: escenario + 6 + jefe = 8 · 6.º: escenario + 9 + jefe = 11
-    for (const b of bloques) expect(b).not.toMatch(/\[[A-ZÑ ]{3,}\]/)
-    expect(md).toContain('--guardianes 6')
-    expect(md).toContain('--guardianes 9')
-    const comunes = bloques.filter((b) => b.includes('Regular enemy'))
-    expect(comunes).toHaveLength(15) // 6 + 9
-    for (const b of comunes) expect(b).toContain('no crown')
-    expect(bloques.filter((b) => b.includes('Boss enemy'))).toHaveLength(2)
-    expect(bloques.filter((b) => b.includes('Pixel art asset sheet'))).toHaveLength(2) // un escenario por curso
-  })
   it('modo cine: dentro de un ejercicio no se bloquea el scroll (la barra y el panel «Mapa» son sticky)', () => {
     const src = leerFuente('src/juego/Juego.jsx')
     expect(src).toContain("if (!open) root.classList.add('cine-activo')")

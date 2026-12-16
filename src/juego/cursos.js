@@ -1,5 +1,5 @@
 // Modo aventura: lo que cambia de un curso a otro (escenario, suelo, guardianes y jefe). Todo lo demás —héroe, objetos, reglas, puntaje—
-// es igual para todos. Para sumar un curso: preparar sus láminas con `scripts/preparar_laminas.py` (ver JUEGO.md) y agregar una entrada
+// es igual para todos. Para sumar un curso: preparar sus láminas con `scripts/preparar_laminas.py` (ver README.md) y agregar una entrada
 // en CURSOS_JUEGO. Un curso que no figura acá no tiene modo aventura: su dirección `#/intensificacion/N/…/juego` muestra la página común.
 // `estilo: 'lateral'` (1.º, 2.º, 3.º, 5.º y 6.º) cambia el mapa de vista desde arriba por una plataforma de costado (lateral.js); sin él, el mapa es el de siempre.
 // Este archivo no importa nada del juego (lo usan mapa.js, sprites.js y la ruta), así no hay ciclos.

@@ -1,4 +1,4 @@
-// Solapa «Familias» del panel docente (paso 3 de docs/ROLES.md): invitaciones por email para familias, directivos,
+// Solapa «Familias» del panel docente (paso 3 de README.md): invitaciones por email para familias, directivos,
 // preceptores y docentes, con el vínculo familia–hijos y carga por CSV. Nadie se asigna un rol: la persona lo reclama
 // al ingresar con el email verificado que el docente cargó antes. Mientras el rol esté apagado, no da ningún acceso.
 import { useState } from 'react'

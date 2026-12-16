@@ -1,4 +1,4 @@
-// Periodos y notas por materia (paso 4 de docs/ROLES.md): lógica y texto de las reglas. Las reglas con el emulador
+// Periodos y notas por materia (paso 4 de README.md): lógica y texto de las reglas. Las reglas con el emulador
 // están en tests-reglas/periodos.reglas.js.
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'

@@ -1,4 +1,4 @@
-// Solapa «Estructura» del panel docente (paso 2 de docs/ROLES.md): cursos, materias, docente de cada materia en cada
+// Solapa «Estructura» del panel docente (paso 2 de README.md): cursos, materias, docente de cada materia en cada
 // curso e inscripciones. La usan el docente y el directivo (prop «directivo»). El directivo no lee los perfiles de los
 // alumnos: trabaja con el directorio mínimo (nombre, curso y sección) que actualiza el docente. Convive con el curso
 // y la sección del perfil del alumno (users.course/section): no reemplaza nada todavía.

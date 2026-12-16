@@ -1,4 +1,4 @@
-// Reglas de las faltas del boletín (circuito del preceptor, docs/ROLES.md) con el emulador. Corren en tu computadora
+// Reglas de las faltas del boletín (circuito del preceptor, README.md) con el emulador. Corren en tu computadora
 // (Java):  npm run test:reglas
 // Cubren: quién carga las faltas (preceptor de ese curso), que el directivo las lee todas sin poder escribir, que el
 // docente de una materia no las toca y que alumnos y familias no ven nada hasta abrir el candado y publicar el boletín.

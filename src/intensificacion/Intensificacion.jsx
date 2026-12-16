@@ -189,7 +189,7 @@ export default function Intensificacion({ rest = [] }) {
 
   if (section && term && slug === 'examen-2') return <Examen2Page course={course} sectionId={sectionId} term={term} />
 
-  // Modo aventura (prototipo oculto, ver JUEGO.md): sin mosaico para alumnos; se entra por #/intensificacion/1/A/1/juego.
+  // Modo aventura: ruta #/intensificacion/1/A/1/juego; el mosaico «Nuevo» está en la página de la sección.
   // Se habilita curso por curso: solo los que figuran en src/juego/cursos.js.
   if (section && term && slug === 'juego' && cursoConJuego(course.id)) return (
       <Suspense fallback={<p className="juego-msg">Cargando modo aventura…</p>}>

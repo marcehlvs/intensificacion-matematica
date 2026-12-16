@@ -1,4 +1,4 @@
-// Invitaciones y familias (paso 3 de docs/ROLES.md) con el emulador. Corren en tu computadora (Java):
+// Invitaciones y familias (paso 3 de README.md) con el emulador. Corren en tu computadora (Java):
 //   npm run test:reglas
 // Cubren que nadie se asigne un rol ni hijos: solo se reclama lo que el docente cargó antes para ese email verificado.
 import { readFileSync } from 'node:fs'

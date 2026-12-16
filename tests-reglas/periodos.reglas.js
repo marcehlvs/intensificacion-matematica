@@ -1,4 +1,4 @@
-// Reglas de periodos, notas por materia y boletín publicado (paso 4 de docs/ROLES.md) con el emulador. Corren en tu
+// Reglas de periodos, notas por materia y boletín publicado (paso 4 de README.md) con el emulador. Corren en tu
 // computadora (Java):  npm run test:reglas
 // Cubren: quién arma los periodos, quién carga notas (docente, docente de la materia), quién publica el boletín
 // (docente, directivo, preceptor del curso) y, sobre todo, que alumnos y familias no vean nada mientras el candado

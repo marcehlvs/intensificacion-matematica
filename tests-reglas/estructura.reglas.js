@@ -1,4 +1,4 @@
-// Reglas de la estructura de la escuela (paso 2 de docs/ROLES.md) con el emulador. Corren en tu computadora (Java):
+// Reglas de la estructura de la escuela (paso 2 de README.md) con el emulador. Corren en tu computadora (Java):
 //   npm run test:reglas
 // Cubren cursos, asignaturas, cursoAsignaturas (materia + docente) e inscripciones, y que el directivo no gane
 // permisos fuera de esa estructura.

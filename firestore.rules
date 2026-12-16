@@ -70,7 +70,7 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
-    // ---- Invitaciones y familias (paso 3 de docs/ROLES.md) ----
+    // ---- Invitaciones y familias (paso 3 de README.md) ----
     // Email de la cuenta en minúscula: es el id de la invitación.
     function myEmail() { return request.auth.token.email.lower(); }
     function inviteRef() { return /databases/$(database)/documents/invitaciones/$(myEmail()); }
@@ -675,7 +675,7 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
-    // ---- Estructura de la escuela (paso 2 de docs/ROLES.md) ----
+    // ---- Estructura de la escuela (paso 2 de README.md) ----
     // La arma el docente o el directivo. Convive con users.course/section y calificaciones: no reemplaza nada todavía.
     // Directivo: existe roles/{su UID} con rol «directivo» (lo asigna solo el docente). Solo escribe esta estructura;
     // en el resto de las colecciones sigue siendo una cuenta sin permisos.
@@ -794,7 +794,7 @@ service cloud.firestore {
       allow delete: if isStaff();
     }
 
-    // ---- Periodos, notas por materia y boletín publicado (paso 4 de docs/ROLES.md) ----
+    // ---- Periodos, notas por materia y boletín publicado (paso 4 de README.md) ----
     // Convive con «calificaciones» (dos cuatrimestres fijos, lo que usa hoy la app): no la reemplaza ni la toca. Todo lo
     // nuevo es invisible a alumnos y familias hasta que se abre, a mano, el candado «boletinEscuela» de
     // config/herramientas (docs/FIREBASE.md, 3 quáter) Y el curso tiene el boletín publicado.
@@ -1301,7 +1301,7 @@ service cloud.firestore {
       allow delete: if isTeacher();
     }
 
-    // ---- Faltas del boletín (circuito del preceptor, docs/ROLES.md) ----
+    // ---- Faltas del boletín (circuito del preceptor, README.md) ----
     // Un documento por alumno y día («curso_fecha_alumno»). Las carga el preceptor de ese curso (o el docente de admins);
     // son las faltas que van al boletín. «clase» es P, A, T o J; «ef» es la asistencia a Educación Física (P, A, J o
     // null si ese día no hay). El cálculo (1, 1/2, 1/4) se hace en la app (src/account/faltasLogic.js). Las faltas del
