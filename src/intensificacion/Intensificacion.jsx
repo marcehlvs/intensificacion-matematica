@@ -11,11 +11,11 @@ import Dialog from '../shared/Dialog'
 import { DockSpace } from '../shared/Dock'
 import ComoFuncionaTarjeta from '../video/ComoFuncionaTarjeta'
 import { useLoad, Status as LoadStatus } from '../account/common'
-import { useAccount, wipeBackups } from '../account/store'
+import { useAccount, wipeBackups, accountsEnabled } from '../account/store'
 import { examen2Id } from '../account/progressData'
 import { unpack } from '../firebase/privateMaterial'
 import { allowedGroups, groupId } from '../account/access'
-import { cursoConJuego, cursoJuegoNuevo, juegoDelCurso } from '../juego/cursos' // solo datos (sin dibujo ni lógica): no suma peso
+import { cursoConJuego, cursoJuegoNuevo, juegoDelCurso, aventuraVisible } from '../juego/cursos' // solo datos (sin dibujo ni lógica): no suma peso
 
 const Juego = lazy(() => import('../juego/Juego'))
 
@@ -163,8 +163,10 @@ export default function Intensificacion({ rest = [] }) {
   const sectionId = courseId === '6' && requested === 'A' ? 'B' : requested
   // Un alumno con su perfil completo ve su curso y sección, más los cursos que el docente le habilitó para
   // intensificar (se cambian desde el panel docente, no desde la cuenta del alumno). El docente ve todo.
-  const { teacher, profile } = useAccount()
+  const { teacher, tester, profile, aventura } = useAccount()
   const mine = !teacher && profile ? profile : null
+  // Modo aventura: el alumno lo ve solo si el administrador lo activó (Ajustes → Intensificación → Modo aventura).
+  const verAventura = aventuraVisible({ teacher, tester, aventura, cuentas: accountsEnabled })
   const allowed = mine ? allowedGroups(mine) : null
   const sectionsOf = (c) => {
     const names = Object.keys(c.sections)
@@ -191,7 +193,7 @@ export default function Intensificacion({ rest = [] }) {
 
   // Modo aventura: ruta #/intensificacion/1/A/1/juego; el mosaico «Nuevo» está en la página de la sección.
   // Se habilita curso por curso: solo los que figuran en src/juego/cursos.js.
-  if (section && term && slug === 'juego' && cursoConJuego(course.id)) return (
+  if (section && term && slug === 'juego' && verAventura && cursoConJuego(course.id)) return (
       <Suspense fallback={<p className="juego-msg">Cargando modo aventura…</p>}>
         <Juego course={course} sectionId={sectionId} term={term} />
       </Suspense>
@@ -200,7 +202,7 @@ export default function Intensificacion({ rest = [] }) {
   if (activity) return <ActivityView course={course} sectionId={sectionId} term={term} activity={activity} />
 
   if (section) {
-    const juego = cursoJuegoNuevo(course.id) ? juegoDelCurso(course.id) : null
+    const juego = verAventura && cursoJuegoNuevo(course.id) ? juegoDelCurso(course.id) : null
     return (
       <>
         <Crumbs trail={[['Cursos', BASE], [`${course.title} ${sectionId}`]]} />

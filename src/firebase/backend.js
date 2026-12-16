@@ -451,6 +451,10 @@ export async function getSchool() {
 }
 export const saveSchool = ({ school, district, shift }) => setDoc(schoolRef, { school, district, shift, updatedAt: serverTimestamp() })
 export const saveHidden = (ids) => setDoc(hiddenRef, { ids, updatedAt: serverTimestamp() })
+// Modo aventura abierto a los alumnos: config/aventura = { activo: true|false }. Sin documento, cerrado.
+const aventuraRef = doc(db, 'config', 'aventura')
+export const getAventura = async () => (await getDoc(aventuraRef)).data()?.activo === true
+export const saveAventura = (activo) => setDoc(aventuraRef, { activo: activo === true, updatedAt: serverTimestamp() })
 
 // ---------- Consultas al docente ----------
 const questions = () => collection(db, 'consultas')

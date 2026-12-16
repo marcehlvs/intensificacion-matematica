@@ -431,6 +431,11 @@ service cloud.firestore {
         && request.resource.data.get('boletinEscuela', false) is bool
         && request.resource.data.get('miniBoletin', false) is bool
         && request.resource.data.updatedAt == request.time;
+      // Modo aventura abierto a los alumnos (interruptor de Ajustes → Intensificación → Modo aventura). Ausente = cerrado.
+      allow write: if isTeacher() && id == 'aventura'
+        && request.resource.data.keys().hasOnly(['activo', 'updatedAt'])
+        && request.resource.data.activo is bool
+        && request.resource.data.updatedAt == request.time;
       // Datos de la escuela para el encabezado del boletín (los completan el administrador o el directivo).
       allow write: if isStaff() && id == 'escuela'
         && request.resource.data.keys().hasOnly(['school', 'district', 'shift', 'updatedAt'])

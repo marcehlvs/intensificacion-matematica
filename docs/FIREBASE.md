@@ -65,6 +65,13 @@ Antes de abrirlo: cada docente de materia entra a **Faltas de mi materia** y toc
 
 **Ojo con el aviso del preceptor:** cuando pide revisar una nota, su aviso se guarda dentro de la misma nota final, y Firestore no puede ocultar un campo. Un alumno con conocimientos técnicos podría leerlo; la pantalla no lo muestra. Pedile al preceptor que escriba avisos neutros (por ejemplo «revisar la nota del 2.º cuatrimestre»).
 
+## 3 sexies. Abrir el modo aventura a los alumnos
+Es un botón, no hace falta tocar Firestore a mano ni cambiar código.
+1. Corré `npm run test:reglas` y publicá con `npm run deploy` (las reglas nuevas permiten escribir `config/aventura`; sin ellas el botón da error al guardar).
+2. Entrá como administrador: **Panel docente → Ajustes → Intensificación → Modo aventura → Activar para los alumnos**. Aparece en 1.º, 2.º, 3.º, 5.º y 6.º (no hay 4.º).
+3. El alumno lo ve al abrir o recargar la página. «Desactivar» lo cierra de nuevo (también la dirección `/juego`). Mientras esté cerrado, solo lo ven el administrador y la cuenta de prueba.
+Detrás hay un documento `config/aventura` con el campo `activo` (boolean). Ausente o en `false` = cerrado.
+
 ## 4. Examen 2: cargarlo y decidir quién lo ve
 1. **Panel docente → Ajustes → Material → Cargar archivo:** elegí `material-privado-examen2.json`. Se carga una sola vez y aparecen 10 tarjetas (una por curso y cuatrimestre).
 2. Al principio **solo lo ves vos**. Con «Abrir Examen 2» lo revisás como lo vería el alumno.

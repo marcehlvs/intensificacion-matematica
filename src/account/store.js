@@ -13,7 +13,7 @@ import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/da
 
 export const accountsEnabled = !!firebaseConfig
 
-let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, role: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys(), ingreso: null, codigoPendiente: false }
+let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, role: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys(), aventura: false, ingreso: null, codigoPendiente: false }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
 export const getAccount = () => state // lectura puntual (pruebas y código fuera de React)
@@ -261,6 +261,16 @@ export async function saveHidden(list) {
   set({ hidden: hiddenKeys() })
 }
 
+// Modo aventura abierto a los alumnos. Sin documento, sin conexión o sin permiso queda cerrado (nunca se abre por error).
+export async function refreshAventura() {
+  try { set({ aventura: await (await backend()).getAventura() }) } catch { set({ aventura: false }) }
+}
+
+export async function saveAventura(activo) {
+  await (await backend()).saveAventura(activo)
+  set({ aventura: activo === true })
+}
+
 // Ingreso por código (QR del cuaderno): «#/ingreso/CÓDIGO» guarda el código en este dispositivo hasta que la persona
 // inicia sesión con Google o email verificado; entonces loadAccount lo reclama. El código solo se reclama si la
 // cuenta todavía no tiene perfil ni rol.
@@ -330,7 +340,7 @@ export async function loadAccount(user) {
     }
     const role = rol && rol !== 'alumno' && (rol === 'baja' || isEnabled(rol)) ? rol : null
     if (stale()) return
-    await refreshHidden()
+    await Promise.all([refreshHidden(), refreshAventura()])
     if (stale()) return
     // Antes de mostrar las actividades llega lo resuelto en otros dispositivos.
     set({ user })

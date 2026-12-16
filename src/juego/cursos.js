@@ -91,3 +91,9 @@ export const CURSOS_JUEGO = {
 export const juegoDelCurso = (cursoId) => (Object.prototype.hasOwnProperty.call(CURSOS_JUEGO, String(cursoId)) ? CURSOS_JUEGO[String(cursoId)] : null)
 export const cursoConJuego = (cursoId) => juegoDelCurso(cursoId) !== null
 export const cursoJuegoNuevo = (cursoId) => juegoDelCurso(cursoId)?.estilo === 'lateral'
+
+// ¿Quién ve el modo aventura? Los alumnos, solo si el administrador lo activó (Ajustes → Intensificación → Modo aventura, que
+// guarda config/aventura). El docente y la cuenta de prueba lo ven siempre, para probarlo antes de abrirlo. Sin cuentas
+// (la app sin Firebase) no hay nadie a quien ocultárselo.
+export const aventuraVisible = ({ teacher = false, tester = false, aventura = false, cuentas = true } = {}) =>
+  !cuentas || teacher === true || tester === true || aventura === true

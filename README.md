@@ -19,7 +19,7 @@ En Windows la corrida completa de reglas a veces cierra Node (código 3221226505
 | Parte | Estado |
 |---|---|
 | Intensificación (práctica, Examen 1 y 2, PDF, puntaje, avatar, respaldo) | En uso por los alumnos |
-| Modo aventura (1.º, 2.º, 3.º, 5.º A y B, 6.º) | Visible con etiqueta «Nuevo»; falta probar en celular real |
+| Modo aventura (1.º, 2.º, 3.º, 5.º A y B, 6.º) | Hecho; cerrado a los alumnos hasta activarlo en Ajustes → Intensificación → Modo aventura (16/12/2026); falta probar en celular real |
 | Escuela completa (estructura, roles, QR, notas, faltas, boletín, recursantes, historial) | Hecha; falta probar con cuentas reales |
 | Mis cursos, «Mis notas», boletín para alumnos y familias | Cerrados a los alumnos |
 
@@ -38,6 +38,7 @@ En Windows la corrida completa de reglas a veces cierra Node (código 3221226505
 - Puntaje de práctica al primer intento; se aprueba con 60/100 y hay que vencer al jefe (Examen 1 ≥ 60). Equivocarse no resta. El Examen 2 no participa.
 - Escenarios: Bosque (1.º), Cueva de cristales (2.º), Pantano (3.º), Volcán (5.º), Torre helada (6.º). Datos en `src/juego/cursos.js`; láminas en `public/juego/`.
 - Ruta: `#/intensificacion/N/A/1/juego`. El docente tiene «Modo prueba» para completar el Examen 1.
+- **Interruptor (16/12/2026):** los alumnos lo ven solo si el administrador lo activa en Panel docente → Ajustes → Intensificación → Modo aventura (`config/aventura`, `{ activo: true|false }`). Sin documento, o si falla la lectura, queda cerrado. El docente y la cuenta de prueba lo ven siempre. Cerrado, tampoco se entra por la dirección `/juego`. Alcanza con publicar (`npm run deploy`, que incluye las reglas) y apretar el botón; para quitarlo, «Desactivar». Pruebas: `tests/aventura_interruptor.test.js` y `tests-reglas/cursos.reglas.js`.
 - Sumar un curso: generar láminas (fondo `#FF00FF`, sin líneas gruesas, guardianes mirando a la derecha, 6 poses), procesarlas con `scripts/preparar_hd.mjs`, agregar la entrada en `cursos.js` y correr `npm test`.
 
 ## Escuela completa
