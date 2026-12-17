@@ -39,7 +39,7 @@ function PrintChart({ chart }) {
   )
 }
 
-function PrintItem({ item }) {
+function PrintItem({ item, hint }) {
   const fields = item.table || item.chart || item.plane || item.axis || item.sketch ? [] : fieldsOf(item)
   // Con un solo resultado se deja espacio para resolver y una única línea, sin pistas de cómo llegar.
   const single = fields.length === 1 && !['angle', 'factor'].includes(fields[0].kind)
@@ -49,6 +49,7 @@ function PrintItem({ item }) {
   return (
     <div className="p-item">
       {prompt && <p><b>{item.label || item.id})</b> <Rich text={prompt} /></p>}
+      {hint && <p className="p-hint"><b>Pista para tu carpeta:</b> <Rich text={hint} /></p>}
 
       {item.table && (
         <table className="p-table">
@@ -78,7 +79,7 @@ function PrintItem({ item }) {
   )
 }
 
-export default function Printable({ activity, course, term }) {
+export default function Printable({ activity, course, term, hintOf }) {
   return createPortal(
     <div className="printable">
      <p className="p-foot">Prof. Juan Marcelo Bejarano · Intensificación en Matemática</p>
@@ -103,7 +104,7 @@ export default function Printable({ activity, course, term }) {
                   {e.data && <p className="p-data">{e.data}</p>}
                 </>
               )}
-              <PrintItem item={item} />
+              <PrintItem item={item} hint={hintOf?.(item.id)} />
             </div>
           ))}
         </section>

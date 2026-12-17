@@ -18,6 +18,7 @@ import { emptyCalendar } from '../cursos/calendarioLogic'
 import { toDocData } from '../cursos/materialLogic'
 import { autor } from '../account/historialLogic'
 import { DE_ALUMNO, SUBCOLECCIONES, sinAlumno, sinUid } from '../account/borrarCuentaLogic'
+import { normalizeCiclo, cicloDoc, isYearOpen, canRenewWithCode } from '../account/cicloLogic'
 
 const app = initializeApp(firebaseConfig)
 // App Check (reCAPTCHA Enterprise): queda apagado hasta cargar la clave pública en config.js (ver docs/FIREBASE.md, sección 7).
@@ -138,6 +139,8 @@ export async function claimCode(uid, email, codigo, { year } = {}) {
   const ref = doc(db, 'codigos', codigo)
   const usedFields = { usado: true, usadoPor: uid, usadoAt: serverTimestamp() }
   if (code.tipo === 'alumno') {
+    const ciclo = await getCiclo().catch(() => null)
+    if (ciclo && !isYearOpen(code.anio, ciclo)) throw fail('ciclo-cerrado')
     if ((await getDoc(userRef(uid))).exists()) throw fail('ya-tiene-cuenta')
     const batch = writeBatch(db)
     batch.set(userRef(uid), { name: code.nombre, email, course: code.course, section: code.section, estado: 'aprobado', codigo,
@@ -161,6 +164,31 @@ export async function claimCode(uid, email, codigo, { year } = {}) {
     return { tipo: 'familia', nombre: code.nombre }
   }
   throw fail('tipo')
+}
+// Alumno con cuenta ya aprobada que escanea su propio QR de un nuevo ciclo lectivo: actualiza curso y sección,
+// suma la inscripción del nuevo año y marca el QR como usado sin perder sus visitas ni su progreso.
+// Devuelve null si el QR es de otra persona, de familia o ya estaba inscripto en ese curso y año.
+export async function reclamarCicloNuevo(uid, profile, codigo) {
+  const fail = (reason, message) => Object.assign(new Error(message || reason), { reason })
+  if (!profile || (profile.estado ?? 'aprobado') !== 'aprobado') return null
+  const [code, ciclo] = await Promise.all([getCodigo(codigo), getCiclo().catch(() => null)])
+  if (!code) throw fail('no-existe')
+  if (code.tipo !== 'alumno' || String(profile.name ?? '') !== String(code.nombre ?? '')) return null
+  if (code.usado) throw fail('usado')
+  const inscRef = doc(db, 'inscripciones', `${code.anio}_${code.cursoId}_${uid}`)
+  const check = canRenewWithCode(profile, code, { enrolledInCourse: (await getDoc(inscRef)).exists(), ciclo })
+  if (!check.ok) {
+    if (check.reason === 'ciclo-cerrado') throw fail('ciclo-cerrado')
+    return null
+  }
+  const batch = writeBatch(db)
+  batch.update(userRef(uid), { course: code.course, section: code.section, codigo, lastVisitAt: serverTimestamp() })
+  batch.set(doc(db, 'directorio', uid), { name: code.nombre, course: code.course, section: code.section, at: serverTimestamp() })
+  batch.set(inscRef, { anio: code.anio, cursoId: code.cursoId, uid, activo: true, at: serverTimestamp() })
+  batch.update(doc(db, 'codigos', codigo), { usado: true, usadoPor: uid, usadoAt: serverTimestamp() })
+  await batch.commit()
+  await addToPlantel(code, uid).catch(() => {})
+  return { tipo: 'alumno', nombre: code.nombre, anio: code.anio, renovado: true }
 }
 // Suma al alumno al plantel de su curso. El alumno no lee el plantel (tiene los nombres de sus compañeros): lo agrega con
 // arrayUnion, que aplica el servidor, y las reglas verifican que sea solo su propia fila. Si el plantel no existe, lo crea.
@@ -455,6 +483,10 @@ export const saveHidden = (ids) => setDoc(hiddenRef, { ids, updatedAt: serverTim
 const aventuraRef = doc(db, 'config', 'aventura')
 export const getAventura = async () => (await getDoc(aventuraRef)).data()?.activo === true
 export const saveAventura = (activo) => setDoc(aventuraRef, { activo: activo === true, updatedAt: serverTimestamp() })
+// Ciclo lectivo activo y años cerrados en solo lectura: config/ciclo = { actual, cerrados, updatedAt }.
+const cicloRef = doc(db, 'config', 'ciclo')
+export const getCiclo = async () => normalizeCiclo((await getDoc(cicloRef)).data())
+export const saveCiclo = ({ actual, cerrados }) => setDoc(cicloRef, { ...cicloDoc({ actual, cerrados }), updatedAt: serverTimestamp() })
 
 // ---------- Consultas al docente ----------
 const questions = () => collection(db, 'consultas')

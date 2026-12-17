@@ -399,17 +399,24 @@ describe('modo aventura', () => {
     }
   })
 
-  it('el sabio tiene una pista para cada ítem de las prácticas de 1.º', () => {
-    for (const term of COURSES[0].sections.A.terms) {
-      const p = term.activities.find((a) => a.mode === 'practica')
-      const ids = p.exercises.flatMap((e) => e.items.map((i) => i.id))
-      expect(Object.keys(PISTAS[p.id]).sort()).toEqual([...ids].sort())
-      ids.forEach((id) => expect(pistaDe(p.id, id).length).toBeGreaterThan(20))
+  it('el sabio tiene una pista para cada ítem de las prácticas de todos los cursos (1.º, 2.º, 3.º, 5.º y 6.º)', () => {
+    for (const curso of COURSES) {
+      const sec = Object.values(curso.sections)[0]
+      for (const term of sec.terms) {
+        const p = term.activities.find((a) => a.mode === 'practica')
+        const ids = p.exercises.flatMap((e) => e.items.map((i) => i.id))
+        expect(Object.keys(PISTAS[p.id] || {}).sort(), p.id).toEqual([...ids].sort())
+        ids.forEach((id) => expect(pistaDe(p.id, id).length, `${p.id}:${id}`).toBeGreaterThan(20))
+      }
     }
   })
-  it('no hay pistas para los exámenes', () => {
-    for (const term of COURSES[0].sections.A.terms) {
-      for (const a of term.activities.filter((x) => x.mode === 'examen')) expect(PISTAS[a.id]).toBeUndefined()
+  it('no hay pistas para los exámenes de ningún curso', () => {
+    for (const curso of COURSES) {
+      for (const sec of Object.values(curso.sections)) {
+        for (const term of sec.terms) {
+          for (const a of term.activities.filter((x) => x.mode === 'examen')) expect(PISTAS[a.id]).toBeUndefined()
+        }
+      }
     }
     expect(fs.readFileSync('src/intensificacion/engine/Activity.jsx', 'utf8')).toContain('!exam && extra')
   })

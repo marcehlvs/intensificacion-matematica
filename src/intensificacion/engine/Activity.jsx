@@ -12,6 +12,8 @@ import { XYChart, PieChart } from './Charts'
 import { FunctionGraph, Sketches } from './Graphs'
 import { Plane, TriangleFigure, NumberLine, Trapezoid } from './Geometry'
 import Printable from './Printable'
+import { actividadDeRepaso } from './repasoLogic'
+import { pistaDe } from '../../juego/pistas'
 import { trackPdf, trackResults, trackScore, useAccount, activityChanged } from '../../account/store'
 import { stable } from '../../account/backup'
 import Field, { KeyCtx } from './Field'
@@ -38,7 +40,8 @@ export default function Activity({ activity: given, course, term, extra }) {
   const [state, setState] = useState(() => ({ values: {}, checked: {}, submitted: false, ...load(storageKey) }))
   const [open, setOpen] = useState({})
   const [ask, setAsk] = useState(null) // 'submit' | 'reset' | null
-  const [printing, setPrinting] = useState(false)
+  const [printKind, setPrintKind] = useState(null) // null | 'all' | 'repaso'
+  const printing = printKind !== null
   const canSave = useMemo(storageAvailable, [])
   const [kbOpen, setKbOpen] = useState(null) // { id, keys } del campo con el foco
   const kbFns = useRef({})
@@ -122,19 +125,27 @@ export default function Activity({ activity: given, course, term, extra }) {
     window.scrollTo(0, 0)
   }
 
+  const repaso = !exam ? actividadDeRepaso(activity, state) : null
+
   // El navegador usa el título de la página como nombre sugerido del PDF.
-  const download = () => {
+  const download = (kind = 'all') => {
+    const hoja = kind === 'repaso' && repaso ? repaso : activity
     const previous = document.title
-    document.title = `${course} - ${term} - ${activity.title}`.replace(/[:«»]/g, '')
-    setPrinting(true)
-    trackPdf(activity.id, `${course} · ${term} · ${activity.title}`)
-    window.addEventListener('afterprint', () => { document.title = previous; setPrinting(false) }, { once: true })
-    // Un instante para que se vea el estado «Preparando…» antes de abrir el diálogo de impresión.
+    document.title = `${course} - ${term} - ${hoja.title}`.replace(/[·:«»]/g, '').replace(/\s+/g, ' ').trim()
+    setPrintKind(kind)
+    trackPdf(activity.id, `${course} · ${term} · ${hoja.title}`)
+    window.addEventListener('afterprint', () => { document.title = previous; setPrintKind(null) }, { once: true })
+    // Un instante para que React actualice la hoja imprimible y se vea «Preparando…» antes de abrir el diálogo.
     setTimeout(() => window.print(), 120)
   }
   const pdfButton = (
-    <button type="button" className={`btn ghost ${printing ? 'loading' : ''}`} onClick={download} disabled={printing} aria-busy={printing}>
-      {printing ? 'Preparando…' : <><span aria-hidden="true">⬇</span> Descargar PDF</>}
+    <button type="button" className={`btn ghost ${printKind === 'all' ? 'loading' : ''}`} onClick={() => download('all')} disabled={printing} aria-busy={printKind === 'all'}>
+      {printKind === 'all' ? 'Preparando…' : <><span aria-hidden="true">⬇</span> Descargar PDF</>}
+    </button>
+  )
+  const repasoButton = repaso && (
+    <button type="button" className={`btn ghost ${printKind === 'repaso' ? 'loading' : ''}`} onClick={() => download('repaso')} disabled={printing} aria-busy={printKind === 'repaso'}>
+      {printKind === 'repaso' ? 'Preparando…' : <><span aria-hidden="true">📝</span> Hoja de repaso ({repaso.totalRepaso})</>}
     </button>
   )
 
@@ -232,10 +243,15 @@ export default function Activity({ activity: given, course, term, extra }) {
   return (
     <KeyCtx.Provider value={kbCtx}>
       <div className="pdfbar">
-        {pdfButton}
-        <p>Hoja para resolver en papel. En la ventana que se abre, elegí «Guardar como PDF».</p>
+        <div className="pdfbar-btns">{pdfButton}{repasoButton}</div>
+        <p>{repaso ? 'Podés descargar la práctica entera o una hoja de repaso solo con los ítems que te costaron y su pista.' : 'Hoja para resolver en papel. En la ventana que se abre, elegí «Guardar como PDF».'}</p>
       </div>
-      <Printable activity={activity} course={course} term={term} />
+      <Printable
+        activity={printKind === 'repaso' && repaso ? repaso : activity}
+        course={course}
+        term={term}
+        hintOf={printKind === 'repaso' ? (id) => pistaDe(given.id, id) : undefined}
+      />
 
       {exam && submitted && !revealed && (
         <section className="result score-hidden" aria-labelledby="corregido">
@@ -311,6 +327,7 @@ export default function Activity({ activity: given, course, term, extra }) {
         )}
         <button type="button" className="btn ghost" onClick={() => setAsk('reset')}>Empezar de nuevo</button>
         {pdfButton}
+        {repasoButton}
       </div>
 
       {ask && (

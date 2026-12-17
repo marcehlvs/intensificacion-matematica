@@ -682,6 +682,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 
 /* ---------- Descargar PDF ---------- */
 .pdfbar { text-align: center; margin: var(--s-2) 0 var(--s-4); }
+.pdfbar-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
 .pdfbar p { margin: var(--s-2) 0 0; font-size: var(--fs-xs); color: var(--text-muted); }
 .printable { display: none; }
 /* Sin margen de página el navegador no tiene dónde imprimir la URL, la fecha ni el título.
@@ -865,6 +866,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
   .printable h3 { font-size: 11.5pt; margin: 16px 0 6px; padding: 3px 8px; background: #eef0f3; border: 0; border-left: 3pt solid #111; border-radius: 0 3px 3px 0; break-after: avoid; }
   .p-line i { border-bottom: .75pt solid #777; }
   .p-item { margin-top: 10px; }
+  .p-hint { margin: 4px 0 6px; padding: 4px 8px; font-size: 9.8pt; color: #2b2b2b; background: #f5f6f8; border-left: 2pt solid #555; border-radius: 0 3px 3px 0; }
   .p-axis-build { margin-bottom: 26mm; }
   .p-foot { position: fixed; left: 0; right: 0; bottom: 6mm; margin: 0; text-align: center; font-size: 8pt; color: #666; letter-spacing: .3px; }
 }

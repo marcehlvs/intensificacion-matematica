@@ -17,7 +17,7 @@ describe('entrada', () => {
     expect(entrada('curso.creado', '   ')).toBeNull()
   })
   it('no hay acciones sobre notas, faltas, inscripciones ni familias', () => {
-    for (const a of Object.keys(ACCIONES)) expect(a).toMatch(/^(curso|materia|rol|boletin)\./)
+    for (const a of Object.keys(ACCIONES)) expect(a).toMatch(/^(curso|materia|rol|boletin|ciclo)\./)
   })
 })
 
@@ -58,7 +58,7 @@ describe('reglas y registro', () => {
   const b = rules.slice(rules.indexOf('match /historial/{id} {'), rules.lastIndexOf('\n  }\n}'))
   it('las acciones de las reglas son las mismas que las de la app', () => {
     for (const a of Object.keys(ACCIONES)) expect(b).toContain(`'${a}'`)
-    expect((b.match(/'(curso|materia|rol|boletin)\.[a-z]+'/g) || []).filter((x, i, arr) => arr.indexOf(x) === i).sort())
+    expect((b.match(/'(curso|materia|rol|boletin|ciclo)\.[a-z]+'/g) || []).filter((x, i, arr) => arr.indexOf(x) === i).sort())
       .toEqual(Object.keys(ACCIONES).map((a) => `'${a}'`).sort())
     expect(b).toContain(`hasRole('preceptor') && request.resource.data.accion in [${ACCIONES_PRECEPTOR.map((a) => `'${a}'`).join(', ')}]`)
   })

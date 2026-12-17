@@ -24,6 +24,9 @@ export const ACCIONES = {
   'rol.borrado': 'Borró definitivamente una cuenta con rol',
   'boletin.publicado': 'Publicó el boletín',
   'boletin.despublicado': 'Despublicó el boletín',
+  'ciclo.actual': 'Cambió el ciclo lectivo activo',
+  'ciclo.cerrado': 'Cerró un ciclo lectivo en solo lectura',
+  'ciclo.reabierto': 'Reabrió un ciclo lectivo',
 }
 // El preceptor publica el boletín de su curso: es lo único que registra.
 export const ACCIONES_PRECEPTOR = ['boletin.publicado', 'boletin.despublicado']

@@ -18,7 +18,7 @@ En Windows la corrida completa de reglas a veces cierra Node (código 3221226505
 ## Estado
 | Parte | Estado |
 |---|---|
-| Intensificación (práctica, Examen 1 y 2, PDF, puntaje, avatar, respaldo) | En uso por los alumnos |
+| Intensificación (práctica, Examen 1 y 2, PDF + hoja de repaso con pistas, puntaje, avatar, PWA offline) | En uso por los alumnos |
 | Modo aventura (1.º, 2.º, 3.º, 5.º A y B, 6.º) | Hecho; cerrado a los alumnos hasta activarlo en Ajustes → Intensificación → Modo aventura (16/12/2026); falta probar en celular real |
 | Escuela completa (estructura, roles, QR, notas, faltas, boletín, recursantes, historial) | Hecha; falta probar con cuentas reales |
 | Mis cursos, «Mis notas», boletín para alumnos y familias | Cerrados a los alumnos |
@@ -29,14 +29,14 @@ En Windows la corrida completa de reglas a veces cierra Node (código 3221226505
 - Por curso, sección y cuatrimestre: práctica, Examen 1 y Examen 2. El Examen 2 no está en el código: vive en Firestore y el docente lo habilita. El repo es público: no subir material privado.
 - Ingreso con email verificado; el alumno queda pendiente hasta que el docente lo aprueba.
 - Puntaje sobre 100; queda oculto hasta que el alumno pide verlo y se registra la primera corrección. Se calcula en el dispositivo (podría alterarse con conocimientos técnicos).
-- Respuestas y avatar se guardan en el navegador y en la cuenta, para seguir en otro dispositivo.
+- Respuestas y avatar se guardan en el navegador y en la cuenta, para seguir en otro dispositivo. La app es **instalable como PWA** (`manifest.webmanifest` + `sw.js`: red primero en HTML, caché local de código/fuentes/láminas sin tocar Firebase ni videos) y cada práctica ofrece una **Hoja de repaso imprimible** con los ítems que costaron al 1.er intento más la pista del Sabio.
 - El docente puede ocultar ejercicios (Ajustes → Ejercicios).
 - Avatar: Leo, Sofía, Ada y Alan recuperan color con los aciertos; se desbloquea uno por actividad completada. Los `id` no se cambian (`src/avatar/rewards.js`).
 
 ## Modo aventura
 `src/juego/`. Plataforma lateral HD: cada ejercicio de práctica es una puerta con guardián y el Examen 1 es el jefe. Usa los mismos ejercicios y corrector; no escribe nada propio en Firebase.
 - Puntaje de práctica al primer intento; se aprueba con 60/100 y hay que vencer al jefe (Examen 1 ≥ 60). Equivocarse no resta. El Examen 2 no participa.
-- Escenarios: Bosque (1.º), Cueva de cristales (2.º), Pantano (3.º), Volcán (5.º), Torre helada (6.º). Datos en `src/juego/cursos.js`; láminas en `public/juego/`.
+- Escenarios: Bosque (1.º), Cueva de cristales (2.º), Pantano (3.º), Volcán (5.º), Torre helada (6.º). Datos en `src/juego/cursos.js`; láminas en `public/juego/`; pistas del Sabio completas para los cinco cursos en `src/juego/pistas.js`.
 - Ruta: `#/intensificacion/N/A/1/juego`. En celular, al girarlo en horizontal pasa solo a pantalla completa con controles superpuestos y flechas de salto diagonal (`↖` y `↗`, más multitáctil). El docente tiene «Modo prueba» para completar el Examen 1.
 - **Interruptor (16/12/2026):** los alumnos lo ven solo si el administrador lo activa en Panel docente → Ajustes → Intensificación → Modo aventura (`config/aventura`, `{ activo: true|false }`). Sin documento, o si falla la lectura, queda cerrado. El docente y la cuenta de prueba lo ven siempre. Cerrado, tampoco se entra por la dirección `/juego`. Alcanza con publicar (`npm run deploy`, que incluye las reglas) y apretar el botón; para quitarlo, «Desactivar». Pruebas: `tests/aventura_interruptor.test.js` y `tests-reglas/cursos.reglas.js`.
 - Sumar un curso: generar láminas (fondo `#FF00FF`, sin líneas gruesas, guardianes mirando a la derecha, 6 poses), procesarlas con `scripts/preparar_hd.mjs`, agregar la entrada en `cursos.js` y correr `npm test`.

@@ -12,8 +12,21 @@ const onlyWoff2 = {
 }
 
 // base relativa: funciona con cualquier nombre de repositorio.
+// Separamos Firestore, Auth y KaTeX en sus propios paquetes para bajar el peso inicial y aprovechar la caché entre publicaciones.
 export default defineConfig({
   plugins: [react()],
   css: { postcss: { plugins: [onlyWoff2] } },
   base: './',
+  build: {
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('firestore')) return 'firebase-firestore'
+          if (id.includes('firebase') || id.includes('@firebase')) return 'firebase-auth'
+          if (id.includes('katex')) return 'katex'
+        },
+      },
+    },
+  },
 })

@@ -9,11 +9,12 @@ import { syncOne, localActivities, versionOf, readLocal, wiped, cleanKey } from 
 import { isEnabled } from './roles'
 import { codeFromHash, claimStatus, YA_TIENE_CUENTA } from './codigosLogic'
 import { waitsApproval } from './aprobacion'
+import { normalizeCiclo } from './cicloLogic'
 import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/data/hidden'
 
 export const accountsEnabled = !!firebaseConfig
 
-let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, role: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys(), aventura: false, ingreso: null, codigoPendiente: false }
+let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, role: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys(), aventura: false, ciclo: normalizeCiclo(null), ingreso: null, codigoPendiente: false }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
 export const getAccount = () => state // lectura puntual (pruebas y código fuera de React)
@@ -271,6 +272,20 @@ export async function saveAventura(activo) {
   set({ aventura: activo === true })
 }
 
+// Ciclo lectivo activo y años archivados en solo lectura. Sin documento rige el año del calendario del dispositivo.
+export async function refreshCiclo() {
+  try {
+    const b = await backend()
+    if ('getCiclo' in b) set({ ciclo: normalizeCiclo(await b.getCiclo()) })
+  } catch { /* sin conexión: queda el ciclo actual en memoria */ }
+}
+
+export async function saveCiclo(next) {
+  const clean = normalizeCiclo(next)
+  await (await backend()).saveCiclo(clean)
+  set({ ciclo: clean })
+}
+
 // Ingreso por código (QR del cuaderno): «#/ingreso/CÓDIGO» guarda el código en este dispositivo hasta que la persona
 // inicia sesión con Google o email verificado; entonces loadAccount lo reclama. El código solo se reclama si la
 // cuenta todavía no tiene perfil ni rol.
@@ -292,6 +307,7 @@ const ingresoMessage = (e) => ({
   usado: claimStatus({ usado: true }).message,
   'hijos-pendientes': claimStatus({ tipo: 'familia', hijosCodigos: [''] }, [{}]).message,
   'ya-tiene-cuenta': YA_TIENE_CUENTA,
+  'ciclo-cerrado': 'Este código corresponde a un ciclo lectivo ya cerrado.',
 }[e?.reason] || 'No se pudo usar el código. Revisá la conexión y volvé a abrir el QR.')
 
 // Cada ingreso o cierre de sesión tiene su número: si mientras carga una cuenta se cierra sesión o entra otra,
@@ -333,6 +349,20 @@ export async function loadAccount(user) {
         if (e?.reason && e.reason !== 'hijos-pendientes') writeCode(null) // un código inexistente o usado no se reintenta
         ingreso = { ok: false, message: ingresoMessage(e) }
       }
+    } else if (!teacher && user.verified && profile && !rol && code && 'reclamarCicloNuevo' in b) {
+      try {
+        const done = await b.reclamarCicloNuevo(user.uid, profile, code)
+        writeCode(null)
+        if (done) {
+          profile = await b.getProfile(user.uid)
+          ingreso = { ok: true, tipo: 'alumno', nombre: done.nombre, renovado: true, anio: done.anio }
+        } else {
+          ingreso = { ok: false, message: YA_TIENE_CUENTA }
+        }
+      } catch (e) {
+        if (e?.reason) writeCode(null)
+        ingreso = { ok: false, message: ingresoMessage(e) }
+      }
     } else if (code && (teacher || profile || rol)) {
       // La cuenta ya existe: el código se descarta, pero se avisa en vez de dejar a la persona sin saber qué pasó.
       writeCode(null)
@@ -340,7 +370,7 @@ export async function loadAccount(user) {
     }
     const role = rol && rol !== 'alumno' && (rol === 'baja' || isEnabled(rol)) ? rol : null
     if (stale()) return
-    await Promise.all([refreshHidden(), refreshAventura()])
+    await Promise.all([refreshHidden(), refreshAventura(), refreshCiclo()])
     if (stale()) return
     // Antes de mostrar las actividades llega lo resuelto en otros dispositivos.
     set({ user })

@@ -17,6 +17,12 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/config/herramientas)
         && get(/databases/$(database)/documents/config/herramientas).data.get(name, false) == true;
     }
+    // Ciclo lectivo abierto para escribir: config/ciclo.cerrados lista los años archivados en solo lectura.
+    // Mientras config/ciclo no exista o el año no figure en cerrados, sigue abierto.
+    function yearOpen(anio) {
+      return !exists(/databases/$(database)/documents/config/ciclo)
+        || !(anio in get(/databases/$(database)/documents/config/ciclo).data.get('cerrados', []));
+    }
     // Datos del alumno que consulta (su curso y sección).
     function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     // Cursos cuyo material puede habilitar el docente a un alumno que intensifica (lista «intensifica»).
@@ -147,7 +153,7 @@ service cloud.firestore {
           && d.usado == false && d.creadoPor == request.auth.uid && d.at == request.time
           && (d.tipo == 'alumno'
             ? (d.keys().hasAll(['anio', 'cursoId', 'course', 'section']) && !('hijosCodigos' in d)
-              && d.anio is string && d.anio.matches('^20[0-9]{2}$') && d.cursoId is string
+              && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio) && d.cursoId is string
               && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
               && d.course in ['1', '2', '3', '5', '6'] && d.section in ['A', 'B'])
             : (d.keys().hasAll(['hijosCodigos']) && !('cursoId' in d) && !('anio' in d)
@@ -165,7 +171,7 @@ service cloud.firestore {
         || (isVerified() && resource.data.usado == false && request.resource.data.usado == true
           && request.resource.data.usadoPor == request.auth.uid && request.resource.data.usadoAt == request.time
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usado', 'usadoPor', 'usadoAt'])
-          && ((resource.data.tipo == 'alumno' && claimCodeAfter(request.auth.uid) == codigo)
+          && ((resource.data.tipo == 'alumno' && yearOpen(resource.data.anio) && claimCodeAfter(request.auth.uid) == codigo)
             || (resource.data.tipo == 'familia' && existsAfter(/databases/$(database)/documents/familias/$(request.auth.uid))
               && getAfter(/databases/$(database)/documents/familias/$(request.auth.uid)).data.get('codigo', '') == codigo)));
       // Un código sin usar se puede borrar (por ejemplo si se perdió el cuaderno); uno usado queda de registro mientras la
@@ -305,6 +311,22 @@ service cloud.firestore {
       allow update: if isTester(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['course', 'section'])
         && validProfile(request.resource.data);
+      // Renovación por QR de un nuevo ciclo lectivo: un alumno que YA tiene cuenta aprobada pasa al curso y sección del
+      // nuevo código sin perder sus visitas ni su progreso, solo si el QR lleva su mismo nombre, pertenece a un ciclo
+      // abierto donde todavía no está inscripto en ese curso y crea esa inscripción en el mismo lote.
+      allow update: if isStudent(uid)
+        && resource.data.get('estado', 'aprobado') == 'aprobado'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['course', 'section', 'codigo', 'lastVisitAt'])
+        && validProfile(request.resource.data)
+        && codeFree(request.resource.data.codigo, 'alumno')
+        && yearOpen(codeDoc(request.resource.data.codigo).anio)
+        && getAfter(/databases/$(database)/documents/codigos/$(request.resource.data.codigo)).data.get('usadoPor', '') == uid
+        && resource.data.name == codeDoc(request.resource.data.codigo).nombre
+        && request.resource.data.course == codeDoc(request.resource.data.codigo).course
+        && request.resource.data.section == codeDoc(request.resource.data.codigo).section
+        && !exists(/databases/$(database)/documents/inscripciones/$(codeDoc(request.resource.data.codigo).anio + '_' + codeDoc(request.resource.data.codigo).cursoId + '_' + uid))
+        && existsAfter(/databases/$(database)/documents/inscripciones/$(codeDoc(request.resource.data.codigo).anio + '_' + codeDoc(request.resource.data.codigo).cursoId + '_' + uid))
+        && request.resource.data.lastVisitAt == request.time;
 
       match /events/{eventId} {
         allow read: if isOwner(uid) || isTeacher();
@@ -443,6 +465,14 @@ service cloud.firestore {
         && request.resource.data.district is string && request.resource.data.district.size() <= 80
         && request.resource.data.shift is string && request.resource.data.shift.size() <= 80
         && request.resource.data.updatedAt == request.time;
+      // Ciclo lectivo activo y años archivados en solo lectura (ver yearOpen y src/account/cicloLogic.js).
+      allow write: if isTeacher() && id == 'ciclo'
+        && request.resource.data.keys().hasOnly(['actual', 'cerrados', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['actual', 'cerrados', 'updatedAt'])
+        && request.resource.data.actual is string && request.resource.data.actual.matches('^20[0-9]{2}$')
+        && request.resource.data.cerrados is list && request.resource.data.cerrados.size() <= 30
+        && !(request.resource.data.actual in request.resource.data.cerrados)
+        && request.resource.data.updatedAt == request.time;
     }
 
     // Consultas al docente. El alumno crea las suyas (con su nombre y su curso reales) solo si la herramienta está
@@ -523,7 +553,7 @@ service cloud.firestore {
         return d.keys().hasOnly(['group', 'date', 'uid', 'name', 'status', 'reason', 'at'])
           && d.keys().hasAll(['group', 'date', 'uid', 'name', 'status', 'reason', 'at'])
           && d.group in ['1-A', '2-A', '3-A', '5-A', '5-B', '6-B']
-          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && yearOpen(d.date[0:4])
           && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
           && id == d.group + '_' + d.date + '_' + d.uid
           && d.name is string && d.name.size() > 0 && d.name.size() <= 80
@@ -536,7 +566,7 @@ service cloud.firestore {
       allow read: if isTeacher() || (resource != null && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create: if isTeacher() && validAttendance(request.resource.data);
       allow update: if isTeacher() && validAttendance(request.resource.data);
-      allow delete: if isTeacher();
+      allow delete: if isTeacher() && resource != null && yearOpen(resource.data.date[0:4]);
     }
 
     // Notas del curso: un documento por alumno, ciclo lectivo y materia («año_curso_materia_alumno»). Las carga y
@@ -555,7 +585,7 @@ service cloud.firestore {
       function validGrades(d) {
         return d.keys().hasOnly(['year', 'group', 'subject', 'uid', 'name', 'tipo', 't1', 't2', 'dic', 'feb', 'finalManual', 'obs1', 'obs2', 'published', 'at'])
           && d.keys().hasAll(['year', 'group', 'subject', 'uid', 'name', 't1', 't2', 'dic', 'feb', 'finalManual', 'published', 'at'])
-          && d.year is string && d.year.matches('^20[0-9]{2}$')
+          && d.year is string && d.year.matches('^20[0-9]{2}$') && yearOpen(d.year)
           && d.group in ['1-A', '2-A', '3-A', '5-A', '5-B', '6-B']
           && d.subject == 'matematica'
           && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
@@ -572,7 +602,7 @@ service cloud.firestore {
       allow read: if isTeacher() || (resource != null && resource.data.published == true && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create: if isTeacher() && validGrades(request.resource.data);
       allow update: if isTeacher() && validGrades(request.resource.data);
-      allow delete: if isTeacher();
+      allow delete: if isTeacher() && resource != null && yearOpen(resource.data.year);
     }
 
     // Materias pendientes de años anteriores: una por alumno y año adeudado («alumno_año»). Las escribe solo el docente;
@@ -603,7 +633,7 @@ service cloud.firestore {
           && t.to is string && (t.to == '' || t.to.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$'));
       }
       allow read: if isTeacher() || (request.auth != null && request.auth.token.email_verified == true);
-      allow write: if isTeacher() && year.matches('^20[0-9]{2}$')
+      allow write: if isTeacher() && year.matches('^20[0-9]{2}$') && yearOpen(year)
         && request.resource.data.keys().hasOnly(['year', 't1', 't2', 'holidays', 'updatedAt'])
         && request.resource.data.year == year
         && validRange(request.resource.data.t1) && validRange(request.resource.data.t2)
@@ -744,7 +774,7 @@ service cloud.firestore {
           && d.keys().hasAll(['cursoId', 'asignaturaId', 'anio', 'docenteUid', 'activo', 'at'])
           && d.cursoId is string && d.asignaturaId is string
           && id == d.cursoId + '_' + d.asignaturaId
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
           && exists(/databases/$(database)/documents/asignaturas/$(d.asignaturaId))
           && get(/databases/$(database)/documents/cursos/$(d.cursoId)).data.nivel == get(/databases/$(database)/documents/asignaturas/$(d.asignaturaId)).data.nivel
@@ -765,7 +795,7 @@ service cloud.firestore {
     match /inscripciones/{id} {
       function validEnrollment(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'uid', 'activo', 'at', 'soloMaterias', 'principalId']) && d.keys().hasAll(['anio', 'cursoId', 'uid', 'activo', 'at'])
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && d.cursoId is string && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
           && id == d.anio + '_' + d.cursoId + '_' + d.uid
           && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
@@ -796,7 +826,7 @@ service cloud.firestore {
         && request.resource.data.cursoId == codeDoc(claimCodeAfter(request.auth.uid)).cursoId
         && request.resource.data.activo == true
         && !('soloMaterias' in request.resource.data) && !('principalId' in request.resource.data);
-      allow delete: if isStaff();
+      allow delete: if isStaff() && resource != null && yearOpen(resource.data.anio);
     }
 
     // ---- Periodos, notas por materia y boletín publicado (paso 4 de README.md) ----
@@ -863,12 +893,13 @@ service cloud.firestore {
       allow create, update: if isStaff()
         && request.resource.data.keys().hasOnly(['anio', 'periodoId', 'fecha', 'por', 'at'])
         && request.resource.data.keys().hasAll(['anio', 'periodoId', 'fecha', 'por', 'at'])
+        && yearOpen(request.resource.data.anio)
         && id == request.resource.data.periodoId
         && get(/databases/$(database)/documents/periodos/$(id)).data.tipo == 'cuatrimestre'
         && get(/databases/$(database)/documents/periodos/$(id)).data.anio == request.resource.data.anio
         && request.resource.data.fecha is string && request.resource.data.fecha.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.por == request.auth.uid && request.resource.data.at == request.time;
-      allow delete: if isStaff();
+      allow delete: if isStaff() && resource != null && yearOpen(resource.data.anio);
     }
 
     // Pedido de calificaciones del preceptor a la materia («periodo_curso_materia»). Volver a pedir reemplaza el
@@ -877,6 +908,7 @@ service cloud.firestore {
       function validRequest(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'mensaje', 'por', 'at'])
           && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'mensaje', 'por', 'at'])
+          && yearOpen(d.anio)
           && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId
           && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'cuatrimestre'
           && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.anio == d.anio
@@ -888,11 +920,11 @@ service cloud.firestore {
       allow read: if isStaff()
         || (resource != null && (isPreceptorOf(resource.data.cursoId) || teachesSubject(resource.data.cursoId, resource.data.asignaturaId)));
       allow create, update: if (isTeacher() || isPreceptorOf(request.resource.data.cursoId)) && validRequest(request.resource.data);
-      allow update: if resource != null && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId))
+      allow update: if resource != null && yearOpen(resource.data.anio) && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId))
         && !('leidoPor' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['leidoPor', 'leidoAt'])
         && request.resource.data.leidoPor == request.auth.uid && request.resource.data.leidoAt == request.time;
-      allow delete: if isTeacher() || (resource != null && isPreceptorOf(resource.data.cursoId));
+      allow delete: if resource != null && yearOpen(resource.data.anio) && (isTeacher() || isPreceptorOf(resource.data.cursoId));
     }
 
     // Periodo de evaluación, jerárquico: trimestre → cuatrimestre → anual (una nota suelta es el «parcial»). «padreId» es
@@ -906,7 +938,7 @@ service cloud.firestore {
           && d.keys().hasAll(['nombre', 'tipo', 'anio', 'padreId', 'fechaInicio', 'fechaFin', 'activo', 'at'])
           && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 50
           && d.tipo in ['trimestre', 'cuatrimestre', 'anual']
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && id.matches('^' + d.anio + '_[a-z0-9-]{1,40}$')
           && (d.padreId == null || (d.padreId is string && d.padreId != id
             && exists(/databases/$(database)/documents/periodos/$(d.padreId))
@@ -938,7 +970,7 @@ service cloud.firestore {
       function validNote(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'manual', 'valoracion', 'dic', 'feb', 'obs', 'por', 'at', 'int1', 'dic1', 'dic2', 'feb1', 'feb2'])
           && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'manual', 'valoracion', 'dic', 'feb', 'por', 'at'])
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
           && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
           && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid
@@ -970,7 +1002,7 @@ service cloud.firestore {
         || (resource != null && partialsAllowed(resource.data));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validNote(request.resource.data);
-      allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
+      allow delete: if resource != null && yearOpen(resource.data.anio) && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
     }
 
     // Mini boletín de una materia: el docente que la dicta lo autoriza para sus alumnos y familias («año_curso_materia»,
@@ -988,7 +1020,7 @@ service cloud.firestore {
     match /miniBoletines/{id} {
       function validMini(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'visible', 'parciales', 'asistencia', 'por', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'visible', 'por', 'at'])
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && d.cursoId is string && d.asignaturaId is string
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio) && d.cursoId is string && d.asignaturaId is string
           && id == d.anio + '_' + d.cursoId + '_' + d.asignaturaId
           && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
           && d.visible is bool && d.get('parciales', false) is bool && d.get('asistencia', false) is bool
@@ -999,7 +1031,7 @@ service cloud.firestore {
       allow read: if isStaff() || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
         || (resource != null && isVerified() && notBlocked() && toolOpen('miniBoletin') && resource.data.visible == true);
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validMini(request.resource.data);
-      allow delete: if isTeacher();
+      allow delete: if isTeacher() && resource != null && yearOpen(resource.data.anio);
     }
 
     // Notas PARCIALES que el docente puede mostrar: copia de las notas sueltas de «notasMateria», con el mismo id y nada
@@ -1010,7 +1042,7 @@ service cloud.firestore {
       function validPartial(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'por', 'at'])
           && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'por', 'at'])
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
           && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
           && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid
@@ -1032,7 +1064,7 @@ service cloud.firestore {
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validPartial(request.resource.data);
-      allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
+      allow delete: if resource != null && yearOpen(resource.data.anio) && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
     }
 
     // Nota FINAL de un alumno en una materia, de un cuatrimestre o del año: es lo que ve el directivo sin pedir permiso.
@@ -1043,19 +1075,25 @@ service cloud.firestore {
     // consulta). Las reglas no comprueban que «nota» coincida con las sueltas: lo hace la app al guardar las dos juntas.
     match /notasFinales/{id} {
       function validGrade(n) { return n == null || (n is number && n >= 0 && n <= 10); }
+      function validFinalPeriodo(d, p) {
+        return p.anio == d.anio && p.activo == true && p.tipo in ['cuatrimestre', 'anual']
+          && (d.valoracion == null || (d.valoracion in ['TEA', 'TEP', 'TED'] && p.tipo == 'cuatrimestre'))
+          && ((d.dic == null && d.feb == null) || p.tipo == 'anual')
+          && ((d.get('int1', null) == null && d.get('dic1', null) == null && d.get('dic2', null) == null
+              && d.get('feb1', null) == null && d.get('feb2', null) == null)
+            || p.tipo == 'anual');
+      }
       function validFinal(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'nota', 'valoracion', 'dic', 'feb', 'estado', 'por', 'at', 'int1', 'dic1', 'dic2', 'feb1', 'feb2'])
           && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'nota', 'valoracion', 'dic', 'feb', 'por', 'at'])
           // Lo que carga el docente siempre vuelve a «cargada»: si cambia algo ya aprobado, el preceptor lo aprueba de nuevo.
           && d.get('estado', 'cargada') == 'cargada'
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
           && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
           && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid
           && exists(/databases/$(database)/documents/periodos/$(d.periodoId))
-          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.anio == d.anio
-          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.activo == true
-          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo in ['cuatrimestre', 'anual']
+          && validFinalPeriodo(d, get(/databases/$(database)/documents/periodos/$(d.periodoId)).data)
           && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
           && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.anio == d.anio
           && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
@@ -1063,14 +1101,8 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid)).data.activo == true
           && cursaMateria(d.anio, d.cursoId, d.uid, d.asignaturaId)
           && validGrade(d.nota) && validGrade(d.dic) && validGrade(d.feb)
-          && (d.valoracion == null || (d.valoracion in ['TEA', 'TEP', 'TED']
-            && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'cuatrimestre'))
-          && ((d.dic == null && d.feb == null) || get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'anual')
           && validGrade(d.get('int1', null)) && validGrade(d.get('dic1', null)) && validGrade(d.get('dic2', null))
           && validGrade(d.get('feb1', null)) && validGrade(d.get('feb2', null))
-          && ((d.get('int1', null) == null && d.get('dic1', null) == null && d.get('dic2', null) == null
-              && d.get('feb1', null) == null && d.get('feb2', null) == null)
-            || get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'anual')
           && d.por == request.auth.uid
           && d.at == request.time;
       }
@@ -1087,13 +1119,14 @@ service cloud.firestore {
       // También lo puede hacer el preceptor del curso principal de un alumno recursante (ver «principalDe»).
       allow update: if resource != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'aviso', 'revisadoPor', 'revisadoAt'])
+        && yearOpen(resource.data.anio)
         && (isPreceptorOf(resource.data.cursoId) || isPreceptorPrincipal(resource.data.anio, resource.data.cursoId, resource.data.uid))
         && request.resource.data.estado in ['aprobada', 'revisar']
         && request.resource.data.revisadoPor == request.auth.uid && request.resource.data.revisadoAt == request.time
         && (!('aviso' in request.resource.data) || (request.resource.data.aviso is string && request.resource.data.aviso.size() <= 200))
         && (request.resource.data.estado != 'revisar' || (request.resource.data.get('aviso', '').size() > 0))
         && (request.resource.data.estado != 'aprobada' || request.resource.data.get('aviso', '') == '');
-      allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
+      allow delete: if resource != null && yearOpen(resource.data.anio) && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
     }
 
     // Pedido del directivo para ver las notas PARCIALES de una materia en un periodo. Un documento por
@@ -1108,7 +1141,7 @@ service cloud.firestore {
       }
       function validRequest(d) {
         return keysOk(d)
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
           && d.directivoUid == request.auth.uid && d.docenteUid is string
           && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.directivoUid
@@ -1125,6 +1158,7 @@ service cloud.firestore {
       }
       function validAnswer(d) {
         return keysOk(d)
+          && yearOpen(resource.data.anio)
           && d.estado in ['aceptada', 'rechazada', 'revocada']
           && d.respuesta is string && d.respuesta.size() <= 200
           && d.resueltaPor == request.auth.uid
@@ -1139,7 +1173,8 @@ service cloud.firestore {
           && resource.data.estado in ['rechazada', 'revocada'] && validRequest(request.resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'motivo', 'respuesta', 'resueltaPor', 'at']))
         || ((isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId)) && validAnswer(request.resource.data));
-      allow delete: if isTeacher() || (isDirective() && resource.data.directivoUid == request.auth.uid && resource.data.estado == 'pendiente');
+      allow delete: if resource != null && yearOpen(resource.data.anio)
+        && (isTeacher() || (isDirective() && resource.data.directivoUid == request.auth.uid && resource.data.estado == 'pendiente'));
     }
 
     // Boletín publicado por curso y año («año_cursoId», como BoletinPublicacion del proyecto en C#). Lo publica el docente,
@@ -1149,7 +1184,7 @@ service cloud.firestore {
       function validPublication(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'publicado', 'publicadoPor', 'at'])
           && d.keys().hasAll(['anio', 'cursoId', 'publicado', 'publicadoPor', 'at'])
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && d.cursoId is string
           && id == d.anio + '_' + d.cursoId
           && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
@@ -1172,7 +1207,7 @@ service cloud.firestore {
       function validCopy(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'uid', 'hoja', 'publicadoPor', 'at'])
           && d.keys().hasAll(['anio', 'cursoId', 'uid', 'hoja', 'publicadoPor', 'at'])
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$')
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && d.cursoId is string && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
           && id == d.anio + '_' + d.uid
           && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
@@ -1189,7 +1224,7 @@ service cloud.firestore {
       allow create: if (isStaff() || isPreceptorOf(request.resource.data.cursoId)) && validCopy(request.resource.data);
       allow update: if (isStaff() || (isPreceptorOf(request.resource.data.cursoId) && resource.data.cursoId == request.resource.data.cursoId))
         && validCopy(request.resource.data);
-      allow delete: if isStaff() || isPreceptorOf(resource.data.cursoId);
+      allow delete: if resource != null && yearOpen(resource.data.anio) && (isStaff() || isPreceptorOf(resource.data.cursoId));
     }
 
     // Plantel: lista de alumnos (UID y nombre) de un curso en un año, «año_curso». La arma el docente (o el directivo) al
@@ -1198,7 +1233,7 @@ service cloud.firestore {
     match /planteles/{id} {
       function validRoster(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'alumnos', 'docentes', 'materias', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'alumnos', 'at'])
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && d.cursoId is string
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio) && d.cursoId is string
           && id == d.anio + '_' + d.cursoId
           && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
           && d.alumnos is list && d.alumnos.size() <= 80
@@ -1224,7 +1259,7 @@ service cloud.firestore {
         && request.resource.data.alumnos == resource.data.alumnos.concat([{ 'uid': request.auth.uid, 'nombre': get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name }])
         && request.resource.data.get('docentes', []) == resource.data.get('docentes', [])
         && request.resource.data.get('materias', []) == resource.data.get('materias', []);
-      allow delete: if isStaff();
+      allow delete: if isStaff() && resource != null && yearOpen(resource.data.anio);
     }
 
     // Directorio mínimo para el directivo («uid»: nombre, curso y sección). El directivo arma la estructura (inscribir
@@ -1241,8 +1276,8 @@ service cloud.firestore {
       }
       allow read: if isStaff();
       allow create, update: if isTeacher() && uid.size() <= 128 && validDirectory(request.resource.data);
-      // Alta por código: el alumno crea su propia entrada, idéntica a lo que cargó la escuela en su código.
-      allow create: if isOwner(uid) && validDirectory(request.resource.data) && studentClaim(uid)
+      // Alta o cambio de ciclo por código: el alumno crea o actualiza su propia entrada, idéntica a lo que cargó la escuela en su código.
+      allow create, update: if isOwner(uid) && validDirectory(request.resource.data) && studentClaim(uid)
         && request.resource.data.name == codeDoc(claimCodeAfter(uid)).nombre
         && request.resource.data.get('course', '') == codeDoc(claimCodeAfter(uid)).course
         && request.resource.data.get('section', '') == codeDoc(claimCodeAfter(uid)).section;
@@ -1257,7 +1292,7 @@ service cloud.firestore {
       function validSubjectAbsence(d) {
         return d.keys().hasOnly(['cursoId', 'asignaturaId', 'fecha', 'uid', 'estado', 'reason', 'por', 'at'])
           && d.keys().hasAll(['cursoId', 'asignaturaId', 'fecha', 'uid', 'estado', 'reason', 'por', 'at'])
-          && d.cursoId is string && d.asignaturaId is string && d.fecha is string && d.fecha.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+          && d.cursoId is string && d.asignaturaId is string && d.fecha is string && d.fecha.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$') && yearOpen(d.fecha[0:4])
           && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
           && id == d.cursoId + '_' + d.asignaturaId + '_' + d.fecha + '_' + d.uid
           && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
@@ -1276,7 +1311,7 @@ service cloud.firestore {
         || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.fecha[0:4], resource.data.cursoId, resource.data.asignaturaId, 'asistencia')
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validSubjectAbsence(request.resource.data);
-      allow delete: if isTeacher() || (resource != null && teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
+      allow delete: if resource != null && yearOpen(resource.data.fecha[0:4]) && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
     }
 
     // Resumen de las faltas de una MATERIA por alumno y cuatrimestre («año_curso_materia_alumno»): lo mantiene la pantalla
@@ -1287,7 +1322,7 @@ service cloud.firestore {
     match /resumenFaltasMateria/{id} {
       function validResumen(d) {
         return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'uid', 'c1', 'c2', 'por', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'uid', 'c1', 'c2', 'por', 'at'])
-          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && d.cursoId is string && d.asignaturaId is string
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio) && d.cursoId is string && d.asignaturaId is string
           && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
           && id == d.anio + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid
           && d.c1 is number && d.c1 >= 0 && d.c1 <= 400 && d.c2 is number && d.c2 >= 0 && d.c2 <= 400
@@ -1303,7 +1338,7 @@ service cloud.firestore {
         || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'asistencia')
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validResumen(request.resource.data);
-      allow delete: if isTeacher();
+      allow delete: if isTeacher() && resource != null && yearOpen(resource.data.anio);
     }
 
     // ---- Faltas del boletín (circuito del preceptor, README.md) ----
@@ -1317,7 +1352,7 @@ service cloud.firestore {
       function validFalta(d) {
         return d.keys().hasOnly(['cursoId', 'fecha', 'uid', 'clase', 'ef', 'reason', 'por', 'at'])
           && d.keys().hasAll(['cursoId', 'fecha', 'uid', 'clase', 'ef', 'reason', 'por', 'at'])
-          && d.cursoId is string && d.fecha is string && d.fecha.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+          && d.cursoId is string && d.fecha is string && d.fecha.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$') && yearOpen(d.fecha[0:4])
           && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
           && id == d.cursoId + '_' + d.fecha + '_' + d.uid
           && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
@@ -1336,7 +1371,7 @@ service cloud.firestore {
         || (resource != null && isVerified() && toolOpen('boletinEscuela') && boletinPublished(resource.data.fecha[0:4], resource.data.cursoId)
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || isPreceptorOf(request.resource.data.cursoId)) && validFalta(request.resource.data);
-      allow delete: if isTeacher() || (resource != null && isPreceptorOf(resource.data.cursoId));
+      allow delete: if resource != null && yearOpen(resource.data.fecha[0:4]) && (isTeacher() || isPreceptorOf(resource.data.cursoId));
     }
 
     // Lista de alumnos esperados.
@@ -1353,7 +1388,8 @@ service cloud.firestore {
           && d.keys().hasAll(['accion', 'objeto', 'por', 'nombre', 'at'])
           && d.accion in ['curso.creado', 'curso.baja', 'curso.alta', 'curso.config', 'curso.borrado',
             'materia.creada', 'materia.baja', 'materia.alta', 'materia.sumada', 'materia.quitada', 'materia.docente',
-            'rol.asignado', 'rol.quitado', 'rol.baja', 'rol.alta', 'rol.borrado', 'boletin.publicado', 'boletin.despublicado']
+            'rol.asignado', 'rol.quitado', 'rol.baja', 'rol.alta', 'rol.borrado', 'boletin.publicado', 'boletin.despublicado',
+            'ciclo.actual', 'ciclo.cerrado', 'ciclo.reabierto']
           && d.objeto is string && d.objeto.size() > 0 && d.objeto.size() <= 120
           && (!('detalle' in d) || (d.detalle is string && d.detalle.size() <= 200))
           && d.por == request.auth.uid

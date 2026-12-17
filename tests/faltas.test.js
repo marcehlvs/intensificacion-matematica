@@ -95,7 +95,7 @@ describe('reglas de Firestore (texto)', () => {
   const block = rules.slice(rules.indexOf('match /asistenciaBoletin/{id}'), rules.indexOf('// Lista de alumnos esperados.'))
   it('solo el preceptor del curso (o el docente de admins) escribe las faltas del boletín', () => {
     expect(block).toContain('allow create, update: if (isTeacher() || isPreceptorOf(request.resource.data.cursoId)) && validFalta')
-    expect(block).toContain('allow delete: if isTeacher() || (resource != null && isPreceptorOf(resource.data.cursoId))')
+    expect(block).toContain('allow delete: if resource != null && yearOpen(resource.data.fecha[0:4]) && (isTeacher() || isPreceptorOf(resource.data.cursoId))')
     expect(block).not.toMatch(/allow (create|update|delete)[^;]*isDirective/)
   })
   it('el directivo lee todas; el alumno y la familia solo con el candado abierto y el boletín publicado', () => {
