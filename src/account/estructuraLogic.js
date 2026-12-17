@@ -212,3 +212,56 @@ export const plantelCurso = (cursoIdValue, anio, { enrollments = [], accounts = 
   alumnos: plantelAlumnos(enrolled(cursoIdValue, anio, enrollments, accounts), { anio, cursoId: cursoIdValue, enrollments, courses, subjects }),
   extras: plantelExtras(cursoIdValue, links, subjects, change),
 })
+
+// ---------- Solapa «Profesores»: asignar a un docente sus materias en un curso ----------
+// Filas de un curso para un docente «uid»: las materias que el curso ya tiene (con su docente) y las del catálogo del
+// mismo nivel que todavía no tiene. estado: 'mia' (ya la dicta este docente), 'libre' (el curso la tiene sin docente),
+// 'otro' (la dicta otro docente: se cambia en «Por curso») o 'nueva' (se suma al curso al guardar).
+export function teacherCourseRows(uid, course, subjects = [], links = [], teacherName = () => '') {
+  const own = courseSubjects(course, subjects, links, teacherName).map((r) => ({
+    ...r,
+    estado: !r.docenteUid ? 'libre' : r.docenteUid === uid ? 'mia' : 'otro',
+  }))
+  const nuevas = availableSubjects(course, subjects, links).map((s) => ({
+    id: courseSubjectId(course.id, s.id), asignaturaId: s.id, nombre: s.nombre, docenteUid: null, docente: '', estado: 'nueva',
+  }))
+  return [...own, ...nuevas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}
+
+// Cambios para dejar al docente con exactamente las materias tildadas (ids de materia) en ese curso. No toca las que dicta
+// otro docente. Devuelve [{ id, asignaturaId, docenteUid }]: docenteUid = uid (asignar) o null (soltar la materia).
+export function teacherChanges(uid, rows = [], checked = []) {
+  const on = new Set(checked)
+  return rows.flatMap((r) => {
+    if (r.estado === 'otro') return []
+    if (on.has(r.asignaturaId) && r.estado !== 'mia') return [{ id: r.id, asignaturaId: r.asignaturaId, docenteUid: uid }]
+    if (!on.has(r.asignaturaId) && r.estado === 'mia') return [{ id: r.id, asignaturaId: r.asignaturaId, docenteUid: null }]
+    return []
+  })
+}
+
+// Los vínculos del curso tal como quedan después de aplicar los cambios (para recalcular los docentes del plantel).
+export function linksAfter(links = [], cursoIdValue, anio, changes = []) {
+  const byId = new Map(changes.map((c) => [c.id, c]))
+  const out = links.map((l) => (byId.has(l.id) ? { ...l, docenteUid: byId.get(l.id).docenteUid, activo: true } : l))
+  for (const c of changes) {
+    if (!out.some((l) => l.id === c.id)) out.push({ id: c.id, cursoId: cursoIdValue, asignaturaId: c.asignaturaId, anio: String(anio), docenteUid: c.docenteUid, activo: true })
+  }
+  return out
+}
+
+// Resumen de todo lo que dicta un docente: [{ cursoId, cursoNombre, materias: [nombre] }] ordenado por curso.
+export function teacherSummary(uid, courses = [], subjects = [], links = []) {
+  const byCourse = new Map()
+  for (const l of links) {
+    if (l.docenteUid !== uid || l.activo === false) continue
+    const c = courses.find((x) => x.id === l.cursoId)
+    if (!c || c.activo === false) continue
+    if (!byCourse.has(c.id)) byCourse.set(c.id, { cursoId: c.id, cursoNombre: courseLabel(c), orden: [c.nivel, c.anio, c.seccion, c.turno], materias: [] })
+    byCourse.get(c.id).materias.push(subjects.find((s) => s.id === l.asignaturaId)?.nombre || l.asignaturaId)
+  }
+  return [...byCourse.values()]
+    .map((x) => ({ ...x, materias: x.materias.sort((a, b) => a.localeCompare(b, 'es')) }))
+    .sort((a, b) => a.orden[0].localeCompare(b.orden[0]) || a.orden[1] - b.orden[1] || String(a.orden[2]).localeCompare(String(b.orden[2])) || a.orden[3].localeCompare(b.orden[3]))
+    .map(({ orden, ...rest }) => rest)
+}

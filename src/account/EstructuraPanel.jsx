@@ -12,8 +12,10 @@ import {
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
   availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelExtras, buildDirectorio,
   isPartial, checkSoloMaterias, cursosSuperiores, recursanteCandidates, dependentPartials, recursadasDeAlumno, materiasDelCurso, plantelCurso,
+  teacherCourseRows, teacherChanges, linksAfter, teacherSummary,
 } from './estructuraLogic'
 import { missingPeriods } from './docenteLogic'
+import { planOps } from './planEstudios'
 import { DIAS, cleanDiasEF } from './faltasLogic'
 import { registrar } from './historial'
 import { BLOQUEAN, CASCADA, deletePhrase, phraseMatches, deletePlan, deleteBatches } from './borrarCursoLogic'
@@ -492,7 +494,133 @@ function PerCourse({ data, reload }) {
   )
 }
 
-const SECTIONS = [['cursos', 'Cursos'], ['materias', 'Materias'], ['curso', 'Por curso']]
+// Solapa «Profesores»: se elige el docente, después el curso y se tildan sus materias. Sirve para el administrador y el
+// directivo (las reglas de «cursoAsignaturas» ya dejan escribir al personal). Las materias que dicta otro docente se
+// cambian en «Por curso». Una materia que el curso todavía no tiene se suma al curso al guardar.
+function Teachers({ data, reload }) {
+  const { courses, subjects, links, enrollments, accounts, roles } = data
+  const anio = anioActivo()
+  const active = courses.filter((c) => c.activo !== false).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion) || a.turno.localeCompare(b.turno))
+  const nameOf = (uid) => accounts.find((a) => a.uid === uid)?.name || ''
+  const teachers = roles.filter((r) => r.rol === 'docente' && r.activo !== false)
+    .map((r) => ({ uid: r.uid, name: nameOf(r.uid) || r.uid })).sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  const [uid, setUid] = useState('')
+  const [cid, setCid] = useState('')
+  const [checked, setChecked] = useState(null) // null = las que ya dicta
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState(null)
+  const course = active.find((c) => c.id === cid)
+  const rows = uid && course ? teacherCourseRows(uid, course, subjects, links, nameOf) : []
+  const current = rows.filter((r) => r.estado === 'mia').map((r) => r.asignaturaId)
+  const sel = checked || current
+  const changes = teacherChanges(uid, rows, sel)
+  const summary = uid ? teacherSummary(uid, courses, subjects, links) : []
+  const toggle = (id) => setChecked(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id])
+  const save = async () => {
+    setNote(null); setBusy(true)
+    try {
+      const b = await backend()
+      for (const c of changes) await b.saveCursoAsignatura(c.id, { cursoId: course.id, asignaturaId: c.asignaturaId, anio, docenteUid: c.docenteUid })
+      // cada docente lee el plantel del curso: se actualiza la lista de docentes sin perder recursadas
+      const p = plantelCurso(course.id, anio, { enrollments, accounts, courses, subjects, links: linksAfter(links, course.id, anio, changes) })
+      await b.savePlantel(anio, course.id, p.alumnos, p.extras)
+      const nombre = (id) => rows.find((r) => r.asignaturaId === id)?.nombre || id
+      for (const c of changes) {
+        if (rows.find((r) => r.asignaturaId === c.asignaturaId)?.estado === 'nueva') registrar('materia.sumada', `${nombre(c.asignaturaId)} · ${courseLabel(course)}`)
+        registrar('materia.docente', `${nombre(c.asignaturaId)} · ${courseLabel(course)}`, c.docenteUid ? `Docente: ${nameOf(uid) || 'sin nombre'}` : 'Sin docente')
+      }
+      setChecked(null); setNote({ tone: 'success', text: 'Materias del docente guardadas.' }); reload()
+    } catch { setNote({ tone: 'error', text: FAIL }) }
+    setBusy(false)
+  }
+  return (
+    <>
+      <p className="qpts">Elegí al docente y el curso, y tildá las materias que dicta ahí. El ciclo lectivo es {anio}.</p>
+      <label className="field"><span>Docente</span>
+        <select value={uid} onChange={(e) => { setUid(e.target.value); setChecked(null); setNote(null) }}>
+          <option value="">Elegí un docente</option>
+          {teachers.map((t) => <option key={t.uid} value={t.uid}>{t.name}</option>)}
+        </select>
+      </label>
+      {teachers.length === 0 && <p className="qpts">Todavía no hay docentes: el administrador les da el rol Docente en Ajustes → Roles.</p>}
+      {uid && (
+        <>
+          <h2 className="h3">Lo que dicta hoy</h2>
+          {summary.length === 0 ? <p className="qpts">Todavía no tiene materias asignadas.</p> : (
+            <ul className="slist">{summary.map((x) => <li key={x.cursoId}><span>{x.cursoNombre}</span><span>{x.materias.join(', ')}</span></li>)}</ul>
+          )}
+          <label className="field"><span>Curso</span>
+            <select value={cid} onChange={(e) => { setCid(e.target.value); setChecked(null); setNote(null) }}>
+              <option value="">Elegí un curso</option>
+              {active.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}
+            </select>
+          </label>
+        </>
+      )}
+      {uid && course && (
+        rows.length === 0 ? <p className="qpts">No hay materias de este nivel: creálas en la solapa Materias.</p> : (
+          <>
+            <ul className="slist">
+              {rows.map((r) => (
+                <li key={r.asignaturaId}>
+                  <label>
+                    <input type="checkbox" checked={sel.includes(r.asignaturaId)} disabled={r.estado === 'otro' || busy} onChange={() => toggle(r.asignaturaId)} /> {r.nombre}
+                  </label>
+                  <span>{r.estado === 'otro' ? `La dicta ${r.docente}` : r.estado === 'nueva' ? 'Se suma al curso' : r.estado === 'libre' ? 'Sin docente' : ''}</span>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="btn" disabled={busy || changes.length === 0} onClick={save}>{busy ? 'Guardando…' : 'Guardar materias'}</button>
+          </>
+        )
+      )}
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </>
+  )
+}
+
+// Carga el plan de estudios de la secundaria (12 cursos y sus materias) de una vez. Solo crea lo que falta: no pisa cursos,
+// materias ni docentes ya cargados, y se puede repetir. Los docentes se asignan después en la solapa «Profesores».
+function PlanEstudios({ data, reload }) {
+  const anio = anioActivo()
+  const ops = planOps({ courses: data.courses, subjects: data.subjects, links: data.links, anio })
+  const total = ops.cursos.length + ops.asignaturas.length + ops.vinculos.length
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState(null)
+  const load = async () => {
+    setNote(null); setBusy(true)
+    try {
+      const b = await backend()
+      const lote = async (items, fn) => { for (let i = 0; i < items.length; i += 20) await Promise.all(items.slice(i, i + 20).map(fn)) }
+      // primero cursos y materias: las reglas piden que existan antes de vincularlos
+      await lote(ops.cursos, (c) => b.saveCurso(c.id, c))
+      await lote(ops.asignaturas, (a) => b.saveAsignatura(a.id, a))
+      await lote(ops.vinculos, (v) => b.saveCursoAsignatura(v.id, v))
+      if (ops.cursos.length) registrar('curso.creado', `Plan de estudios: ${ops.cursos.length} cursos`)
+      if (ops.asignaturas.length) registrar('materia.creada', `Plan de estudios: ${ops.asignaturas.length} materias`)
+      if (ops.vinculos.length) registrar('materia.sumada', `Plan de estudios: ${ops.vinculos.length} materias en sus cursos`, `Ciclo ${anio}, sin docente`)
+      setNote({ tone: 'success', text: 'Plan de estudios cargado. Ahora asigná los docentes en la solapa Profesores.' })
+      reload()
+    } catch { setNote({ tone: 'error', text: `${FAIL} Si se cortó a la mitad, volvé a apretar: solo crea lo que falta.` }) }
+    setBusy(false)
+  }
+  return (
+    <details className="card att-more">
+      <summary><strong>Cargar plan de estudios</strong></summary>
+      <div className="fields">
+        {total === 0 ? <p className="qpts">El plan de estudios ya está completo.</p> : (
+          <>
+            <p className="qpts">Crea los cursos de secundaria de 1.º a 6.º (A mañana, B tarde) con sus materias para el ciclo {anio}. Falta crear: {ops.cursos.length} cursos, {ops.asignaturas.length} materias y {ops.vinculos.length} materias en sus cursos. Lo que ya cargaste no se toca.</p>
+            <div><button type="button" className="btn small" disabled={busy} onClick={load}>{busy ? 'Cargando…' : 'Cargar plan de estudios'}</button></div>
+          </>
+        )}
+        {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      </div>
+    </details>
+  )
+}
+
+const SECTIONS = [['cursos', 'Cursos'], ['materias', 'Materias'], ['curso', 'Por curso'], ['profesores', 'Profesores']]
 const cleanText = (s) => String(s || '').replace(/\s+/g, ' ').trim()
 
 // Encabezado que sale en todos los boletines oficiales (config/escuela). Lo editan el administrador y el directivo.
@@ -568,8 +696,10 @@ export default function EstructuraPanel({ directivo = false }) {
       <div className="subtabs" role="group" aria-label="Estructura">
         {SECTIONS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>
+      {section === 'cursos' && <PlanEstudios data={data} reload={reload} />}
       {section === 'cursos' ? <Courses admin={!directivo} courses={data.courses} preceptors={data.roles.filter((r) => r.rol === 'preceptor' && r.activo !== false).map((r) => ({ uid: r.uid, name: data.accounts.find((a) => a.uid === r.uid)?.name || '' }))} reload={reload} />
         : section === 'materias' ? <Subjects subjects={data.subjects} reload={reload} />
+        : section === 'profesores' ? <Teachers data={data} reload={reload} />
         : <PerCourse data={data} reload={reload} />}
       <SchoolHeader key={`${school.data.school}|${school.data.district}|${school.data.shift}`} initial={school.data} onSaved={school.reload} />
       {!directivo && <DirectorioSync accounts={data.accounts} roles={data.roles} />}
