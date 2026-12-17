@@ -5,7 +5,7 @@ import QRCode from 'qrcode'
 import Notice from '../shared/Notice'
 import Dialog from '../shared/Dialog'
 import { useLoad, Status } from './common'
-import { backend, useAccount } from './store'
+import { backend, useAccount, anioActivo } from './store'
 import { courseLabel, currentYear } from './estructuraLogic'
 import { printPanel } from './printPanel'
 import { parseListaCurso, buildCodigos, groupOfCourse, ingresoUrl, paginarTarjetas, tarjetasDelCurso, resumenCodigos } from './codigosLogic'
@@ -52,7 +52,7 @@ export default function CodigosPanel() {
   const cursos = useLoad('listCursos')
   const codigos = useLoad('listCodigos')
   const [cid, setCid] = useState('')
-  const [anio, setAnio] = useState(currentYear())
+  const [anio, setAnio] = useState(anioActivo())
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState(null)

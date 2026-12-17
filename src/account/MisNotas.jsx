@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import Empty from '../shared/Empty'
 import Skeleton from '../shared/Skeleton'
-import { backend, useAccount } from './store'
+import { backend, useAccount, anioActivo } from './store'
 import { currentYear, isPartial, cursaMateria } from './estructuraLogic'
 import { idsNotasFinales, idsParciales, resumenId, miniRows, rowHasData } from './miniBoletinLogic'
 import BoletinPublicado from './BoletinPublicado'
@@ -54,7 +54,7 @@ function useMini(uid, anio) {
   return state
 }
 
-export function MiniBoletinView({ uid, anio = currentYear() }) {
+export function MiniBoletinView({ uid, anio = anioActivo() }) {
   const { status, rows } = useMini(uid, anio)
   if (status === 'loading') return <Skeleton rows={3} />
   if (status === 'error') return <Notice tone="error">No se pudo leer. Revisá la conexión e intentá de nuevo.</Notice>

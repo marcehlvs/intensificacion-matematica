@@ -4,11 +4,11 @@
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import { BoletinSheet, usePrint } from '../cursos/Boletin'
-import { backend } from './store'
+import { backend, anioActivo } from './store'
 import { currentYear } from './estructuraLogic'
 
 export default function BoletinPublicado({ uid, nombre }) {
-  const [anio, setAnio] = useState(String(currentYear()))
+  const [anio, setAnio] = useState(anioActivo())
   const [state, setState] = useState({ status: 'loading', hoja: null })
   const [version, setVersion] = useState(0)
   const [print, portal] = usePrint()
@@ -21,7 +21,7 @@ export default function BoletinPublicado({ uid, nombre }) {
       .catch((e) => alive && setState({ status: e?.code === 'permission-denied' ? 'vacio' : 'error', hoja: null }))
     return () => { alive = false }
   }, [uid, anio, version])
-  const years = [String(currentYear()), String(currentYear() - 1)]
+  const years = [anioActivo(), String(Number(anioActivo()) - 1)]
   return (
     <section aria-label="Boletín oficial">
       <h2 className="h2">Boletín oficial</h2>

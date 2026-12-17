@@ -17,6 +17,8 @@ export const accountsEnabled = !!firebaseConfig
 let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, role: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys(), aventura: false, ciclo: normalizeCiclo(null), ingreso: null, codigoPendiente: false }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
+// Año con el que abren por defecto las pantallas escolares: el ciclo activo (config/ciclo) o, sin documento, el del calendario.
+export const anioActivo = () => state.ciclo.actual
 export const getAccount = () => state // lectura puntual (pruebas y código fuera de React)
 export const useAccount = () => useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l) }, () => state)
 

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import Dialog from '../shared/Dialog'
 import { useLoad, Status, groupName } from './common'
-import { backend } from './store'
+import { backend, anioActivo } from './store'
 import { matchesSearch } from './logic'
 import {
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
@@ -404,7 +404,7 @@ function PerCourse({ data, reload }) {
   const { courses, subjects, links, enrollments, accounts, roles, periods } = data
   const active = courses.filter((c) => c.activo !== false).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion))
   const [cid, setCid] = useState('')
-  const [anio, setAnio] = useState(currentYear())
+  const [anio, setAnio] = useState(anioActivo())
   const [pick, setPick] = useState('')
   const [note, setNote] = useState(null)
   const course = active.find((c) => c.id === cid)

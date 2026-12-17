@@ -21,6 +21,7 @@ import RolesPanel from './RolesPanel'
 import EstructuraPanel from './EstructuraPanel'
 import HistorialPanel from './HistorialPanel'
 import RespaldoPanel from './RespaldoPanel'
+import CicloPanel from './CicloPanel'
 import FamiliasPanel from './FamiliasPanel'
 import CodigosPanel from './CodigosPanel'
 import FamiliasPorAprobar from './FamiliasPorAprobar'
@@ -309,11 +310,11 @@ function PrivateExams() {
 
 // Ajustes: lo que se toca de vez en cuando (ejercicios, material de examen y roles), agrupado en 3 áreas claras para no
 // mezclar el material de Intensificación con la gestión de la escuela ni el archivo.
-const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['aventura', 'Modo aventura'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias'], ['historial', 'Historial'], ['respaldo', 'Copia de seguridad']]
+const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['aventura', 'Modo aventura'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias'], ['historial', 'Historial'], ['respaldo', 'Copia de seguridad'], ['ciclo', 'Ciclo lectivo']]
 const SETTINGS_AREAS = [
   ['escuela', 'Escuela', ['estructura', 'roles', 'codigos', 'aprobar', 'familias']],
   ['intensificacion', 'Intensificación', ['ejercicios', 'material', 'aventura']],
-  ['archivo', 'Archivo', ['historial', 'respaldo']],
+  ['archivo', 'Archivo', ['ciclo', 'historial', 'respaldo']],
 ]
 
 function Settings() {
@@ -332,7 +333,7 @@ function Settings() {
           {opciones.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
         </div>
       </div>
-      {section === 'ejercicios' ? <Exercises /> : section === 'aventura' ? <AventuraPanel /> : section === 'roles' ? <RolesPanel /> : section === 'estructura' ? <EstructuraPanel /> : section === 'familias' ? <FamiliasPanel /> : section === 'codigos' ? <CodigosPanel /> : section === 'aprobar' ? <FamiliasPorAprobar /> : section === 'historial' ? <HistorialPanel /> : section === 'respaldo' ? <RespaldoPanel admin /> : <PrivateExams />}
+      {section === 'ejercicios' ? <Exercises /> : section === 'aventura' ? <AventuraPanel /> : section === 'roles' ? <RolesPanel /> : section === 'estructura' ? <EstructuraPanel /> : section === 'familias' ? <FamiliasPanel /> : section === 'codigos' ? <CodigosPanel /> : section === 'aprobar' ? <FamiliasPorAprobar /> : section === 'historial' ? <HistorialPanel /> : section === 'ciclo' ? <CicloPanel /> : section === 'respaldo' ? <RespaldoPanel admin /> : <PrivateExams />}
     </>
   )
 }

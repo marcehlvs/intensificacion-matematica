@@ -51,6 +51,7 @@ En Windows la corrida completa de reglas a veces cierra Node (código 3221226505
 - **Nota final:** cursada e intensificación aprueban con 7; diciembre y febrero con 4. Promedia la nota con que se aprobó cada cuatrimestre.
 - **Recursantes:** inscripción de materia suelta en el curso inferior y un único boletín en el curso principal (`TIPO: C` / `R`).
 - **Borrado:** primero baja; el borrado definitivo es solo del administrador. El email se borra a mano en Authentication. Un curso con notas, faltas o boletín no se borra.
+- **Ciclo lectivo (16/12/2026):** `config/ciclo` = `{ actual, cerrados }` (`src/account/cicloLogic.js`). Un año cerrado queda en solo lectura desde `firestore.rules` (`yearOpen`): nadie crea, edita ni borra notas, asistencias, periodos, inscripciones, planteles, boletines ni QR de ese año, y sus QR sin usar quedan invalidados. Todo sigue disponible para consultar y respaldar. Las pantallas escolares abren en el ciclo activo (`anioActivo()` en `store.js`), no en el reloj. Panel en **Ajustes → Archivo → Ciclo lectivo** (`CicloPanel.jsx`): abrir un ciclo nuevo (con opción de dejar el anterior en solo lectura), reabrir un año, borrar los QR de alumno sin usar de ciclos cerrados y **pasar alumnos al curso siguiente** (1.º «A» → 2.º «A», mismo nivel, sección y turno; saltea recursantes, bajas, ya inscriptos y egresados; no toca el año de origen y se puede repetir). Alumnos con cuenta que escanean un QR de un ciclo nuevo lo reclaman sin registrarse otra vez (`reclamarCicloNuevo`). Pruebas: `tests/ciclo.test.js`, `tests/ciclo_tanda2.test.js` y `tests-reglas/ciclo.reglas.js`.
 - Referencia de solo lectura: `marcehlvs/proyecto-pagos-administracion`, rama `notas-boletin` (C#).
 
 ## Estructura
@@ -66,7 +67,7 @@ Tokens al inicio de `src/index.css`, modo oscuro, responsive a 375, 768 y 1280 p
 ## Pendientes
 - Probar en celular real (modo aventura y pantallas nuevas) y con cuentas reales (QR, boletín, candados).
 - Confirmar con la escuela: alta de familias y directivos (datos de menores), cuatrimestre aprobado con 4 en la final, fecha límite de carga y quién publica.
-- Ciclo lectivo y migración de las notas viejas (`calificaciones`).
+- Probar el cambio de ciclo 2026 → 2027 con datos reales (correr `npm run test:reglas` antes de publicar) y migrar las notas viejas (`calificaciones`).
 - Pantalla del pedido de parciales del directivo.
 - Separar cuenta administradora y docente; avisos al celular; subida de archivos (plan Blaze).
 - Dividir `backend.js`; `npm audit fix`; corregir «7 / 10» en el video.

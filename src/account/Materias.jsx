@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import Skeleton from '../shared/Skeleton'
-import { backend, useAccount } from './store'
+import { backend, useAccount, anioActivo } from './store'
 import { useLoad, Status } from './common'
 import { currentYear, alumnosDeMateria, esRecursanteEnPlantel } from './estructuraLogic'
 import { ESTADOS, dayOfWeek, resumenEstados, fraccion } from './faltasLogic'
@@ -369,7 +369,7 @@ export default function Materias() {
   const subjects = useLoad('listAsignaturas')
   const courses = useLoad('listCursos')
   const [lid, setLid] = useState('')
-  const [anio, setAnio] = useState(currentYear())
+  const [anio, setAnio] = useState(anioActivo())
   const [tab, setTab] = useState('notas')
   if (role !== 'docente') return <Notice tone="info">Esta pantalla es para docentes de materia habilitados por la escuela.</Notice>
   const all = [mine, periods, subjects, courses]

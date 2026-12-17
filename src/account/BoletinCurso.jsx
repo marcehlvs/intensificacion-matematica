@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import Notice from '../shared/Notice'
 import Skeleton from '../shared/Skeleton'
-import { backend } from './store'
+import { backend, anioActivo } from './store'
 import { registrar } from './historial'
 import { BoletinSheet, usePrint } from '../cursos/Boletin'
 import { courseLabel, currentYear } from './estructuraLogic'
@@ -14,7 +14,7 @@ import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin, copiasPublicable
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 
 export default function BoletinCurso({ course }) {
-  const [anio, setAnio] = useState(currentYear())
+  const [anio, setAnio] = useState(anioActivo())
   const [state, setState] = useState({ data: undefined, error: false })
   const [version, setVersion] = useState(0)
   const [open, setOpen] = useState(null)

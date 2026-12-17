@@ -2,7 +2,7 @@
 // y define los días hábiles del boletín. Esta pantalla no protege nada por sí sola: lo controlan las reglas de Firestore.
 import { useState } from 'react'
 import Notice from '../shared/Notice'
-import { backend } from '../account/store'
+import { backend, anioActivo } from '../account/store'
 import { useLoad, Status } from '../account/common'
 import { clean } from './consultasLogic'
 import { fmtDay, isDay } from './asistenciaLogic'
@@ -79,7 +79,7 @@ function CalendarForm({ cal, onSaved }) {
 }
 
 export default function Calendario() {
-  const [year, setYear] = useState(String(new Date().getFullYear()))
+  const [year, setYear] = useState(anioActivo())
   const cal = useLoad('getCalendar', year)
   const years = [-1, 0, 1].map((d) => String(new Date().getFullYear() + d))
   return (

@@ -382,6 +382,30 @@ export const removeCursoAsignatura = (id) => deleteDoc(doc(db, 'cursoAsignaturas
 // «soloMaterias» y «principalId» solo van para el alumno recursante (ver estructuraLogic.js).
 export const saveInscripcion = (id, { anio, cursoId, uid, soloMaterias, principalId }) => setDoc(doc(db, 'inscripciones', id), { ...enrollmentDoc({ anio, cursoId, uid, soloMaterias, principalId }), at: serverTimestamp() })
 export const removeInscripcion = (id) => deleteDoc(doc(db, 'inscripciones', id))
+// Ciclo nuevo: inscribe a cada alumno en el curso siguiente (sin tocar el año anterior) y, si se pide, actualiza su curso y
+// sección del perfil. De a pocos por lote: las reglas de cada inscripción consultan otros documentos. Se puede repetir sin duplicar.
+export async function promoverAlumnos(items, destino, { actualizarPerfil = true } = {}) {
+  let hechos = 0
+  for (let i = 0; i < items.length; i += 8) {
+    const batch = writeBatch(db)
+    items.slice(i, i + 8).forEach((it) => {
+      batch.set(doc(db, 'inscripciones', it.id), { ...enrollmentDoc({ anio: destino, cursoId: it.cursoId, uid: it.uid }), at: serverTimestamp() })
+      if (actualizarPerfil && it.course) batch.update(userRef(it.uid), { course: it.course, section: it.section })
+    })
+    await batch.commit()
+    hechos += Math.min(8, items.length - i)
+  }
+  return hechos
+}
+// Borra códigos de alumno sin usar (las reglas no dejan borrar uno usado).
+export async function deleteCodigos(ids) {
+  for (let i = 0; i < ids.length; i += 100) {
+    const batch = writeBatch(db)
+    ids.slice(i, i + 100).forEach((id) => batch.delete(doc(db, 'codigos', id)))
+    await batch.commit()
+  }
+  return ids.length
+}
 export const getProfile = async (uid) => (await getDoc(userRef(uid))).data() ?? null
 
 // El alta cuenta como el primer ingreso.

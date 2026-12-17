@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import Skeleton from '../shared/Skeleton'
-import { backend } from './store'
+import { backend, anioActivo } from './store'
 import { useLoad, Status } from './common'
 import { currentYear, alumnosDeMateria } from './estructuraLogic'
 import { cuatrimestres, noteDocId } from './docenteLogic'
@@ -53,7 +53,7 @@ function FechaCuatrimestre({ periodo, actual, onSaved }) {
 
 // Directivo: una fecha por cuatrimestre para toda la escuela.
 export function FechasCarga() {
-  const [anio, setAnio] = useState(currentYear())
+  const [anio, setAnio] = useState(anioActivo())
   const periods = useLoad('listPeriodos')
   const terms = periods.data ? cuatrimestres(periods.data, anio) : []
   const fechas = useData((b) => b.getFechasCarga(terms.map((p) => p.id)), terms.map((p) => p.id).join())

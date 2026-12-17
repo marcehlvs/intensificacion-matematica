@@ -5,7 +5,7 @@ import { PedidoCarga } from './Pedidos'
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import Skeleton from '../shared/Skeleton'
-import { backend, useAccount } from './store'
+import { backend, useAccount, anioActivo } from './store'
 import { useLoad, Status } from './common'
 import { courseLabel, alumnosRegulares, alumnosDeMateria, esRecursanteEnPlantel } from './estructuraLogic'
 import { ESTADOS, ESTADOS_EF, DIAS, tieneEF, faltasDelDia, fraccion, checkFalta, dayOfWeek, resumenEstados } from './faltasLogic'
@@ -139,7 +139,7 @@ function FilaNotaAprobar({ docId, titulo, esRecursante, periodo, f, userUid, bus
 // Nunca las cambia. Si en el curso hay alumnos que recursan materias en un curso inferior, también las ve y aprueba acá.
 function Aprobar({ course, userUid }) {
   const periods = useLoad('listPeriodos')
-  const [anio, setAnio] = useState(String(new Date().getFullYear()))
+  const [anio, setAnio] = useState(anioActivo())
   const [pid, setPid] = useState('')
   const [mid, setMid] = useState('')
   const [state, setState] = useState({ plantel: undefined, finals: {}, error: false })

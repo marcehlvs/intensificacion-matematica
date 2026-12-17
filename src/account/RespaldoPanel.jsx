@@ -2,7 +2,7 @@
 // Solo lectura: junta notas y faltas del circuito oficial y permite descargarlas en CSV (para Excel) y en JSON completo.
 import { useEffect, useMemo, useState } from 'react'
 import Notice from '../shared/Notice'
-import { backend } from './store'
+import { backend, anioActivo } from './store'
 import { downloadCsv, downloadJson } from './common'
 import { courseLabel, currentYear } from './estructuraLogic'
 import {
@@ -11,7 +11,7 @@ import {
 } from './respaldoEscolarLogic'
 
 export default function RespaldoPanel({ admin = false }) {
-  const [anio, setAnio] = useState(currentYear())
+  const [anio, setAnio] = useState(anioActivo())
   const [cursoId, setCursoId] = useState('')
   const [state, setState] = useState({ raw: null, loading: false, error: false })
   const [note, setNote] = useState(null)

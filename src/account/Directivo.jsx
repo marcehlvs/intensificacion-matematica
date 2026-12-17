@@ -5,7 +5,7 @@ import { FechasCarga } from './Pedidos'
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import Skeleton from '../shared/Skeleton'
-import { backend, useAccount } from './store'
+import { backend, useAccount, anioActivo } from './store'
 import { useLoad, Status } from './common'
 import EstructuraPanel from './EstructuraPanel'
 import FamiliasPorAprobar from './FamiliasPorAprobar'
@@ -106,7 +106,7 @@ export default function Directivo() {
   const { user, role } = useAccount()
   const { data, error, reload } = useLoad('listCursos')
   const [cid, setCid] = useState('')
-  const [anio, setAnio] = useState(currentYear())
+  const [anio, setAnio] = useState(anioActivo())
   const [tab, setTab] = useState('faltas')
   if (role !== 'directivo') return <Notice tone="info">Esta pantalla es para directivos habilitados por la escuela.</Notice>
   if (!data) return <Status error={error} reload={reload} />
