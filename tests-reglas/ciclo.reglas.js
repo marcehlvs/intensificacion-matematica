@@ -173,14 +173,15 @@ describe('año cerrado en solo lectura (2026 archivado, 2027 activo)', () => {
     }))
 
     // Nadie puede reclamar un QR viejo de un ciclo cerrado.
-    const b = writeBatch(as('beto'))
-    b.set(doc(as('beto'), 'users/beto'), {
+    const dbBeto = as('beto') // una sola instancia: un lote no admite referencias de instancias distintas
+    const b = writeBatch(dbBeto)
+    b.set(doc(dbBeto, 'users/beto'), {
       name: 'Beto Gómez', email: 'beto@x.com', course: '1', section: 'A', estado: 'aprobado',
       codigo: COD_26_LIBRE, visits: 1, pdfClicks: 0, createdAt: now(), lastVisitAt: now(),
     })
-    b.set(doc(as('beto'), 'directorio/beto'), { name: 'Beto Gómez', course: '1', section: 'A', at: now() })
-    b.set(doc(as('beto'), `inscripciones/2026_${C1}_beto`), { anio: '2026', cursoId: C1, uid: 'beto', activo: true, at: now() })
-    b.update(doc(as('beto'), `codigos/${COD_26_LIBRE}`), { usado: true, usadoPor: 'beto', usadoAt: now() })
+    b.set(doc(dbBeto, 'directorio/beto'), { name: 'Beto Gómez', course: '1', section: 'A', at: now() })
+    b.set(doc(dbBeto, `inscripciones/2026_${C1}_beto`), { anio: '2026', cursoId: C1, uid: 'beto', activo: true, at: now() })
+    b.update(doc(dbBeto, `codigos/${COD_26_LIBRE}`), { usado: true, usadoPor: 'beto', usadoAt: now() })
     await assertFails(b.commit())
 
     // Sí se puede limpiar el QR viejo que quedó sin usar, y pasar cursoAsignaturas de 2026 a 2027.

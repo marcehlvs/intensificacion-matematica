@@ -7,3 +7,4 @@ material-privado*.json
 *.patch
 .firebase/
 *-debug.log
+salida_video/

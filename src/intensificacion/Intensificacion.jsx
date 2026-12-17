@@ -10,6 +10,7 @@ import { activityProgress, courseProgress, resetAllProgress } from '../shared/pr
 import Dialog from '../shared/Dialog'
 import { DockSpace } from '../shared/Dock'
 import ComoFuncionaTarjeta from '../video/ComoFuncionaTarjeta'
+import AventuraTarjeta from '../video/AventuraTarjeta'
 import { useLoad, Status as LoadStatus } from '../account/common'
 import { useAccount, wipeBackups, accountsEnabled } from '../account/store'
 import { examen2Id } from '../account/progressData'
@@ -76,6 +77,8 @@ function ResetProgress({ onDone }) {
 // Tarjeta del video: en la lista de cursos y en la página del curso. No va dentro de las actividades, para no tapar
 // los ejercicios ni la barra de abajo. El espacio de más evita que cubra lo último de la página.
 const Video = () => <><DockSpace /><ComoFuncionaTarjeta /></>
+// En un curso con modo aventura a la vista, la tarjeta muestra ese video (una sola tarjeta flotante a la vez).
+const VideoAventura = () => <><DockSpace /><AventuraTarjeta /></>
 
 function Crumbs({ trail }) {
   return (
@@ -238,7 +241,7 @@ export default function Intensificacion({ rest = [] }) {
           )
         })}
         {teacher && <ResetProgress onDone={() => refresh((n) => n + 1)} />}
-        <Video />
+        {juego ? <VideoAventura /> : <Video />}
       </>
     )
   }
