@@ -17,6 +17,8 @@ export const ACCIONES = {
   'materia.sumada': 'Sumó una materia a un curso',
   'materia.quitada': 'Quitó una materia de un curso',
   'materia.docente': 'Cambió el docente de una materia',
+  'rol.invitado': 'Invitó a un docente por email',
+  'rol.revocado': 'Revocó la invitación de un docente',
   'rol.asignado': 'Asignó un rol',
   'rol.quitado': 'Quitó un rol',
   'rol.baja': 'Dio de baja una cuenta con rol',

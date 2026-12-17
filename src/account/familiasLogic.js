@@ -48,6 +48,15 @@ export const planInvites = (invites, existing = []) => invites.map((i) => {
 // Para pasar un rol con el vínculo ya cargado (alumno por alumno) al texto del CSV de ejemplo.
 export const CSV_EXAMPLE = 'email;nombre;rol;email del hijo\nmaria@gmail.com;María Pérez;familia;juan@gmail.com;ana@gmail.com\nlaura@gmail.com;Laura Gómez;preceptor'
 
+// Invitación de un docente (la hace el directivo o el administrador desde Estructura → Profesores): solo email y nombre.
+// Devuelve { invite } o { error }. Las reglas exigen el mismo formato y que el rol sea «docente».
+export function docenteInvite(email, nombre = '') {
+  const e = normEmail(email)
+  if (!e) return { error: 'Escribí el email del docente.' }
+  if (!validInviteEmail(e) || !/^[^\s@]+@[^\s@]+\.[^\s@.]+$/.test(e)) return { error: 'El email no es válido.' }
+  return { invite: { email: e, rol: 'docente', nombre: String(nombre || '').replace(/\s+/g, ' ').trim().slice(0, 80) } }
+}
+
 export const inviteStatus = (invite) => (invite.usada ? 'Reclamada' : 'Pendiente')
 
 // Nombres de los hijos de una familia a partir de sus UID.

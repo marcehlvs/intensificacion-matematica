@@ -10,7 +10,10 @@ describe('plan', () => {
     for (const c of plan) expect(checkCourse(c)).toBe('')
   })
   it('cantidad de materias por curso según las fotos', () => {
-    expect(plan.map((c) => c.materias.length)).toEqual([7, 7, 9, 9, 9, 9, 11, 10, 11, 10, 8, 9])
+    expect(plan.map((c) => c.materias.length)).toEqual([8, 8, 10, 10, 10, 10, 12, 11, 12, 11, 9, 10])
+  })
+  it('Educación Física está en los 12 cursos', () => {
+    for (const c of plan) expect(c.materias.some((m) => m.nombre === 'Educación Física')).toBe(true)
   })
   it('no repite materias dentro de un curso y los nombres son válidos', () => {
     for (const c of plan) {
@@ -20,7 +23,7 @@ describe('plan', () => {
   })
   it('un solo nombre por materia en todo el plan', () => {
     const ids = new Set(plan.flatMap((c) => c.materias.map((m) => m.id)))
-    expect(ids.size).toBe(32)
+    expect(ids.size).toBe(33)
   })
 })
 
@@ -28,8 +31,8 @@ describe('qué se crea', () => {
   it('sin nada cargado crea todo', () => {
     const o = planOps({ anio: '2026' })
     expect(o.cursos).toHaveLength(12)
-    expect(o.asignaturas).toHaveLength(32)
-    expect(o.vinculos).toHaveLength(7 + 7 + 9 * 4 + 11 + 10 + 11 + 10 + 8 + 9)
+    expect(o.asignaturas).toHaveLength(33)
+    expect(o.vinculos).toHaveLength(8 + 8 + 10 * 4 + 12 + 11 + 12 + 11 + 9 + 10)
     expect(o.vinculos.every((v) => v.docenteUid === null && v.anio === '2026')).toBe(true)
   })
   it('no toca lo que ya existe, ni siquiera el docente de una materia', () => {
@@ -50,6 +53,9 @@ describe('qué se crea', () => {
     const links = first.vinculos.map((v) => ({ ...v, activo: true }))
     const o = planOps({ courses, subjects, links, anio: '2026' })
     expect([o.cursos.length, o.asignaturas.length, o.vinculos.length]).toEqual([0, 0, 0])
+    expect(o.dias).toHaveLength(12) // los cursos recién creados todavía no tienen los días cargados
+    const o2 = planOps({ courses: courses.map((c) => ({ ...c, diasEF: first.dias.find((d) => d.id === c.id).diasEF })), subjects, links, anio: '2026' })
+    expect(o2.dias).toEqual([])
   })
   it('no suma materias a un curso de baja ni usa una materia de baja', () => {
     const courses = [{ id: 'secundaria-1-A-manana', activo: false }]
@@ -57,5 +63,30 @@ describe('qué se crea', () => {
     const o = planOps({ courses, subjects, anio: '2026' })
     expect(o.vinculos.some((v) => v.cursoId === 'secundaria-1-A-manana')).toBe(false)
     expect(o.vinculos.some((v) => v.asignaturaId === 'ingles-sec')).toBe(false)
+  })
+})
+
+describe('días de Educación Física', () => {
+  it('los 12 cursos traen días válidos (1 a 6, sin repetir)', () => {
+    const o = planOps({ anio: '2026' })
+    expect(o.dias).toHaveLength(12)
+    for (const d of o.dias) { expect(d.diasEF.length).toBeGreaterThan(0); expect(new Set(d.diasEF).size).toBe(d.diasEF.length); expect(d.diasEF.every((n) => n >= 1 && n <= 6)).toBe(true) }
+  })
+  it('según la grilla: 1.º A lunes y viernes; 3.º A martes y jueves; 3.º B miércoles y viernes', () => {
+    const d = Object.fromEntries(planOps({ anio: '2026' }).dias.map((x) => [x.id, x.diasEF]))
+    expect(d['secundaria-1-A-manana']).toEqual([1, 5])
+    expect(d['secundaria-3-A-manana']).toEqual([2, 4])
+    expect(d['secundaria-3-B-tarde']).toEqual([3, 5])
+  })
+  it('no pisa los días ya cargados, ni toca cursos de baja; sí completa un curso sin días', () => {
+    const courses = [
+      { id: 'secundaria-1-A-manana', activo: true, diasEF: [2] },
+      { id: 'secundaria-2-A-manana', activo: true, diasEF: [] },
+      { id: 'secundaria-3-A-manana', activo: false },
+    ]
+    const ids = planOps({ courses, anio: '2026' }).dias.map((x) => x.id)
+    expect(ids).not.toContain('secundaria-1-A-manana')
+    expect(ids).toContain('secundaria-2-A-manana')
+    expect(ids).not.toContain('secundaria-3-A-manana')
   })
 })

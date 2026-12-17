@@ -18,6 +18,7 @@ import { missingPeriods } from './docenteLogic'
 import { planOps } from './planEstudios'
 import { DIAS, cleanDiasEF } from './faltasLogic'
 import { registrar } from './historial'
+import { docenteInvite } from './familiasLogic'
 import { BLOQUEAN, CASCADA, deletePhrase, phraseMatches, deletePlan, deleteBatches } from './borrarCursoLogic'
 
 const FAIL = 'No se pudo guardar. Revisá la conexión y que las reglas estén publicadas (npm run deploy).'
@@ -497,7 +498,7 @@ function PerCourse({ data, reload }) {
 // Solapa «Profesores»: se elige el docente, después el curso y se tildan sus materias. Sirve para el administrador y el
 // directivo (las reglas de «cursoAsignaturas» ya dejan escribir al personal). Las materias que dicta otro docente se
 // cambian en «Por curso». Una materia que el curso todavía no tiene se suma al curso al guardar.
-function Teachers({ data, reload }) {
+function Teachers({ data, invites, reload }) {
   const { courses, subjects, links, enrollments, accounts, roles } = data
   const anio = anioActivo()
   const active = courses.filter((c) => c.activo !== false).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion) || a.turno.localeCompare(b.turno))
@@ -542,7 +543,7 @@ function Teachers({ data, reload }) {
           {teachers.map((t) => <option key={t.uid} value={t.uid}>{t.name}</option>)}
         </select>
       </label>
-      {teachers.length === 0 && <p className="qpts">Todavía no hay docentes: el administrador les da el rol Docente en Ajustes → Roles.</p>}
+      {teachers.length === 0 && <p className="qpts">Todavía no hay docentes: invitalos por email más abajo.</p>}
       {uid && (
         <>
           <h2 className="h3">Lo que dicta hoy</h2>
@@ -575,7 +576,60 @@ function Teachers({ data, reload }) {
         )
       )}
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      <InvitarDocentes invites={invites} reload={reload} />
     </>
+  )
+}
+
+// Alta de docentes por el directivo (y el administrador): se invita por email y solo con rol Docente. La persona ingresa con
+// ese email verificado y recibe el rol sola; no puede pedir otro. Las reglas (firestore.rules, «invitaciones») dejan al
+// directivo crear, editar y revocar solo invitaciones sin usar de rol «docente».
+function InvitarDocentes({ invites, reload }) {
+  const [email, setEmail] = useState('')
+  const [nombre, setNombre] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState(null)
+  const rows = [...invites].sort((a, b) => Number(!!a.usada) - Number(!!b.usada) || a.id.localeCompare(b.id))
+  const send = async (ev) => {
+    ev.preventDefault(); setNote(null)
+    const r = docenteInvite(email, nombre)
+    if (r.error) return setNote({ tone: 'error', text: r.error })
+    if (invites.some((i) => i.id === r.invite.email && i.usada)) return setNote({ tone: 'warn', text: 'Ese docente ya reclamó su invitación: aparece en la lista de docentes de arriba.' })
+    setBusy(true)
+    try {
+      const b = await backend()
+      await b.saveInvitacion(r.invite.email, r.invite)
+      registrar('rol.invitado', r.invite.nombre || r.invite.email, 'Rol: Docente')
+      setEmail(''); setNombre(''); setNote({ tone: 'success', text: 'Invitación guardada. Cuando la persona ingrese con ese email verificado, recibe el rol Docente.' }); reload()
+    } catch { setNote({ tone: 'error', text: `${FAIL} Si ese email ya tiene otra invitación, la tiene que cambiar el administrador.` }) }
+    setBusy(false)
+  }
+  const revoke = async (i) => {
+    setNote(null); setBusy(true)
+    try { await (await backend()).deleteInvitacion(i.id); registrar('rol.revocado', i.nombre || i.id, 'Rol: Docente'); reload() } catch { setNote({ tone: 'error', text: FAIL }) }
+    setBusy(false)
+  }
+  return (
+    <details className="card att-more">
+      <summary><strong>Invitar docente</strong></summary>
+      <form className="fields" onSubmit={send}>
+        <p className="qpts">Escribí el email con el que va a ingresar. Recibe solo el rol Docente; después le asignás sus materias y cursos acá arriba.</p>
+        <label className="field"><span>Email</span><input type="email" value={email} maxLength={254} autoComplete="off" onChange={(e) => setEmail(e.target.value)} /></label>
+        <label className="field"><span>Nombre (opcional)</span><input type="text" value={nombre} maxLength={80} autoComplete="off" onChange={(e) => setNombre(e.target.value)} /></label>
+        <div><button type="submit" className="btn small" disabled={busy}>{busy ? 'Guardando…' : 'Invitar docente'}</button></div>
+        {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      </form>
+      {rows.length > 0 && (
+        <ul className="slist">
+          {rows.map((i) => (
+            <li key={i.id}>
+              <span>{i.nombre ? `${i.nombre} · ` : ''}{i.id}</span>
+              <span>{i.usada ? 'Reclamada' : <>Pendiente <button type="button" className="link" disabled={busy} onClick={() => revoke(i)}>Revocar</button></>}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
   )
 }
 
@@ -584,7 +638,7 @@ function Teachers({ data, reload }) {
 function PlanEstudios({ data, reload }) {
   const anio = anioActivo()
   const ops = planOps({ courses: data.courses, subjects: data.subjects, links: data.links, anio })
-  const total = ops.cursos.length + ops.asignaturas.length + ops.vinculos.length
+  const total = ops.cursos.length + ops.asignaturas.length + ops.vinculos.length + ops.dias.length
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState(null)
   const load = async () => {
@@ -596,9 +650,11 @@ function PlanEstudios({ data, reload }) {
       await lote(ops.cursos, (c) => b.saveCurso(c.id, c))
       await lote(ops.asignaturas, (a) => b.saveAsignatura(a.id, a))
       await lote(ops.vinculos, (v) => b.saveCursoAsignatura(v.id, v))
+      await lote(ops.dias, (d) => b.setDiasEF(d.id, d.diasEF))
       if (ops.cursos.length) registrar('curso.creado', `Plan de estudios: ${ops.cursos.length} cursos`)
       if (ops.asignaturas.length) registrar('materia.creada', `Plan de estudios: ${ops.asignaturas.length} materias`)
       if (ops.vinculos.length) registrar('materia.sumada', `Plan de estudios: ${ops.vinculos.length} materias en sus cursos`, `Ciclo ${anio}, sin docente`)
+      if (ops.dias.length) registrar('curso.config', `Plan de estudios: días de Educación Física en ${ops.dias.length} cursos`)
       setNote({ tone: 'success', text: 'Plan de estudios cargado. Ahora asigná los docentes en la solapa Profesores.' })
       reload()
     } catch { setNote({ tone: 'error', text: `${FAIL} Si se cortó a la mitad, volvé a apretar: solo crea lo que falta.` }) }
@@ -610,7 +666,7 @@ function PlanEstudios({ data, reload }) {
       <div className="fields">
         {total === 0 ? <p className="qpts">El plan de estudios ya está completo.</p> : (
           <>
-            <p className="qpts">Crea los cursos de secundaria de 1.º a 6.º (A mañana, B tarde) con sus materias para el ciclo {anio}. Falta crear: {ops.cursos.length} cursos, {ops.asignaturas.length} materias y {ops.vinculos.length} materias en sus cursos. Lo que ya cargaste no se toca.</p>
+            <p className="qpts">Crea los cursos de secundaria de 1.º a 6.º (A mañana, B tarde) con sus materias para el ciclo {anio}. Falta crear: {ops.cursos.length} cursos, {ops.asignaturas.length} materias, {ops.vinculos.length} materias en sus cursos y los días de Educación Física de {ops.dias.length} cursos. Lo que ya cargaste no se toca.</p>
             <div><button type="button" className="btn small" disabled={busy} onClick={load}>{busy ? 'Cargando…' : 'Cargar plan de estudios'}</button></div>
           </>
         )}
@@ -685,8 +741,9 @@ export default function EstructuraPanel({ directivo = false }) {
   const students = useLoad(directivo ? 'listDirectorio' : 'listStudents')
   const periods = useLoad('listPeriodos')
   const school = useLoad('getSchool')
+  const invites = useLoad('listInvitacionesDocentes')
   const [section, setSection] = useState('cursos')
-  const all = [courses, subjects, links, enrollments, roles, students, periods, school]
+  const all = [courses, subjects, links, enrollments, roles, students, periods, school, invites]
   const reload = () => all.forEach((r) => r.reload())
   const bad = all.find((r) => !r.data)
   if (bad) return <Status error={bad.error} reload={reload} />
@@ -699,7 +756,7 @@ export default function EstructuraPanel({ directivo = false }) {
       {section === 'cursos' && <PlanEstudios data={data} reload={reload} />}
       {section === 'cursos' ? <Courses admin={!directivo} courses={data.courses} preceptors={data.roles.filter((r) => r.rol === 'preceptor' && r.activo !== false).map((r) => ({ uid: r.uid, name: data.accounts.find((a) => a.uid === r.uid)?.name || '' }))} reload={reload} />
         : section === 'materias' ? <Subjects subjects={data.subjects} reload={reload} />
-        : section === 'profesores' ? <Teachers data={data} reload={reload} />
+        : section === 'profesores' ? <Teachers data={data} invites={invites.data} reload={reload} />
         : <PerCourse data={data} reload={reload} />}
       <SchoolHeader key={`${school.data.school}|${school.data.district}|${school.data.shift}`} initial={school.data} onSaved={school.reload} />
       {!directivo && <DirectorioSync accounts={data.accounts} roles={data.roles} />}

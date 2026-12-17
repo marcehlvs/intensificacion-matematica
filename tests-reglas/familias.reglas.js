@@ -58,7 +58,7 @@ describe('invitaciones: las carga el docente', () => {
     await assertFails(setDoc(doc(as('docente'), 'invitaciones/Mayus@x.com'), invite()))
     await assertFails(setDoc(doc(as('docente'), 'invitaciones/e@x.com'), invite({ permisos: ['todo'] })))
   })
-  it('nadie más crea invitaciones: ni un alumno ni el directivo', async () => {
+  it('nadie más crea invitaciones, salvo el directivo y solo de docente', async () => {
     await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'roles/directivo'), { rol: 'directivo' }))
     await assertFails(setDoc(doc(as('hijo1'), 'invitaciones/yo@x.com'), invite()))
     await assertFails(setDoc(doc(as('directivo'), 'invitaciones/otro@x.com'), invite()))
@@ -216,3 +216,59 @@ describe('perfil de los hijos (nombre para el selector)', () => {
   })
 })
 
+
+describe('alta de docentes por el directivo (solo rol docente)', () => {
+  const docente = (extra = {}) => ({ rol: 'docente', usada: false, at: now(), ...extra })
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore()
+      await setDoc(doc(db, 'roles/directivo'), { rol: 'directivo' })
+      await setDoc(doc(db, 'roles/directivobaja'), { rol: 'directivo', activo: false })
+      await setDoc(doc(db, 'roles/prece'), { rol: 'preceptor' })
+      await setDoc(doc(db, 'invitaciones/doc1@x.com'), { rol: 'docente', usada: false })
+      await setDoc(doc(db, 'invitaciones/doc2@x.com'), { rol: 'docente', usada: true, usadaPor: 'u' })
+    })
+  })
+  it('el directivo invita a un docente, con o sin nombre', async () => {
+    await assertSucceeds(setDoc(doc(as('directivo'), 'invitaciones/nuevo@x.com'), docente()))
+    await assertSucceeds(setDoc(doc(as('directivo'), 'invitaciones/nuevo2@x.com'), docente({ nombre: 'Ana' })))
+  })
+  it('no puede invitar a otro rol: ni directivo, ni preceptor, ni familia, ni docente con hijos', async () => {
+    await assertFails(setDoc(doc(as('directivo'), 'invitaciones/a@x.com'), docente({ rol: 'directivo' })))
+    await assertFails(setDoc(doc(as('directivo'), 'invitaciones/b@x.com'), docente({ rol: 'preceptor' })))
+    await assertFails(setDoc(doc(as('directivo'), 'invitaciones/c@x.com'), invite()))
+    await assertFails(setDoc(doc(as('directivo'), 'invitaciones/d@x.com'), docente({ hijos: ['hijo1'] })))
+    await assertFails(setDoc(doc(as('directivo'), 'invitaciones/e@x.com'), docente({ rol: 'admin' })))
+  })
+  it('no puede pisar la invitación de otro rol ni una ya usada, ni convertir una de docente en otro rol', async () => {
+    await assertFails(setDoc(doc(as('directivo'), 'invitaciones/madre@x.com'), docente()))
+    await assertFails(setDoc(doc(as('directivo'), 'invitaciones/director@x.com'), docente()))
+    await assertFails(setDoc(doc(as('directivo'), 'invitaciones/doc2@x.com'), docente()))
+    await assertFails(setDoc(doc(as('directivo'), 'invitaciones/doc1@x.com'), docente({ rol: 'directivo' })))
+    await assertFails(updateDoc(doc(as('directivo'), 'invitaciones/doc1@x.com'), { rol: 'directivo' }))
+  })
+  it('edita una invitación de docente sin usar y la revoca; no revoca las usadas ni las de otros roles', async () => {
+    await assertSucceeds(setDoc(doc(as('directivo'), 'invitaciones/doc1@x.com'), docente({ nombre: 'Otro nombre' })))
+    await assertSucceeds(deleteDoc(doc(as('directivo'), 'invitaciones/doc1@x.com')))
+    await assertFails(deleteDoc(doc(as('directivo'), 'invitaciones/doc2@x.com')))
+    await assertFails(deleteDoc(doc(as('directivo'), 'invitaciones/madre@x.com')))
+    await assertFails(deleteDoc(doc(as('directivo'), 'invitaciones/director@x.com')))
+  })
+  it('solo lista y lee las de docente: no ve las invitaciones de familias ni de otros roles', async () => {
+    await assertSucceeds(getDocs(query(collection(as('directivo'), 'invitaciones'), where('rol', '==', 'docente'))))
+    await assertFails(getDocs(collection(as('directivo'), 'invitaciones')))
+    await assertFails(getDocs(query(collection(as('directivo'), 'invitaciones'), where('rol', '==', 'familia'))))
+    await assertSucceeds(getDoc(doc(as('directivo'), 'invitaciones/doc1@x.com')))
+    await assertFails(getDoc(doc(as('directivo'), 'invitaciones/madre@x.com')))
+  })
+  it('un directivo dado de baja, un preceptor y un alumno no pueden invitar', async () => {
+    await assertFails(setDoc(doc(as('directivobaja'), 'invitaciones/x1@x.com'), docente()))
+    await assertFails(setDoc(doc(as('prece'), 'invitaciones/x2@x.com'), docente()))
+    await assertFails(setDoc(doc(as('hijo1'), 'invitaciones/x3@x.com'), docente()))
+  })
+  it('el docente invitado reclama su rol y no puede pedir otro', async () => {
+    await env.withSecurityRulesDisabled(async (c) => setDoc(doc(c.firestore(), 'invitaciones/profe@x.com'), { rol: 'docente', usada: false }))
+    await assertFails(setDoc(doc(as('profe'), 'roles/profe'), { rol: 'directivo', at: now() }))
+    await assertSucceeds(claim(as('profe'), 'profe', 'profe@x.com', { rol: 'docente' }))
+  })
+})

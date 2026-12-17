@@ -180,8 +180,10 @@ service cloud.firestore {
         || (isTeacher() && isBajaOrGone(resource.data.get('usadoPor', '')));
     }
 
-    // Invitación: la crea solo el docente, con el email (en minúscula) como id. «hijos» (UID de cada alumno) es
+    // Invitación: la crea el docente (cualquier rol) o el directivo (SOLO rol «docente»), con el email (en minúscula) como id. «hijos» (UID de cada alumno) es
     // obligatorio para una familia y no va en los demás roles. Una invitación usada ya no se modifica.
+    // El directivo solo ve, crea, edita y revoca invitaciones sin usar de rol «docente» (su lista pide where rol == 'docente'):
+    // nunca puede invitar a un directivo, un preceptor ni una familia, ni leer las invitaciones de familias.
     match /invitaciones/{email} {
       function validInvite(d) {
         return d.keys().hasOnly(['rol', 'hijos', 'nombre', 'usada', 'at']) && d.keys().hasAll(['rol', 'usada', 'at'])
@@ -192,10 +194,13 @@ service cloud.firestore {
           && d.usada == false
           && d.at == request.time;
       }
-      allow get: if isTeacher() || (isVerified() && request.auth.token.email != null && myEmail() == email);
-      allow list: if isTeacher();
-      allow create: if isTeacher() && validInvite(request.resource.data);
+      allow get: if isTeacher() || (isDirective() && resource.data.rol == 'docente') || (isVerified() && request.auth.token.email != null && myEmail() == email);
+      allow list: if isTeacher() || (isDirective() && resource.data.rol == 'docente');
+      allow create: if (isTeacher() && validInvite(request.resource.data))
+        || (isDirective() && validInvite(request.resource.data) && request.resource.data.rol == 'docente');
       allow update: if (isTeacher() && resource.data.usada == false && validInvite(request.resource.data))
+        || (isDirective() && resource.data.rol == 'docente' && resource.data.usada == false
+          && validInvite(request.resource.data) && request.resource.data.rol == 'docente')
         // la persona invitada la marca como usada, al crear su rol (y sus hijos) en la misma operación
         || (isVerified() && request.auth.token.email != null && myEmail() == email && resource.data.usada == false
           && request.resource.data.usada == true && request.resource.data.usadaPor == request.auth.uid
@@ -204,7 +209,7 @@ service cloud.firestore {
           && existsAfter(/databases/$(database)/documents/roles/$(request.auth.uid))
           && getAfter(/databases/$(database)/documents/roles/$(request.auth.uid)).data.rol == resource.data.rol
           && (resource.data.rol != 'familia' || existsAfter(/databases/$(database)/documents/familias/$(request.auth.uid))));
-      allow delete: if isTeacher();
+      allow delete: if isTeacher() || (isDirective() && resource.data.rol == 'docente' && resource.data.usada == false);
     }
 
     // Vínculo familia–hijos: lo carga el docente o se copia, idéntico, de la invitación al reclamarla. La familia
@@ -1388,7 +1393,7 @@ service cloud.firestore {
           && d.keys().hasAll(['accion', 'objeto', 'por', 'nombre', 'at'])
           && d.accion in ['curso.creado', 'curso.baja', 'curso.alta', 'curso.config', 'curso.borrado',
             'materia.creada', 'materia.baja', 'materia.alta', 'materia.sumada', 'materia.quitada', 'materia.docente',
-            'rol.asignado', 'rol.quitado', 'rol.baja', 'rol.alta', 'rol.borrado', 'boletin.publicado', 'boletin.despublicado',
+            'rol.invitado', 'rol.revocado', 'rol.asignado', 'rol.quitado', 'rol.baja', 'rol.alta', 'rol.borrado', 'boletin.publicado', 'boletin.despublicado',
             'ciclo.actual', 'ciclo.cerrado', 'ciclo.reabierto']
           && d.objeto is string && d.objeto.size() > 0 && d.objeto.size() <= 120
           && (!('detalle' in d) || (d.detalle is string && d.detalle.size() <= 200))

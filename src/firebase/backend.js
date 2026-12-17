@@ -99,6 +99,8 @@ export async function removeRole(uid) {
 export const listInvitaciones = () => listAll('invitaciones')
 export const saveInvitacion = (email, { rol, hijos, nombre }) => setDoc(doc(db, 'invitaciones', email),
   { rol, ...(rol === 'familia' ? { hijos } : {}), ...(nombre ? { nombre } : {}), usada: false, at: serverTimestamp() })
+// Solo las de rol «docente»: es lo único que el directivo puede leer (las reglas piden este filtro).
+export const listInvitacionesDocentes = async () => (await getDocs(query(collection(db, 'invitaciones'), where('rol', '==', 'docente')))).docs.map((d) => ({ id: d.id, ...d.data() }))
 export const deleteInvitacion = (email) => deleteDoc(doc(db, 'invitaciones', email))
 // Al ingresar con un email verificado: si hay una invitación sin usar, crea el rol (y los hijos) y la marca como usada,
 // todo en un solo lote. Devuelve el rol reclamado, o null si no había invitación. Las reglas no dejan reclamar otra cosa.
@@ -227,6 +229,8 @@ export const saveCurso = (id, { nivel, anio, seccion, turno, nombre, grupo, acti
   { nivel, anio, seccion, turno, ...(nombre ? { nombre } : {}), ...(grupo ? { grupo } : {}), activo, at: serverTimestamp() })
 // Docente o directivo: preceptor a cargo del curso (UID o nada) y días de Educación Física (1 = lunes … 6 = sábado).
 export const setCursoConfig = (id, { preceptorUid, diasEF }) => updateDoc(doc(db, 'cursos', id), { preceptorUid: preceptorUid || null, diasEF, at: serverTimestamp() })
+// Solo los días de Educación Física (sin tocar el preceptor ni el resto del curso).
+export const setDiasEF = (id, diasEF) => updateDoc(doc(db, 'cursos', id), { diasEF, at: serverTimestamp() })
 // Plantel (UID y nombre de cada alumno del curso en el año): lo arma el docente para que el preceptor tome asistencia.
 export const savePlantel = (anio, cursoId, alumnos, { docentes = [], materias = [] } = {}) => setDoc(doc(db, 'planteles', `${anio}_${cursoId}`), { anio: String(anio), cursoId, alumnos, docentes, materias, at: serverTimestamp() })
 export const getPlantel = async (anio, cursoId) => (await getDoc(doc(db, 'planteles', `${anio}_${cursoId}`))).data() ?? null
