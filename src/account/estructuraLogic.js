@@ -265,3 +265,13 @@ export function teacherSummary(uid, courses = [], subjects = [], links = []) {
     .sort((a, b) => a.orden[0].localeCompare(b.orden[0]) || a.orden[1] - b.orden[1] || String(a.orden[2]).localeCompare(String(b.orden[2])) || a.orden[3].localeCompare(b.orden[3]))
     .map(({ orden, ...rest }) => rest)
 }
+
+// Nombre de una persona en las listas de Estructura. El nombre sale del perfil de la cuenta; un docente que entró por
+// invitación todavía no lo tiene, así que se usa el nombre que escribió quien lo invitó, después el email de la
+// invitación y, si no hay nada, un texto corto (nunca el UID entero). «invites»: invitaciones ya reclamadas (usadaPor).
+export function personName(uid, accounts = [], invites = []) {
+  return accounts.find((a) => a.uid === uid)?.name || invites.find((i) => i.usadaPor === uid)?.nombre || ''
+}
+export function personLabel(uid, accounts = [], invites = []) {
+  return personName(uid, accounts, invites) || invites.find((i) => i.usadaPor === uid)?.id || `Docente sin nombre (${String(uid).slice(0, 6)})`
+}

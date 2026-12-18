@@ -1,7 +1,7 @@
 // Estructura de la escuela (paso 2): los ids tienen que coincidir con lo que exigen las reglas de Firestore.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import {
+import { personName, personLabel,
   courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
   availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, buildDirectorio,
 } from '../src/account/estructuraLogic'
@@ -135,3 +135,22 @@ describe('directorio mínimo del directivo', () => {
     expect(u.slice(0, u.indexOf('allow create'))).not.toContain('isDirective')
   })
 })
+
+describe('nombre de un docente en las listas', () => {
+  const invites = [
+    { id: 'ana@x.com', nombre: 'Ana', usada: true, usadaPor: 'u1' },
+    { id: 'beto@x.com', nombre: '', usada: true, usadaPor: 'u2' },
+  ]
+  const accounts = [{ uid: 'u3', name: 'Perfil Tres' }]
+  it('usa el perfil; si no hay, el nombre de la invitación; si no, el email; nunca el UID entero', () => {
+    expect(personLabel('u3', accounts, invites)).toBe('Perfil Tres')
+    expect(personLabel('u1', accounts, invites)).toBe('Ana')
+    expect(personLabel('u2', accounts, invites)).toBe('beto@x.com')
+    expect(personLabel('RN5OZ1mkYKZPz4o1UvhYbjJzaVa2', accounts, invites)).toBe('Docente sin nombre (RN5OZ1)')
+  })
+  it('personName no inventa: vacío si no hay nombre', () => {
+    expect(personName('u2', accounts, invites)).toBe('')
+    expect(personName('u1', accounts, invites)).toBe('Ana')
+  })
+})
+

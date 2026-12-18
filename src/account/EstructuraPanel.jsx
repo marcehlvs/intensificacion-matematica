@@ -8,7 +8,7 @@ import Dialog from '../shared/Dialog'
 import { useLoad, Status, groupName } from './common'
 import { backend, anioActivo } from './store'
 import { matchesSearch } from './logic'
-import {
+import { personName, personLabel,
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
   availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelExtras, buildDirectorio,
   isPartial, checkSoloMaterias, cursosSuperiores, recursanteCandidates, dependentPartials, recursadasDeAlumno, materiasDelCurso, plantelCurso,
@@ -403,7 +403,7 @@ function Enroll({ course, anio, courses, subjects, links, enrollments, accounts,
   )
 }
 
-function PerCourse({ data, reload }) {
+function PerCourse({ data, invites = [], reload }) {
   const { courses, subjects, links, enrollments, accounts, roles, periods } = data
   const active = courses.filter((c) => c.activo !== false).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion))
   const [cid, setCid] = useState('')
@@ -411,8 +411,8 @@ function PerCourse({ data, reload }) {
   const [pick, setPick] = useState('')
   const [note, setNote] = useState(null)
   const course = active.find((c) => c.id === cid)
-  const nameOf = (uid) => accounts.find((a) => a.uid === uid)?.name || ''
-  const teachers = roles.filter((r) => r.rol === 'docente' && r.activo !== false).map((r) => ({ uid: r.uid, name: nameOf(r.uid) || r.uid }))
+  const nameOf = (uid) => personLabel(uid, accounts, invites)
+  const teachers = roles.filter((r) => r.rol === 'docente' && r.activo !== false).map((r) => ({ uid: r.uid, name: nameOf(r.uid) }))
   const validYear = /^20[0-9]{2}$/.test(anio)
   const run = async (fn, ok) => {
     setNote(null)
@@ -502,9 +502,9 @@ function Teachers({ data, invites, reload }) {
   const { courses, subjects, links, enrollments, accounts, roles } = data
   const anio = anioActivo()
   const active = courses.filter((c) => c.activo !== false).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion) || a.turno.localeCompare(b.turno))
-  const nameOf = (uid) => accounts.find((a) => a.uid === uid)?.name || ''
+  const nameOf = (uid) => personLabel(uid, accounts, invites)
   const teachers = roles.filter((r) => r.rol === 'docente' && r.activo !== false)
-    .map((r) => ({ uid: r.uid, name: nameOf(r.uid) || r.uid })).sort((a, b) => a.name.localeCompare(b.name, 'es'))
+    .map((r) => ({ uid: r.uid, name: nameOf(r.uid) })).sort((a, b) => a.name.localeCompare(b.name, 'es'))
   const [uid, setUid] = useState('')
   const [cid, setCid] = useState('')
   const [checked, setChecked] = useState(null) // null = las que ya dicta
@@ -528,7 +528,7 @@ function Teachers({ data, invites, reload }) {
       const nombre = (id) => rows.find((r) => r.asignaturaId === id)?.nombre || id
       for (const c of changes) {
         if (rows.find((r) => r.asignaturaId === c.asignaturaId)?.estado === 'nueva') registrar('materia.sumada', `${nombre(c.asignaturaId)} · ${courseLabel(course)}`)
-        registrar('materia.docente', `${nombre(c.asignaturaId)} · ${courseLabel(course)}`, c.docenteUid ? `Docente: ${nameOf(uid) || 'sin nombre'}` : 'Sin docente')
+        registrar('materia.docente', `${nombre(c.asignaturaId)} · ${courseLabel(course)}`, c.docenteUid ? `Docente: ${personName(uid, accounts, invites) || 'sin nombre'}` : 'Sin docente')
       }
       setChecked(null); setNote({ tone: 'success', text: 'Materias del docente guardadas.' }); reload()
     } catch { setNote({ tone: 'error', text: FAIL }) }
@@ -757,7 +757,7 @@ export default function EstructuraPanel({ directivo = false }) {
       {section === 'cursos' ? <Courses admin={!directivo} courses={data.courses} preceptors={data.roles.filter((r) => r.rol === 'preceptor' && r.activo !== false).map((r) => ({ uid: r.uid, name: data.accounts.find((a) => a.uid === r.uid)?.name || '' }))} reload={reload} />
         : section === 'materias' ? <Subjects subjects={data.subjects} reload={reload} />
         : section === 'profesores' ? <Teachers data={data} invites={invites.data} reload={reload} />
-        : <PerCourse data={data} reload={reload} />}
+        : <PerCourse data={data} invites={invites.data} reload={reload} />}
       <SchoolHeader key={`${school.data.school}|${school.data.district}|${school.data.shift}`} initial={school.data} onSaved={school.reload} />
       {!directivo && <DirectorioSync accounts={data.accounts} roles={data.roles} />}
     </>
