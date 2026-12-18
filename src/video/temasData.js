@@ -11,6 +11,30 @@ const archivos = (id) => ({
 
 export const VIDEOS_TEMAS = [
   {
+    id: '1ro-cuatrimestre-1',
+    curso: '1',
+    cuatrimestre: 1,
+    visible: false,
+    titulo: '1.º año · 1.er cuatrimestre',
+    marca: 'los 4 temas',
+    duracion: 66,
+    archivos: archivos('1ro-cuatrimestre-1'),
+    // Segundo en que empieza cada tema.
+    capitulos: [
+      { id: 'potenciacion', t: 4, label: '01 Potenciación y radicación', nombre: 'Potenciación y radicación' },
+      { id: 'mcm-dcm', t: 18, label: '02 M.C.M. y D.C.M.', nombre: 'M.C.M. y D.C.M.' },
+      { id: 'racionales', t: 32, label: '03 Racionales', nombre: 'Racionales' },
+      { id: 'problemas', t: 46, label: '04 Problemas', nombre: 'Problemas' },
+    ],
+    recordar: 'Elegí la regla y después calculá.',
+    transcripcion: '1.er cuatrimestre: 4 temas, 4 reglas para recordar. '
+      + 'Potenciación y radicación: la raíz de un producto es el producto de las raíces. Raíz de 5 por raíz de 20 es raíz de 5 por 20, que es raíz de 100, o sea 10. '
+      + 'M.C.M. y D.C.M.: el M.C.M. toma los factores comunes y no comunes con el mayor exponente; el D.C.M., solo los comunes con el menor exponente. 20 = 2² · 5 y 30 = 2 · 3 · 5: M.C.M. = 2² · 3 · 5 = 60 y D.C.M. = 2 · 5 = 10. Ojo: el D.C.M. no incluye los factores que no se repiten. '
+      + 'Racionales: dividir fracciones es multiplicar por la inversa; después, simplificá. 2/3 : 4/9 = 2/3 · 9/4 = 18/12 = 3/2. Ojo: se invierte la segunda fracción, no la primera. '
+      + 'Problemas: para repartir sin que sobre nada, usá el D.C.M. y dividí cada cantidad. Con 40 figuritas y 56 caramelos, el D.C.M. de 40 y 56 es 2³ = 8 bolsas; 40 : 8 = 5 figuritas y 56 : 8 = 7 caramelos. '
+      + 'Elegí la regla y después calculá. Ahora practicá en tu curso.',
+  },
+  {
     id: '1ro-cuatrimestre-2',
     curso: '1',
     cuatrimestre: 2,

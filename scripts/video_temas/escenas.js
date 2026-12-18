@@ -27,6 +27,12 @@ Math.random = () => { semilla = (semilla * 16807) % 2147483647; return semilla /
 const G = document.createElement('canvas'); G.width = 1920; G.height = 1152
 const g = G.getContext('2d')
 let art = null, factor = 1, llamada = 0
+// El juego dibuja un cofre en la meta del nivel (con su sombra). En estos videos no explica nada: se omite su dibujo sin tocar src/juego.
+// Se reconoce por quién lo pinta (drawChest, o la sombra que le pone lateral.js en la línea de la meta).
+for (const m of ['fill', 'stroke', 'fillRect', 'strokeRect', 'drawImage']) {
+  const orig = g[m].bind(g)
+  g[m] = (...a) => { if (!/drawChest|lateral\.js:899/.test(new Error().stack)) orig(...a) }
+}
 const setT = g.setTransform.bind(g)
 // El juego llama a setTransform al empezar el cuadro y otra vez antes de la barrita de puertas: así se la oculta.
 g.setTransform = (a, b, cc, d, e, f) => { llamada++; g.globalAlpha = llamada >= 2 ? 0 : 1; setT(a * factor, b * factor, cc * factor, d * factor, e * factor, f * factor) }
@@ -151,7 +157,15 @@ function panel(tema, tl, bordeCartel, alfa) {
   const y0 = bordeCartel + 20, tope = 742
   const tiempos = tPasos(tema), tRes = tResultado(tema), hl = suave((tl - tRes) / 0.3)
   const filas = tema.tabla ? 5 : tema.filas.length + (tema.contexto ? 1 : 0)
-  const alto = tope - y0, filaH = Math.min(alto / filas, 150), h = filaH * filas + 24
+  const alto = tope - y0, interior = PW - 56 - 70, cx = PX0 + 56 + 35 + interior / 2
+  // Letra y alto de fila: la letra se achica solo si no entra de ancho o de alto (las fracciones son más altas que el texto).
+  const filasNodos = tema.tabla ? [] : [...(tema.contexto ? [[{ ctx: tema.contexto }]] : []), ...tema.filas]
+  let px = 76
+  const medidas = (p) => filasNodos.map((f) => (f[0]?.ctx ? null : medir(f, p, 1)))
+  const anchoMax = (p) => Math.max(0, ...medidas(p).map((m) => (m ? m.w : 0)))
+  const altoNecesario = (p) => Math.max(0, ...medidas(p).map((m) => (m ? m.a + m.d + 36 : 0)))
+  while (px > 56 && (anchoMax(px) > interior || altoNecesario(px) > alto / filas)) px -= 2
+  const filaH = Math.min(alto / filas, Math.max(150, altoNecesario(px))), h = filaH * filas + 24
   c.save(); c.globalAlpha *= alfa
   caja(PX0, y0, PW, h, 34, '#fffdf4')
   c.save(); c.beginPath(); c.roundRect(PX0, y0, PW, h, 34); c.clip()
@@ -159,21 +173,16 @@ function panel(tema, tl, bordeCartel, alfa) {
   for (let i = 1; i <= filas; i++) { c.beginPath(); c.moveTo(PX0, y0 + 12 + i * filaH); c.lineTo(PX0 + PW, y0 + 12 + i * filaH); c.stroke() }
   c.strokeStyle = '#e9a8b0'; c.lineWidth = 3; c.beginPath(); c.moveTo(PX0 + 56, y0); c.lineTo(PX0 + 56, y0 + h); c.stroke()
   c.restore()
-  const interior = PW - 56 - 70, cx = PX0 + 56 + 35 + interior / 2
   if (tema.tabla) tabla(tema, tl, y0 + 12, filaH, cx, tiempos, hl)
   else {
-    const filasNodos = [...(tema.contexto ? [[{ ctx: tema.contexto }]] : []), ...tema.filas]
-    let px = 76
-    const medidas = (p) => filasNodos.map((f) => (f[0]?.ctx ? null : medir(f, p, 1)))
-    while (px > 56 && Math.max(...medidas(px).map((m) => (m ? m.w : 0))) > interior) px -= 2
     filasNodos.forEach((f, i) => {
       const k = suave((tl - tiempos[i]) / 0.3), fy = y0 + 12 + i * filaH + filaH / 2
       if (k <= 0) return
       c.save(); c.globalAlpha *= k; c.translate(0, (1 - k) * 16)
       if (f[0]?.ctx) texto(f[0].ctx, cx, fy, 56, { color: SUAVE, peso: 700 })
       else {
-        const esUltima = i === filasNodos.length - 1, m = medir(f, px, esUltima ? hl : 0)
-        m.dibujar(cx - m.w / 2, fy + px * 0.26)
+        const esUltima = i === filasNodos.length - 1, m = medir(f, px, esUltima || tema.resaltarTodas ? hl : 0)
+        m.dibujar(cx - m.w / 2, fy + (m.a - m.d) / 2) // centrada en la fila (con fracciones también)
       }
       c.restore()
     })
