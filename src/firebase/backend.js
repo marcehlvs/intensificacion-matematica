@@ -260,6 +260,14 @@ export async function savePeriodos(list) {
 // Docente de una materia: sus materias, las notas de sus alumnos y las faltas de su materia.
 export const listMisMaterias = async (uid) => (await getDocs(query(collection(db, 'cursoAsignaturas'), where('docenteUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
 export const getNotasMateria = async (ids) => byId(await getExisting('notasMateria', ids))
+// Pedido del directivo para ver las notas PARCIALES de una materia (solicitudesNotas): el directivo lo crea «pendiente»
+// (o lo repite tras un rechazo o una revocación) y el docente de esa materia lo acepta, lo rechaza o lo revoca.
+// El id lo arma la app (solicitudId). Las reglas exigen el mismo formato.
+export const listSolicitudesDirectivo = async (uid) => (await getDocs(query(collection(db, 'solicitudesNotas'), where('directivoUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
+export const listSolicitudesDocente = async (uid) => (await getDocs(query(collection(db, 'solicitudesNotas'), where('docenteUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
+export const saveSolicitud = (id, s) => setDoc(doc(db, 'solicitudesNotas', id), { ...s, at: serverTimestamp() })
+export const answerSolicitud = (id, estado, respuesta) => updateDoc(doc(db, 'solicitudesNotas', id), { estado, respuesta: String(respuesta || '').trim().slice(0, 200), resueltaPor: auth.currentUser.uid, at: serverTimestamp() })
+export const deleteSolicitud = (id) => deleteDoc(doc(db, 'solicitudesNotas', id))
 // Un alumno: sus tres documentos juntos (las reglas leen otros documentos; un alumno por lote, ver periodosLogic).
 export async function saveNotaAlumno(note, final, partial) {
   const id = `${note.periodoId}_${note.cursoId}_${note.asignaturaId}_${note.uid}`

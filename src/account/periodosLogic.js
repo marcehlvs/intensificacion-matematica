@@ -163,3 +163,21 @@ export function finalDoc({ periodo, periods, notes, cursoId, asignaturaId, uid }
     feb: periodo.tipo === 'anual' ? (own.feb ?? null) : null,
   }
 }
+
+// Cómo se muestra un pedido de parciales (chip): sin pedir, pendiente, aceptado, rechazado o revocado.
+export function solicitudEstado(s) {
+  if (!s) return { texto: 'Sin pedir', tone: '' }
+  if (s.estado === 'aceptada') return { texto: 'Aceptado', tone: 'ok' }
+  if (s.estado === 'pendiente') return { texto: 'Pendiente', tone: 'warn' }
+  return { texto: s.estado === 'revocada' ? 'Revocado' : 'Rechazado', tone: '' }
+}
+
+// Filas de las notas parciales de una materia en un periodo, para el directivo con permiso. `notas` es { [id]: doc } de
+// notasMateria; un alumno sin notas cargadas queda con la lista vacía.
+export function parcialesRows(alumnos = [], notas = {}, { periodoId, cursoId, asignaturaId }) {
+  return alumnos.map((a) => {
+    const n = notas[noteId({ periodoId, cursoId, asignaturaId, uid: a.uid })]
+    return { uid: a.uid, nombre: a.nombre || '', g: n?.g || [], promedio: n?.g?.length ? average(n.g) : null, valoracion: n?.valoracion ?? null }
+  }).sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'))
+}
+

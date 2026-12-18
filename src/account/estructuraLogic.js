@@ -127,6 +127,22 @@ export function buildDirectorio(accounts, roles = []) {
     .sort((a, b) => a.name.localeCompare(b.name, 'es') || a.uid.localeCompare(b.uid))
 }
 
+// Diferencias entre el directorio que debería haber (buildDirectorio) y el que está guardado: cuentas que el directivo
+// todavía no ve («nuevos»), con otro nombre, curso o sección («cambiados») y entradas que ya no corresponden («sobran»).
+export function directorioDiff(built = [], stored = []) {
+  const left = new Map(stored.map((d) => [d.uid, d]))
+  const nuevos = []
+  const cambiados = []
+  for (const b of built) {
+    const c = left.get(b.uid)
+    if (!c) nuevos.push(b.uid)
+    else if (c.name !== b.name || (c.course || '') !== (b.course || '') || (c.section || '') !== (b.section || '')) cambiados.push(b.uid)
+    left.delete(b.uid)
+  }
+  const sobran = [...left.keys()]
+  return { nuevos, cambiados, sobran, total: nuevos.length + cambiados.length + sobran.length }
+}
+
 export const currentYear = (now = new Date()) => String(now.getFullYear())
 
 // Plantel que lee el preceptor: UID y nombre de cada alumno del curso, ordenado por nombre.

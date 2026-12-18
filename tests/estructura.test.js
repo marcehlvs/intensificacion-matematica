@@ -1,7 +1,7 @@
 // Estructura de la escuela (paso 2): los ids tienen que coincidir con lo que exigen las reglas de Firestore.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { personName, personLabel,
+import { directorioDiff, personName, personLabel,
   courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
   availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, buildDirectorio,
 } from '../src/account/estructuraLogic'
@@ -151,6 +151,26 @@ describe('nombre de un docente en las listas', () => {
   it('personName no inventa: vacío si no hay nombre', () => {
     expect(personName('u2', accounts, invites)).toBe('')
     expect(personName('u1', accounts, invites)).toBe('Ana')
+  })
+})
+
+describe('aviso del directorio del directivo', () => {
+  const b = (uid, name, course, section) => ({ uid, name, ...(course ? { course } : {}), ...(section ? { section } : {}) })
+  it('sin diferencias no hay aviso', () => {
+    const d = directorioDiff([b('a', 'Ana', '1', 'A')], [{ uid: 'a', name: 'Ana', course: '1', section: 'A', at: 1 }])
+    expect(d).toEqual({ nuevos: [], cambiados: [], sobran: [], total: 0 })
+  })
+  it('cuenta las nuevas, las cambiadas y las que sobran', () => {
+    const stored = [{ uid: 'a', name: 'Ana', course: '1', section: 'A' }, { uid: 'b', name: 'Beto', course: '2', section: 'A' }, { uid: 'z', name: 'Vieja' }]
+    const built = [b('a', 'Ana', '1', 'B'), b('b', 'Beto', '2', 'A'), b('c', 'Cleo', '3', 'A')]
+    const d = directorioDiff(built, stored)
+    expect(d.nuevos).toEqual(['c'])
+    expect(d.cambiados).toEqual(['a'])
+    expect(d.sobran).toEqual(['z'])
+    expect(d.total).toBe(3)
+  })
+  it('un directorio vacío con cuentas avisa de todas', () => {
+    expect(directorioDiff([b('a', 'Ana'), b('b', 'Beto')], []).total).toBe(2)
   })
 })
 

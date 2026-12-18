@@ -2,7 +2,7 @@
 // están en tests-reglas/periodos.reglas.js.
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
-import {
+import { solicitudEstado, parcialesRows,
   periodSlug, periodId, noteId, publicationId, checkPeriod, periodTree, consolidated,
   legacyToNotes, checkNote, emptyNote, average, round2,
   solicitudId, canAskAgain, canSeePartials, checkSolicitud, emptySolicitud, finalDoc, ALUMNOS_POR_LOTE,
@@ -158,7 +158,8 @@ describe('reglas del paso 4 (texto)', () => {
     // El boletín oficial por curso (solo lógica, para preceptor y directivo) también arma ids con periodosLogic.
     // El borrado definitivo de un curso (solo el administrador) las nombra para comprobar que el curso no tenga registros.
     // La copia de seguridad escolar (solo administrador y directivo) arma el respaldo JSON con estas colecciones.
-    expect(usos.sort()).toEqual(['account/boletinOficialLogic.js', 'account/borrarCuentaLogic.js', 'account/borrarCursoLogic.js', 'account/docenteLogic.js', 'account/miniBoletinLogic.js', 'account/periodosLogic.js', 'account/respaldoEscolarLogic.js', 'firebase/backend.js'])
+    // El pedido de notas parciales (Solicitudes.jsx: solo directivo y docente) usa periodosLogic para armar ids y leer las notas con permiso.
+    expect(usos.sort()).toEqual(['account/Solicitudes.jsx', 'account/boletinOficialLogic.js', 'account/borrarCuentaLogic.js', 'account/borrarCursoLogic.js', 'account/docenteLogic.js', 'account/miniBoletinLogic.js', 'account/periodosLogic.js', 'account/respaldoEscolarLogic.js', 'firebase/backend.js'])
   })
 })
 
@@ -210,3 +211,22 @@ describe('directivo: notas finales y pedido de parciales', () => {
     expect(ALUMNOS_POR_LOTE).toBe(1)
   })
 })
+
+describe('pedido de parciales: lo que se muestra', () => {
+  it('el chip según el estado del pedido', () => {
+    expect(solicitudEstado(undefined)).toEqual({ texto: 'Sin pedir', tone: '' })
+    expect(solicitudEstado({ estado: 'pendiente' })).toEqual({ texto: 'Pendiente', tone: 'warn' })
+    expect(solicitudEstado({ estado: 'aceptada' })).toEqual({ texto: 'Aceptado', tone: 'ok' })
+    expect(solicitudEstado({ estado: 'rechazada' }).texto).toBe('Rechazado')
+    expect(solicitudEstado({ estado: 'revocada' }).texto).toBe('Revocado')
+  })
+  it('las notas sueltas de cada alumno, con promedio; sin notas queda vacío; ordenado por nombre', () => {
+    const ctx = { periodoId: '2026_1', cursoId: 'c', asignaturaId: 'm' }
+    const notas = { '2026_1_c_m_u2': { g: [6, 8], valoracion: 'TEP' } }
+    const rows = parcialesRows([{ uid: 'u2', nombre: 'Zeta' }, { uid: 'u1', nombre: 'Alfa' }], notas, ctx)
+    expect(rows.map((r) => r.nombre)).toEqual(['Alfa', 'Zeta'])
+    expect(rows[0]).toMatchObject({ g: [], promedio: null, valoracion: null })
+    expect(rows[1]).toMatchObject({ g: [6, 8], promedio: 7, valoracion: 'TEP' })
+  })
+})
+

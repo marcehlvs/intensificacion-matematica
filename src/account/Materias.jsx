@@ -12,6 +12,7 @@ import { VALORACIONES, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDoc
 import { estadoNota, estadoLabel, chipTone } from './aprobacionNotas'
 import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
 import { PedidosDocente } from './Pedidos'
+import { SolicitudesDocente } from './Solicitudes'
 import BarraSesion from './BarraSesion'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
@@ -388,6 +389,7 @@ export default function Materias() {
           : !link ? <Notice tone="info">No tenés materias asignadas en {anio}. La escuela te las asigna.</Notice> : (
             <>
               <PedidosDocente key={`p-${anio}`} links={links} periods={periods.data} anio={anio} label={label} />
+              <SolicitudesDocente key={`s-${anio}`} links={links} periods={periods.data} anio={anio} label={label} />
               <label className="field"><span>Curso y materia</span>
                 <select value={link.id} onChange={(e) => setLid(e.target.value)}>{links.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}</select>
               </label>

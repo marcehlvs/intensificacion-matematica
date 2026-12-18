@@ -28,6 +28,7 @@ En el proyecto la palabra «curso» aparece en tres lugares distintos:
 | Modo aventura | Hecho, pero cerrado a los alumnos hasta activarlo en Ajustes → Intensificación → Modo aventura |
 | Escuela completa (estructura, roles, QR, notas, faltas, boletín, recursantes, historial) | Hecha. **Falta probarla con cuentas reales** |
 | Mis cursos, «Mis notas» y boletín para alumnos y familias | Cerrados a los alumnos |
+| Pedido de notas parciales (directivo → docente) | Hecho el 17/12/2026, sin probar con Firebase real |
 
 **Regla de oro del proyecto:** nada nuevo se ve ni se escribe desde la cuenta de un alumno hasta abrirlo a propósito. Cargar la escuela no cambia lo que hoy ven los alumnos de la intensificación.
 
@@ -142,7 +143,9 @@ Verificá también el ciclo activo en Ajustes → Archivo → **Ciclo lectivo**.
 3. Hasta que ingrese, la invitación figura como «Pendiente». Se puede revocar.
 
 ### Paso 5. Asignar materias a cada docente
-Estructura → **Profesores** → elegí docente → elegí curso → tildá sus materias → **Guardar materias**.
+**Uno por uno:** Estructura → **Profesores** → elegí docente → elegí curso → tildá sus materias → **Guardar materias**.
+
+**Varios de una vez:** en la misma solapa, «Cargar asignaciones desde una lista». Pegás una línea por materia con el formato `email ; curso ; materia`, por ejemplo `docente@ejemplo.com ; 1A ; Matemática`. También sirve pegar columnas de una planilla. El docente se identifica por el email de su invitación, que ya tiene que haber ingresado, y el curso se puede escribir `1A`, `1 A` o `1.º A`. Tocás «Revisar la lista», la app marca cada línea (se asigna, ya estaba o error con el motivo) y «Asignar» aplica solo las correctas. La lista no se guarda en ningún lado. No saca materias ya asignadas ni pisa las de otro docente.
 - Las materias que dicta otro docente quedan bloqueadas: se cambian en **Por curso**.
 - Al guardar se actualiza la lista de docentes del curso.
 
@@ -161,9 +164,10 @@ Ajustes → Escuela → **Códigos de ingreso**:
 Las familias reciben su código o invitación y **esperan aprobación** (Aprobar familias).
 
 ### Paso 8. Empezar a usar la escuela
+- **Aviso del directorio:** si en Estructura aparece un aviso amarillo, el directivo todavía no ve cuentas nuevas o con cambios. Tocá «Actualizar el directorio».
 - **Docente:** carga notas de su materia por período, faltas y valoración.
 - **Preceptor:** carga la asistencia del boletín, pide calificaciones, aprueba y publica.
-- **Directivo:** consulta faltas y notas finales.
+- **Directivo:** consulta faltas y notas finales. Para ver las notas sueltas (parciales) de una materia, en `#/directivo` → Seguimiento por curso → **Notas parciales (con permiso)** elige el periodo y pide permiso con un motivo. El docente lo ve en «Mis materias» y acepta, rechaza o revoca. Mientras no acepte, el directivo no ve nada.
 
 **Reglas del boletín que ya están en el código:**
 - **Faltas sin Educación Física:** ausente = 1, tarde = ¼.

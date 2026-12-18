@@ -11,13 +11,14 @@ import EstructuraPanel from './EstructuraPanel'
 import FamiliasPorAprobar from './FamiliasPorAprobar'
 import CodigosPanel from './CodigosPanel'
 import BoletinCurso from './BoletinCurso'
+import { ParcialesDirectivo } from './Solicitudes'
 import RespaldoPanel from './RespaldoPanel'
 import BarraSesion from './BarraSesion'
 import { courseLabel, currentYear } from './estructuraLogic'
 import { fraccion } from './faltasLogic'
 import { faltasPorAlumno, resumenFaltas, notasMatriz, conteoValoraciones } from './directivoLogic'
 
-const TABS_CURSO = [['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones'], ['boletin', 'Boletín del curso']]
+const TABS_CURSO = [['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones'], ['parciales', 'Notas parciales (con permiso)'], ['boletin', 'Boletín del curso']]
 const TABS_GESTION = [['estructura', 'Estructura'], ['codigos', 'Códigos de ingreso'], ['familias', 'Aprobar familias'], ['fechas', 'Fechas de carga'], ['respaldo', 'Copia de seguridad']]
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 
@@ -72,7 +73,7 @@ function Notas({ course, anio }) {
   if (error) return <Notice tone="error">{BAD}</Notice>
   if (!data) return <Skeleton rows={4} />
   const { columns, rows } = notasMatriz(data.finals, data.periods, data.subjects, data.alumnos, anio)
-  if (rows.length === 0) return <Notice tone="info">Todavía no hay notas finales cargadas para este curso en {anio}. Cuando cada docente cargue las suyas, aparecen acá. Las notas parciales siguen siendo del docente.</Notice>
+  if (rows.length === 0) return <Notice tone="info">Todavía no hay notas finales cargadas para este curso en {anio}. Cuando cada docente cargue las suyas, aparecen acá. Las notas parciales siguen siendo del docente: se piden con permiso en la solapa «Notas parciales».</Notice>
   return (
     <>
       <p className="qpts">Calificación de cada cuatrimestre y del año, y valoración preliminar (TEA, TEP o TED). Solo lectura.</p>
@@ -139,7 +140,7 @@ export default function Directivo() {
                 <input type="number" min="2020" max="2100" value={anio} onChange={(e) => setAnio(e.target.value)} />
               </label>
             )}
-            {tab === 'boletin' ? <BoletinCurso key={`b-${course.id}`} course={course} /> : /^20\d{2}$/.test(anio) && (tab === 'faltas' ? <Faltas key={`f-${course.id}-${anio}`} course={course} anio={anio} /> : <Notas key={`n-${course.id}-${anio}`} course={course} anio={anio} />)}
+            {tab === 'boletin' ? <BoletinCurso key={`b-${course.id}`} course={course} /> : tab === 'parciales' ? (/^20\d{2}$/.test(anio) && <ParcialesDirectivo key={`p-${course.id}-${anio}`} course={course} anio={anio} />) : /^20\d{2}$/.test(anio) && (tab === 'faltas' ? <Faltas key={`f-${course.id}-${anio}`} course={course} anio={anio} /> : <Notas key={`n-${course.id}-${anio}`} course={course} anio={anio} />)}
           </>
         )}
       </div>

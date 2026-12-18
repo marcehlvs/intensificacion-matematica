@@ -8,7 +8,7 @@ import Dialog from '../shared/Dialog'
 import { useLoad, Status, groupName } from './common'
 import { backend, anioActivo } from './store'
 import { matchesSearch } from './logic'
-import { personName, personLabel,
+import { directorioDiff, personName, personLabel,
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
   availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelExtras, buildDirectorio,
   isPartial, checkSoloMaterias, cursosSuperiores, recursanteCandidates, dependentPartials, recursadasDeAlumno, materiasDelCurso, plantelCurso,
@@ -19,6 +19,7 @@ import { planOps } from './planEstudios'
 import { DIAS, cleanDiasEF } from './faltasLogic'
 import { registrar } from './historial'
 import { docenteInvite } from './familiasLogic'
+import ImportarAsignaciones from './ImportarAsignaciones'
 import { BLOQUEAN, CASCADA, deletePhrase, phraseMatches, deletePlan, deleteBatches } from './borrarCursoLogic'
 
 const FAIL = 'No se pudo guardar. Revisá la conexión y que las reglas estén publicadas (npm run deploy).'
@@ -577,6 +578,7 @@ function Teachers({ data, invites, reload }) {
       )}
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
       <InvitarDocentes invites={invites} reload={reload} />
+      <ImportarAsignaciones data={data} invites={invites} reload={reload} />
     </>
   )
 }
@@ -712,12 +714,40 @@ function SchoolHeader({ initial, onSaved }) {
 }
 
 // Docente: copia al directorio del directivo el nombre, el curso y la sección de cada cuenta (nunca el email ni las visitas).
-function DirectorioSync({ accounts, roles }) {
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+
+// Aviso para el administrador: el directorio del directivo no se actualiza solo (salvo el alumno que ingresa por QR).
+// Compara lo que debería haber con lo guardado y, si hay diferencias, avisa con un botón para actualizarlo.
+function DirectorioAviso({ accounts, roles, onSynced }) {
+  const stored = useLoad('listDirectorio')
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  if (stored.error) return null
+  if (!stored.data) return null
+  const built = buildDirectorio(accounts, roles)
+  const d = directorioDiff(built, stored.data)
+  if (d.total === 0) return null
+  const sync = async () => {
+    setBusy(true); setFailed(false)
+    try { await (await backend()).syncDirectorio(built); onSynced() } catch { setFailed(true) }
+    setBusy(false)
+  }
+  const partes = [d.nuevos.length && plural(d.nuevos.length, 'cuenta nueva', 'cuentas nuevas'), d.cambiados.length && plural(d.cambiados.length, 'con cambios', 'con cambios'), d.sobran.length && plural(d.sobran.length, 'para quitar', 'para quitar')].filter(Boolean)
+  return (
+    <Notice tone="warn">
+      El directivo todavía no ve los últimos cambios de cuentas: {partes.join(', ')}.{' '}
+      <button type="button" className="btn small" disabled={busy} onClick={sync}>{busy ? 'Actualizando…' : 'Actualizar el directorio'}</button>
+      {failed && <> {FAIL}</>}
+    </Notice>
+  )
+}
+
+function DirectorioSync({ accounts, roles, onSynced }) {
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
   const sync = async () => {
     setBusy(true); setNote(null)
-    try { const r = await (await backend()).syncDirectorio(buildDirectorio(accounts, roles)); setNote({ tone: 'success', text: `Directorio actualizado: ${r.total} cuentas.` }) } catch { setNote({ tone: 'error', text: FAIL }) }
+    try { const r = await (await backend()).syncDirectorio(buildDirectorio(accounts, roles)); setNote({ tone: 'success', text: `Directorio actualizado: ${r.total} cuentas.` }); onSynced() } catch { setNote({ tone: 'error', text: FAIL }) }
     setBusy(false)
   }
   return (
@@ -743,6 +773,7 @@ export default function EstructuraPanel({ directivo = false }) {
   const school = useLoad('getSchool')
   const invites = useLoad('listInvitacionesDocentes')
   const [section, setSection] = useState('cursos')
+  const [dirVersion, setDirVersion] = useState(0)
   const all = [courses, subjects, links, enrollments, roles, students, periods, school, invites]
   const reload = () => all.forEach((r) => r.reload())
   const bad = all.find((r) => !r.data)
@@ -750,6 +781,7 @@ export default function EstructuraPanel({ directivo = false }) {
   const data = { courses: courses.data, subjects: subjects.data, links: links.data, enrollments: enrollments.data, roles: roles.data, accounts: students.data, periods: periods.data }
   return (
     <>
+      {!directivo && <DirectorioAviso key={dirVersion} accounts={data.accounts} roles={data.roles} onSynced={() => setDirVersion((v) => v + 1)} />}
       <div className="subtabs" role="group" aria-label="Estructura">
         {SECTIONS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>
@@ -759,7 +791,7 @@ export default function EstructuraPanel({ directivo = false }) {
         : section === 'profesores' ? <Teachers data={data} invites={invites.data} reload={reload} />
         : <PerCourse data={data} invites={invites.data} reload={reload} />}
       <SchoolHeader key={`${school.data.school}|${school.data.district}|${school.data.shift}`} initial={school.data} onSaved={school.reload} />
-      {!directivo && <DirectorioSync accounts={data.accounts} roles={data.roles} />}
+      {!directivo && <DirectorioSync accounts={data.accounts} roles={data.roles} onSynced={() => setDirVersion((v) => v + 1)} />}
     </>
   )
 }
