@@ -11,6 +11,7 @@ import Dialog from '../shared/Dialog'
 import { DockSpace } from '../shared/Dock'
 import ComoFuncionaTarjeta from '../video/ComoFuncionaTarjeta'
 import AventuraTarjeta from '../video/AventuraTarjeta'
+import TemasVideos from '../video/TemasVideos'
 import { useLoad, Status as LoadStatus } from '../account/common'
 import { useAccount, wipeBackups, accountsEnabled } from '../account/store'
 import { examen2Id } from '../account/progressData'
@@ -240,6 +241,7 @@ export default function Intensificacion({ rest = [] }) {
             </section>
           )
         })}
+        <TemasVideos curso={course.id} />
         {teacher && <ResetProgress onDone={() => refresh((n) => n + 1)} />}
         {juego ? <VideoAventura /> : <Video />}
       </>

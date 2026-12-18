@@ -1,0 +1,261 @@
+// Videos de síntesis por tema. Las escenas de juego las dibuja el propio juego (iniciarLateral) con un reloj virtual;
+// encima van el cartel de madera, el panel de cuaderno y la barra de temas. No modifica nada de src/juego: solo lo usa.
+// Los datos del video salen de ./datos/<id>.mjs (el id viene de ?video=<id>); sumar un video = cargar un archivo de datos.
+import { loadArt } from '../../src/juego/sprites'
+import { iniciarLateral } from '../../src/juego/lateral'
+import { estados, guardianDe, FIN_CAIDA } from '../../src/juego/mapa'
+import { juegoDelCurso } from '../../src/juego/cursos'
+import { FPS, GANCHO, BLOQUE, CIERRE, T_PUERTA, T_CAMINA, OJO, VEL, PARADA, paradaX, pasosDe, tPasos, tResultado, T_RESALTE, duracion } from './linea.mjs'
+import { crearMatematica } from './matematica.js'
+
+const W = 1920, H = 1080
+const TINTA = '#141a2b', AZUL = '#1b3fa0', RESALTA = '#ffe566', OK = '#17703f', NO = '#b3261e', SUAVE = '#525c72'
+const salida = document.getElementById('salida'), c = salida.getContext('2d')
+const modulos = import.meta.glob('./datos/*.mjs')
+const idVideo = new URLSearchParams(location.search).get('video') || '1ro-cuatrimestre-2'
+const video = (await modulos[`./datos/${idVideo}.mjs`]()).default
+const n = video.temas.length
+
+// ---------- reloj virtual y azar repetible ----------
+let reloj = 0, pendiente = null, semilla = 1
+window.requestAnimationFrame = (f) => { pendiente = f; return 1 }
+window.cancelAnimationFrame = () => { pendiente = null }
+performance.now = () => reloj
+Math.random = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647 }
+
+// ---------- lienzo del juego (480×288 lógicos a 4×) ----------
+const G = document.createElement('canvas'); G.width = 1920; G.height = 1152
+const g = G.getContext('2d')
+let art = null, factor = 1, llamada = 0
+const setT = g.setTransform.bind(g)
+// El juego llama a setTransform al empezar el cuadro y otra vez antes de la barrita de puertas: así se la oculta.
+g.setTransform = (a, b, cc, d, e, f) => { llamada++; g.globalAlpha = llamada >= 2 ? 0 : 1; setT(a * factor, b * factor, cc * factor, d * factor, e * factor, f * factor) }
+
+let detener = null
+function juego(x) {
+  detener?.()
+  const cfg = juegoDelCurso(video.curso)
+  factor = 4 / art.s
+  const stops = Array.from({ length: n }, () => ({ ok: 0, total: 3, vence: false, exam: false }))
+  // Todas las puertas figuran como «hechas» para el juego: así no hay globo de duelo ni choque con las puertas.
+  // La apertura la comandamos nosotros (anim) y los guardianes se ocultan (art sin `vil`).
+  const dones = stops.map(() => true)
+  const states = estados(dones).states.slice()
+  const guards = stops.map((_, i) => guardianDe(i, n, false, cfg))
+  const refs = {
+    pos: { current: { x, jy: 0, vy: 0, dir: 'right' } }, anim: { current: dones.map(() => 0) },
+    gfx: { current: stops.map(() => ({ fade: 0, caida: FIN_CAIDA + 5000, hit: 0, dmg: 0, n: 0 })) },
+    flash: { current: {} }, pad: { current: [0, 0] }, act: { current: false },
+  }
+  detener = iniciarLateral({ ctx: g, art: { ...art, vil: null }, stops, states, dones, guards, finished: false, examen: false, cofres: [], abiertos: [], obj: { puestos: [], ganados: [] },
+    nuevoGfx: () => [], setMsg: () => {}, setOpen: () => {}, setCofre: () => {}, sinMovimiento: false, tecla: '', ...refs })
+  return { stops, states, ...refs, abierta: dones.map(() => false) }
+}
+const paso = () => { llamada = 0; reloj += 1000 / FPS; const f = pendiente; pendiente = null; f?.(reloj) }
+
+// ---------- guion del héroe y de las puertas, en tiempo global ----------
+const lim = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
+const suave = (v) => { const k = lim(v); return k * k * (3 - 2 * k) }
+const rebote = (v) => { const k = lim(v); return 1 - (1 + 9 * k) * Math.exp(-9 * k) }
+const FINAL_X = paradaX(n - 1) + PARADA + 100 // un poco pasada la última puerta, antes del cofre
+const destinoDe = (i) => (i >= n ? FINAL_X : paradaX(i))
+const DUR = duracion(video), ini = (i) => GANCHO + i * BLOQUE, finBloques = GANCHO + n * BLOQUE
+function heroeX(t) {
+  if (t < 0.6) return 100
+  if (t < finBloques) {
+    if (t < GANCHO) return Math.min(paradaX(0), 100 + (t - 0.6) * VEL)
+    const i = Math.min(n - 1, Math.floor((t - GANCHO) / BLOQUE)), tl = t - ini(i)
+    return tl < T_CAMINA ? paradaX(i) : paradaX(i) + (destinoDe(i + 1) - paradaX(i)) * lim((tl - T_CAMINA) / (BLOQUE - T_CAMINA))
+  }
+  return FINAL_X
+}
+const puertaAbierta = (i, t) => suave((t - (ini(i) + T_PUERTA)) / 0.6)
+const SALTOS = [finBloques + 0.5, finBloques + 2.3]
+
+function antes(j, t) {
+  const p = j.pos.current, destino = heroeX(t), tPrev = heroeX(t - 1 / FPS)
+  if (destino - tPrev > 0.2) { j.pad.current = [1, 0]; p.x = destino - VEL / FPS } else { j.pad.current[0] = 0; p.x = destino }
+  j.pad.current[1] = SALTOS.some((s) => t >= s && t < s + 0.1) ? -1 : 0
+  const actual = lim(Math.floor((t - GANCHO) / BLOQUE), -1, n - 1)
+  for (let i = 0; i < n; i++) {
+    const ab = puertaAbierta(i, t), paso0 = 1 / FPS / 0.6
+    j.anim.current[i] = ab - paso0 // el juego suma un paso: queda exactamente en `ab`
+    const abierta = ab > 0
+    if (abierta && !j.abierta[i]) j.flash.current[i] = 1
+    j.abierta[i] = abierta
+    j.states[i] = abierta || t >= finBloques ? 'done' : i === actual ? 'current' : 'locked'
+  }
+}
+
+// ---------- ayudas de dibujo ----------
+const fuente = (px, titulo = false, peso = titulo ? 800 : 600) => `${peso} ${px}px '${titulo ? 'Bricolage Grotesque' : 'Figtree'}'`
+const texto = (s, x, y, px, { color = TINTA, titulo = false, centro = true, peso } = {}) => {
+  c.font = fuente(px, titulo, peso); c.fillStyle = color; c.textAlign = centro ? 'center' : 'left'; c.textBaseline = 'middle'; c.fillText(s, x, y)
+}
+const caja = (x, y, w, h, r = 32, fondo = '#ffffff', borde = TINTA, grosor = 6) => {
+  c.save(); c.shadowColor = 'rgba(10,16,32,0.35)'; c.shadowBlur = 30; c.shadowOffsetY = 12
+  c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = fondo; c.fill(); c.restore()
+  if (grosor) { c.beginPath(); c.roundRect(x, y, w, h, r); c.lineWidth = grosor; c.strokeStyle = borde; c.stroke() }
+}
+const { medir } = crearMatematica(c, { fuente, TINTA, RESALTA })
+// Parte un texto en líneas que no pasen de `max` px.
+function envolver(s, px, max, titulo = false, peso) {
+  c.font = fuente(px, titulo, peso)
+  const lineas = []; let linea = ''
+  s.split(' ').forEach((pal) => {
+    const prueba = linea ? `${linea} ${pal}` : pal
+    if (c.measureText(prueba).width > max && linea) { lineas.push(linea); linea = pal } else linea = prueba
+  })
+  if (linea) lineas.push(linea)
+  return lineas
+}
+// Cartel de madera: título (≥ 84 px) y, debajo, la regla (≥ 52 px) en una o dos líneas. Devuelve su borde inferior.
+const TITULO = 84, REGLA = 52, MAXCARTEL = 1560
+function cartel({ titulo, lineasTitulo, regla, reglaAlt, rojo, y = 26, k = 1 }) {
+  const tl = lineasTitulo || [titulo]
+  const a = regla ? envolver(regla, REGLA, MAXCARTEL - 120) : [], b = reglaAlt ? envolver(reglaAlt, REGLA, MAXCARTEL - 120) : []
+  const nLineas = Math.max(a.length, b.length), mostradas = rojo && reglaAlt ? b : a
+  let ancho = 0
+  tl.forEach((l) => { c.font = fuente(TITULO, true); ancho = Math.max(ancho, c.measureText(l).width) })
+  ;[...a, ...b].forEach((l) => { c.font = fuente(REGLA, false, 700); ancho = Math.max(ancho, c.measureText(l).width) })
+  const w = Math.min(MAXCARTEL, ancho + 130), h = 30 + tl.length * 100 + (nLineas ? 10 + nLineas * 64 : 0) + 22
+  const x = W / 2 - w / 2 + 40
+  c.save(); c.translate(0, (1 - k) * -80); c.globalAlpha *= lim(k * 1.4)
+  c.save(); c.shadowColor = 'rgba(10,16,32,0.4)'; c.shadowBlur = 28; c.shadowOffsetY = 12
+  c.beginPath(); c.roundRect(x, y, w, h, 28); c.fillStyle = '#e6bf86'; c.fill(); c.restore()
+  c.save(); c.beginPath(); c.roundRect(x, y, w, h, 28); c.clip()
+  for (let yy = y + 14; yy < y + h; yy += 26) { c.fillStyle = yy % 52 < 26 ? 'rgba(150,100,50,0.16)' : 'rgba(255,235,200,0.22)'; c.fillRect(x, yy, w, 3) }
+  c.restore()
+  c.beginPath(); c.roundRect(x, y, w, h, 28); c.lineWidth = 9; c.strokeStyle = '#5a3a1f'; c.stroke()
+  ;[[22, 22], [w - 22, 22], [22, h - 22], [w - 22, h - 22]].forEach(([dx, dy]) => { c.beginPath(); c.arc(x + dx, y + dy, 8, 0, Math.PI * 2); c.fillStyle = '#7a4c27'; c.fill() })
+  tl.forEach((l, i) => texto(l, x + w / 2, y + 30 + 50 + i * 100, TITULO, { titulo: true }))
+  mostradas.forEach((l, i) => texto(l, x + w / 2, y + 30 + tl.length * 100 + 10 + 32 + i * 64, REGLA, { color: rojo ? NO : TINTA, peso: 700 }))
+  c.restore()
+  return y + h
+}
+// Barra de temas: un círculo numerado por tema (hecho = verde, actual = amarillo).
+function barra(actual, todo = false, k = 1) {
+  c.save(); c.globalAlpha *= k
+  for (let i = 0; i < n; i++) {
+    const y = 320 + i * 104, hecho = todo || i < actual, ahora = i === actual
+    c.beginPath(); c.arc(96, y, 44, 0, Math.PI * 2)
+    c.fillStyle = hecho ? OK : ahora ? RESALTA : '#f6f8fc'; c.shadowColor = 'rgba(10,16,32,0.35)'; c.shadowBlur = 16; c.shadowOffsetY = 6; c.fill()
+    c.shadowColor = 'transparent'; c.lineWidth = 6; c.strokeStyle = TINTA; c.stroke()
+    texto(hecho ? '✓' : String(i + 1), 96, y + 3, 52, { titulo: true, color: hecho ? '#fff' : TINTA })
+  }
+  c.restore()
+}
+// Panel de cuaderno: filas fijas (el panel no cambia de tamaño); cada fila aparece en su paso.
+const PX0 = 218, PW = 1500
+function panel(tema, tl, bordeCartel, alfa) {
+  const y0 = bordeCartel + 20, tope = 742
+  const tiempos = tPasos(tema), tRes = tResultado(tema), hl = suave((tl - tRes) / 0.3)
+  const filas = tema.tabla ? 5 : tema.filas.length + (tema.contexto ? 1 : 0)
+  const alto = tope - y0, filaH = Math.min(alto / filas, 150), h = filaH * filas + 24
+  c.save(); c.globalAlpha *= alfa
+  caja(PX0, y0, PW, h, 34, '#fffdf4')
+  c.save(); c.beginPath(); c.roundRect(PX0, y0, PW, h, 34); c.clip()
+  c.strokeStyle = '#c9dcf2'; c.lineWidth = 3
+  for (let i = 1; i <= filas; i++) { c.beginPath(); c.moveTo(PX0, y0 + 12 + i * filaH); c.lineTo(PX0 + PW, y0 + 12 + i * filaH); c.stroke() }
+  c.strokeStyle = '#e9a8b0'; c.lineWidth = 3; c.beginPath(); c.moveTo(PX0 + 56, y0); c.lineTo(PX0 + 56, y0 + h); c.stroke()
+  c.restore()
+  const interior = PW - 56 - 70, cx = PX0 + 56 + 35 + interior / 2
+  if (tema.tabla) tabla(tema, tl, y0 + 12, filaH, cx, tiempos, hl)
+  else {
+    const filasNodos = [...(tema.contexto ? [[{ ctx: tema.contexto }]] : []), ...tema.filas]
+    let px = 76
+    const medidas = (p) => filasNodos.map((f) => (f[0]?.ctx ? null : medir(f, p, 1)))
+    while (px > 56 && Math.max(...medidas(px).map((m) => (m ? m.w : 0))) > interior) px -= 2
+    filasNodos.forEach((f, i) => {
+      const k = suave((tl - tiempos[i]) / 0.3), fy = y0 + 12 + i * filaH + filaH / 2
+      if (k <= 0) return
+      c.save(); c.globalAlpha *= k; c.translate(0, (1 - k) * 16)
+      if (f[0]?.ctx) texto(f[0].ctx, cx, fy, 56, { color: SUAVE, peso: 700 })
+      else {
+        const esUltima = i === filasNodos.length - 1, m = medir(f, px, esUltima ? hl : 0)
+        m.dibujar(cx - m.w / 2, fy + px * 0.26)
+      }
+      c.restore()
+    })
+  }
+  c.restore()
+}
+function tabla(tema, tl, y0, filaH, cx, tiempos, hl) {
+  const { cabeza, filas, total } = tema.tabla, PXT = 56
+  const todas = [cabeza, ...filas, total]
+  c.font = fuente(PXT, false, 800)
+  const anchos = cabeza.map((_, j) => Math.max(...todas.map((f) => { c.font = fuente(PXT, false, f === cabeza || f === total ? 800 : 600); return c.measureText(f[j]).width })) + 110)
+  const W0 = anchos.reduce((a, b) => a + b, 0), x0 = cx - W0 / 2
+  const kc = (paso) => suave((tl - tiempos[paso]) / 0.3)
+  const visible = (f, j) => (f === 0 ? true : false)
+  let xs = x0
+  const xsCol = anchos.map((w) => { const r = xs; xs += w; return r })
+  todas.forEach((fila, fi) => {
+    const fy = y0 + fi * filaH + filaH / 2
+    fila.forEach((celda, j) => {
+      const esTotal = fi === todas.length - 1, esCab = fi === 0
+      const paso = esTotal ? 2 : j === 2 ? 1 : 0
+      const k = kc(paso)
+      if (k <= 0) return
+      c.save(); c.globalAlpha *= k; c.translate(0, (1 - k) * 14)
+      const x = xsCol[j] + anchos[j] / 2
+      if (esTotal && j > 0 && hl > 0) { c.fillStyle = RESALTA; c.beginPath(); c.roundRect(x - 70, fy - 40, 140 * hl, 80, 14); c.fill() }
+      texto(celda, x, fy + 3, PXT, { peso: esCab || esTotal ? 800 : 600, color: esCab ? AZUL : TINTA })
+      c.restore()
+    })
+  })
+  c.save(); c.globalAlpha *= kc(0); c.fillStyle = TINTA; c.fillRect(x0, y0 + filaH - 2, W0, 5); c.restore()
+}
+
+// ---------- cuadros ----------
+const alfaBloque = (tl) => lim(tl / 0.3) * lim((BLOQUE - tl) / 0.3)
+function overlay(t) {
+  c.clearRect(0, 0, W, H)
+  c.drawImage(G, 0, 0)
+  if (t < GANCHO) {
+    barra(-1, false, suave((t - 0.3) / 0.4))
+    cartel({ lineasTitulo: video.gancho, y: 200, k: rebote((t - 0.15) / 0.5) * lim((GANCHO - t) / 0.3 + 0.01, 0, 1) })
+  } else if (t < finBloques) {
+    const i = Math.min(n - 1, Math.floor((t - GANCHO) / BLOQUE)), tl = t - ini(i), tema = video.temas[i], al = alfaBloque(tl)
+    barra(i)
+    c.save(); c.globalAlpha = al
+    const rojo = !!tema.ojo && tl >= OJO[0] && tl < OJO[1]
+    const borde = cartel({ titulo: tema.nombre, regla: tema.regla, reglaAlt: tema.ojo, rojo, k: rebote((tl - 0.2) / 0.5) })
+    c.restore()
+    panel(tema, tl, borde, al)
+  } else {
+    const tl = t - finBloques
+    barra(n, true)
+    const borde = cartel({ lineasTitulo: video.cierre.frase, k: rebote((tl - 0.1) / 0.5), y: 120 })
+    const k = rebote((tl - 1.2) / 0.5)
+    c.save(); c.translate(0, (1 - k) * 60); c.globalAlpha *= lim(k * 1.4)
+    caja(W / 2 - 560 + 40, borde + 40, 1120, 130, 40, RESALTA)
+    texto(video.cierre.invitacion, W / 2 + 40, borde + 40 + 68, 72, { titulo: true })
+    c.restore()
+  }
+  if (t < 0.25) { c.fillStyle = `rgba(14,20,38,${1 - t / 0.25})`; c.fillRect(0, 0, W, H) }
+  if (t > DUR - 0.4) { c.fillStyle = `rgba(14,20,38,${lim((t - (DUR - 0.4)) / 0.4)})`; c.fillRect(0, 0, W, H) }
+}
+
+// Cada segmento (gancho, un bloque por tema, cierre) se simula desde 2 s antes, para que la cámara llegue continua.
+const SEGMENTOS = [[0, GANCHO], ...video.temas.map((_, i) => [ini(i), ini(i) + BLOQUE]), [finBloques, DUR]]
+const PRE = 2
+let seg = -1, estado = null, cuadroSim = -1
+window.cuadro = (nCuadro, dibujar = true) => {
+  const t = nCuadro / FPS
+  const k = SEGMENTOS.findIndex(([a, b]) => t >= a && t < b)
+  const desde = Math.max(0, Math.round((SEGMENTOS[k][0] - PRE) * FPS))
+  if (seg !== k || nCuadro < cuadroSim) {
+    seg = k; semilla = 1000 + k * 77; reloj = 10000 * (k + 1); cuadroSim = desde - 1
+    estado = juego(heroeX(desde / FPS))
+  }
+  while (cuadroSim < nCuadro) { cuadroSim++; antes(estado, cuadroSim / FPS); paso() }
+  if (!dibujar) return null
+  overlay(t)
+  return salida.toDataURL('image/jpeg', 0.95).split(',')[1]
+}
+window.info = { fps: FPS, cuadros: Math.round(DUR * FPS), video: idVideo }
+
+art = await loadArt(video.curso)
+await Promise.all([document.fonts.load(`800 60px 'Bricolage Grotesque'`), document.fonts.load(`600 60px 'Figtree'`), document.fonts.load(`700 60px 'Figtree'`), document.fonts.load(`800 60px 'Figtree'`)])
+window.listo = true

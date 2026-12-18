@@ -8,7 +8,7 @@ const Play = () => <svg {...svg} fill="currentColor" stroke="none"><path d="M8 5
 
 // Ventana con el video. Se abre con un toque (así el navegador deja reproducir con sonido) y el video no se descarga hasta
 // entonces: en pantallas grandes se baja la versión de 1080 px y en el resto la de 720 px. Escape, «Cerrar» o tocar afuera la cierran.
-function Visor({ video: v_, onClose }) {
+export function Visor({ video: v_, onClose }) {
   const { titulo, marca, archivos, capitulos, transcripcion } = v_
   const root = useRef(null)
   const close = useRef(null)
