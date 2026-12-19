@@ -60,6 +60,56 @@ export const VIDEOS_TEMAS = [
       + 'Estadística: la frecuencia es cuántas veces se repite cada dato. Perro 5 (0,5), Gato 3 (0,3), Pez 2 (0,2); total 10 y 1. '
       + 'Una regla clara vale más que diez cuentas. Ahora practicá en tu curso.',
   },
+  {
+    id: '2do-cuatrimestre-1',
+    curso: '2',
+    cuatrimestre: 1,
+    visible: false,
+    titulo: '2.º año · 1.er cuatrimestre',
+    marca: 'los 5 temas',
+    duracion: 80,
+    archivos: archivos('2do-cuatrimestre-1'),
+    capitulos: [
+      { id: 'enteros', t: 4, label: '01 Enteros', nombre: 'Enteros' },
+      { id: 'racionales', t: 18, label: '02 Racionales', nombre: 'Racionales' },
+      { id: 'sumas-algebraicas', t: 32, label: '03 Sumas algebraicas', nombre: 'Sumas algebraicas' },
+      { id: 'expresiones-algebraicas', t: 46, label: '04 Expresiones algebraicas', nombre: 'Expresiones algebraicas' },
+      { id: 'notacion-cientifica', t: 60, label: '05 Notación científica', nombre: 'Notación científica' },
+    ],
+    recordar: 'Cuidá los signos y revisá cada paso.',
+    transcripcion: '2.º año, 1.er cuatrimestre: 5 temas, 5 reglas para recordar. '
+      + 'Enteros: al multiplicar o dividir, signos iguales dan más y distintos dan menos. 6 · (−3) + 20 : (−5) = −18 + (−4) = −22. '
+      + 'Racionales: igualá denominadores con el M.C.M. y sumá numeradores. 3/4 − 1/6 + 1/3 = 9/12 − 2/12 + 4/12 = 11/12. Ojo: el denominador común no se suma. '
+      + 'Sumas algebraicas: un menos delante del paréntesis cambia todos los signos de adentro. 12 − (5 − 9) + (−3) = 12 − 5 + 9 − 3 = 13. Ojo: el menos cambia también el 9, no solo el 5. '
+      + 'Expresiones algebraicas: multiplicá cada término y sumá solo los términos semejantes. 3x · (x − 2) + 4x² = 3x² − 6x + 4x² = 7x² − 6x. Ojo: x · x es x², no 2x. '
+      + 'Notación científica: un número entre 1 y 10, multiplicado por una potencia de 10. 45.300.000: la coma se corre 7 lugares, es 4,53 · 10⁷. '
+      + 'Cuidá los signos y revisá cada paso. Ahora practicá en tu curso.',
+  },
+  {
+    id: '3ro-cuatrimestre-1',
+    curso: '3',
+    cuatrimestre: 1,
+    visible: false,
+    titulo: '3.er año · 1.er cuatrimestre',
+    marca: 'los 5 temas',
+    duracion: 80,
+    archivos: archivos('3ro-cuatrimestre-1'),
+    capitulos: [
+      { id: 'calculos-combinados', t: 4, label: '01 Cálculos combinados', nombre: 'Cálculos combinados' },
+      { id: 'ecuaciones', t: 18, label: '02 Ecuaciones', nombre: 'Ecuaciones' },
+      { id: 'perimetro-area', t: 32, label: '03 Perímetro y área', nombre: 'Perímetro y área' },
+      { id: 'productos-especiales', t: 46, label: '04 Productos especiales', nombre: 'Productos especiales' },
+      { id: 'recta-numerica', t: 60, label: '05 Recta numérica', nombre: 'Recta numérica' },
+    ],
+    recordar: 'Un paso por vez, y siempre verificá.',
+    transcripcion: '3.er año, 1.er cuatrimestre: 5 temas, 5 reglas para recordar. '
+      + 'Cálculos combinados: paréntesis, potencias y raíces, después multiplicación y división, y al final suma y resta. 3² − (12 − 4) : 2 + √25 = 9 − 8 : 2 + 5 = 9 − 4 + 5 = 10. Ojo: primero 8 : 2; recién después se resta. '
+      + 'Ecuaciones: lo que suma pasa restando; lo que multiplica pasa dividiendo. 3(x − 2) + 5 = 2x + 9 → 3x − 1 = 2x + 9 → x = 10. Ojo: el 3 multiplica a x y también al −2. '
+      + 'Perímetro y área: el perímetro es la suma de los lados y el área, base por altura. Rectángulo de 9 cm por 4 cm: P = 2 · (9 + 4) = 26 cm y A = 9 · 4 = 36 cm². '
+      + 'Productos especiales: cuadrado de un binomio, (a + b)² = a² + 2ab + b². (x + 4)² = x² + 2 · x · 4 + 4² = x² + 8x + 16. Ojo: (x + 4)² no es x² + 16. '
+      + 'Recta numérica: ubicá la raíz entre los cuadrados perfectos más cercanos. √16 < √20 < √25, o sea 4 < √20 < 5: √20 está entre 4 y 5. '
+      + 'Un paso por vez, y siempre verificá. Ahora practicá en tu curso.',
+  },
 ]
 
 // Los que se pueden mostrar: con la bandera encendida y, si se indica, de ese curso y cuatrimestre.
