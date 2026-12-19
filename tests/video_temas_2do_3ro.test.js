@@ -1,15 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import v2 from '../scripts/video_temas/datos/2do-cuatrimestre-1.mjs'
 import v3 from '../scripts/video_temas/datos/3ro-cuatrimestre-1.mjs'
-import { EXTRA as X2 } from '../scripts/video_temas/datos/2do-cuatrimestre-1.mjs'
 import { EXTRA as X3 } from '../scripts/video_temas/datos/3ro-cuatrimestre-1.mjs'
 import { GANCHO, BLOQUE, OJO, T_PUERTA, tPasos, tResultado, cuadros, duracion } from '../scripts/video_temas/linea.mjs'
 import { VIDEOS_TEMAS, videosVisibles } from '../src/video/temasData.js'
-import { SECTION_2A } from '../src/intensificacion/data/2A.js'
 import { SECTION_3A } from '../src/intensificacion/data/3A.js'
 
 const palabras = (s) => s.split(/\s+/).filter((p) => /[\p{L}\d]/u.test(p)).length
-const casos = [[v2, SECTION_2A, 'Videos de 2.º año'], [v3, SECTION_3A, 'Videos de 3.er año']]
+// El 2.º año (1.er y 2.º cuatrimestre) se prueba en tests/video_temas.test.js.
+const casos = [[v3, SECTION_3A, 'Videos de 3.er año']]
 
 describe.each(casos)('%3$s · 1.er cuatrimestre', (video, seccion) => {
   it('tamaño, cuadros y temas del sitio', () => {
@@ -38,11 +36,6 @@ describe.each(casos)('%3$s · 1.er cuatrimestre', (video, seccion) => {
 })
 
 describe('cuentas verificadas', () => {
-  it('2.º año', () => {
-    expect(X2.E.res).toBe(-22); expect(X2.Q.num).toBe(11); expect(X2.Q.den).toBe(12)
-    expect(X2.S.res).toBe(13); expect([X2.X.c2, X2.X.c1]).toEqual([7, -6])
-    expect(X2.N.coef).toBe('4,53'); expect(X2.N.exp).toBe(7)
-  })
   it('3.er año', () => {
     expect(X3.C.res).toBe(10); expect(X3.E.x).toBe(10)
     expect([X3.R.per, X3.R.area]).toEqual([26, 36])

@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest'
 import video from '../scripts/video_temas/datos/1ro-cuatrimestre-2.mjs'
 import { EXTRA } from '../scripts/video_temas/datos/1ro-cuatrimestre-2.mjs'
 import video1, { EXTRA as EXTRA1 } from '../scripts/video_temas/datos/1ro-cuatrimestre-1.mjs'
+import video2do, { EXTRA as EXTRA2 } from '../scripts/video_temas/datos/2do-cuatrimestre-2.mjs'
+import video2do1, { EXTRA as EXTRA21 } from '../scripts/video_temas/datos/2do-cuatrimestre-1.mjs'
+import { inicios, bloqueDe, ojoDe, tPuertaDe, tCaminaDe, finBloques } from '../scripts/video_temas/linea.mjs'
 import { FPS, GANCHO, BLOQUE, CIERRE, OJO, T_PUERTA, T_CAMINA, tPasos, tResultado, cuadros, duracion, pasosDe } from '../scripts/video_temas/linea.mjs'
 
 const palabras = (s) => s.split(/\s+/).filter((p) => /[\p{L}\d]/u.test(p)).length
@@ -120,5 +123,164 @@ describe('video 1 · 1.º año · 1.er cuatrimestre', () => {
     expect(v.capitulos.map((c) => c.nombre)).toEqual(video1.temas.map((t) => t.nombre))
     v.capitulos.forEach((c, i) => expect(c.t).toBe(GANCHO + i * BLOQUE))
     expect(v.recordar).toBe(video1.cierre.frase.join(' '))
+  })
+})
+
+describe('línea de tiempo con temas de distinto largo', () => {
+  it('un tema de hasta 3 pasos dura BLOQUE; cada paso de más suma 2,4 s', () => {
+    ;[...video1.temas, ...video.temas].forEach((t) => expect(bloqueDe(t)).toBe(BLOQUE)) // los videos de 1.º no cambian
+    const t5 = { nombre: 'x', regla: 'x', filas: [['a'], ['b'], ['c'], ['d'], ['e']] }
+    expect(pasosDe(t5)).toBe(5)
+    expect(bloqueDe(t5)).toBeCloseTo(BLOQUE + 4.8, 9)
+    expect(tPasos(t5)).toHaveLength(5)
+    expect(tResultado(t5)).toBeLessThan(tPuertaDe(t5))
+  })
+})
+
+describe('video · 2.º año · 2.º cuatrimestre', () => {
+  it('tamaño y cantidad de cuadros', () => {
+    const bloques = video2do.temas.map(bloqueDe)
+    expect(bloques).toEqual([18.8, 16.4, 16.4, 18.8, 16.4])
+    expect(duracion(video2do)).toBeCloseTo(GANCHO + bloques.reduce((a, b) => a + b, 0) + CIERRE, 6)
+    expect(duracion(video2do)).toBeCloseTo(96.8, 6)
+    expect(cuadros(video2do)).toBe(2904)
+    expect(cuadros(video2do)).toBe(Math.round(duracion(video2do) * FPS))
+    expect(finBloques(video2do)).toBeCloseTo(duracion(video2do) - CIERRE, 6)
+  })
+  it('temas del 2.º cuatrimestre del sitio', async () => {
+    const { SECTION_2A } = await import('../src/intensificacion/data/2A.js')
+    const topics = SECTION_2A.terms.find((t) => t.id === '2').topics.split(' · ')
+    expect(video2do.temas.map((t) => t.nombre)).toEqual(topics)
+  })
+  it('cuentas verificadas', () => {
+    const { E, I, F, S } = EXTRA2
+    expect(E.x).toBe(8); expect(E.ladoIzq).toBe(17); expect(E.x + E.d).toBe(17) // 2 · 11 − 5 = 8 + 9
+    expect(2 * (8 + 3) - 5).toBe(8 + 9)
+    expect(I.r).toEqual({ x: -3, signo: '<' }) // dividir por −2 invierte el signo
+    expect(5 - 2 * -4 > 11).toBe(true); expect(5 - 2 * -3 > 11).toBe(false); expect(5 - 2 * -2 > 11).toBe(false) // −3 no entra
+    expect(F.r.ordenada).toBe(-8); expect(F.r.raiz).toBe(2); expect(F.r.en(2)).toBe(0); expect(F.r.en(0)).toBe(-8)
+    expect(S.t.total).toBe(10)
+    expect(S.t.filas.map((x) => x.F)).toEqual([2, 7, 10]) // la última F es el total
+    expect(S.t.filas.map((x) => x.fr)).toEqual([0.2, 0.5, 0.3]); expect(S.t.filas.map((x) => x.pct)).toEqual([20, 50, 30])
+    expect(textoPlano(video2do.temas[0].filas[3])).toBe('Verifico: 2 · 11 − 5 = 17 = 8 + 9')
+    expect(textoPlano(video2do.temas[0].filas[0])).toBe('2(x + 3) − 5 = x + 9')
+    expect(video2do.temas[3].tabla.filas).toEqual([['0', '2', '2', '0,2', '20'], ['1', '5', '7', '0,5', '50'], ['2', '3', '10', '0,3', '30']])
+    expect(video2do.temas[3].tabla.total).toEqual(['Total', '10', '—', '1', '100'])
+  })
+  it('límite de palabras por pantalla (reglas y advertencias)', () => {
+    video2do.temas.forEach((t) => { expect(palabras(t.regla)).toBeLessThanOrEqual(14); if (t.ojo) expect(palabras(t.ojo)).toBeLessThanOrEqual(14) })
+    expect(palabras(video2do.cierre.frase.join(' '))).toBeLessThanOrEqual(10)
+    expect(palabras(video2do.gancho.join(' '))).toBeLessThanOrEqual(14)
+  })
+  it('tiempo mínimo en pantalla: pasos separados, resultado antes de la puerta y «Ojo» de 3,5 s o más', () => {
+    video2do.temas.forEach((t) => {
+      const p = tPasos(t); expect(p).toHaveLength(pasosDe(t))
+      p.slice(1).forEach((x, i) => expect(x - p[i]).toBeGreaterThanOrEqual(2.4 - 1e-9))
+      if (t.ojo) { const o = ojoDe(t); expect(o[1] - o[0]).toBeGreaterThanOrEqual(3.5); expect(o[0]).toBeGreaterThan(tResultado(t)) }
+      expect(tResultado(t)).toBeLessThan(tPuertaDe(t))
+      expect(tCaminaDe(t)).toBeLessThan(bloqueDe(t))
+      expect(bloqueDe(t) - 0.2).toBeGreaterThanOrEqual(3.5) // la regla está todo el bloque
+    })
+  })
+  it('sin ejercicios reales del sitio (Modelo 2026, Examen 1)', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync(new URL('../scripts/video_temas/datos/2do-cuatrimestre-2.mjs', import.meta.url), 'utf8')
+    expect(src).not.toMatch(/Modelo 2026|Examen 1/)
+    ;['12x + 21', '5x + 6', '3x + 1', '2x + 1)', 'x - 2) - 1', 'x - 1) - 3', 'y = -3x', 'y = -2x', '-2 + 2x', '[1, 1]', 'Libros', 'Horas'].forEach((x) => expect(src.includes(x), x).toBe(false))
+  })
+  it('sitio: cerrado a los alumnos y coherente con el video', async () => {
+    const { VIDEOS_TEMAS, videosVisibles } = await import('../src/video/temasData.js')
+    const v = VIDEOS_TEMAS.find((x) => x.id === video2do.id)
+    expect(v.visible).toBe(false)
+    expect(videosVisibles({ curso: '2', cuatrimestre: 2 }, [{ ...v, visible: true }])).toHaveLength(1)
+    expect(videosVisibles({ curso: '2', cuatrimestre: 1 }, [{ ...v, visible: true }])).toHaveLength(0)
+    expect(videosVisibles({ curso: '1', cuatrimestre: 2 }, [{ ...v, visible: true }])).toHaveLength(0)
+    expect(v.duracion).toBeCloseTo(duracion(video2do), 6)
+    expect(v.capitulos.map((c) => c.nombre)).toEqual(video2do.temas.map((t) => t.nombre))
+    v.capitulos.forEach((c, i) => expect(c.t).toBeCloseTo(inicios(video2do)[i], 6))
+    expect(v.recordar).toBe(video2do.cierre.frase.join(' '))
+  })
+  it('los archivos del video existen y el de 720p pesa menos de 6 MB', async () => {
+    const { existsSync, statSync } = await import('node:fs')
+    const dir = 'public/video/temas/2do-cuatrimestre-2'
+    ;['video.mp4', 'video.webm', 'video-1080.mp4', 'poster.webp', 'thumb.webp'].forEach((f) => expect(existsSync(`${dir}/${f}`), f).toBe(true))
+    expect(statSync(`${dir}/video.mp4`).size).toBeLessThan(6 * 1024 * 1024)
+  })
+})
+
+describe('video · 2.º año · 1.er cuatrimestre', () => {
+  it('tamaño y cantidad de cuadros', () => {
+    const bloques = video2do1.temas.map(bloqueDe)
+    expect(bloques).toEqual([14, 14, 16.4, 14, 14])
+    expect(duracion(video2do1)).toBeCloseTo(GANCHO + bloques.reduce((a, b) => a + b, 0) + CIERRE, 6)
+    expect(duracion(video2do1)).toBeCloseTo(82.4, 6)
+    expect(cuadros(video2do1)).toBe(2472)
+    expect(cuadros(video2do1)).toBe(Math.round(duracion(video2do1) * FPS))
+  })
+  it('temas del 1.er cuatrimestre del sitio', async () => {
+    const { SECTION_2A } = await import('../src/intensificacion/data/2A.js')
+    const topics = SECTION_2A.terms.find((t) => t.id === '1').topics.split(' · ')
+    expect(video2do1.temas.map((t) => t.nombre)).toEqual(topics)
+  })
+  it('cuentas verificadas', () => {
+    const { A, Q, S, P, N } = EXTRA21
+    expect(A.p1).toBe(9); expect(A.p2).toBe(8); expect(A.q).toBe(-3); expect(A.total).toBe(-10)
+    expect((-3) ** 2 - 2 ** 3 * 2 + 12 / -4).toBe(-10)
+    expect(-(3 ** 2)).toBe(-9) // −3² ≠ (−3)²
+    expect(Q.pot).toEqual([1, 4]); expect(Q.dec).toEqual([1, 2]); expect(Q.cociente).toEqual([1, 6]) // 2⁻² = 1/4; 0,5 : 3 = 1/6
+    expect(Q.a).toEqual([3, 12]); expect(Q.b).toEqual([2, 12]); expect(Q.total).toEqual([5, 12])
+    expect(2 ** -2 + 0.5 / 3).toBeCloseTo(5 / 12, 12)
+    expect(S.k).toBe(15); expect(S.m).toBe(6)
+    expect(15 - (6 + 4) - (6 - 10)).toBe(9) // reemplazando m = 6
+    expect(P.terminos).toEqual([[2, 3], [8, 2], [-1, 2], [-4, 1]])
+    expect(P.reducido).toEqual([[2, 3], [7, 2], [-4, 1]])
+    ;[-3, -1, 0, 2, 4].forEach((x) => expect((2 * x * x - x) * (x + 4)).toBe(2 * x ** 3 + 7 * x ** 2 - 4 * x))
+    expect(N.n).toBe(3200000); expect(N.sci).toEqual({ coef: '3,2', exp: 6 })
+    expect(3.2 * 10 ** 6).toBe(3200000)
+    expect(textoPlano(video2do1.temas[0].filas.at(-1))).toBe('9 − 16 − 3 = −10')
+    expect(textoPlano(video2do1.temas[2].filas[1])).toBe('15 − m − 4 − 6 + 10 = 9')
+    expect(textoPlano(video2do1.temas[2].filas.at(-1))).toBe('m = 6')
+    expect(textoPlano(video2do1.temas[4].filas[0])).toBe('3.200.000 = 3,2 · 1.000.000')
+  })
+  it('límite de palabras por pantalla (reglas, advertencias y enunciados)', () => {
+    video2do1.temas.forEach((t) => {
+      expect(palabras(t.regla)).toBeLessThanOrEqual(14)
+      if (t.ojo) expect(palabras(t.ojo)).toBeLessThanOrEqual(14)
+      if (t.contexto) expect(palabras(t.contexto)).toBeLessThanOrEqual(14)
+    })
+    expect(palabras(video2do1.cierre.frase.join(' '))).toBeLessThanOrEqual(10)
+    expect(palabras(video2do1.gancho.join(' '))).toBeLessThanOrEqual(14)
+  })
+  it('tiempo mínimo en pantalla: pasos separados, resultado antes de la puerta y «Ojo» de 3,5 s o más', () => {
+    video2do1.temas.forEach((t) => {
+      const p = tPasos(t); expect(p).toHaveLength(pasosDe(t))
+      p.slice(1).forEach((x, i) => expect(x - p[i]).toBeGreaterThanOrEqual(2.4 - 1e-9))
+      if (t.ojo) { const o = ojoDe(t); expect(o[1] - o[0]).toBeGreaterThanOrEqual(3.5); expect(o[0]).toBeGreaterThan(tResultado(t)) }
+      expect(tResultado(t)).toBeLessThan(tPuertaDe(t))
+      expect(tCaminaDe(t)).toBeLessThan(bloqueDe(t))
+    })
+  })
+  it('sin ejercicios reales del sitio (Modelo 2026, Examen 1)', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync(new URL('../scripts/video_temas/datos/2do-cuatrimestre-1.mjs', import.meta.url), 'utf8')
+    expect(src).not.toMatch(/Modelo 2026|Examen 1/)
+    ;['4,6', '4,5', '3,84', '150', '(8 + 3)', '(4 + 9)', '(x² − 3x)', '(x² − 4x)', '(4x² + 3x − 5)', '(3x² + 2x − 4)', '8⁰', '5⁻¹', '4⁻¹', '√8', '√2'].forEach((x) => expect(src.includes(x), x).toBe(false))
+  })
+  it('sitio: cerrado a los alumnos y coherente con el video', async () => {
+    const { VIDEOS_TEMAS, videosVisibles } = await import('../src/video/temasData.js')
+    const v = VIDEOS_TEMAS.find((x) => x.id === video2do1.id)
+    expect(v.visible).toBe(false)
+    expect(videosVisibles({ curso: '2', cuatrimestre: 1 }, [{ ...v, visible: true }])).toHaveLength(1)
+    expect(videosVisibles({ curso: '2', cuatrimestre: 2 }, [{ ...v, visible: true }])).toHaveLength(0)
+    expect(v.duracion).toBeCloseTo(duracion(video2do1), 6)
+    expect(v.capitulos.map((c) => c.nombre)).toEqual(video2do1.temas.map((t) => t.nombre))
+    v.capitulos.forEach((c, i) => expect(c.t).toBeCloseTo(inicios(video2do1)[i], 6))
+    expect(v.recordar).toBe(video2do1.cierre.frase.join(' '))
+  })
+  it('los archivos del video existen y el de 720p pesa menos de 6 MB', async () => {
+    const { existsSync, statSync } = await import('node:fs')
+    const dir = 'public/video/temas/2do-cuatrimestre-1'
+    ;['video.mp4', 'video.webm', 'video-1080.mp4', 'poster.webp', 'thumb.webp'].forEach((f) => expect(existsSync(`${dir}/${f}`), f).toBe(true))
+    expect(statSync(`${dir}/video.mp4`).size).toBeLessThan(6 * 1024 * 1024)
   })
 })

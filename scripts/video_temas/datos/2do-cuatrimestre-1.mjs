@@ -1,100 +1,105 @@
-// Video · 2.º año · 1.er cuatrimestre. Ejercicios inventados (no son de ninguna práctica ni examen).
-// Nodos de expresión (ver matematica.js): texto | { r } raíz | { f: [num, den] } fracción | { p: [base, exp] } potencia | { h: nodos } resaltado.
-// Todo número que se dibuja sale de las cuentas de abajo; si una cuenta no cierra, el archivo falla al cargar.
-import { mcm, mcd, miles } from '../calc.mjs'
+// Video · 2.º año · 1.er cuatrimestre (Enteros · Racionales · Sumas algebraicas · Expresiones algebraicas · Notación científica).
+// Ejercicios inventados: no son de ninguna práctica ni examen. Todo número que se dibuja sale de las cuentas de abajo (calc.mjs).
+import { racional, sumaR, prodR, divR, potR, mcm, multPoli, evalPoli, distributiva, cientifica, conPuntos } from '../calc.mjs'
 
 const exigir = (ok, msg) => { if (!ok) throw new Error('Cuenta que no cierra: ' + msg) }
-const ent = (n) => (n < 0 ? `−${-n}` : String(n))
-const par = (n) => (n < 0 ? `(${ent(n)})` : ent(n))
+const m = (n) => (n < 0 ? `−${-n}` : String(n)) // signo menos tipográfico
+const fr = ([n, d]) => ({ f: [m(n), String(d)] })
+// Polinomio en x como nodos: [[coef, grado], ...] → 2x³ + 7x² − 4x
+const xp = (g) => (g === 0 ? [] : g === 1 ? ['x'] : [{ p: ['x', String(g)] }])
+const poli = (ts) => ts.flatMap(([c, g], i) => [i ? (c < 0 ? ' − ' : ' + ') : (c < 0 ? '−' : ''), ...(Math.abs(c) === 1 && g > 0 ? [] : [String(Math.abs(c))]), ...xp(g)])
 
-// Enteros: 6 · (−3) + 20 : (−5)
-const E = { a: 6, b: -3, c: 20, d: -5 }
-E.p1 = E.a * E.b; E.p2 = E.c / E.d; E.res = E.p1 + E.p2
-exigir(Number.isInteger(E.p2) && E.res === -22, 'enteros')
+// Enteros: (−3)² − 2³ · 2 + 12 : (−4)
+const A = { a: -3, b: 2, c: 12, d: -4 }
+A.p1 = A.a ** 2; A.p2 = A.b ** 3; A.q = A.c / A.d; A.prod = A.p2 * 2; A.total = A.p1 - A.prod + A.q
+exigir(Number.isInteger(A.q) && A.total === -10 && -(3 ** 2) !== A.a ** 2, 'enteros')
 
-// Racionales: 3/4 − 1/6 + 1/3
-const Q = { f: [[3, 4], [-1, 6], [1, 3]] }
-Q.den = Q.f.reduce((m, [, d]) => mcm(m, d), 1)
-Q.nums = Q.f.map(([n, d]) => n * (Q.den / d)); Q.num = Q.nums.reduce((s, x) => s + x, 0)
-exigir(mcd(Math.abs(Q.num), Q.den) === 1 && Math.abs(Q.num / Q.den - (3 / 4 - 1 / 6 + 1 / 3)) < 1e-12, 'racionales')
-const termFrac = (n, d, primero) => [primero ? (n < 0 ? '−' : '') : n < 0 ? ' − ' : ' + ', { f: [String(Math.abs(n)), String(d)] }]
+// Racionales: 2⁻² + 0,5 : 3
+const Q = {}
+Q.pot = potR([2, 1], -2); Q.dec = racional(5, 10); Q.cociente = divR(Q.dec, [3, 1])
+const den = mcm(Q.pot[1], Q.cociente[1])
+Q.a = [Q.pot[0] * (den / Q.pot[1]), den]; Q.b = [Q.cociente[0] * (den / Q.cociente[1]), den]
+Q.total = sumaR(Q.pot, Q.cociente)
+exigir(Q.pot.join() === '1,4' && Q.cociente.join() === '1,6' && Q.total.join() === '5,12' && Q.a[0] + Q.b[0] === 5 && Math.abs(2 ** -2 + 0.5 / 3 - 5 / 12) < 1e-12, 'racionales')
 
-// Sumas algebraicas: 12 − (5 − 9) + (−3), quitando paréntesis
-const S = { a: 12, b: 5, c: 9, d: -3 }
-S.sinPar = [S.a, -S.b, +S.c, S.d]; S.res = S.sinPar.reduce((s, x) => s + x, 0)
-exigir(S.res === S.a - (S.b - S.c) + S.d && S.res === 13, 'sumas algebraicas')
-const signado = (xs) => xs.map((x, i) => (i === 0 ? ent(x) : x < 0 ? ` − ${-x}` : ` + ${x}`)).join('')
+// Sumas algebraicas: 15 − (m + 4) − (6 − 10) = 9
+const S = { a: 15, b: 4, c: 6, d: 10, e: 9 }
+S.k = S.a - S.b - S.c + S.d // lo que queda sin m
+S.m = S.k - S.e
+exigir(S.a - (S.m + S.b) - (S.c - S.d) === S.e, 'sumas algebraicas: no verifica al reemplazar')
 
-// Expresiones algebraicas: 3x · (x − 2) + 4x²  →  7x² − 6x
-const X = { k: 3, m: -2, q: 4 }
-X.c2 = X.k + X.q; X.c1 = X.k * X.m
-for (const x of [1, 2, 3, 5, 7]) exigir(X.k * x * (x + X.m) + X.q * x * x === X.c2 * x * x + X.c1 * x, 'expresión reducida')
+// Expresiones algebraicas: (2x² − x) · (x + 4)
+const P = { p: { 2: 2, 1: -1 }, q: { 1: 1, 0: 4 } }
+P.terminos = distributiva(P.p, P.q)
+P.r = multPoli(P.p, P.q)
+P.reducido = Object.entries(P.r).filter(([, c]) => c !== 0).sort((x, y) => y[0] - x[0]).map(([g, c]) => [c, +g])
+exigir([-2, -1, 0, 1, 2, 3, 5].every((x) => evalPoli(P.r, x) === (2 * x * x - x) * (x + 4)) && P.reducido.join(';') === '2,3;7,2;-4,1', 'polinomios')
 
-// Notación científica: 45 300 000
-const N = { n: 45300000 }
-N.digitos = String(N.n).length; N.exp = N.digitos - 1; N.coef = String(N.n / 10 ** N.exp).replace('.', ',')
-exigir(Math.abs(Number(N.coef.replace(',', '.')) * 10 ** N.exp - N.n) < 1e-6 && N.exp === 7, 'notación científica')
+// Notación científica: una galaxia a 3.200.000 años luz
+const N = { n: 3200000 }
+N.sci = cientifica(N.n)
+exigir(N.sci.coef === '3,2' && N.sci.exp === 6 && 3.2 * 10 ** 6 === N.n && String(N.n).length - 1 === N.sci.exp, 'notación científica')
 
-export const EXTRA = { E, Q, S, X, N }
-const x2 = { p: ['x', '2'] }
+export const EXTRA = { A, Q, S, P, N }
 
 export default {
   id: '2do-cuatrimestre-1',
   curso: '2',
   cuatrimestre: 1,
-  titulo: '2.º año · 1.er cuatrimestre: los 5 temas en 80 segundos',
-  gancho: ['2.º año · 1.er cuatrimestre:', `${5} temas, ${5} reglas para recordar.`],
+  titulo: '2.º año · 1.er cuatrimestre: los 5 temas en 82 segundos',
+  gancho: ['2.º año · 1.er cuatrimestre:', '5 temas, 5 reglas para recordar.'],
   temas: [
     {
       nombre: 'Enteros',
-      regla: 'Al multiplicar o dividir: signos iguales dan +, distintos dan −.',
-      ojo: null,
+      regla: 'Primero potencias y raíces; después · y :; al final, + y −.',
+      ojo: `Ojo: −3² = −9, pero (−3)² = ${A.p1}.`,
       filas: [
-        [`${E.a} · ${par(E.b)} + ${E.c} : ${par(E.d)}`],
-        [`= ${ent(E.p1)} + ${par(E.p2)}`],
-        ['= ', { h: [ent(E.res)] }],
+        [{ p: [`(${m(A.a)})`, '2'] }, ' − ', { p: [String(A.b), '3'] }, ` · 2 + ${A.c} : (${m(A.d)})`],
+        [`${A.p1} − ${A.p2} · 2 + (${m(A.q)})`],
+        [`${A.p1} − ${A.prod} − ${-A.q} = `, { h: [m(A.total)] }],
       ],
     },
     {
       nombre: 'Racionales',
-      regla: 'Igualá denominadores con el M.C.M. y sumá numeradores.',
-      ojo: 'Ojo: el denominador común no se suma.',
+      regla: 'Decimales a fracción. Exponente negativo: invertí la base.',
+      ojo: 'Ojo: 2 elevado a −2 es 1/4, no −4.',
       filas: [
-        Q.f.flatMap(([n, d], i) => termFrac(n, d, i === 0)),
-        ['= ', ...Q.f.flatMap((_, i) => termFrac(Q.nums[i], Q.den, i === 0))],
-        ['= ', { h: [{ f: [String(Q.num), String(Q.den)] }] }],
+        [{ p: ['2', '−2'] }, ' + 0,5 : 3'],
+        [fr(Q.pot), ' + ', fr(Q.dec), ' · ', fr([1, 3]), ' = ', fr(Q.pot), ' + ', fr(Q.cociente)],
+        ['= ', fr(Q.a), ' + ', fr(Q.b), ' = ', { h: [fr(Q.total)] }],
       ],
     },
     {
       nombre: 'Sumas algebraicas',
-      regla: 'Un menos delante del paréntesis cambia todos los signos de adentro.',
-      ojo: 'Ojo: el − cambia también el 9, no solo el 5.',
+      regla: 'Un signo − delante del paréntesis cambia el signo de todo lo de adentro.',
+      ojo: `Ojo: −(${S.c} − ${S.d}) = −${S.c} + ${S.d}: cambian los dos signos.`,
       filas: [
-        [`${S.a} − (${S.b} − ${S.c}) + ${par(S.d)}`],
-        [`= ${signado(S.sinPar)}`],
-        ['= ', { h: [ent(S.res)] }],
+        [`${S.a} − (m + ${S.b}) − (${S.c} − ${S.d}) = ${S.e}`],
+        [`${S.a} − m − ${S.b} − ${S.c} + ${S.d} = ${S.e}`],
+        [`${S.k} − m = ${S.e}`],
+        ['m = ', { h: [String(S.m)] }],
       ],
     },
     {
       nombre: 'Expresiones algebraicas',
-      regla: 'Multiplicá cada término y sumá solo los términos semejantes.',
-      ojo: 'Ojo: x · x es x², no 2x.',
+      regla: 'Distributiva: multiplicá cada término por cada término. Después, reducí.',
+      ojo: `Ojo: sumá solo términos semejantes: ${P.terminos[1][0]}x² − x² = ${P.r[2]}x².`,
       filas: [
-        [`${X.k}x · (x − ${-X.m}) + ${X.q}`, x2],
-        [`= ${X.k}`, x2, ` − ${-X.c1}x + ${X.q}`, x2],
-        ['= ', { h: [`${X.c2}`, x2, ` − ${-X.c1}x`] }],
+        ['(', ...poli([[2, 2], [-1, 1]]), ') · (', ...poli([[1, 1], [4, 0]]), ')'],
+        poli(P.terminos),
+        ['= ', { h: poli(P.reducido) }],
       ],
     },
     {
       nombre: 'Notación científica',
-      regla: 'Un número entre 1 y 10, multiplicado por una potencia de 10.',
-      ojo: null,
+      regla: 'Un número entre 1 y 10 por una potencia de 10.',
+      ojo: 'Ojo: el exponente es la cantidad de lugares que corrés la coma.',
+      contexto: `Una galaxia está a ${conPuntos(N.n)} años luz.`,
       filas: [
-        [miles(N.n)],
-        [`La coma se corre ${N.exp} lugares`],
-        ['= ', { h: [`${N.coef} · `, { p: ['10', String(N.exp)] }] }],
+        [`${conPuntos(N.n)} = ${N.sci.coef} · ${conPuntos(10 ** N.sci.exp)}`],
+        ['= ', { h: [`${N.sci.coef} · `, { p: ['10', String(N.sci.exp)] }] }],
       ],
     },
   ],
-  cierre: { frase: ['Cuidá los signos', 'y revisá cada paso.'], invitacion: 'Ahora practicá en tu curso.' },
+  cierre: { frase: ['Entendé la regla,', 'después calculá.'], invitacion: 'Ahora practicá en tu curso.' },
 }

@@ -1,5 +1,5 @@
 // Dibujo de expresiones matemáticas sobre canvas 2D: texto, raíz (con índice opcional), fracción, potencia y resaltado.
-// Nodo: string | { r: nodos, i?: índice } | { f: [nodos, nodos] } | { p: [nodos, nodos] } | { h: nodos }
+// Nodo: string | { r: nodos, i?: índice } | { f: [nodos, nodos] } | { p: [nodos, nodos] } | { h: nodos } | { inf: true } (∞)
 // Cada medida devuelve { w, a, d, dibujar(x, base) } con a/d = alto sobre y bajo la línea base.
 export function crearMatematica(c, { fuente, TINTA, RESALTA }) {
   const lista = (n) => (Array.isArray(n) ? n : [n])
@@ -24,6 +24,18 @@ export function crearMatematica(c, { fuente, TINTA, RESALTA }) {
         dibujar: (x, base) => {
           if (hl > 0) { c.fillStyle = RESALTA; c.beginPath(); c.roundRect(x, base - m.a - pad * 0.7, (m.w + pad * 2) * Math.min(1, hl), m.a + m.d + pad * 1.4, 14); c.fill() }
           m.dibujar(x + pad, base)
+        },
+      }
+    }
+    if (n.inf) { // ∞ como lemniscata: Figtree (subconjunto latino) no trae el símbolo
+      const A = px * 0.4, w = A * 2 + px * 0.16
+      return {
+        w, a: px * 0.5, d: 0,
+        dibujar: (x, base) => {
+          const cx = x + w / 2, cy = base - px * 0.27
+          c.save(); c.strokeStyle = TINTA; c.lineWidth = px * 0.085; c.lineJoin = 'round'; c.beginPath()
+          for (let k = 0; k <= 80; k++) { const t = (k / 80) * Math.PI * 2, q = 1 + Math.sin(t) ** 2, X = cx + (A * Math.cos(t)) / q, Y = cy + (A * Math.sin(t) * Math.cos(t)) / q; k ? c.lineTo(X, Y) : c.moveTo(X, Y) }
+          c.closePath(); c.stroke(); c.restore()
         },
       }
     }

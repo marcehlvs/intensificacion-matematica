@@ -67,23 +67,50 @@ export const VIDEOS_TEMAS = [
     visible: false,
     titulo: '2.º año · 1.er cuatrimestre',
     marca: 'los 5 temas',
-    duracion: 80,
+    duracion: 82.4,
     archivos: archivos('2do-cuatrimestre-1'),
+    // Segundo en que empieza cada tema (los temas con más pasos duran más).
     capitulos: [
       { id: 'enteros', t: 4, label: '01 Enteros', nombre: 'Enteros' },
       { id: 'racionales', t: 18, label: '02 Racionales', nombre: 'Racionales' },
       { id: 'sumas-algebraicas', t: 32, label: '03 Sumas algebraicas', nombre: 'Sumas algebraicas' },
-      { id: 'expresiones-algebraicas', t: 46, label: '04 Expresiones algebraicas', nombre: 'Expresiones algebraicas' },
-      { id: 'notacion-cientifica', t: 60, label: '05 Notación científica', nombre: 'Notación científica' },
+      { id: 'expresiones-algebraicas', t: 48.4, label: '04 Expresiones algebraicas', nombre: 'Expresiones algebraicas' },
+      { id: 'notacion-cientifica', t: 62.4, label: '05 Notación científica', nombre: 'Notación científica' },
     ],
-    recordar: 'Cuidá los signos y revisá cada paso.',
+    recordar: 'Entendé la regla, después calculá.',
     transcripcion: '2.º año, 1.er cuatrimestre: 5 temas, 5 reglas para recordar. '
-      + 'Enteros: al multiplicar o dividir, signos iguales dan más y distintos dan menos. 6 · (−3) + 20 : (−5) = −18 + (−4) = −22. '
-      + 'Racionales: igualá denominadores con el M.C.M. y sumá numeradores. 3/4 − 1/6 + 1/3 = 9/12 − 2/12 + 4/12 = 11/12. Ojo: el denominador común no se suma. '
-      + 'Sumas algebraicas: un menos delante del paréntesis cambia todos los signos de adentro. 12 − (5 − 9) + (−3) = 12 − 5 + 9 − 3 = 13. Ojo: el menos cambia también el 9, no solo el 5. '
-      + 'Expresiones algebraicas: multiplicá cada término y sumá solo los términos semejantes. 3x · (x − 2) + 4x² = 3x² − 6x + 4x² = 7x² − 6x. Ojo: x · x es x², no 2x. '
-      + 'Notación científica: un número entre 1 y 10, multiplicado por una potencia de 10. 45.300.000: la coma se corre 7 lugares, es 4,53 · 10⁷. '
-      + 'Cuidá los signos y revisá cada paso. Ahora practicá en tu curso.',
+      + 'Enteros: primero potencias y raíces; después multiplicaciones y divisiones; al final, sumas y restas. (−3)² − 2³ · 2 + 12 : (−4) = 9 − 8 · 2 + (−3) = 9 − 16 − 3 = −10. Ojo: −3² = −9, pero (−3)² = 9. '
+      + 'Racionales: decimales a fracción; exponente negativo: se invierte la base. 2 elevado a −2 + 0,5 : 3 = 1/4 + 1/2 · 1/3 = 1/4 + 1/6 = 3/12 + 2/12 = 5/12. Ojo: 2 elevado a −2 es 1/4, no −4. '
+      + 'Sumas algebraicas: un signo menos delante del paréntesis cambia el signo de todo lo de adentro. 15 − (m + 4) − (6 − 10) = 9 queda 15 − m − 4 − 6 + 10 = 9, o sea 15 − m = 9, y m = 6. Ojo: −(6 − 10) = −6 + 10: cambian los dos signos. '
+      + 'Expresiones algebraicas: distributiva, multiplicá cada término por cada término; después, reducí. (2x² − x) · (x + 4) = 2x³ + 8x² − x² − 4x = 2x³ + 7x² − 4x. Ojo: sumá solo términos semejantes: 8x² − x² = 7x². '
+      + 'Notación científica: un número entre 1 y 10 por una potencia de 10. Una galaxia está a 3.200.000 años luz: 3.200.000 = 3,2 · 1.000.000 = 3,2 · 10⁶. Ojo: el exponente es la cantidad de lugares que corrés la coma. '
+      + 'Entendé la regla, después calculá. Ahora practicá en tu curso.',
+  },
+  {
+    id: '2do-cuatrimestre-2',
+    curso: '2',
+    cuatrimestre: 2,
+    visible: false,
+    titulo: '2.º año · 2.º cuatrimestre',
+    marca: 'los 5 temas',
+    duracion: 96.8,
+    archivos: archivos('2do-cuatrimestre-2'),
+    // Segundo en que empieza cada tema (los temas con más pasos duran más).
+    capitulos: [
+      { id: 'ecuaciones', t: 4, label: '01 Ecuaciones', nombre: 'Ecuaciones' },
+      { id: 'inecuaciones', t: 22.8, label: '02 Inecuaciones', nombre: 'Inecuaciones' },
+      { id: 'funcion-lineal', t: 39.2, label: '03 Función lineal', nombre: 'Función lineal' },
+      { id: 'estadistica', t: 55.6, label: '04 Estadística', nombre: 'Estadística' },
+      { id: 'triangulos', t: 74.4, label: '05 Triángulos', nombre: 'Triángulos' },
+    ],
+    recordar: 'Entendé la regla, después calculá.',
+    transcripcion: '2.º año, 2.º cuatrimestre: 5 temas, 5 reglas para recordar. '
+      + 'Ecuaciones: despejá x, pasando lo que suma o resta al otro lado. 2(x + 3) − 5 = x + 9 queda 2x + 1 = x + 9, y x = 8. Verifico: 2 · 11 − 5 = 17 = 8 + 9. S = {8}. Ojo: verificá reemplazando en la ecuación original. '
+      + 'Inecuaciones: se resuelven como una ecuación, pero al dividir por un negativo se invierte el signo. 5 − 2x > 11 queda −2x > 6, y x < −3; S = (−∞ ; −3). Ojo: con > o <, el extremo no entra: va paréntesis. '
+      + 'Función lineal: y = mx + b, donde m es la pendiente y b la ordenada al origen. En y = 4x − 8 la pendiente es 4 y la ordenada al origen es −8. Para la raíz, y = 0: 4x = 8, entonces x = 2. Ojo: para la raíz, y = 0; para la ordenada, x = 0. '
+      + 'Estadística: f es cuántas veces se repite cada dato y F es la frecuencia acumulada. Goles en 10 partidos: 0 goles, f = 2, F = 2, fr = 0,2, 20 %; 1 gol, f = 5, F = 7, fr = 0,5, 50 %; 2 goles, f = 3, F = 10, fr = 0,3, 30 %. Total 10. Ojo: fr = f : total y f % = fr · 100. '
+      + 'Triángulos: baricentro, medianas; incentro, bisectrices; circuncentro, mediatrices; ortocentro, alturas. La circunferencia inscripta tiene centro en el incentro y su radio va del incentro al lado, perpendicular. La circunscripta tiene centro en el circuncentro y su radio va del circuncentro a un vértice. '
+      + 'Entendé la regla, después calculá. Ahora practicá en tu curso.',
   },
   {
     id: '3ro-cuatrimestre-1',

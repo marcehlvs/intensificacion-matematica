@@ -5,7 +5,7 @@ import { loadArt } from '../../src/juego/sprites'
 import { iniciarLateral } from '../../src/juego/lateral'
 import { estados, guardianDe, FIN_CAIDA } from '../../src/juego/mapa'
 import { juegoDelCurso } from '../../src/juego/cursos'
-import { FPS, GANCHO, BLOQUE, CIERRE, T_PUERTA, T_CAMINA, OJO, VEL, PARADA, paradaX, pasosDe, tPasos, tResultado, T_RESALTE, duracion } from './linea.mjs'
+import { FPS, GANCHO, CIERRE, VEL, PARADA, paradaX, pasosDe, tPasos, tResultado, T_RESALTE, duracion, inicios, finBloques as finDe, temaEn, bloqueDe, ojoDe, tPuertaDe, tCaminaDe } from './linea.mjs'
 import { crearMatematica } from './matematica.js'
 
 const W = 1920, H = 1080
@@ -65,24 +65,24 @@ const suave = (v) => { const k = lim(v); return k * k * (3 - 2 * k) }
 const rebote = (v) => { const k = lim(v); return 1 - (1 + 9 * k) * Math.exp(-9 * k) }
 const FINAL_X = paradaX(n - 1) + PARADA + 100 // un poco pasada la última puerta, antes del cofre
 const destinoDe = (i) => (i >= n ? FINAL_X : paradaX(i))
-const DUR = duracion(video), ini = (i) => GANCHO + i * BLOQUE, finBloques = GANCHO + n * BLOQUE
+const DUR = duracion(video), INI = inicios(video), ini = (i) => INI[i], finBloques = finDe(video)
 function heroeX(t) {
   if (t < 0.6) return 100
   if (t < finBloques) {
     if (t < GANCHO) return Math.min(paradaX(0), 100 + (t - 0.6) * VEL)
-    const i = Math.min(n - 1, Math.floor((t - GANCHO) / BLOQUE)), tl = t - ini(i)
-    return tl < T_CAMINA ? paradaX(i) : paradaX(i) + (destinoDe(i + 1) - paradaX(i)) * lim((tl - T_CAMINA) / (BLOQUE - T_CAMINA))
+    const i = temaEn(video, t), tl = t - ini(i), tc = tCaminaDe(video.temas[i])
+    return tl < tc ? paradaX(i) : paradaX(i) + (destinoDe(i + 1) - paradaX(i)) * lim((tl - tc) / (bloqueDe(video.temas[i]) - tc))
   }
   return FINAL_X
 }
-const puertaAbierta = (i, t) => suave((t - (ini(i) + T_PUERTA)) / 0.6)
+const puertaAbierta = (i, t) => suave((t - (ini(i) + tPuertaDe(video.temas[i]))) / 0.6)
 const SALTOS = [finBloques + 0.5, finBloques + 2.3]
 
 function antes(j, t) {
   const p = j.pos.current, destino = heroeX(t), tPrev = heroeX(t - 1 / FPS)
   if (destino - tPrev > 0.2) { j.pad.current = [1, 0]; p.x = destino - VEL / FPS } else { j.pad.current[0] = 0; p.x = destino }
   j.pad.current[1] = SALTOS.some((s) => t >= s && t < s + 0.1) ? -1 : 0
-  const actual = lim(Math.floor((t - GANCHO) / BLOQUE), -1, n - 1)
+  const actual = temaEn(video, t)
   for (let i = 0; i < n; i++) {
     const ab = puertaAbierta(i, t), paso0 = 1 / FPS / 0.6
     j.anim.current[i] = ab - paso0 // el juego suma un paso: queda exactamente en `ab`
@@ -156,7 +156,7 @@ const PX0 = 218, PW = 1500
 function panel(tema, tl, bordeCartel, alfa) {
   const y0 = bordeCartel + 20, tope = 742
   const tiempos = tPasos(tema), tRes = tResultado(tema), hl = suave((tl - tRes) / 0.3)
-  const filas = tema.tabla ? 5 : tema.filas.length + (tema.contexto ? 1 : 0)
+  const filas = tema.tabla ? tema.tabla.filas.length + 2 : tema.filas.length + (tema.contexto ? 1 : 0)
   const alto = tope - y0, interior = PW - 56 - 70, cx = PX0 + 56 + 35 + interior / 2
   // Letra y alto de fila: la letra se achica solo si no entra de ancho o de alto (las fracciones son más altas que el texto).
   const filasNodos = tema.tabla ? [] : [...(tema.contexto ? [[{ ctx: tema.contexto }]] : []), ...tema.filas]
@@ -195,6 +195,7 @@ function tabla(tema, tl, y0, filaH, cx, tiempos, hl) {
   c.font = fuente(PXT, false, 800)
   const anchos = cabeza.map((_, j) => Math.max(...todas.map((f) => { c.font = fuente(PXT, false, f === cabeza || f === total ? 800 : 600); return c.measureText(f[j]).width })) + 110)
   const W0 = anchos.reduce((a, b) => a + b, 0), x0 = cx - W0 / 2
+  const pasoTotal = tema.tabla.pasos ? Math.max(...tema.tabla.pasos) + 1 : 2
   const kc = (paso) => suave((tl - tiempos[paso]) / 0.3)
   const visible = (f, j) => (f === 0 ? true : false)
   let xs = x0
@@ -203,7 +204,7 @@ function tabla(tema, tl, y0, filaH, cx, tiempos, hl) {
     const fy = y0 + fi * filaH + filaH / 2
     fila.forEach((celda, j) => {
       const esTotal = fi === todas.length - 1, esCab = fi === 0
-      const paso = esTotal ? 2 : j === 2 ? 1 : 0
+      const paso = esTotal ? pasoTotal : (tema.tabla.pasos ? tema.tabla.pasos[j] : j === 2 ? 1 : 0)
       const k = kc(paso)
       if (k <= 0) return
       c.save(); c.globalAlpha *= k; c.translate(0, (1 - k) * 14)
@@ -217,7 +218,7 @@ function tabla(tema, tl, y0, filaH, cx, tiempos, hl) {
 }
 
 // ---------- cuadros ----------
-const alfaBloque = (tl) => lim(tl / 0.3) * lim((BLOQUE - tl) / 0.3)
+const alfaBloque = (tl, dur) => lim(tl / 0.3) * lim((dur - tl) / 0.3)
 function overlay(t) {
   c.clearRect(0, 0, W, H)
   c.drawImage(G, 0, 0)
@@ -225,10 +226,10 @@ function overlay(t) {
     barra(-1, false, suave((t - 0.3) / 0.4))
     cartel({ lineasTitulo: video.gancho, y: 200, k: rebote((t - 0.15) / 0.5) * lim((GANCHO - t) / 0.3 + 0.01, 0, 1) })
   } else if (t < finBloques) {
-    const i = Math.min(n - 1, Math.floor((t - GANCHO) / BLOQUE)), tl = t - ini(i), tema = video.temas[i], al = alfaBloque(tl)
+    const i = temaEn(video, t), tl = t - ini(i), tema = video.temas[i], al = alfaBloque(tl, bloqueDe(tema))
     barra(i)
     c.save(); c.globalAlpha = al
-    const rojo = !!tema.ojo && tl >= OJO[0] && tl < OJO[1]
+    const ojo = ojoDe(tema), rojo = !!tema.ojo && tl >= ojo[0] && tl < ojo[1]
     const borde = cartel({ titulo: tema.nombre, regla: tema.regla, reglaAlt: tema.ojo, rojo, k: rebote((tl - 0.2) / 0.5) })
     c.restore()
     panel(tema, tl, borde, al)
@@ -247,7 +248,7 @@ function overlay(t) {
 }
 
 // Cada segmento (gancho, un bloque por tema, cierre) se simula desde 2 s antes, para que la cámara llegue continua.
-const SEGMENTOS = [[0, GANCHO], ...video.temas.map((_, i) => [ini(i), ini(i) + BLOQUE]), [finBloques, DUR]]
+const SEGMENTOS = [[0, GANCHO], ...video.temas.map((tema, i) => [ini(i), ini(i) + bloqueDe(tema)]), [finBloques, DUR]]
 const PRE = 2
 let seg = -1, estado = null, cuadroSim = -1
 window.cuadro = (nCuadro, dibujar = true) => {
