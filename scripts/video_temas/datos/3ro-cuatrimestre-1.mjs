@@ -16,10 +16,12 @@ E.x = E.b - E.lado                 // (2x + 9) − (−1) con x a la izquierda: 
 E.x = (E.b - E.lado) / (E.k - E.a)
 exigir(E.x === 10 && E.k * (E.x - E.m) + E.s === E.a * E.x + E.b, 'ecuación (verificación)')
 
-// Perímetro y área: rectángulo de 9 cm por 4 cm
-const R = { b: 9, h: 4 }
-R.per = 2 * (R.b + R.h); R.area = R.b * R.h
-exigir(R.per === 26 && R.area === 36, 'perímetro y área')
+// Perímetro y área: trapecio rectángulo de bases 11 y 6, altura 12 y lado oblicuo 13 (cm)
+const R = { B: 11, b: 6, h: 12, lado: 13 }
+R.dif = R.B - R.b
+R.per = R.B + R.b + R.h + R.lado; R.suma = R.B + R.b; R.area = (R.suma * R.h) / 2
+exigir(R.dif ** 2 + R.h ** 2 === R.lado ** 2, 'trapecio rectángulo: el lado oblicuo es la hipotenusa (5, 12, 13)')
+exigir(R.per === 42 && R.area === 102 && Number.isInteger(R.area), 'perímetro y área')
 
 // Productos especiales: (x + 4)² = x² + 8x + 16
 const B = { a: 4 }
@@ -37,7 +39,7 @@ export default {
   id: '3ro-cuatrimestre-1',
   curso: '3',
   cuatrimestre: 1,
-  titulo: '3.er año · 1.er cuatrimestre: los 5 temas en 80 segundos',
+  titulo: '3.er año · 1.er cuatrimestre: los 5 temas en 82 segundos',
   gancho: ['3.er año · 1.er cuatrimestre:', `${5} temas, ${5} reglas para recordar.`],
   temas: [
     {
@@ -62,13 +64,14 @@ export default {
     },
     {
       nombre: 'Perímetro y área',
-      regla: 'Perímetro: suma de los lados. Área: base · altura.',
-      ojo: null,
+      regla: 'Perímetro: suma de los lados. Área = (B + b) · h : 2.',
+      ojo: 'Ojo: h es la altura, no el lado oblicuo.',
       resaltarTodas: true,
-      contexto: `Rectángulo de ${R.b} cm por ${R.h} cm`,
+      contexto: `Trapecio rectángulo: B = ${R.B}, b = ${R.b}, h = ${R.h}, oblicuo = ${R.lado}.`,
       filas: [
-        [`P = 2 · (${R.b} + ${R.h}) = `, { h: [`${R.per} cm`] }],
-        [`A = ${R.b} · ${R.h} = `, { h: [`${R.area} cm`, { p: ['', '2'] }] }],
+        [`P = ${R.B} + ${R.b} + ${R.h} + ${R.lado} = `, { h: [`${R.per} cm`] }],
+        [`A = (${R.B} + ${R.b}) · ${R.h} : 2`],
+        [`A = ${R.suma} · ${R.h} : 2 = `, { h: [`${R.area} cm²`] }],
       ],
     },
     {

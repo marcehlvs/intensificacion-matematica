@@ -14,7 +14,7 @@ export const VIDEOS_TEMAS = [
     id: '1ro-cuatrimestre-1',
     curso: '1',
     cuatrimestre: 1,
-    visible: false,
+    visible: true,
     titulo: '1.º año · 1.er cuatrimestre',
     marca: 'los 4 temas',
     duracion: 66,
@@ -38,7 +38,7 @@ export const VIDEOS_TEMAS = [
     id: '1ro-cuatrimestre-2',
     curso: '1',
     cuatrimestre: 2,
-    visible: false,
+    visible: false, // cerrado: faltan sus archivos en public/video/temas/1ro-cuatrimestre-2/; subirlos y recién ahí poner true
     titulo: '1.º año · 2.º cuatrimestre',
     marca: 'los 5 temas',
     duracion: 80,
@@ -64,7 +64,7 @@ export const VIDEOS_TEMAS = [
     id: '2do-cuatrimestre-1',
     curso: '2',
     cuatrimestre: 1,
-    visible: false,
+    visible: true,
     titulo: '2.º año · 1.er cuatrimestre',
     marca: 'los 5 temas',
     duracion: 82.4,
@@ -90,7 +90,7 @@ export const VIDEOS_TEMAS = [
     id: '2do-cuatrimestre-2',
     curso: '2',
     cuatrimestre: 2,
-    visible: false,
+    visible: true,
     titulo: '2.º año · 2.º cuatrimestre',
     marca: 'los 5 temas',
     duracion: 96.8,
@@ -116,26 +116,52 @@ export const VIDEOS_TEMAS = [
     id: '3ro-cuatrimestre-1',
     curso: '3',
     cuatrimestre: 1,
-    visible: false,
+    visible: true,
     titulo: '3.er año · 1.er cuatrimestre',
     marca: 'los 5 temas',
-    duracion: 80,
+    duracion: 82.4,
     archivos: archivos('3ro-cuatrimestre-1'),
     capitulos: [
       { id: 'calculos-combinados', t: 4, label: '01 Cálculos combinados', nombre: 'Cálculos combinados' },
       { id: 'ecuaciones', t: 18, label: '02 Ecuaciones', nombre: 'Ecuaciones' },
       { id: 'perimetro-area', t: 32, label: '03 Perímetro y área', nombre: 'Perímetro y área' },
-      { id: 'productos-especiales', t: 46, label: '04 Productos especiales', nombre: 'Productos especiales' },
-      { id: 'recta-numerica', t: 60, label: '05 Recta numérica', nombre: 'Recta numérica' },
+      { id: 'productos-especiales', t: 48.4, label: '04 Productos especiales', nombre: 'Productos especiales' },
+      { id: 'recta-numerica', t: 62.4, label: '05 Recta numérica', nombre: 'Recta numérica' },
     ],
     recordar: 'Un paso por vez, y siempre verificá.',
     transcripcion: '3.er año, 1.er cuatrimestre: 5 temas, 5 reglas para recordar. '
       + 'Cálculos combinados: paréntesis, potencias y raíces, después multiplicación y división, y al final suma y resta. 3² − (12 − 4) : 2 + √25 = 9 − 8 : 2 + 5 = 9 − 4 + 5 = 10. Ojo: primero 8 : 2; recién después se resta. '
       + 'Ecuaciones: lo que suma pasa restando; lo que multiplica pasa dividiendo. 3(x − 2) + 5 = 2x + 9 → 3x − 1 = 2x + 9 → x = 10. Ojo: el 3 multiplica a x y también al −2. '
-      + 'Perímetro y área: el perímetro es la suma de los lados y el área, base por altura. Rectángulo de 9 cm por 4 cm: P = 2 · (9 + 4) = 26 cm y A = 9 · 4 = 36 cm². '
+      + 'Perímetro y área: el perímetro es la suma de los lados y el área, (B + b) · h : 2. Trapecio rectángulo con B = 11, b = 6, h = 12 y lado oblicuo 13: P = 11 + 6 + 12 + 13 = 42 cm y A = (11 + 6) · 12 : 2 = 17 · 12 : 2 = 102 cm². Ojo: h es la altura, no el lado oblicuo. '
       + 'Productos especiales: cuadrado de un binomio, (a + b)² = a² + 2ab + b². (x + 4)² = x² + 2 · x · 4 + 4² = x² + 8x + 16. Ojo: (x + 4)² no es x² + 16. '
       + 'Recta numérica: ubicá la raíz entre los cuadrados perfectos más cercanos. √16 < √20 < √25, o sea 4 < √20 < 5: √20 está entre 4 y 5. '
       + 'Un paso por vez, y siempre verificá. Ahora practicá en tu curso.',
+  },
+  {
+    id: '3ro-cuatrimestre-2',
+    curso: '3',
+    cuatrimestre: 2,
+    visible: true,
+    titulo: '3.er año · 2.º cuatrimestre',
+    marca: 'los 5 temas',
+    duracion: 101.6,
+    archivos: archivos('3ro-cuatrimestre-2'),
+    // Segundo en que empieza cada tema (los temas con más pasos duran más).
+    capitulos: [
+      { id: 'inecuaciones', t: 4, label: '01 Inecuaciones', nombre: 'Inecuaciones' },
+      { id: 'radicales', t: 20.4, label: '02 Radicales', nombre: 'Radicales' },
+      { id: 'sistemas', t: 34.4, label: '03 Sistemas', nombre: 'Sistemas' },
+      { id: 'ecuacion-de-la-recta', t: 50.8, label: '04 Ecuación de la recta', nombre: 'Ecuación de la recta' },
+      { id: 'estadistica', t: 67.2, label: '05 Estadística', nombre: 'Estadística' },
+    ],
+    recordar: 'Resolvé con orden y revisá el resultado.',
+    transcripcion: '3.er año, 2.º cuatrimestre: 5 temas, 5 reglas para recordar. '
+      + 'Inecuaciones: se resuelven como una ecuación, pero al dividir por un negativo se invierte el signo. 2 − 3(x − 1) < 5x − 11 queda 5 − 3x < 5x − 11, o sea −8x < −16, entonces x > 2. S = (2 ; +∞). Ojo: con menor o igual, el extremo entra: corchete. '
+      + 'Radicales: extraé del radicando el factor cuadrado y sumá los radicales semejantes. √28 + 3√63 − √175 = 2√7 + 9√7 − 5√7 = (2 + 9 − 5)√7 = 6√7. Ojo: solo se suman radicales con el mismo radicando. '
+      + 'Sistemas: despejá la misma incógnita en las dos ecuaciones e igualá. 3x + y = 7 y x − y = 1: y = 7 − 3x e y = x − 1, entonces 7 − 3x = x − 1 y x = 2; y = 2 − 1 = 1. Ojo: con x hallada, reemplazala para hallar y. '
+      + 'Ecuación de la recta: y = mx + b; las paralelas tienen la misma pendiente y las perpendiculares, pendientes inversas y opuestas. Recta por (2 ; −1) y (4 ; 5): m = (5 − (−1)) : (4 − 2) = 3; −1 = 3 · 2 + b, entonces b = −7; y = 3x − 7. Ojo: restá las y y las x en el mismo orden. '
+      + 'Estadística: la marca es el punto medio del intervalo y la media es la suma de (marca · f) dividida por n. Minutos de lectura de 20 estudiantes: [0 ; 20) f = 4, F = 4, marca 10; [20 ; 40) f = 8, F = 12, marca 30; [40 ; 60) f = 8, F = 20, marca 50. Menos de 40 minutos: F = 12 estudiantes. 40 minutos o más: 8 de 20, o sea 40 %. Media: 680 : 20 = 34; mediana: 35; la media es menor que la mediana. Ojo: la media se divide por n = 20, no por 3 intervalos. '
+      + 'Resolvé con orden y revisá el resultado. Ahora practicá en tu curso.',
   },
 ]
 

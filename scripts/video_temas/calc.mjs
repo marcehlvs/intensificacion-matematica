@@ -73,3 +73,20 @@ export const distributiva = (p, q) => Object.entries(p).sort((a, b) => b[0] - a[
 // Notación científica de un entero positivo: coeficiente (texto con coma) y exponente.
 export const cientifica = (n) => { const [c, e] = n.toExponential().split('e'); return { coef: c.replace('.', ','), exp: +e } }
 export const conPuntos = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+
+// 3.er año, 2.º cuatrimestre: inecuaciones, radicales, sistemas, recta y estadística de datos agrupados.
+// a·x + b (<, >) c·x + d  →  (a − c)·x (signo) (d − b); al dividir por un negativo se invierte el signo.
+export const desigualdadLineal = ({ a, b, c, d, signo }) => { const A = a - c, B = d - b; return { A, B, x: B / A, signo: A < 0 ? (signo === '<' ? '>' : '<') : signo } }
+// n = k² · r con k lo más grande posible (extraer el factor cuadrado).
+export const simplificarRaiz = (n) => { let k = 1; for (let i = 2; i * i <= n; i++) while (n % (i * i) === 0) { n /= i * i; k *= i } return { k, r: n } }
+// Sistema a1·x + b1·y = c1, a2·x + b2·y = c2 (regla de Cramer, solo para comprobar el resultado).
+export const sistema2 = ([a1, b1, c1], [a2, b2, c2]) => { const det = a1 * b2 - a2 * b1; return { x: (c1 * b2 - c2 * b1) / det, y: (a1 * c2 - a2 * c1) / det } }
+export const rectaPor = ([x1, y1], [x2, y2]) => { const m = (y2 - y1) / (x2 - x1); return { m, b: y1 - m * x1 } }
+// Datos agrupados en intervalos [l0; l1), [l1; l2)...: F, marca de clase, media y mediana (interpolada).
+export const agrupada = (limites, f) => {
+  const n = f.reduce((s, x) => s + x, 0), marcas = f.map((_, i) => (limites[i] + limites[i + 1]) / 2)
+  let acum = 0; const F = f.map((x) => (acum += x))
+  const suma = f.reduce((s, x, i) => s + x * marcas[i], 0)
+  const k = F.findIndex((x) => x >= n / 2), Fant = k ? F[k - 1] : 0, amp = limites[k + 1] - limites[k]
+  return { n, marcas, F, suma, media: suma / n, mediana: limites[k] + ((n / 2 - Fant) / f[k]) * amp, intervaloMediano: k }
+}

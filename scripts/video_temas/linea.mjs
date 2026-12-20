@@ -11,7 +11,10 @@ export const VEL = 118, SEG = 250, PRIMERA = 300, PARADA = 70 // px lógicos del
 export const paradaX = (i) => PRIMERA + i * SEG - PARADA // dónde se planta el héroe frente a la puerta i
 // Un tema de hasta 3 pasos dura BLOQUE; cada paso de más agrega PASO s (los tiempos del bloque se corren juntos).
 export const PASO = 2.4
-export const pasosDe = (tema) => (tema.tabla ? (tema.tabla.pasos ? Math.max(...tema.tabla.pasos) + 2 : 3) : tema.filas.length + (tema.contexto ? 1 : 0))
+export const pasosTabla = (tema) => (tema.tabla.pasos ? Math.max(...tema.tabla.pasos) + 2 : 3)
+// Con tabla, `despues` son filas de respuestas que entran después de la tabla (cada una es un paso más, y hay un paso de pausa
+// para que la tabla completa quede a la vista antes de reemplazarla).
+export const pasosDe = (tema) => (tema.tabla ? pasosTabla(tema) + (tema.despues ? tema.despues.length + 1 : 0) : tema.filas.length + (tema.contexto ? 1 : 0))
 export const extraDe = (tema) => Math.max(0, pasosDe(tema) - 3) * PASO
 export const bloqueDe = (tema) => +(BLOQUE + extraDe(tema)).toFixed(6)
 export const ojoDe = (tema) => [OJO[0] + extraDe(tema), OJO[1] + extraDe(tema)]

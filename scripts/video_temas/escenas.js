@@ -5,7 +5,7 @@ import { loadArt } from '../../src/juego/sprites'
 import { iniciarLateral } from '../../src/juego/lateral'
 import { estados, guardianDe, FIN_CAIDA } from '../../src/juego/mapa'
 import { juegoDelCurso } from '../../src/juego/cursos'
-import { FPS, GANCHO, CIERRE, VEL, PARADA, paradaX, pasosDe, tPasos, tResultado, T_RESALTE, duracion, inicios, finBloques as finDe, temaEn, bloqueDe, ojoDe, tPuertaDe, tCaminaDe } from './linea.mjs'
+import { FPS, GANCHO, CIERRE, VEL, PARADA, paradaX, pasosDe, pasosTabla, tPasos, tResultado, T_RESALTE, duracion, inicios, finBloques as finDe, temaEn, bloqueDe, ojoDe, tPuertaDe, tCaminaDe } from './linea.mjs'
 import { crearMatematica } from './matematica.js'
 
 const W = 1920, H = 1080
@@ -153,9 +153,15 @@ function barra(actual, todo = false, k = 1) {
 }
 // Panel de cuaderno: filas fijas (el panel no cambia de tamaño); cada fila aparece en su paso.
 const PX0 = 218, PW = 1500
-function panel(tema, tl, bordeCartel, alfa) {
+function panel(tema, tl, bordeCartel, alfa, opc = {}) {
   const y0 = bordeCartel + 20, tope = 742
-  const tiempos = tPasos(tema), tRes = tResultado(tema), hl = suave((tl - tRes) / 0.3)
+  const tiempos = opc.tiempos || tPasos(tema), tRes = opc.tRes ?? tResultado(tema), hl = suave((tl - tRes) / 0.3)
+  // Tabla seguida de respuestas (tema.despues): la tabla se desvanece y, en su lugar, entran las respuestas fila por fila.
+  if (tema.tabla && tema.despues) {
+    const nT = pasosTabla(tema) + 1, tC = tiempos[nT] - 0.3 // el paso nT - 1 es la pausa con la tabla completa
+    if (tl >= tC) return panel({ ...tema, tabla: undefined, despues: undefined, contexto: undefined, filas: tema.despues, resaltarTodas: true }, tl, bordeCartel, alfa * suave((tl - tC) / 0.3), { tiempos: tiempos.slice(nT), tRes })
+    alfa *= 1 - suave((tl - (tC - 0.3)) / 0.3)
+  }
   const filas = tema.tabla ? tema.tabla.filas.length + 2 : tema.filas.length + (tema.contexto ? 1 : 0)
   const alto = tope - y0, interior = PW - 56 - 70, cx = PX0 + 56 + 35 + interior / 2
   // Letra y alto de fila: la letra se achica solo si no entra de ancho o de alto (las fracciones son más altas que el texto).
@@ -179,7 +185,11 @@ function panel(tema, tl, bordeCartel, alfa) {
       const k = suave((tl - tiempos[i]) / 0.3), fy = y0 + 12 + i * filaH + filaH / 2
       if (k <= 0) return
       c.save(); c.globalAlpha *= k; c.translate(0, (1 - k) * 16)
-      if (f[0]?.ctx) texto(f[0].ctx, cx, fy, 56, { color: SUAVE, peso: 700 })
+      if (f[0]?.ctx) {
+        c.font = `700 56px 'Figtree'`
+        const pxc = Math.max(44, Math.min(56, Math.floor((56 * interior) / c.measureText(f[0].ctx).width))) // se achica solo si no entra
+        texto(f[0].ctx, cx, fy, pxc, { color: SUAVE, peso: 700 })
+      }
       else {
         const esUltima = i === filasNodos.length - 1, m = medir(f, px, esUltima || tema.resaltarTodas ? hl : 0)
         m.dibujar(cx - m.w / 2, fy + (m.a - m.d) / 2) // centrada en la fila (con fracciones también)
