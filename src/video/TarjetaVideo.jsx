@@ -2,13 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { PantallaCompleta } from './PantallaCompleta'
 import { useCelularParado } from './pantalla'
 import { capituloActivo, mmss } from './capitulos'
+import { llegoAlFinal } from './visto'
 
 const svg = { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' }
 const Play = () => <svg {...svg} fill="currentColor" stroke="none"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg>
 
 // Ventana con el video. Se abre con un toque (así el navegador deja reproducir con sonido) y el video no se descarga hasta
 // entonces: en pantallas grandes se baja la versión de 1080 px y en el resto la de 720 px. Escape, «Cerrar» o tocar afuera la cierran.
-export function Visor({ video: v_, onClose }) {
+export function Visor({ video: v_, onClose, onVisto }) {
   const { titulo, marca, archivos, capitulos, transcripcion } = v_
   const root = useRef(null)
   const close = useRef(null)
@@ -17,6 +18,8 @@ export function Visor({ video: v_, onClose }) {
   const textId = useId()
   const [error, setError] = useState(false)
   const [actual, setActual] = useState(-1)
+  const marcado = useRef(false)
+  const visto = () => { if (!marcado.current) { marcado.current = true; onVisto?.() } }
   const parado = useCelularParado()
   const [hd] = useState(() => globalThis.matchMedia?.('(min-width: 1100px)').matches ?? false)
 
@@ -64,7 +67,7 @@ export function Visor({ video: v_, onClose }) {
           <video
             ref={video} className="nov-video" controls autoPlay playsInline preload="metadata" poster={archivos.poster}
             aria-describedby={textId}
-            onError={() => setError(true)} onTimeUpdate={(e) => setActual(capituloActivo(e.currentTarget.currentTime, capitulos))}
+            onError={() => setError(true)} onTimeUpdate={(e) => { setActual(capituloActivo(e.currentTarget.currentTime, capitulos)); if (llegoAlFinal(e.currentTarget.currentTime, e.currentTarget.duration)) visto() }} onEnded={visto}
           >
             {archivos.webm && <source src={archivos.webm} type="video/webm" />}
             {/* El error se escucha en la última fuente: si falla, no quedó ninguna que sirva. */}

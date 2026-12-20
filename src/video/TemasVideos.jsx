@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Visor } from './TarjetaVideo'
 import { VIDEOS_TEMAS, videosVisibles } from './temasData'
 import { mmss } from './capitulos'
+import { marcarVisto, useVisto } from './visto'
 
 const Play = () => (
   <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
@@ -9,9 +10,31 @@ const Play = () => (
   </svg>
 )
 
+const Check = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+)
+
 function VisorDe({ v, onClose }) {
   const a = v.archivos
-  return <Visor onClose={onClose} video={{ titulo: v.titulo, marca: v.marca, capitulos: v.capitulos, transcripcion: v.transcripcion, archivos: { poster: a.poster, thumb: a.thumb, webm: a.webm, sd: a.mp4, hd: a.hd } }} />
+  return <Visor onClose={onClose} onVisto={() => marcarVisto(v.id)} video={{ titulo: v.titulo, marca: v.marca, capitulos: v.capitulos, transcripcion: v.transcripcion, archivos: { poster: a.poster, thumb: a.thumb, webm: a.webm, sd: a.mp4, hd: a.hd } }} />
+}
+
+function TarjetaTema({ v: x, onAbrir }) {
+  const visto = useVisto(x.id)
+  return (
+    <button type="button" className="tile tile-video" aria-haspopup="dialog" onClick={onAbrir}>
+      <span className="tv-thumb">
+        <img src={x.archivos.thumb} alt="" width="320" height="180" loading="lazy" decoding="async" />
+        <span className="tv-play"><Play /></span>
+        {visto && <span className="tv-visto"><Check />Visto</span>}
+      </span>
+      <span className="tv-text">
+        <span className="tv-title">{x.titulo} <mark>{x.marca}</mark></span>
+        <span className="tv-meta">Video de {mmss(x.duracion)} · {x.capitulos.length} temas</span>
+        <span className="tv-cta">{visto ? 'Ver de nuevo' : 'Ver el video'}</span>
+      </span>
+    </button>
+  )
 }
 
 // Videos de síntesis por tema: una tarjeta con miniatura por cuatrimestre, arriba de las actividades.
@@ -25,19 +48,7 @@ export default function TemasVideos({ curso, lista = VIDEOS_TEMAS }) {
     <section className="section no-print" aria-labelledby="videos-temas">
       <h2 id="videos-temas">Videos de síntesis<em>Un repaso corto de cada cuatrimestre</em></h2>
       <div className="tiles tight">
-        {delCurso.map((x) => (
-          <button key={x.id} type="button" className="tile tile-video" aria-haspopup="dialog" onClick={() => setAbierto(x.id)}>
-            <span className="tv-thumb">
-              <img src={x.archivos.thumb} alt="" width="320" height="180" loading="lazy" decoding="async" />
-              <span className="tv-play"><Play /></span>
-            </span>
-            <span className="tv-text">
-              <span className="tv-title">{x.titulo} <mark>{x.marca}</mark></span>
-              <span className="tv-meta">Video de {mmss(x.duracion)} · {x.capitulos.length} temas</span>
-              <span className="tv-cta">Ver el video</span>
-            </span>
-          </button>
-        ))}
+        {delCurso.map((x) => <TarjetaTema key={x.id} v={x} onAbrir={() => setAbierto(x.id)} />)}
       </div>
       {v && <VisorDe v={v} onClose={() => setAbierto(null)} />}
     </section>
@@ -48,11 +59,12 @@ export default function TemasVideos({ curso, lista = VIDEOS_TEMAS }) {
 export function VideoDelCuatrimestre({ curso, cuatrimestre, lista = VIDEOS_TEMAS }) {
   const [abierto, setAbierto] = useState(false)
   const v = videosVisibles({ curso, cuatrimestre: Number(cuatrimestre) }, lista)[0]
+  const visto = useVisto(v?.id)
   if (!v) return null
   return (
     <div className="tv-term no-print">
       <button type="button" className="tv-term-btn" aria-haspopup="dialog" onClick={() => setAbierto(true)}>
-        <Play /><span>Ver el video de este cuatrimestre</span><small>{mmss(v.duracion)}</small>
+        <Play /><span>{visto ? 'Ver de nuevo el video de este cuatrimestre' : 'Ver el video de este cuatrimestre'}</span><small>{visto ? <><Check /> Visto</> : mmss(v.duracion)}</small>
       </button>
       {abierto && <VisorDe v={v} onClose={() => setAbierto(false)} />}
     </div>

@@ -376,3 +376,30 @@ describe('activación de videos', () => {
     expect(videosVisibles({ curso: '5' })).toEqual([]); expect(videosVisibles({ curso: '6' })).toEqual([])
   })
 })
+
+describe('sitio: marca de «visto» de los videos de síntesis', () => {
+  it('se considera visto al llegar al 90 % y no antes', async () => {
+    const { llegoAlFinal } = await import('../src/video/visto.js')
+    expect(llegoAlFinal(59, 66)).toBe(false)
+    expect(llegoAlFinal(60, 66)).toBe(true)
+    expect(llegoAlFinal(10, NaN)).toBe(false)
+    expect(llegoAlFinal(0, 0)).toBe(false)
+  })
+  it('guarda y lee la marca por cuenta, sin romper si el almacenamiento falla', async () => {
+    const mem = new Map()
+    globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) }
+    const { estaVisto, marcarVisto } = await import('../src/video/visto.js')
+    const { setStorageScope } = await import('../src/shared/storage.js')
+    setStorageScope('ana')
+    expect(estaVisto('1ro-cuatrimestre-1')).toBe(false)
+    marcarVisto('1ro-cuatrimestre-1')
+    expect(estaVisto('1ro-cuatrimestre-1')).toBe(true)
+    setStorageScope('beto')
+    expect(estaVisto('1ro-cuatrimestre-1')).toBe(false)
+    setStorageScope('')
+    globalThis.localStorage = { getItem: () => { throw new Error('bloqueado') }, setItem: () => { throw new Error('bloqueado') } }
+    expect(estaVisto('x')).toBe(false)
+    expect(() => marcarVisto('x')).not.toThrow()
+    delete globalThis.localStorage
+  })
+})
