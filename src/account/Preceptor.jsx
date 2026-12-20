@@ -13,6 +13,8 @@ import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { cuatrimestres, noteDocId } from './docenteLogic'
 import BoletinCurso from './BoletinCurso'
 import BarraSesion from './BarraSesion'
+import { PlanillasPreceptor } from './Planillas'
+import { aprobarPendientes } from './planillaLogic'
 import { estadoNota, estadoLabel, chipTone, aprobable, checkAviso, MAX_AVISO, revisadoPorLabel, recursadasParaAprobar } from './aprobacionNotas'
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -228,12 +230,14 @@ function Aprobar({ course, userUid }) {
 export default function Preceptor() {
   const { user, role } = useAccount()
   const { data, error, reload } = useLoad('listMisCursos', user?.uid)
+  const planillas = useLoad('listPlanillasPreceptor', user?.uid)
   const [cid, setCid] = useState('')
   const [tab, setTab] = useState('asistencia')
   if (role !== 'preceptor') return <Notice tone="info">Esta pantalla es para preceptores habilitados por la escuela.</Notice>
   if (!data) return <Status error={error} reload={reload} />
   const courses = data.filter((c) => c.activo !== false).sort((a, b) => a.anio - b.anio || a.seccion.localeCompare(b.seccion))
   const course = courses.find((c) => c.id === cid) || courses[0]
+  const porAprobar = planillas.data ? aprobarPendientes(planillas.data).length : 0
   return (
     <>
       <header className="hero"><h1>Preceptor</h1></header>
@@ -245,7 +249,7 @@ export default function Preceptor() {
               <select value={course.id} onChange={(e) => setCid(e.target.value)}>{courses.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}</select>
             </label>
             <div className="tabs" role="group" aria-label="Qué hacer">
-              {[['asistencia', 'Asistencia'], ['notas', 'Aprobar notas'], ['boletin', 'Boletín del curso']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
+              {[['asistencia', 'Asistencia'], ['notas', 'Aprobar notas'], ['planillas', `Planillas de intensificación${porAprobar ? ` (${porAprobar})` : ''}`], ['boletin', 'Boletín del curso']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
             </div>
             {tab === 'asistencia' ? (
               <>
@@ -253,7 +257,7 @@ export default function Preceptor() {
                 {(course.diasEF || []).length === 0 && <Notice tone="warn">Este curso todavía no tiene cargados los días de Educación Física: se cuenta como si no tuviera.</Notice>}
                 <Day key={course.id} course={course} />
               </>
-            ) : tab === 'boletin' ? <BoletinCurso key={course.id} course={course} /> : <Aprobar key={course.id} course={course} userUid={user?.uid} />}
+            ) : tab === 'planillas' ? <PlanillasPreceptor key={`pl-${course.id}-${planillas.data?.length ?? 0}`} course={course} /> : tab === 'boletin' ? <BoletinCurso key={course.id} course={course} /> : <Aprobar key={course.id} course={course} userUid={user?.uid} />}
           </>
         )}
       </div>

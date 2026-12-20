@@ -1,6 +1,7 @@
 // Pantalla del directivo: faltas del boletín y notas finales con valoraciones (solo lectura) y la Estructura de la escuela
 // (cursos, materias, docentes e inscripciones; es lo único que escribe). Esta pantalla no protege nada por sí sola: lo
 // controlan las reglas de Firestore.
+import { PlanillasDirectivo } from './Planillas'
 import { FechasCarga } from './Pedidos'
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
@@ -19,7 +20,7 @@ import { fraccion } from './faltasLogic'
 import { faltasPorAlumno, resumenFaltas, notasMatriz, conteoValoraciones } from './directivoLogic'
 
 const TABS_CURSO = [['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones'], ['parciales', 'Notas parciales (con permiso)'], ['boletin', 'Boletín del curso']]
-const TABS_GESTION = [['estructura', 'Estructura'], ['codigos', 'Códigos de ingreso'], ['familias', 'Aprobar familias'], ['fechas', 'Fechas de carga'], ['respaldo', 'Copia de seguridad']]
+const TABS_GESTION = [['estructura', 'Estructura'], ['codigos', 'Códigos de ingreso'], ['familias', 'Aprobar familias'], ['fechas', 'Fechas de carga'], ['planillas', 'Planillas de intensificación'], ['respaldo', 'Copia de seguridad']]
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 
 // Carga el plantel y lo que pida «load» (faltas o notas) cada vez que cambia el curso o el año.
@@ -130,7 +131,7 @@ export default function Directivo() {
             {visibleTabs.map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => elegirTab(id)}>{label}</button>)}
           </div>
         </div>
-        {tab === 'estructura' ? <EstructuraPanel directivo /> : tab === 'familias' ? <FamiliasPorAprobar /> : tab === 'codigos' ? <CodigosPanel /> : tab === 'fechas' ? <FechasCarga /> : tab === 'respaldo' ? <RespaldoPanel /> : !course ? <Notice tone="info">Todavía no hay cursos cargados. Se arman en Gestión escolar → Estructura.</Notice> : (
+        {tab === 'estructura' ? <EstructuraPanel directivo /> : tab === 'familias' ? <FamiliasPorAprobar /> : tab === 'codigos' ? <CodigosPanel /> : tab === 'fechas' ? <FechasCarga /> : tab === 'planillas' ? <PlanillasDirectivo /> : tab === 'respaldo' ? <RespaldoPanel /> : !course ? <Notice tone="info">Todavía no hay cursos cargados. Se arman en Gestión escolar → Estructura.</Notice> : (
           <>
             <label className="field"><span>Curso</span>
               <select value={course.id} onChange={(e) => setCid(e.target.value)}>{courses.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}</select>

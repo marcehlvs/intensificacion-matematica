@@ -1,0 +1,124 @@
+// Planilla de intensificación (diciembre o febrero) de una materia en un curso. Lógica sin Firebase; los límites coinciden
+// con firestore.rules (colección «planillas» y documento config/planillas).
+//
+// Circuito: el directivo o el preceptor habilitan diciembre o febrero (config/planillas) → el docente completa la planilla
+// (borrador) y la envía (completa) → el preceptor del curso la aprueba (aprobada) o la devuelve al docente (borrador).
+// Las notificaciones son avisos dentro de la app: el preceptor ve las «completas» de sus cursos y el docente las
+// «aprobadas» que todavía no vio.
+import { isDay } from '../cursos/asistenciaLogic'
+
+export const RESULTADOS = [
+  { id: 'CCA', label: 'CCA', largo: 'Continúa con avances' },
+  { id: 'CSA', label: 'CSA', largo: 'Continúa sin avances' },
+  { id: '4', label: '4', largo: 'Aprobó (cuatro)' },
+]
+export const INSTANCIAS = [{ id: 'dic', label: 'Diciembre' }, { id: 'feb', label: 'Febrero' }]
+export const ESTADOS = ['borrador', 'completa', 'aprobada']
+export const MAX_FILAS = 60
+export const MAX_PENDIENTES = 20
+export const MAX_TEXTO = 100
+export const MAX_MOTIVO = 200
+
+const ids = (list) => list.map((x) => x.id)
+export const instanciaLabel = (id) => INSTANCIAS.find((i) => i.id === id)?.label || ''
+export const resultadoLabel = (id) => RESULTADOS.find((r) => r.id === id)?.largo || ''
+export const planillaId = ({ anio, instancia, cursoId, asignaturaId }) => `${anio}_${instancia}_${cursoId}_${asignaturaId}`
+
+// Temas de cada cuatrimestre del curso de intensificación: «A · B · C» → ['A', 'B', 'C']. «terms» es la lista de
+// src/intensificacion/data (id '1' y '2').
+export const temasPorCuatrimestre = (terms = []) => Object.fromEntries(
+  ['1', '2'].map((id) => [id, String(terms.find((t) => t.id === id)?.topics || '').split('·').map((s) => s.trim()).filter(Boolean)]),
+)
+
+export const limpiarTexto = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXTO)
+// Contenidos pendientes: sin repetidos (sin importar mayúsculas), con tope.
+export const normalizarPendientes = (list = []) => {
+  const vistos = new Set()
+  return list.map(limpiarTexto).filter((t) => t && !vistos.has(t.toLowerCase()) && vistos.add(t.toLowerCase())).slice(0, MAX_PENDIENTES)
+}
+
+export const filaVacia = ({ uid, nombre }) => ({ uid, nombre: limpiarTexto(nombre), resultado: '', fecha: '', pendientes: [], c1: '', c2: '' })
+
+// Fila nueva de un alumno: los contenidos pendientes se arman con los temas de los cuatrimestres que debe (editables después).
+export function filaDeAlumno({ uid, nombre }, { debe1 = false, debe2 = false } = {}, temas = { 1: [], 2: [] }) {
+  return { ...filaVacia({ uid, nombre }), pendientes: normalizarPendientes([...(debe1 ? temas[1] || [] : []), ...(debe2 ? temas[2] || [] : [])]) }
+}
+
+// Agrega las filas de los alumnos que todavía no están (no toca las ya cargadas) y las ordena por nombre.
+export function sumarAlumnos(filas, alumnos) {
+  const tiene = new Set(filas.map((f) => f.uid))
+  return [...filas, ...alumnos.filter((a) => !tiene.has(a.uid))]
+    .slice(0, MAX_FILAS).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+}
+
+export function errorFila(f) {
+  if (!f || typeof f.uid !== 'string' || !f.uid || f.uid.length > 128) return 'Falta el alumno.'
+  const nombre = f.nombre || f.uid
+  if (typeof f.nombre !== 'string' || !f.nombre || f.nombre.length > 80) return `${nombre}: el nombre no es válido.`
+  if (f.resultado !== '' && !ids(RESULTADOS).includes(f.resultado)) return `${nombre}: la nota tiene que ser CCA, CSA o 4.`
+  for (const k of ['c1', 'c2']) if (f[k] !== '' && !ids(RESULTADOS).includes(f[k])) return `${nombre}: el cuatrimestre tiene que ser CCA, CSA o 4.`
+  if (f.fecha !== '' && !isDay(f.fecha)) return `${nombre}: la fecha no es válida.`
+  if (!Array.isArray(f.pendientes) || f.pendientes.length > MAX_PENDIENTES || f.pendientes.some((t) => typeof t !== 'string' || !t || t.length > MAX_TEXTO)) return `${nombre}: los contenidos pendientes no son válidos.`
+  return ''
+}
+
+export function errorPlanilla(p) {
+  if (!INSTANCIAS.some((i) => i.id === p.instancia)) return 'Elegí diciembre o febrero.'
+  if (!Array.isArray(p.filas) || p.filas.length > MAX_FILAS) return `Una planilla admite hasta ${MAX_FILAS} alumnos.`
+  if (new Set(p.filas.map((f) => f.uid)).size !== p.filas.length) return 'Hay un alumno repetido.'
+  return p.filas.map(errorFila).find(Boolean) || ''
+}
+
+// Para enviarla al preceptor tiene que estar completa: cada alumno con su nota y la fecha en que rindió.
+export function faltantesParaEnviar(p) {
+  const sin = p.filas.filter((f) => !f.resultado || !f.fecha).map((f) => f.nombre)
+  return { ok: p.filas.length > 0 && sin.length === 0, vacia: p.filas.length === 0, sin }
+}
+
+// Qué puede hacer cada uno según el estado.
+export const docentePuedeEditar = (p) => !p || p.estado === 'borrador'
+export const preceptorPuedeResolver = (p) => p?.estado === 'completa'
+export const estadoLabel = (e) => ({ borrador: 'En preparación', completa: 'Enviada al preceptor', aprobada: 'Aprobada' })[e] || ''
+
+// Avisos dentro de la app.
+export const aprobarPendientes = (lista) => lista.filter((p) => p.estado === 'completa')
+export const aprobadasSinVer = (lista) => lista.filter((p) => p.estado === 'aprobada' && p.vistaDocente === false)
+export const devueltasSinVer = (lista) => lista.filter((p) => p.estado === 'borrador' && !!p.motivoDevolucion)
+
+// Habilitación (config/planillas): una para toda la escuela, por ciclo.
+export const habilitada = (config, anio, instancia) => !!config && config.anio === String(anio) && config[instancia] === true
+
+// Exportación: dos tablas en un mismo archivo (Excel abre el CSV con «;»).
+export function filasParaExportar(p, { cursoLabel = '', materiaLabel = '' } = {}) {
+  const fechaLarga = (d) => (d ? d.split('-').reverse().join('/') : '')
+  const nota = (r) => (r ? RESULTADOS.find((x) => x.id === r)?.label || r : '')
+  return [
+    [`Planilla de intensificación · ${instanciaLabel(p.instancia)} ${p.anio}`],
+    [`Curso/Materia: ${[cursoLabel, materiaLabel].filter(Boolean).join(' · ')}`, `Estado: ${estadoLabel(p.estado)}`],
+    [],
+    ['Nombre y apellido', 'Nota', 'Fecha', instanciaLabel(p.instancia)],
+    ...p.filas.map((f) => [f.nombre, nota(f.resultado), fechaLarga(f.fecha), f.resultado ? 'Rindió' : '']),
+    [],
+    ['Nombre y apellido', 'Contenidos pendientes', '1.er cuatrimestre', '2.º cuatrimestre'],
+    ...p.filas.map((f) => [f.nombre, f.pendientes.join(' · '), nota(f.c1), nota(f.c2)]),
+  ]
+}
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+// Hoja para imprimir o guardar como PDF (A4, sin nada más de la pantalla). Todo el texto sale escapado.
+export function planillaHtml(p, { cursoLabel = '', materiaLabel = '', escuela = '' } = {}) {
+  const rows = filasParaExportar(p, { cursoLabel, materiaLabel })
+  const iA = rows.findIndex((r) => r[0] === 'Nombre y apellido')
+  const iB = rows.findIndex((r, i) => i > iA && r[0] === 'Nombre y apellido')
+  const tabla = (desde, hasta) => {
+    const [cab, ...cuerpo] = rows.slice(desde, hasta).filter((r) => r.length)
+    return `<table><thead><tr>${cab.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${cuerpo.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+  }
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(rows[0][0])}</title><style>
+@page{size:A4;margin:14mm}body{font:12px/1.4 system-ui,sans-serif;color:#141a2b}h1{font-size:16px;margin:0 0 2px}p{margin:0 0 4px}
+table{width:100%;border-collapse:collapse;margin:10px 0 16px}th,td{border:1px solid #999;padding:4px 6px;text-align:left}th{background:#eef1f8}
+.firma{display:flex;gap:40px;margin-top:40px}.firma div{flex:1;border-top:1px solid #333;padding-top:4px;text-align:center}</style></head><body>
+${escuela ? `<p>${esc(escuela)}</p>` : ''}<h1>${esc(rows[0][0])}</h1><p>${esc(rows[1][0])}</p><p>${esc(rows[1][1])}</p>
+${tabla(iA, iB - 1)}${tabla(iB, rows.length)}
+<div class="firma"><div>Docente</div><div>Preceptor</div></div></body></html>`
+}

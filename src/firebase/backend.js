@@ -268,6 +268,31 @@ export const listSolicitudesDocente = async (uid) => (await getDocs(query(collec
 export const saveSolicitud = (id, s) => setDoc(doc(db, 'solicitudesNotas', id), { ...s, at: serverTimestamp() })
 export const answerSolicitud = (id, estado, respuesta) => updateDoc(doc(db, 'solicitudesNotas', id), { estado, respuesta: String(respuesta || '').trim().slice(0, 200), resueltaPor: auth.currentUser.uid, at: serverTimestamp() })
 export const deleteSolicitud = (id) => deleteDoc(doc(db, 'solicitudesNotas', id))
+// Planillas de intensificación (firestore.rules: planillas y config/planillas). El directivo, el preceptor o el administrador
+// habilitan diciembre y/o febrero; el docente completa y envía; el preceptor del curso aprueba o devuelve.
+export const getConfigPlanillas = async () => (await getDoc(doc(db, 'config', 'planillas'))).data() ?? null
+export const setConfigPlanillas = (anio, dic, feb) => setDoc(doc(db, 'config', 'planillas'), { anio: String(anio), dic: !!dic, feb: !!feb, por: auth.currentUser.uid, updatedAt: serverTimestamp() })
+export const listPlanillasDocente = async (uid) => (await getDocs(query(collection(db, 'planillas'), where('docenteUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
+export const listPlanillasPreceptor = async (uid) => (await getDocs(query(collection(db, 'planillas'), where('preceptorUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
+export const listPlanillas = () => listAll('planillas') // directivo y administrador
+// El administrador puede preguntar por una planilla que todavía no existe; un docente de materia la busca entre las suyas.
+export async function getPlanilla(id, docenteUid) {
+  try {
+    const s = await getDoc(doc(db, 'planillas', id))
+    return s.exists() ? { id, ...s.data() } : null
+  } catch {
+    return (await listPlanillasDocente(docenteUid)).find((p) => p.id === id) ?? null
+  }
+}
+export const crearPlanilla = (id, p) => setDoc(doc(db, 'planillas', id), {
+  anio: p.anio, instancia: p.instancia, cursoId: p.cursoId, asignaturaId: p.asignaturaId, docenteUid: p.docenteUid, preceptorUid: p.preceptorUid,
+  estado: p.estado || 'borrador', filas: p.filas, motivoDevolucion: '', vistaDocente: true, aprobadaPor: null, por: auth.currentUser.uid, at: serverTimestamp(),
+})
+export const guardarPlanilla = (id, filas, estado) => updateDoc(doc(db, 'planillas', id), { filas, estado, motivoDevolucion: '', por: auth.currentUser.uid, at: serverTimestamp() })
+export const resolverPlanilla = (id, aprobar, motivo = '') => updateDoc(doc(db, 'planillas', id), aprobar
+  ? { estado: 'aprobada', aprobadaPor: auth.currentUser.uid, vistaDocente: false, motivoDevolucion: '', at: serverTimestamp() }
+  : { estado: 'borrador', aprobadaPor: null, vistaDocente: true, motivoDevolucion: String(motivo).trim().slice(0, 200), at: serverTimestamp() })
+export const marcarPlanillaVista = (id) => updateDoc(doc(db, 'planillas', id), { vistaDocente: true, at: serverTimestamp() })
 // Un alumno: sus tres documentos juntos (las reglas leen otros documentos; un alumno por lote, ver periodosLogic).
 export async function saveNotaAlumno(note, final, partial) {
   const id = `${note.periodoId}_${note.cursoId}_${note.asignaturaId}_${note.uid}`

@@ -1332,3 +1332,14 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
   .tv-thumb { width: 100%; }
 }
 @media (min-width: 1280px) { .section > .tv-term { grid-column: 1 / -1; } }
+
+/* ---------- Planilla de intensificación ---------- */
+.pl-table input[type='date'], .pl-table select { min-height: 40px; max-width: 100%; }
+.pl-table tbody th { font-weight: 600; }
+.pl-wrap { margin-bottom: var(--s-4); }
+.pl-pend { text-align: left; min-width: 220px; }
+.pl-chips { display: flex; flex-wrap: wrap; gap: var(--s-1); margin: 0 0 var(--s-2); padding: 0; list-style: none; }
+.pl-chips li { display: inline-flex; align-items: center; gap: var(--s-1); }
+.pl-chips button { min-width: 24px; min-height: 24px; font: inherit; font-weight: 800; color: inherit; background: none; border: 0; cursor: pointer; }
+.pl-add { display: inline-flex; gap: var(--s-1); align-items: center; }
+.pl-add input { min-width: 0; width: 150px; }

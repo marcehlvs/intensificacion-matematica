@@ -458,6 +458,15 @@ service cloud.firestore {
         && request.resource.data.get('boletinEscuela', false) is bool
         && request.resource.data.get('miniBoletin', false) is bool
         && request.resource.data.updatedAt == request.time;
+      // Planillas de intensificación habilitadas (diciembre y/o febrero de un ciclo). Las abren el directivo, el preceptor
+      // o el administrador. Ausente o en false = el docente no puede crear ni editar la planilla de esa instancia.
+      allow write: if (isStaff() || hasRole('preceptor')) && id == 'planillas'
+        && request.resource.data.keys().hasOnly(['anio', 'dic', 'feb', 'por', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['anio', 'dic', 'feb', 'por', 'updatedAt'])
+        && request.resource.data.anio is string && request.resource.data.anio.matches('^20[0-9]{2}$') && yearOpen(request.resource.data.anio)
+        && request.resource.data.dic is bool && request.resource.data.feb is bool
+        && request.resource.data.por == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
       // Modo aventura abierto a los alumnos (interruptor de Ajustes → Intensificación → Modo aventura). Ausente = cerrado.
       allow write: if isTeacher() && id == 'aventura'
         && request.resource.data.keys().hasOnly(['activo', 'updatedAt'])
@@ -1132,6 +1141,81 @@ service cloud.firestore {
         && (request.resource.data.estado != 'revisar' || (request.resource.data.get('aviso', '').size() > 0))
         && (request.resource.data.estado != 'aprobada' || request.resource.data.get('aviso', '') == '');
       allow delete: if resource != null && yearOpen(resource.data.anio) && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
+    }
+
+    // Planilla de intensificación (diciembre o febrero) de una materia en un curso: un documento por
+    // «año_instancia_curso_materia». La completa el docente de la materia (o el administrador) cuando el directivo o el
+    // preceptor habilitaron esa instancia (config/planillas), la envía («completa») y el preceptor del curso la aprueba o
+    // la devuelve («borrador» con motivo). «docenteUid» y «preceptorUid» se copian de cursoAsignaturas y cursos al crearla
+    // (así cada uno la encuentra por consulta); si el preceptor del curso cambia, la planilla sigue con el anterior.
+    // Las reglas no revisan cada fila (una lista no se puede recorrer): solo la cantidad; lo revisa la app. Los alumnos y
+    // las familias no leen nada. Las notificaciones son avisos dentro de la app: «completa» (preceptor) y «aprobada» con
+    // «vistaDocente» en false (docente).
+    match /planillas/{id} {
+      function keysOk(d) {
+        return d.keys().hasOnly(['anio', 'instancia', 'cursoId', 'asignaturaId', 'docenteUid', 'preceptorUid', 'estado', 'filas', 'motivoDevolucion', 'vistaDocente', 'aprobadaPor', 'por', 'at'])
+          && d.keys().hasAll(['anio', 'instancia', 'cursoId', 'asignaturaId', 'docenteUid', 'preceptorUid', 'estado', 'filas', 'motivoDevolucion', 'vistaDocente', 'aprobadaPor', 'por', 'at']);
+      }
+      function habilitada(d) {
+        return exists(/databases/$(database)/documents/config/planillas)
+          && get(/databases/$(database)/documents/config/planillas).data.get('anio', '') == d.anio
+          && get(/databases/$(database)/documents/config/planillas).data.get(d.instancia, false) == true;
+      }
+      function datosOk(d) {
+        return keysOk(d)
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
+          && d.instancia in ['dic', 'feb']
+          && d.cursoId is string && d.asignaturaId is string
+          && id == d.anio + '_' + d.instancia + '_' + d.cursoId + '_' + d.asignaturaId
+          && d.filas is list && d.filas.size() <= 60
+          && d.motivoDevolucion is string && d.motivoDevolucion.size() <= 200
+          && d.por == request.auth.uid
+          && d.at == request.time;
+      }
+      function vinculosOk(d) {
+        return exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.docenteUid == d.docenteUid
+          && exists(/databases/$(database)/documents/cursos/$(d.cursoId))
+          && d.preceptorUid is string
+          && get(/databases/$(database)/documents/cursos/$(d.cursoId)).data.get('preceptorUid', null) == d.preceptorUid;
+      }
+      function esElDocente() {
+        return isTeacher() || (hasRole('docente') && resource.data.docenteUid == request.auth.uid);
+      }
+      allow read: if isTeacher() || isDirective()
+        || (resource != null && ((hasRole('docente') && resource.data.docenteUid == request.auth.uid)
+          || (hasRole('preceptor') && resource.data.preceptorUid == request.auth.uid)));
+      // Crea el docente de la materia (o el administrador), siempre en borrador y con la instancia habilitada.
+      allow create: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
+        && datosOk(request.resource.data) && habilitada(request.resource.data) && vinculosOk(request.resource.data)
+        && request.resource.data.estado == 'borrador' && request.resource.data.motivoDevolucion == ''
+        && request.resource.data.vistaDocente == true && request.resource.data.aprobadaPor == null;
+      allow update:
+        // El docente completa y envía: solo en borrador, con la instancia habilitada; no toca quién es quién.
+        if (esElDocente() && resource.data.estado == 'borrador'
+          && request.resource.data.estado in ['borrador', 'completa']
+          && datosOk(request.resource.data) && habilitada(request.resource.data)
+          && request.resource.data.motivoDevolucion == ''
+          && request.resource.data.vistaDocente == true && request.resource.data.aprobadaPor == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['filas', 'estado', 'motivoDevolucion', 'por', 'at']))
+        // El docente marca como vista una planilla aprobada.
+        || (esElDocente() && resource.data.estado == 'aprobada' && yearOpen(resource.data.anio)
+          && request.resource.data.estado == 'aprobada' && request.resource.data.vistaDocente == true
+          && request.resource.data.at == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vistaDocente', 'at']))
+        // El preceptor del curso aprueba o devuelve (con motivo) lo que el docente envió; no toca las filas.
+        || (isPreceptorOf(resource.data.cursoId) && resource.data.estado == 'completa' && yearOpen(resource.data.anio)
+          && keysOk(request.resource.data) && request.resource.data.at == request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'motivoDevolucion', 'vistaDocente', 'aprobadaPor', 'at'])
+          && ((request.resource.data.estado == 'aprobada' && request.resource.data.aprobadaPor == request.auth.uid
+              && request.resource.data.vistaDocente == false && request.resource.data.motivoDevolucion == '')
+            || (request.resource.data.estado == 'borrador' && request.resource.data.aprobadaPor == null
+              && request.resource.data.vistaDocente == true
+              && request.resource.data.motivoDevolucion is string && request.resource.data.motivoDevolucion.size() > 0
+              && request.resource.data.motivoDevolucion.size() <= 200)));
+      allow delete: if resource != null && yearOpen(resource.data.anio) && isTeacher() && resource.data.estado != 'aprobada';
     }
 
     // Pedido del directivo para ver las notas PARCIALES de una materia en un periodo. Un documento por

@@ -14,6 +14,7 @@ import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
 import { PedidosDocente } from './Pedidos'
 import { SolicitudesDocente } from './Solicitudes'
 import BarraSesion from './BarraSesion'
+import { PlanillaDocente, AvisosPlanillasDocente } from './Planillas'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -369,6 +370,7 @@ export default function Materias() {
   const periods = useLoad('listPeriodos')
   const subjects = useLoad('listAsignaturas')
   const courses = useLoad('listCursos')
+  const planillas = useLoad('listPlanillasDocente', user?.uid)
   const [lid, setLid] = useState('')
   const [anio, setAnio] = useState(anioActivo())
   const [tab, setTab] = useState('notas')
@@ -390,14 +392,15 @@ export default function Materias() {
             <>
               <PedidosDocente key={`p-${anio}`} links={links} periods={periods.data} anio={anio} label={label} />
               <SolicitudesDocente key={`s-${anio}`} links={links} periods={periods.data} anio={anio} label={label} />
+              {planillas.data && <AvisosPlanillasDocente lista={planillas.data.filter((p) => p.anio === anio)} courses={courses.data} subjects={subjects.data} onVista={planillas.reload} />}
               <label className="field"><span>Curso y materia</span>
                 <select value={link.id} onChange={(e) => setLid(e.target.value)}>{links.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}</select>
               </label>
               <Mini key={`m-${link.id}-${anio}`} link={link} anio={anio} />
               <div className="tabs" role="group" aria-label="Qué cargar">
-                {[['notas', 'Valoración y nota final'], ['intensificacion', 'Intensificación y final'], ['faltas', 'Faltas de mi materia']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
+                {[['notas', 'Valoración y nota final'], ['intensificacion', 'Intensificación y final'], ['planilla', 'Planilla de intensificación'], ['faltas', 'Faltas de mi materia']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
               </div>
-              {tab === 'intensificacion' ? <Intensificacion key={`i-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : tab === 'notas' ? <Notas key={`n-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : <Faltas key={`f-${link.id}-${anio}`} link={link} anio={anio} />}
+              {tab === 'planilla' ? <PlanillaDocente key={`pl-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} courses={courses.data} subjects={subjects.data} /> : tab === 'intensificacion' ? <Intensificacion key={`i-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : tab === 'notas' ? <Notas key={`n-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : <Faltas key={`f-${link.id}-${anio}`} link={link} anio={anio} />}
             </>
           )}
       </div>
