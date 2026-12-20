@@ -163,6 +163,98 @@ export const VIDEOS_TEMAS = [
       + 'Estadística: la marca es el punto medio del intervalo y la media es la suma de (marca · f) dividida por n. Minutos de lectura de 20 estudiantes: [0 ; 20) f = 4, F = 4, marca 10; [20 ; 40) f = 8, F = 12, marca 30; [40 ; 60) f = 8, F = 20, marca 50. Menos de 40 minutos: F = 12 estudiantes. 40 minutos o más: 8 de 20, o sea 40 %. Media: 680 : 20 = 34; mediana: 35; la media es menor que la mediana. Ojo: la media se divide por n = 20, no por 3 intervalos. '
       + 'Resolvé con orden y revisá el resultado. Ahora practicá en tu curso.',
   },
+  {
+    id: '5to-cuatrimestre-1',
+    curso: '5',
+    cuatrimestre: 1,
+    visible: false,
+    titulo: '5.º año · 1.er cuatrimestre',
+    marca: 'los 3 temas',
+    duracion: 59.2,
+    archivos: archivos('5to-cuatrimestre-1'),
+    capitulos: [
+      { id: 'ecuaciones-modulo', t: 4, label: '01 Ecuaciones con módulo', nombre: 'Ecuaciones con módulo' },
+      { id: 'funcion-modulo', t: 20.4, label: '02 Función módulo', nombre: 'Función módulo' },
+      { id: 'ecuaciones-exponenciales', t: 36.8, label: '03 Ecuaciones exponenciales', nombre: 'Ecuaciones exponenciales' },
+    ],
+    recordar: 'Resolvé en casos y verificá siempre.',
+    transcripcion: '5.º año, 1.er cuatrimestre: 3 temas, 3 reglas para recordar. '
+      + 'Ecuaciones con módulo: |A| se resuelve en dos casos, A ≥ 0 y A < 0. |x + 3| = 8. Si x ≥ −3: x + 3 = 8, x = 5, que cumple la condición. Si x < −3: −(x + 3) = 8, x = −11, que también la cumple. S = {−11 ; 5}. Ojo: la solución debe cumplir la condición del caso. '
+      + 'Función módulo: escribila por partes según el signo de lo de adentro. f(x) = 2|(2x − 1) − 3| + 1. Si x ≥ 2: 2(2x − 4) + 1 = 4x − 7. Si x < 2: −2(2x − 4) + 1 = −4x + 9. Entonces f(x) = 4x − 7 si x ≥ 2 y f(x) = −4x + 9 si x < 2. Ojo: el cambio de signo no afecta al +1 de afuera. '
+      + 'Ecuaciones exponenciales: factor común de la menor potencia; después igualá bases. 3^(x+1) + 3^x = 36 → 3^x · (3 + 1) = 36 → 3^x = 9 = 3² → x = 2. Ojo: sumar 1 al exponente multiplica la potencia por 3. '
+      + 'Resolvé en casos y verificá siempre. Ahora practicá en tu curso.',
+  },
+  {
+    id: '5to-cuatrimestre-2-logaritmos',
+    curso: '5',
+    cuatrimestre: 2,
+    visible: false,
+    titulo: '5.º año · 2.º cuatrimestre · Logaritmos',
+    marca: 'definición, propiedades y ecuación',
+    duracion: 59.2,
+    archivos: archivos('5to-cuatrimestre-2-logaritmos'),
+    capitulos: [
+      { id: 'definicion', t: 4, label: '01 Definición', nombre: 'Definición' },
+      { id: 'propiedades', t: 18, label: '02 Propiedades', nombre: 'Propiedades' },
+      { id: 'ecuacion-logaritmica', t: 34.4, label: '03 Ecuación logarítmica', nombre: 'Ecuación logarítmica' },
+    ],
+    recordar: 'Propiedades primero, después verificá el dominio.',
+    transcripcion: '5.º año, Logaritmos: definición, propiedades y una ecuación. El logaritmo es el exponente al que elevás la base: log₂ 8 = 3 porque 2³ = 8; log₃ 81 = 4 porque 3⁴ = 81; log 1000 = 3 porque 10³ = 1000. Propiedades: el logaritmo de un producto es la suma de los logaritmos, el de un cociente es la resta y el de una potencia es el exponente por el logaritmo; log_b b = 1 y log_b 1 = 0. Ojo: log(a + b) no es log a + log b. Ecuación: log₂ x + log₂ (x − 2) = 3 se junta en log₂ [x · (x − 2)] = 3, o sea x · (x − 2) = 2³ = 8, x² − 2x − 8 = 0, x = 4 o x = −2. Dominio: x > 2, así que solo sirve x = 4. Ojo: x = −2 no sirve porque el argumento sería negativo. Propiedades primero, después verificá el dominio. Ahora practicá en tu curso.',
+  },
+  {
+    id: '5to-cuatrimestre-2-funciones',
+    curso: '5',
+    cuatrimestre: 2,
+    visible: false,
+    titulo: '5.º año · 2.º cuatrimestre · Funciones',
+    marca: 'exponencial y logarítmica, con gráficos',
+    duracion: 80.4,
+    archivos: archivos('5to-cuatrimestre-2-funciones'),
+    capitulos: [
+      { id: 'exponencial-dominio-e-imagen', t: 4, label: '01 Exponencial: dominio e imagen', nombre: 'Exponencial: dominio e imagen' },
+      { id: 'exponencial-ejes-y-signo', t: 22.8, label: '02 Exponencial: ejes y signo', nombre: 'Exponencial: ejes y signo' },
+      { id: 'logaritmica-dominio-e-imagen', t: 39.2, label: '03 Logarítmica: dominio e imagen', nombre: 'Logarítmica: dominio e imagen' },
+      { id: 'logaritmica-ejes-y-signo', t: 58, label: '04 Logarítmica: ejes y signo', nombre: 'Logarítmica: ejes y signo' },
+    ],
+    recordar: 'Graficá con los puntos clave: asíntota, raíz y ordenada.',
+    transcripcion: '5.º año, Funciones exponencial y logarítmica. Exponencial f(x) = 2ˣ − 4: dominio ℝ, asíntota y = −4, imagen (−4 ; ∞), creciente porque la base 2 es mayor que 1. Raíz: 2ˣ − 4 = 0 da x = 2. Ordenada: f(0) = 2⁰ − 4 = −3. Es positiva si x > 2. Logarítmica f(x) = log₂ (x − 1): dominio x > 1, asíntota x = 1, imagen ℝ, creciente. Raíz: x − 1 = 1, x = 2. No tiene ordenada porque x = 0 no está en el dominio. Es positiva si x > 2. Graficá con los puntos clave: asíntota, raíz y ordenada. Ahora practicá en tu curso.',
+  },
+  {
+    id: '5to-cuatrimestre-2-combinatoria',
+    curso: '5',
+    cuatrimestre: 2,
+    visible: false,
+    titulo: '5.º año · 2.º cuatrimestre · Combinatoria',
+    marca: 'tres preguntas, una fórmula',
+    duracion: 75.6,
+    archivos: archivos('5to-cuatrimestre-2-combinatoria'),
+    capitulos: [
+      { id: 'elegi-la-formula', t: 4, label: '01 Elegí la fórmula', nombre: 'Elegí la fórmula' },
+      { id: 'permutaciones-con-repeticion', t: 22.8, label: '02 Permutaciones con repetición', nombre: 'Permutaciones con repetición' },
+      { id: 'variaciones', t: 39.2, label: '03 Variaciones', nombre: 'Variaciones' },
+      { id: 'combinaciones-y-probabilidad', t: 53.2, label: '04 Combinaciones y probabilidad', nombre: 'Combinaciones y probabilidad' },
+    ],
+    recordar: 'Primero las tres preguntas, después la fórmula.',
+    transcripcion: '5.º año, Combinatoria: tres preguntas, una fórmula. Preguntate si entran todos, si importa el orden y si se repite. Entran todos: P = n!. Todos con repetidos: P = n! : (a! · b!). Con orden y sin repetir: V = n! : (n − k)!. Con orden y con repetición: VR = nᵏ. Sin orden: C = n! : (k! · (n − k)!). Anagramas de PAPA: 4! : (2! · 2!) = 24 : 4 = 6. Claves de 3 cifras distintas con los dígitos del 1 al 6: 6! : 3! = 720 : 6 = 120. Elegís 3 de 6 personas, 4 mujeres y 2 varones: posibles 20, favorables 4, P = 4/20 = 1/5 = 0,2. Primero las tres preguntas, después la fórmula. Ahora practicá en tu curso.',
+  },
+  {
+    id: '5to-cuatrimestre-2-estadistica',
+    curso: '5',
+    cuatrimestre: 2,
+    visible: false,
+    titulo: '5.º año · 2.º cuatrimestre · Estadística',
+    marca: 'Sturges y variabilidad',
+    duracion: 75.6,
+    archivos: archivos('5to-cuatrimestre-2-estadistica'),
+    capitulos: [
+      { id: 'tabla-de-frecuencias', t: 4, label: '01 Tabla de frecuencias', nombre: 'Tabla de frecuencias' },
+      { id: 'ejemplo-con-sturges', t: 18, label: '02 Ejemplo con Sturges', nombre: 'Ejemplo con Sturges' },
+      { id: 'medidas-de-variabilidad', t: 34.4, label: '03 Medidas de variabilidad', nombre: 'Medidas de variabilidad' },
+      { id: 'ejemplo-de-variabilidad', t: 50.8, label: '04 Ejemplo de variabilidad', nombre: 'Ejemplo de variabilidad' },
+    ],
+    recordar: 'Ordená los datos, después calculá y comparás.',
+    transcripcion: '5.º año, Estadística: frecuencias y variabilidad. Sturges: k = 1 + 3,322 · log n, R = máximo − mínimo, a = R : k. Ojo: redondeá k al entero más cercano. Ejemplo con n = 40, menor 12 y mayor 72: k ≈ 6,3, o sea 6; R = 60; a = 60 : 6 = 10. Variabilidad: media = suma de datos : n; varianza = promedio de (dato − media)²; desvío = raíz de la varianza; CV = desvío : media · 100. El desvío es poblacional: se divide por n. Datos 2 ; 4 ; 4 ; 4 ; 5 ; 5 ; 7 ; 9: media 40 : 8 = 5, varianza 32 : 8 = 4, desvío 2, CV = 2 : 5 · 100 = 40 %. Ordená los datos, después calculá y comparás. Ahora practicá en tu curso.',
+  },
 ]
 
 // Los que se pueden mostrar: con la bandera encendida y, si se indica, de ese curso y cuatrimestre.

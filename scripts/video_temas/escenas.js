@@ -163,7 +163,7 @@ function panel(tema, tl, bordeCartel, alfa, opc = {}) {
     alfa *= 1 - suave((tl - (tC - 0.3)) / 0.3)
   }
   const filas = tema.tabla ? tema.tabla.filas.length + 2 : tema.filas.length + (tema.contexto ? 1 : 0)
-  const alto = tope - y0, interior = PW - 56 - 70, cx = PX0 + 56 + 35 + interior / 2
+  const alto = tope - y0, interior = tema.grafico ? 800 : PW - 56 - 70, cx = PX0 + 56 + 35 + interior / 2
   // Letra y alto de fila: la letra se achica solo si no entra de ancho o de alto (las fracciones son más altas que el texto).
   const filasNodos = tema.tabla ? [] : [...(tema.contexto ? [[{ ctx: tema.contexto }]] : []), ...tema.filas]
   let px = 76
@@ -197,6 +197,58 @@ function panel(tema, tl, bordeCartel, alfa, opc = {}) {
       c.restore()
     })
   }
+  if (tema.grafico) grafico(tema.grafico, tl, tiempos, PX0 + 56 + 35 + interior + 24, y0 + 22, PW - (56 + 35 + interior + 24) - 30, h - 44)
+  c.restore()
+}
+// Gráfico de una función dentro del panel (a la derecha de las filas): ejes, curva que se dibuja sola, asíntota y puntos.
+// tema.grafico = { fn, x: [mín, máx], y: [mín, máx], curva?: paso, asintota?: { v: 'x' | 'y', valor, etiqueta, paso? }, puntos?: [{ x, y, etiqueta, paso?, dx?, dy? }] }
+// Lo que lleva `paso` aparece con la fila de ese número; lo demás, enseguida. Texto de 44 px o más.
+function grafico(g, tl, tiempos, x, y, w, h) {
+  const sx = (v) => x + ((v - g.x[0]) / (g.x[1] - g.x[0])) * w, sy = (v) => y + h - ((v - g.y[0]) / (g.y[1] - g.y[0])) * h
+  const cuando = (paso) => (paso == null ? 0.3 : tiempos[paso])
+  c.save()
+  c.beginPath(); c.roundRect(x, y, w, h, 22); c.fillStyle = '#ffffff'; c.fill(); c.clip()
+  c.strokeStyle = '#dbe6f5'; c.lineWidth = 2
+  for (let v = Math.ceil(g.x[0]); v <= g.x[1]; v++) { c.beginPath(); c.moveTo(sx(v), y); c.lineTo(sx(v), y + h); c.stroke() }
+  for (let v = Math.ceil(g.y[0]); v <= g.y[1]; v++) { c.beginPath(); c.moveTo(x, sy(v)); c.lineTo(x + w, sy(v)); c.stroke() }
+  c.strokeStyle = TINTA; c.lineWidth = 5
+  if (g.y[0] <= 0 && g.y[1] >= 0) { c.beginPath(); c.moveTo(x, sy(0)); c.lineTo(x + w, sy(0)); c.stroke() }
+  if (g.x[0] <= 0 && g.x[1] >= 0) { c.beginPath(); c.moveTo(sx(0), y); c.lineTo(sx(0), y + h); c.stroke() }
+  const a = g.asintota
+  if (a) {
+    const k = suave((tl - cuando(a.paso)) / 0.4)
+    if (k > 0) {
+      c.save(); c.globalAlpha *= k; c.strokeStyle = NO; c.lineWidth = 5; c.setLineDash([16, 12]); c.beginPath()
+      if (a.v === 'y') { c.moveTo(x, sy(a.valor)); c.lineTo(x + w, sy(a.valor)) } else { c.moveTo(sx(a.valor), y); c.lineTo(sx(a.valor), y + h) }
+      c.stroke(); c.setLineDash([])
+      // Etiqueta de la asíntota horizontal: debajo de la línea si hay lugar (así no pisa los puntos de arriba); la vertical, arriba a la derecha.
+      const lx = a.v === 'y' ? x + w - 150 : sx(a.valor) + 14, ly = a.v === 'y' ? (sy(a.valor) + 32 < y + h - 14 ? sy(a.valor) + 32 : sy(a.valor) - 30) : y + 34
+      texto(a.etiqueta, lx, ly, 44, { color: NO, centro: false, peso: 800 })
+      c.restore()
+    }
+  }
+  const pc = g.curvaYa ? 1 : suave((tl - cuando(g.curva)) / 0.9)
+  if (pc > 0) {
+    const x0 = g.x[0], x1 = x0 + (g.x[1] - x0) * pc
+    c.strokeStyle = AZUL; c.lineWidth = 8; c.lineJoin = 'round'; c.beginPath()
+    let abierto = false
+    for (let i = 0; i <= 260; i++) {
+      const v = x0 + ((g.x[1] - x0) * i) / 260
+      if (v > x1) break
+      const fv = g.fn(v)
+      if (!Number.isFinite(fv) || fv > g.y[1] + 0.5 || fv < g.y[0] - 0.5) { abierto = false; continue }
+      if (abierto) c.lineTo(sx(v), sy(fv)); else { c.moveTo(sx(v), sy(fv)); abierto = true }
+    }
+    c.stroke()
+  }
+  ;(g.puntos || []).forEach((p) => {
+    const k = rebote((tl - cuando(p.paso)) / 0.5)
+    if (k <= 0) return
+    c.save(); c.globalAlpha *= lim(k * 1.5)
+    c.beginPath(); c.arc(sx(p.x), sy(p.y), 14 * k, 0, Math.PI * 2); c.fillStyle = RESALTA; c.fill(); c.lineWidth = 5; c.strokeStyle = TINTA; c.stroke()
+    texto(p.etiqueta, sx(p.x) + (p.dx ?? 0), sy(p.y) + (p.dy ?? -40), 44, { peso: 800, centro: p.centro !== false })
+    c.restore()
+  })
   c.restore()
 }
 function tabla(tema, tl, y0, filaH, cx, tiempos, hl) {

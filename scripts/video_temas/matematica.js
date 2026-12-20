@@ -43,6 +43,10 @@ export function crearMatematica(c, { fuente, TINTA, RESALTA }) {
       const b = medir(n.p[0], px), e = medir(n.p[1], Math.max(44, px * 0.62)), sube = px * 0.42
       return { w: b.w + e.w + 2, a: Math.max(b.a, e.a + sube), d: b.d, dibujar: (x, base) => { b.dibujar(x, base); e.dibujar(x + b.w + 2, base - sube) } }
     }
+    if (n.b) { // subíndice: { b: [base, subíndice] }, p. ej. log₂
+      const b = medir(n.b[0], px), e = medir(n.b[1], Math.max(44, px * 0.62)), baja = px * 0.16
+      return { w: b.w + e.w + 2, a: b.a, d: Math.max(b.d, e.d + baja), dibujar: (x, base) => { b.dibujar(x, base); e.dibujar(x + b.w + 2, base + baja) } }
+    }
     if (n.f) {
       const num = medir(n.f[0], px), den = medir(n.f[1], px), w = Math.max(num.w, den.w) + px * 0.3, eje = px * 0.3, hueco = px * 0.1
       return {
