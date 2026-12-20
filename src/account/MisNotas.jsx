@@ -13,7 +13,7 @@ import BoletinPublicado from './BoletinPublicado'
 const denied = (e) => e?.code === 'permission-denied'
 
 // Carga y arma las filas. Estados: loading | closed (candado cerrado) | nocurso | empty | ok | error.
-function useMini(uid, anio) {
+export function useMini(uid, anio) {
   const [state, setState] = useState({ status: 'loading', rows: [] })
   useEffect(() => {
     let alive = true

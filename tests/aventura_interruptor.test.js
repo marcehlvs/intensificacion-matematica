@@ -38,7 +38,7 @@ describe('interruptor del modo aventura', () => {
   it('el administrador lo cambia desde Ajustes → Intensificación', () => {
     const src = leerFuente('src/account/Teacher.jsx')
     expect(src).toContain("['aventura', 'Modo aventura']")
-    expect(src).toContain("['ejercicios', 'material', 'aventura']")
+    expect(src).toContain("['ejercicios', 'material', 'aventura', 'tuanio']")
     expect(src).toContain('<AventuraPanel />')
   })
   it('las reglas dejan escribir config/aventura solo al docente y con un booleano', () => {

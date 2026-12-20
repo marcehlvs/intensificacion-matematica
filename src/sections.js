@@ -47,7 +47,7 @@ export const SOLO_INTENSIFICACION = true
 
 // Lo único a lo que un alumno puede llegar por la dirección: la portada (con «Mirá el video»), la intensificación,
 // su cuenta (para cerrar sesión), su progreso en la intensificación y el video de inicio. Lo demás lo devuelve a la portada.
-export const STUDENT_PATHS = ['', 'intensificacion', 'cuenta', 'progreso', 'intro', ...(MIS_NOTAS_ABIERTO ? ['mis-notas'] : [])]
+export const STUDENT_PATHS = ['', 'intensificacion', 'cuenta', 'progreso', 'intro', 'tu-anio', ...(MIS_NOTAS_ABIERTO ? ['mis-notas'] : [])]
 
 // Secciones que ve cada persona. «hasOpenTools»: si hay alguna herramienta abierta para los alumnos (ver cursos/data.js).
 // Al alumno con su curso cargado la intensificación se le presenta como «Mi curso»: entra a su curso y adentro solo

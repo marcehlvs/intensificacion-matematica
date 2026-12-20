@@ -57,8 +57,8 @@ describe('solapas del panel', () => {
     const tabs = fuente.match(/\[\['progreso'.*?\]\]\.map/s)[0]
     expect([...tabs.matchAll(/\['(\w+)',/g)].map((m) => m[1])).toEqual(['progreso', 'notas', 'planilla', 'alumnos', 'ajustes'])
   })
-  it('Ejercicios, Material, Modo aventura, Roles, Estructura, Familias, Códigos de ingreso, Aprobar familias, Historial, Copia de seguridad y Ciclo lectivo viven dentro de Ajustes', () => {
-    expect(fuente).toContain("const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['aventura', 'Modo aventura'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias'], ['historial', 'Historial'], ['respaldo', 'Copia de seguridad'], ['ciclo', 'Ciclo lectivo']]")
+  it('Ejercicios, Material, Modo aventura, Tu año en la escuela, Roles, Estructura, Familias, Códigos de ingreso, Aprobar familias, Historial, Copia de seguridad y Ciclo lectivo viven dentro de Ajustes', () => {
+    expect(fuente).toContain("const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['aventura', 'Modo aventura'], ['tuanio', 'Tu año en la escuela'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias'], ['historial', 'Historial'], ['respaldo', 'Copia de seguridad'], ['ciclo', 'Ciclo lectivo']]")
   })
 })
 

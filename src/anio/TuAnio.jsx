@@ -1,0 +1,141 @@
+// «Tu año en nuestra escuela»: resumen animado y privado del alumno, en historias que avanzan con un toque.
+// Usa solo lo que el alumno ya puede leer (progreso propio, mini boletín autorizado, avatar y videos vistos). Cerrado a los
+// alumnos hasta que el administrador lo active (config/tuAnio); el docente y la cuenta de prueba lo ven siempre.
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import Notice from '../shared/Notice'
+import Skeleton from '../shared/Skeleton'
+import { backend, useAccount, anioActivo } from '../account/store'
+import { useMini } from '../account/MisNotas'
+import { GROUPS } from '../account/groups'
+import { allowedGroups } from '../account/access'
+import { termReport } from '../account/progressData'
+import { loadReward, characterOf, stagesOf } from '../avatar/rewards'
+import { VIDEOS_TEMAS } from '../video/temasData'
+import { estaVisto } from '../video/visto'
+import { construirHistorias, resumenIntensificacion, tuAnioVisible } from './anioLogic'
+import { compartirImagen } from './compartir'
+
+const reducido = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// «80%» → cuenta de 0 a 80 al aparecer; otro texto se muestra tal cual. Sin animación si el alumno la desactivó en su dispositivo.
+function Grande({ texto }) {
+  const m = /^(\d+)(.*)$/.exec(texto)
+  const [n, setN] = useState(() => (m && !reducido() ? 0 : m ? Number(m[1]) : 0))
+  useEffect(() => {
+    if (!m || reducido()) return undefined
+    const meta = Number(m[1])
+    const t0 = performance.now()
+    let id
+    const paso = (t) => { const k = Math.min(1, (t - t0) / 900); setN(Math.round(meta * (1 - (1 - k) ** 3))); if (k < 1) id = requestAnimationFrame(paso) }
+    id = requestAnimationFrame(paso)
+    return () => cancelAnimationFrame(id)
+  }, [texto]) // eslint-disable-line react-hooks/exhaustive-deps
+  return <p className="anio-grande">{m ? `${n}${m[2]}` : texto}</p>
+}
+
+function Compartir({ historias, nombre, anio }) {
+  const opciones = historias.filter((h) => h.compartir)
+  const [marcadas, setMarcadas] = useState(() => new Set(opciones.map((h) => h.id)))
+  const [conNombre, setConNombre] = useState(false)
+  const [estado, setEstado] = useState(null)
+  const lineas = opciones.filter((h) => marcadas.has(h.id)).map((h) => h.compartir)
+  const alternar = (id) => setMarcadas((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const enviar = async () => {
+    setEstado(null)
+    try {
+      const r = await compartirImagen({ anio, nombre: conNombre ? nombre : '', lineas })
+      if (r !== 'cancelado') setEstado({ tone: 'success', text: r === 'compartido' ? 'Listo, la imagen se compartió.' : 'Listo, se descargó la imagen en tu dispositivo.' })
+    } catch {
+      setEstado({ tone: 'error', text: 'No se pudo armar la imagen. Probá de nuevo.' })
+    }
+  }
+  if (!opciones.length) return null
+  return (
+    <fieldset className="anio-compartir">
+      <legend>Elegí qué mostrar en la imagen</legend>
+      {opciones.map((h) => (
+        <label key={h.id} className="anio-check"><input type="checkbox" checked={marcadas.has(h.id)} onChange={() => alternar(h.id)} /> <span>{h.compartir}</span></label>
+      ))}
+      {nombre && <label className="anio-check"><input type="checkbox" checked={conNombre} onChange={(e) => setConNombre(e.target.checked)} /> <span>Mi nombre</span></label>}
+      <button type="button" className="btn block" disabled={!lineas.length} onClick={enviar}>Compartir imagen</button>
+      <p className="qpts">La imagen se arma en tu dispositivo y lleva solo lo que tildaste.</p>
+      {estado && <Notice tone={estado.tone}>{estado.text}</Notice>}
+    </fieldset>
+  )
+}
+
+function Historias({ historias, nombre, anio }) {
+  const [i, setI] = useState(0)
+  const ultima = historias.length - 1
+  const ir = useCallback((d) => setI((v) => Math.min(ultima, Math.max(0, v + d))), [ultima])
+  useEffect(() => {
+    const tecla = (e) => { if (e.key === 'ArrowRight') ir(1); else if (e.key === 'ArrowLeft') ir(-1) }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [ir])
+  const h = historias[i]
+  return (
+    <div className="anio" data-kind={h.kind}>
+      <ol className="anio-barras" aria-label={`Historia ${i + 1} de ${historias.length}`}>
+        {historias.map((x, k) => <li key={x.id} className={k < i ? 'hecha' : k === i ? 'actual' : ''} />)}
+      </ol>
+      <section key={h.id} className="anio-historia" aria-live="polite">
+        <h2 className="anio-titulo">{h.titulo}</h2>
+        <Grande texto={h.grande} />
+        <p className="anio-detalle">{h.detalle}</p>
+        {h.kind === 'cierre' && <Compartir historias={historias} nombre={nombre} anio={anio} />}
+      </section>
+      <button type="button" className="anio-zona izq" aria-label="Historia anterior" onClick={() => ir(-1)} disabled={i === 0} />
+      <button type="button" className="anio-zona der" aria-label="Historia siguiente" onClick={() => ir(1)} disabled={i === ultima} />
+      <div className="anio-nav">
+        <button type="button" className="btn small ghost" onClick={() => ir(-1)} disabled={i === 0}>Anterior</button>
+        <button type="button" className="btn small" onClick={() => ir(1)} disabled={i === ultima}>{i === 0 ? 'Empezar' : 'Siguiente'}</button>
+      </div>
+    </div>
+  )
+}
+
+function Resumen({ uid, profile }) {
+  const anio = anioActivo()
+  const mini = useMini(uid, anio)
+  const [progreso, setProgreso] = useState({ data: null, error: false })
+  const [intento, setIntento] = useState(0)
+  useEffect(() => {
+    let vivo = true
+    setProgreso({ data: null, error: false })
+    backend().then((b) => b.getProgress(uid)).then((data) => vivo && setProgreso({ data, error: false })).catch(() => vivo && setProgreso({ data: null, error: true }))
+    return () => { vivo = false }
+  }, [uid, intento])
+
+  const historias = useMemo(() => {
+    if (!progreso.data) return []
+    const permitidos = allowedGroups(profile)
+    const terms = GROUPS.filter((g) => permitidos.has(g.id)).flatMap((g) => g.terms)
+    const intensificacion = resumenIntensificacion(terms.map((t) => termReport(t, progreso.data)))
+    const rewards = terms.flatMap((t) => t.activities.map((a) => loadReward(a.id)))
+    const etapa = Math.max(0, ...rewards.map((r) => r.best || 0))
+    const base = loadReward('')
+    const avatar = { nombre: characterOf(base.character).name, etapa, etapas: stagesOf(base).length }
+    const videos = VIDEOS_TEMAS.filter((v) => v.visible && estaVisto(v.id)).length
+    return construirHistorias({ nombre: (profile.name || '').split(' ')[0], anio, intensificacion, notas: mini.status === 'ok' ? mini.rows : [], avatar, videos })
+  }, [progreso.data, mini.status, mini.rows, profile, anio])
+
+  if (progreso.error) return <><Notice tone="error">No se pudo armar tu resumen. Revisá la conexión e intentá de nuevo.</Notice><button type="button" className="btn" onClick={() => setIntento((v) => v + 1)}>Reintentar</button></>
+  if (!progreso.data || mini.status === 'loading') return <Skeleton rows={4} label="Armando tu año…" />
+  return <Historias historias={historias} nombre={(profile.name || '').split(' ')[0]} anio={anio} />
+}
+
+export default function TuAnio() {
+  const { user, profile, teacher, tester, tuAnio } = useAccount()
+  const cuerpo = !user ? <Notice tone="info">Ingresá con tu cuenta para ver tu año.</Notice>
+    : teacher ? <Notice tone="info">Cada alumno ve su propio resumen. Para probarlo, entrá con la cuenta de prueba.</Notice>
+      : !tuAnioVisible({ teacher, tester, tuAnio, cuentas: true }) ? <Notice tone="info">Tu año en nuestra escuela todavía no está disponible. Cuando se abra, lo vas a ver acá.</Notice>
+        : !profile ? <Notice tone="info">Completá tu perfil para ver tu año.</Notice>
+          : <Resumen uid={user.uid} profile={profile} />
+  return (
+    <>
+      <header className="hero"><h1>Tu año en nuestra escuela</h1></header>
+      <div className="narrow">{cuerpo}</div>
+    </>
+  )
+}

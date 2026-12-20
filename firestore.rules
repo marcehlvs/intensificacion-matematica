@@ -472,6 +472,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['activo', 'updatedAt'])
         && request.resource.data.activo is bool
         && request.resource.data.updatedAt == request.time;
+      // «Tu año en nuestra escuela» abierto a los alumnos (interruptor de Ajustes → Intensificación → Tu año en la escuela). Ausente = cerrado.
+      // Es solo un interruptor: el resumen del alumno usa únicamente datos que sus propias reglas ya le dejan leer.
+      allow write: if isTeacher() && id == 'tuAnio'
+        && request.resource.data.keys().hasOnly(['activo', 'updatedAt'])
+        && request.resource.data.activo is bool
+        && request.resource.data.updatedAt == request.time;
       // Datos de la escuela para el encabezado del boletín (los completan el administrador o el directivo).
       allow write: if isStaff() && id == 'escuela'
         && request.resource.data.keys().hasOnly(['school', 'district', 'shift', 'updatedAt'])

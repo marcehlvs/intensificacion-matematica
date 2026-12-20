@@ -17,7 +17,7 @@ describe('el alumno ve solo la intensificación', () => {
     expect(sectionsFor(alumno, true).map((s) => s.path)).toEqual(['intensificacion'])
   })
   it('puede estar en la portada, la intensificación, su cuenta, su progreso y el video de inicio', () => {
-    expect(STUDENT_PATHS).toEqual(['', 'intensificacion', 'cuenta', 'progreso', 'intro'])
+    expect(STUDENT_PATHS).toEqual(['', 'intensificacion', 'cuenta', 'progreso', 'intro', 'tu-anio'])
     for (const root of STUDENT_PATHS) expect(studentRedirect(alumno, root)).toBeNull()
   })
   it('cualquier otra dirección lo devuelve a la portada (no lo manda directo al curso)', () => {

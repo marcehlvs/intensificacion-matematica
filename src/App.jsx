@@ -11,6 +11,7 @@ import { introSeen, markIntroSeen } from './intro/seen'
 import { waitsApproval } from './account/aprobacion'
 
 const MyProgress = lazy(() => import('./account/MyProgress'))
+const TuAnio = lazy(() => import('./anio/TuAnio'))
 const Teacher = lazy(() => import('./account/Teacher'))
 const AvatarChooser = lazy(() => import('./avatar/AvatarChooser'))
 const IntroVideo = lazy(() => import('./intro/IntroVideo'))
@@ -24,6 +25,7 @@ const PruebaBanner = lazy(() => import('./account/PruebaBanner'))
 const EXTRA = [
   { path: 'cuenta', label: 'Mi cuenta', Component: Account },
   { path: 'progreso', label: 'Mi progreso', Component: MyProgress },
+  { path: 'tu-anio', label: 'Tu año en nuestra escuela', Component: TuAnio },
   { path: 'docente', label: 'Panel docente', Component: Teacher },
   { path: 'preceptor', label: 'Preceptor', Component: Preceptor },
   { path: 'directivo', label: 'Directivo', Component: Directivo },

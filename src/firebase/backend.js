@@ -544,6 +544,11 @@ export const saveHidden = (ids) => setDoc(hiddenRef, { ids, updatedAt: serverTim
 const aventuraRef = doc(db, 'config', 'aventura')
 export const getAventura = async () => (await getDoc(aventuraRef)).data()?.activo === true
 export const saveAventura = (activo) => setDoc(aventuraRef, { activo: activo === true, updatedAt: serverTimestamp() })
+
+// «Tu año en nuestra escuela» abierto a los alumnos: config/tuAnio = { activo: true|false }. Sin documento, cerrado.
+const tuAnioRef = doc(db, 'config', 'tuAnio')
+export const getTuAnio = async () => (await getDoc(tuAnioRef)).data()?.activo === true
+export const saveTuAnio = (activo) => setDoc(tuAnioRef, { activo: activo === true, updatedAt: serverTimestamp() })
 // Ciclo lectivo activo y años cerrados en solo lectura: config/ciclo = { actual, cerrados, updatedAt }.
 const cicloRef = doc(db, 'config', 'ciclo')
 export const getCiclo = async () => normalizeCiclo((await getDoc(cicloRef)).data())

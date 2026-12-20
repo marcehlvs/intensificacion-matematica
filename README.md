@@ -22,6 +22,7 @@ En Windows la corrida completa de reglas a veces cierra Node (código 3221226505
 | Modo aventura (1.º, 2.º, 3.º, 5.º A y B, 6.º) | Hecho; cerrado a los alumnos hasta activarlo en Ajustes → Intensificación → Modo aventura (16/12/2026); falta probar en celular real |
 | Escuela completa (estructura, roles, QR, notas, faltas, boletín, recursantes, historial) | Hecha; falta probar con cuentas reales |
 | Mis cursos, «Mis notas», boletín para alumnos y familias | Cerrados a los alumnos |
+| «Tu año en nuestra escuela» (resumen animado y privado del alumno) | Hecho (20/12/2026); cerrado a los alumnos hasta activarlo en Ajustes → Intensificación → Tu año en la escuela; falta probarlo con cuentas reales y en celular |
 
 **Regla de oro:** nada nuevo se ve ni se escribe desde la cuenta de un alumno hasta abrirlo a propósito: `open: true` en `src/cursos/data.js`, `SOLO_INTENSIFICACION` en `src/sections.js` y los candados de `config/herramientas`. En cada cambio de reglas: primero reglas y pruebas, después pantalla.
 
@@ -46,6 +47,13 @@ En Windows la corrida completa de reglas a veces cierra Node (código 3221226505
 - **Activar los videos de síntesis:** en `src/video/temasData.js`, poner `visible: true` en la entrada del video (curso y cuatrimestre salen de la entrada; cada curso muestra solo los suyos). Solo se activa un video cuyos archivos existan en `public/video/temas/<id>/` (`video.mp4`, `video.webm`, `video-1080.mp4`, `poster.webp`, `thumb.webp`): un test lo comprueba. Hoy están activos 1.º (1.er cuatrimestre), 2.º (los dos) y 3.º (los dos);
 - **Interruptor (16/12/2026):** los alumnos lo ven solo si el administrador lo activa en Panel docente → Ajustes → Intensificación → Modo aventura (`config/aventura`, `{ activo: true|false }`). Sin documento, o si falla la lectura, queda cerrado. El docente y la cuenta de prueba lo ven siempre. Cerrado, tampoco se entra por la dirección `/juego`. Alcanza con publicar (`npm run deploy`, que incluye las reglas) y apretar el botón; para quitarlo, «Desactivar». Pruebas: `tests/aventura_interruptor.test.js` y `tests-reglas/cursos.reglas.js`.
 - Sumar un curso: generar láminas (fondo `#FF00FF`, sin líneas gruesas, guardianes mirando a la derecha, 6 poses), procesarlas con `scripts/preparar_hd.mjs`, agregar la entrada en `cursos.js` y correr `npm test`.
+
+## Tu año en nuestra escuela
+`src/anio/`. Resumen anual en historias que avanzan con un toque (o con las flechas del teclado), con animación que se apaga si el dispositivo pide menos movimiento. Ruta `#/tu-anio`, con botón en Mi cuenta.
+- **Solo datos que el alumno ya puede leer:** su progreso en la intensificación (avance, aciertos, tema fuerte), el avatar (etapa alcanzada), los videos de síntesis vistos y, del mini boletín, solo las materias que su docente autorizó (mejor nota; mejor asistencia solo donde el docente marcó «asistencia»). No hay reglas de lectura nuevas ni comparaciones con otros alumnos, y el modo aventura no entra porque no guarda nada en Firebase. Una historia sin dato no se arma (nunca un cero como logro). Lógica en `anioLogic.js`, sin Firebase.
+- **Compartir:** en la última historia el alumno tilda qué mostrar (y si incluye su nombre, destildado de entrada); la imagen se dibuja en su dispositivo (`compartir.js`, canvas) y se comparte con el menú del celular o se descarga. No se sube a ningún servidor.
+- **Interruptor:** `config/tuAnio` = `{ activo: true|false }` (Ajustes → Intensificación → Tu año en la escuela, igual que el modo aventura). Sin documento, sin conexión o sin permiso queda cerrado; el docente y la cuenta de prueba lo ven siempre, y el docente ve un aviso porque no tiene datos de alumno. Alcanza con `npm run deploy` (incluye las reglas) y apretar el botón.
+- Pruebas: `tests/tu_anio.test.js` y, con el emulador, `tests-reglas/cursos.reglas.js` (`npm run test:reglas`).
 
 ## Escuela completa
 - **Roles** (`src/account/roles.js`): los asigna el administrador (invitación por email o Panel docente → Ajustes → Roles). El administrador es `admins/{UID}`; la cuenta de prueba, `pruebas/{UID}` (ambos se crean a mano).

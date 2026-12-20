@@ -14,7 +14,7 @@ import { DEFAULT_HIDDEN, hiddenKeys, setHiddenKeys } from '../intensificacion/da
 
 export const accountsEnabled = !!firebaseConfig
 
-let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, role: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys(), aventura: false, ciclo: normalizeCiclo(null), ingreso: null, codigoPendiente: false }
+let state = { status: accountsEnabled ? 'loading' : 'off', user: null, profile: null, role: null, teacher: false, tester: false, saveError: false, backupError: false, scores: null, scoresError: false, version: 0, avatarAsk: false, hidden: hiddenKeys(), aventura: false, tuAnio: false, ciclo: normalizeCiclo(null), ingreso: null, codigoPendiente: false }
 const listeners = new Set()
 const set = (patch) => { state = { ...state, ...patch }; listeners.forEach((l) => l()) }
 // Año con el que abren por defecto las pantallas escolares: el ciclo activo (config/ciclo) o, sin documento, el del calendario.
@@ -274,6 +274,16 @@ export async function saveAventura(activo) {
   set({ aventura: activo === true })
 }
 
+// «Tu año en nuestra escuela» abierto a los alumnos. Igual que el modo aventura: sin documento, sin conexión o sin permiso queda cerrado.
+export async function refreshTuAnio() {
+  try { set({ tuAnio: await (await backend()).getTuAnio() }) } catch { set({ tuAnio: false }) }
+}
+
+export async function saveTuAnio(activo) {
+  await (await backend()).saveTuAnio(activo)
+  set({ tuAnio: activo === true })
+}
+
 // Ciclo lectivo activo y años archivados en solo lectura. Sin documento rige el año del calendario del dispositivo.
 export async function refreshCiclo() {
   try {
@@ -372,7 +382,7 @@ export async function loadAccount(user) {
     }
     const role = rol && rol !== 'alumno' && (rol === 'baja' || isEnabled(rol)) ? rol : null
     if (stale()) return
-    await Promise.all([refreshHidden(), refreshAventura(), refreshCiclo()])
+    await Promise.all([refreshHidden(), refreshAventura(), refreshTuAnio(), refreshCiclo()])
     if (stale()) return
     // Antes de mostrar las actividades llega lo resuelto en otros dispositivos.
     set({ user })

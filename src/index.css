@@ -1371,3 +1371,40 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
   .grilla .n { width: 28px; min-width: 28px; font-size: var(--fs-xs); }
   .grilla .nombre { left: 28px; min-width: 104px; max-width: 120px; font-size: var(--fs-xs); }
 }
+
+/* ---------- Tu año en nuestra escuela (historias) ---------- */
+.anio { position: relative; display: flex; flex-direction: column; gap: var(--s-4); min-height: min(70vh, 560px); padding: var(--s-5); color: var(--on-hero); background: linear-gradient(160deg, var(--hero-from), var(--hero-to)); border-radius: var(--r-xl); box-shadow: var(--sh-3); overflow: hidden; }
+.anio-barras { display: flex; gap: var(--s-1); margin: 0; padding: 0; list-style: none; position: relative; z-index: 2; }
+.anio-barras li { flex: 1; height: 4px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .3); }
+.anio-barras li.hecha, .anio-barras li.actual { background: var(--accent); }
+.anio-historia { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s-3); padding: var(--s-4) var(--s-1); pointer-events: none; }
+.anio-historia > * { pointer-events: auto; }
+.anio-titulo { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.anio-grande { margin: 0; font-family: var(--font-display); font-size: clamp(2.5rem, 1.5rem + 6vw, 4.5rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; overflow-wrap: anywhere; text-wrap: balance; }
+.anio-detalle { margin: 0; font-size: var(--fs-xl); max-width: 32ch; }
+.anio-zona { position: absolute; top: 0; bottom: 64px; width: 40%; z-index: 1; padding: 0; background: transparent; border: 0; cursor: pointer; }
+.anio-zona.izq { left: 0; }
+.anio-zona.der { right: 0; width: 60%; }
+.anio-zona:disabled { cursor: default; }
+.anio-zona:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.anio-nav { position: relative; z-index: 3; display: flex; justify-content: space-between; gap: var(--s-3); }
+.anio .btn.ghost { background: transparent; color: var(--on-hero); border-color: rgba(255, 255, 255, .6); }
+.anio .btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .14); border-color: var(--on-hero); }
+.anio .btn:not(.ghost) { background: var(--accent); color: #141a2b; border-color: var(--accent); }
+.anio-compartir { margin: var(--s-3) 0 0; padding: var(--s-4); display: grid; gap: var(--s-2); background: rgba(255, 255, 255, .12); border: var(--bw) solid rgba(255, 255, 255, .35); border-radius: var(--r-lg); }
+.anio-compartir legend { padding: 0 var(--s-2); font-weight: 600; }
+.anio-check { display: flex; gap: var(--s-2); align-items: flex-start; min-height: var(--tap); align-items: center; }
+.anio-check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.anio-compartir .qpts { color: var(--on-hero); opacity: .85; margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .anio-historia > * { animation: anio-entra .55s cubic-bezier(.2, .8, .2, 1) both; }
+  .anio-historia > :nth-child(2) { animation-delay: .08s; }
+  .anio-historia > :nth-child(3) { animation-delay: .22s; }
+  .anio-historia > :nth-child(4) { animation-delay: .36s; }
+  .anio::after { content: ""; position: absolute; inset: auto -20% -35% auto; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 229, 102, .35), transparent 65%); animation: anio-brilla 6s ease-in-out infinite alternate; pointer-events: none; }
+  .anio-barras li.actual { animation: anio-parpadea 1.6s ease-in-out infinite alternate; }
+}
+@keyframes anio-entra { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes anio-brilla { from { transform: scale(.9); opacity: .6; } to { transform: scale(1.15); opacity: 1; } }
+@keyframes anio-parpadea { from { opacity: .6; } to { opacity: 1; } }
+@media (max-width: 480px) { .anio { padding: var(--s-4); } .anio-detalle { font-size: var(--fs-lg); } }
