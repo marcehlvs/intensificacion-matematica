@@ -1231,7 +1231,7 @@ details.card[open] > summary { margin-bottom: var(--s-3); padding-bottom: var(--
 /* ---------- Tarjeta flotante de video (Mis cursos e Intensificación) ----------
    Video con look propio: el azul, el amarillo y el blanco de la lámina del video. Se ubica abajo a la derecha.
    Los colores son fijos a propósito: el video es azul en modo claro y oscuro. */
-.nov-card, .nov-mini, .nov-dialog { --nov-blue: #1f44ab; --nov-blue-2: #2b56c9; --nov-ink: #121935; --nov-yellow: #ffe066; --nov-white: #ffffff; }
+.nov-card, .nov-mini, .nov-dialog, .tile-video, .tv-term-btn { --nov-blue: #1f44ab; --nov-blue-2: #2b56c9; --nov-ink: #121935; --nov-yellow: #ffe066; --nov-white: #ffffff; }
 .nov-card {
   position: fixed; z-index: 40; right: var(--s-4); bottom: calc(var(--s-4) + env(safe-area-inset-bottom, 0px));
   width: min(340px, calc(100vw - 2 * var(--s-4))); display: flex; align-items: stretch;
@@ -1292,3 +1292,37 @@ details.card[open] > summary { margin-bottom: var(--s-3); padding-bottom: var(--
 body:has(.dock) :is(.nov-card, .nov-mini) { bottom: calc(96px + var(--s-3) + env(safe-area-inset-bottom, 0px)); }
 body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(--s-3) + env(safe-area-inset-bottom, 0px)); }
 @media print { .nov-card, .nov-mini, .nov-overlay { display: none !important; } }
+
+/* ---------- Videos de síntesis en la página del curso: misma paleta que el visor (azul, amarillo y blanco) ---------- */
+.tile-video {
+  flex-direction: row; align-items: center; gap: var(--s-4); padding: var(--s-3); font: inherit; text-align: left; cursor: pointer;
+  color: var(--nov-white); background: linear-gradient(135deg, var(--nov-blue), var(--nov-blue-2)); border-color: var(--nov-blue); border-radius: 20px;
+}
+.tile-video:hover { border-color: var(--nov-yellow); box-shadow: 0 12px 28px rgba(10, 20, 60, .3); }
+.tile-video:focus-visible, .tv-term-btn:focus-visible { outline: 3px solid var(--nov-yellow); outline-offset: 3px; }
+.tv-thumb { position: relative; flex: none; width: clamp(120px, 38%, 190px); aspect-ratio: 16 / 9; }
+.tv-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; border: 3px solid var(--nov-white); border-radius: 12px; background: var(--nov-blue); }
+.tv-play {
+  position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 44px; height: 44px; padding-left: 3px;
+  color: var(--nov-ink); background: var(--nov-yellow); border: 3px solid var(--nov-white); border-radius: 50%; box-shadow: 0 4px 12px rgba(5, 10, 40, .4);
+  transition: transform var(--ease);
+}
+.tile-video:hover .tv-play { transform: scale(1.1); }
+.tv-text { display: grid; gap: var(--s-1); min-width: 0; }
+.tv-title { font-size: var(--fs-lg); font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+.tv-title mark { display: inline-block; padding: 0 6px; color: var(--nov-ink); background: var(--nov-yellow); border-radius: 4px; }
+.tv-meta { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .9; }
+.tv-cta { margin-top: var(--s-1); font-size: var(--fs-sm); font-weight: 700; color: var(--nov-yellow); }
+.tv-term { margin: 0 0 var(--s-3); }
+.tv-term-btn {
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-4); font: inherit; font-size: var(--fs-sm); font-weight: 700;
+  color: var(--nov-white); background: linear-gradient(135deg, var(--nov-blue), var(--nov-blue-2)); border: 2px solid var(--nov-blue); border-radius: 999px; cursor: pointer;
+}
+.tv-term-btn svg { color: var(--nov-yellow); }
+.tv-term-btn small { padding: 1px 8px; font-size: var(--fs-xs); font-weight: 800; color: var(--nov-ink); background: var(--nov-yellow); border-radius: 999px; }
+.tv-term-btn:hover { border-color: var(--nov-yellow); }
+@media (max-width: 480px) {
+  .tile-video { flex-direction: column; align-items: stretch; }
+  .tv-thumb { width: 100%; }
+}
+@media (min-width: 1280px) { .section > .tv-term { grid-column: 1 / -1; } }

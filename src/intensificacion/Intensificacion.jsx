@@ -11,7 +11,7 @@ import Dialog from '../shared/Dialog'
 import { DockSpace } from '../shared/Dock'
 import ComoFuncionaTarjeta from '../video/ComoFuncionaTarjeta'
 import AventuraTarjeta from '../video/AventuraTarjeta'
-import TemasVideos from '../video/TemasVideos'
+import TemasVideos, { VideoDelCuatrimestre } from '../video/TemasVideos'
 import { useLoad, Status as LoadStatus } from '../account/common'
 import { useAccount, wipeBackups, accountsEnabled } from '../account/store'
 import { examen2Id } from '../account/progressData'
@@ -211,11 +211,13 @@ export default function Intensificacion({ rest = [] }) {
       <>
         <Crumbs trail={[['Cursos', BASE], [`${course.title} ${sectionId}`]]} />
         <Header title={`${course.title} «${sectionId}»`} sub="Elegí el cuatrimestre que necesitás recuperar." />
+        <TemasVideos curso={course.id} />
         {section.terms.map((t) => {
           const practica = juego ? t.activities.find((a) => a.mode === 'practica') : null
           return (
             <section key={t.id} className="section" aria-labelledby={`term-${t.id}`}>
               <h2 id={`term-${t.id}`}>{t.title}<em>{t.topics}</em></h2>
+              <VideoDelCuatrimestre curso={course.id} cuatrimestre={t.id} />
               <div className="tiles tight">
                 {t.activities.map((a) => {
                   const prog = activityProgress(a)
@@ -241,7 +243,6 @@ export default function Intensificacion({ rest = [] }) {
             </section>
           )
         })}
-        <TemasVideos curso={course.id} />
         {teacher && <ResetProgress onDone={() => refresh((n) => n + 1)} />}
         {juego ? <VideoAventura /> : <Video />}
       </>

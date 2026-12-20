@@ -38,7 +38,7 @@ export const VIDEOS_TEMAS = [
     id: '1ro-cuatrimestre-2',
     curso: '1',
     cuatrimestre: 2,
-    visible: false, // cerrado: faltan sus archivos en public/video/temas/1ro-cuatrimestre-2/; subirlos y recién ahí poner true
+    visible: true,
     titulo: '1.º año · 2.º cuatrimestre',
     marca: 'los 5 temas',
     duracion: 80,

@@ -60,8 +60,8 @@ describe('video 2 · 1.º año · 2.º cuatrimestre', () => {
   it('sitio: temasData cerrado a los alumnos y coherente con el video', async () => {
     const { VIDEOS_TEMAS, videosVisibles } = await import('../src/video/temasData.js')
     const v = VIDEOS_TEMAS.find((x) => x.id === video.id)
-    expect(v.visible).toBe(false) // cerrado: faltan sus archivos en public/video/temas/1ro-cuatrimestre-2/
-    expect(videosVisibles({ curso: '1' }).map((x) => x.id)).toEqual(['1ro-cuatrimestre-1'])
+    expect(v.visible).toBe(true) // sus archivos ya están en public/video/temas/1ro-cuatrimestre-2/
+    expect(videosVisibles({ curso: '1' }).map((x) => x.id)).toEqual(['1ro-cuatrimestre-1', '1ro-cuatrimestre-2'])
     expect(videosVisibles({ curso: '1' }, [{ ...v, visible: true }])).toHaveLength(1)
     expect(videosVisibles({ curso: '2' }, [{ ...v, visible: true }])).toHaveLength(0)
     expect(v.duracion).toBe(duracion(video))
