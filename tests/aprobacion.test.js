@@ -18,9 +18,9 @@ describe('aprobación de alumnos', () => {
     expect(waitsApproval({ profile: { estado: 'aprobado' } })).toBe(false)
     expect(waitsApproval({ profile: null })).toBe(false)
   })
-  it('la lista del docente deja afuera las cuentas de prueba y las ya aprobadas', () => {
+  it('la lista del docente incluye a la cuenta de prueba pendiente y deja afuera a las ya aprobadas', () => {
     const list = [{ uid: '1', estado: 'pendiente' }, { uid: '2' }, { uid: '3', estado: 'pendiente', prueba: true }]
-    expect(pendingStudents(list).map((s) => s.uid)).toEqual(['1'])
+    expect(pendingStudents(list).map((s) => s.uid)).toEqual(['1', '3'])
   })
   it('el registro guarda el estado pendiente y las reglas lo exigen', () => {
     expect(read('../src/firebase/backend.js')).toContain("estado: 'pendiente'")

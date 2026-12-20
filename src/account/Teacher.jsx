@@ -117,7 +117,7 @@ function Approvals({ students, onDone }) {
         {waiting.map((s) => (
           <li key={s.uid} className="person-row">
             <span className="person-text">
-              <strong>{s.name}</strong>
+              <strong>{s.name}{s.prueba ? ' (prueba)' : ''}</strong>
               <span className="person-meta">{groupName(s)} · {s.email}</span>
             </span>
             <button type="button" className="btn small ghost" disabled={busy} aria-label={`Aprobar a ${s.name} como alumno`} onClick={() => approve([s])}>Aprobar</button>
