@@ -11,7 +11,7 @@ import { printPanel } from './printPanel'
 import { backend } from './store'
 import { intensifies } from './access'
 import { useIntensifican } from './useIntensifican'
-import { QuienesFiltro, ResumenIntensificacion } from './QuienesFiltro'
+import { ResumenIntensificacion } from './QuienesFiltro'
 import { filtrarAlumnos, promedioAvance, estadoPlanillas, textoDeuda, QUIENES, QUIENES_POR_DEFECTO } from './intensificanLogic'
 
 const LABEL = { bien: 'Bien', reforzar: 'Reforzar', pocos: 'Pocos datos' }
@@ -72,15 +72,28 @@ export function ClassProgress() {
 
   return (
     <>
-      <div className="tabs no-print" role="group" aria-label="Curso">
-        {GROUPS.map((g) => <button key={g.id} type="button" aria-pressed={g.id === group.id} onClick={() => setGroupId(g.id)}>{g.short}</button>)}
-      </div>
-      <div className="tabs no-print" role="group" aria-label="Cuatrimestre">
-        {group.terms.map((t) => <button key={t.id} type="button" aria-pressed={t.id === term.id} onClick={() => setTermId(t.id)}>{t.title}</button>)}
-      </div>
-      <QuienesFiltro value={quienes} onChange={setQuienes} />
-      <div className="modes no-print" role="group" aria-label="Forma de ver el progreso">
-        {[['tabla', 'Tabla'], ['graficos', 'Gráficos']].map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{label}</button>)}
+      {/* Una sola barra de filtros (antes eran cuatro filas de botones apiladas). */}
+      <div className="pbar no-print" role="group" aria-label="Filtros del progreso">
+        <label className="pbar-campo"><span>Curso</span>
+          <select value={group.id} onChange={(e) => setGroupId(e.target.value)}>
+            {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+          </select>
+        </label>
+        <div className="pbar-campo ancho"><span id="pbar-term">Cuatrimestre</span>
+          <div className="modes" role="group" aria-labelledby="pbar-term">
+            {group.terms.map((t) => <button key={t.id} type="button" aria-pressed={t.id === term.id} className={t.id === term.id ? 'on' : ''} onClick={() => setTermId(t.id)}>{t.title}</button>)}
+          </div>
+        </div>
+        <label className="pbar-campo"><span>Quiénes</span>
+          <select value={quienes} onChange={(e) => setQuienes(e.target.value)}>
+            {QUIENES.map((q) => <option key={q.id} value={q.id}>{q.label}</option>)}
+          </select>
+        </label>
+        <div className="pbar-campo"><span id="pbar-view">Ver como</span>
+          <div className="modes" role="group" aria-labelledby="pbar-view">
+            {[['tabla', 'Tabla'], ['graficos', 'Gráficos']].map(([id, label]) => <button key={id} type="button" aria-pressed={view === id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{label}</button>)}
+          </div>
+        </div>
       </div>
       <h2 className="h3">{group.label} · {term.title}</h2>
       <ResumenIntensificacion titulo={group.short} total={intensRows.length} ingresaron={intensRows.filter(({ s }) => s.lastVisitAt).length}
