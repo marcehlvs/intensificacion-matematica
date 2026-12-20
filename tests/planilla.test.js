@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   planillaId, temasPorCuatrimestre, normalizarPendientes, filaDeAlumno, sumarAlumnos, errorFila, errorPlanilla, faltantesParaEnviar,
-  docentePuedeEditar, preceptorPuedeResolver, aprobarPendientes, aprobadasSinVer, devueltasSinVer, habilitada, filasParaExportar, MAX_FILAS,
+  docentePuedeEditar, preceptorPuedeResolver, cambiosAlBoletin, campoLabel, aprobarPendientes, aprobadasSinVer, devueltasSinVer, habilitada, filasParaExportar, MAX_FILAS,
 } from '../src/account/planillaLogic.js'
 import { COURSES } from '../src/intensificacion/data/courses.js'
 
@@ -104,5 +104,56 @@ describe('hoja para imprimir', () => {
     expect(html).toContain('<th>Contenidos pendientes</th>')
     expect(html).toContain('20/02/2026')
     expect(html).toContain('Preceptor')
+  })
+})
+
+describe('de la planilla aprobada al boletín', () => {
+  const p = (filas, instancia = 'dic') => ({ instancia, filas })
+  const debe = (o = {}) => ({ debe1: true, debe2: false, actual: {}, ...o })
+  it('con 4 aprueba el cuatrimestre que debe; CCA y CSA no aprueban', () => {
+    const r = cambiosAlBoletin(p([fila({ uid: 'a', nombre: 'Ana', resultado: '4' }), fila({ uid: 'b', nombre: 'Beto', resultado: 'CCA' }), fila({ uid: 'c', nombre: 'Carla', resultado: 'CSA' })]),
+      { a: debe(), b: debe(), c: debe() })
+    expect(r.aprobar).toEqual([{ uid: 'a', nombre: 'Ana', campos: { dic1: 4 } }])
+    expect(r.pendientes.map((x) => [x.nombre, x.sigue[0].resultado])).toEqual([['Beto', 'CCA'], ['Carla', 'CSA']])
+  })
+  it('la columna de cada cuatrimestre manda sobre la nota general', () => {
+    const f = fila({ uid: 'a', nombre: 'Ana', resultado: 'CCA', c1: '4', c2: 'CSA' })
+    const r = cambiosAlBoletin(p([f], 'feb'), { a: { debe1: true, debe2: true, actual: {} } })
+    expect(r.aprobar[0].campos).toEqual({ feb1: 4 })
+    expect(r.pendientes[0].sigue).toEqual([{ cuatrimestre: 2, resultado: 'CSA' }])
+  })
+  it('sin columnas por cuatrimestre, el 4 general aprueba los que debe, y solo esos', () => {
+    const f = fila({ uid: 'a', nombre: 'Ana', resultado: '4' })
+    expect(cambiosAlBoletin(p([f]), { a: { debe1: true, debe2: true, actual: {} } }).aprobar[0].campos).toEqual({ dic1: 4, dic2: 4 })
+    expect(cambiosAlBoletin(p([f]), { a: { debe1: false, debe2: true, actual: {} } }).aprobar[0].campos).toEqual({ dic2: 4 })
+    expect(cambiosAlBoletin(p([f]), { a: { debe1: false, debe2: false, actual: {} } }).aprobar).toEqual([])
+  })
+  it('no pisa lo que el docente ya cargó y no repite si ya se pasó', () => {
+    const f = fila({ uid: 'a', nombre: 'Ana', resultado: '4' })
+    const r = cambiosAlBoletin(p([f]), { a: debe({ actual: { dic1: 5 } }) })
+    expect(r.aprobar).toEqual([])
+    expect(r.yaCargadas).toEqual([{ uid: 'a', nombre: 'Ana', campo: 'dic1' }])
+  })
+  it('ignora a quien no está en el curso o sin resultado', () => {
+    const r = cambiosAlBoletin(p([fila({ uid: 'x', resultado: '4' }), fila({ uid: 'a', nombre: 'Ana' })]), { a: debe() })
+    expect(r).toEqual({ aprobar: [], pendientes: [], yaCargadas: [] })
+  })
+  it('etiquetas', () => {
+    expect(campoLabel('dic1')).toBe('Diciembre, 1.er cuatrimestre')
+    expect(campoLabel('feb2')).toBe('Febrero, 2.º cuatrimestre')
+  })
+})
+
+describe('la nota que sale al boletín', () => {
+  it('4 en lo que debía + lo aprobado en la cursada da la final promediada; CCA o CSA la dejan sin final', async () => {
+    const { finalCalculada, debe1, debe2 } = await import('../src/account/docenteLogic.js')
+    // Debía el 1.er cuatrimestre (c1 = 5), aprobó el 2.º con 8: aprueba el 1.º en diciembre con 4.
+    expect(debe1(5, {})).toBe(true); expect(debe2(8)).toBe(false)
+    expect(finalCalculada(5, 8, { dic1: 4 })).toBe(6)
+    // Debía los dos y aprobó ambos con 4: la final es 4.
+    expect(finalCalculada(3, 2, { dic1: 4, dic2: 4 })).toBe(4)
+    // Si quedó CCA o CSA no se carga nada: sigue sin final.
+    expect(finalCalculada(5, 8, {})).toBe(null)
+    expect(finalCalculada(3, 2, { dic1: 4 })).toBe(null)
   })
 })

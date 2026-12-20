@@ -131,3 +131,21 @@ describe('reglas del mini boletín (texto)', () => {
     expect(b).not.toContain("estado == 'aprobada'\n")
   })
 })
+
+describe('Mi curso: el alumno entra directo a su curso y adentro solo está la intensificación', () => {
+  const alumno = { profile: { course: '1', section: 'A' } }
+  it('el alumno con su curso cargado ve «Mi curso» en lugar de «Intensificación», con la misma dirección', () => {
+    const s = sectionsFor(alumno, true)
+    expect(s.map((x) => x.path)).toEqual(['intensificacion'])
+    expect(s[0].label).toBe('Mi curso')
+  })
+  it('el docente, la cuenta de prueba y quien no tiene curso cargado siguen viendo «Intensificación»', () => {
+    for (const cuenta of [{ teacher: true }, { tester: true }, { profile: { name: 'Ana' } }, {}]) {
+      expect(sectionsFor(cuenta, false).find((x) => x.path === 'intensificacion').label).toBe('Intensificación')
+    }
+  })
+  it('sigue sin abrirle nada más: ni «Mis cursos» ni «Mis notas»', () => {
+    expect(sectionsFor(alumno, true).map((x) => x.path)).not.toContain('cursos')
+    expect(sectionsFor(alumno, true).map((x) => x.path)).not.toContain('mis-notas')
+  })
+})

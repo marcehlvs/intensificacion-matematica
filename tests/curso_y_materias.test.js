@@ -57,3 +57,17 @@ describe('reglas de Firestore (lectura del texto de las reglas)', () => {
     expect(priv).toContain("profile().get('intensifica', []).hasAny(resource.data.get('audience', []))")
   })
 })
+
+describe('rutaMiCurso: entrar directo al curso', () => {
+  it('con un solo grupo va directo al curso', async () => {
+    const { rutaMiCurso } = await import('../src/account/access.js')
+    expect(rutaMiCurso(['1-A'])).toBe('#/intensificacion/1/A')
+    expect(rutaMiCurso(['6-B'], '#/x')).toBe('#/x/6/B')
+  })
+  it('con ninguno o varios (materias que intensifica) muestra la lista', async () => {
+    const { rutaMiCurso } = await import('../src/account/access.js')
+    expect(rutaMiCurso([])).toBe(null)
+    expect(rutaMiCurso(['1-A', '2-A'])).toBe(null)
+    expect(rutaMiCurso()).toBe(null)
+  })
+})

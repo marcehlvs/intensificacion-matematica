@@ -7,10 +7,10 @@ import Skeleton from '../shared/Skeleton'
 import { backend, useAccount, anioActivo } from './store'
 import { useLoad, Status, downloadCsv } from './common'
 import { alumnosDeMateria } from './estructuraLogic'
-import { cuatrimestres, noteDocId, debe1, debe2 } from './docenteLogic'
+import { cuatrimestres, noteDocId, debe1, debe2, anualDocs, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import {
   RESULTADOS, INSTANCIAS, instanciaLabel, estadoLabel, planillaId, temasPorCuatrimestre, filaDeAlumno, filaVacia, sumarAlumnos, normalizarPendientes,
-  errorPlanilla, faltantesParaEnviar, docentePuedeEditar, habilitada, filasParaExportar, planillaHtml, aprobadasSinVer, devueltasSinVer, MAX_FILAS, MAX_MOTIVO,
+  errorPlanilla, faltantesParaEnviar, cambiosAlBoletin, campoLabel, docentePuedeEditar, habilitada, filasParaExportar, planillaHtml, aprobadasSinVer, devueltasSinVer, MAX_FILAS, MAX_MOTIVO,
 } from './planillaLogic'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
@@ -123,8 +123,10 @@ export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
         const b = await backend()
         const [config, planilla, plantel] = await Promise.all([b.getConfigPlanillas(), b.getPlanilla(id, user.uid), b.getPlantel(anio, link.cursoId)])
         const alumnos = alumnosDeMateria(plantel?.alumnos || [], link.asignaturaId).map((a) => ({ uid: a.uid, nombre: a.nombre }))
-        const ids = terms.flatMap((p) => alumnos.map((a) => noteDocId(p, link.cursoId, link.asignaturaId, a.uid)))
+        const anual = periods.find((p) => p.anio === anio && p.tipo === 'anual' && p.activo !== false)
+        const ids = [...terms, ...(anual ? [anual] : [])].flatMap((p) => alumnos.map((a) => noteDocId(p, link.cursoId, link.asignaturaId, a.uid)))
         const finales = ids.length ? await b.getNotasFinales(ids) : {}
+        const prev = anual && alumnos.length ? await b.getNotasMateria(alumnos.map((a) => noteDocId(anual, link.cursoId, link.asignaturaId, a.uid))) : {}
         const { COURSES } = await import('../intensificacion/data/courses')
         const temas = temasPorCuatrimestre(COURSES.find((c) => c.id === String(curso?.anio))?.sections?.[curso?.seccion]?.terms)
         // Quién debe: solo con nota cargada y por debajo de 7 (sin nota no se sabe).
@@ -135,7 +137,7 @@ export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
         if (!alive) return
         setExistente(planilla)
         setFilas(planilla ? planilla.filas : sumarAlumnos([], deben))
-        setData({ loading: false, error: false, config, alumnos, deben })
+        setData({ loading: false, error: false, config, alumnos, deben, anual, prev, finales })
       } catch { if (alive) setData({ loading: false, error: true }) }
     })()
     return () => { alive = false }
@@ -195,6 +197,7 @@ export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
           )}
         </div>
       )}
+      {existente?.estado === 'aprobada' && <AlBoletin key={id} planilla={planilla} data={data} link={link} terms={terms} />}
       <div className="stack">
         {editable && <button type="button" className="btn ghost" disabled={busy || !filas.length} onClick={() => guardar('borrador')}>Guardar borrador</button>}
         {editable && <button type="button" className="btn" disabled={busy || !filas.length} onClick={() => guardar('completa')}>Guardar y enviar al preceptor</button>}
@@ -203,6 +206,64 @@ export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
       </div>
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
     </>
+  )
+}
+
+// Planilla aprobada → boletín: con 4 se aprueba el cuatrimestre que debía (casillero de diciembre o febrero); CCA y CSA no
+// aprueban y no cargan nada. Usa el mismo camino que «Intensificación y final», así que el preceptor sigue aprobando la
+// nota final en «Aprobar notas». Nunca pisa lo que el docente ya cargó.
+function AlBoletin({ planilla, data, link, terms }) {
+  const [hecho, setHecho] = useState(0)
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const { anual } = data
+  if (!anual || terms.length < 2) return <Notice tone="info">Para pasar las notas al boletín tienen que estar creados el año y los cuatrimestres.</Notice>
+  const idDe = (uid) => noteDocId(anual, link.cursoId, link.asignaturaId, uid)
+  const cursada = (uid) => terms.map((p) => data.finales[noteDocId(p, link.cursoId, link.asignaturaId, uid)]?.nota ?? null)
+  const estados = Object.fromEntries(planilla.filas.map((f) => {
+    const [c1, c2] = cursada(f.uid)
+    const actual = data.prev[idDe(f.uid)] || {}
+    return [f.uid, { debe1: debe1(c1, actual), debe2: debe2(c2), actual }]
+  }))
+  const { aprobar, pendientes, yaCargadas } = cambiosAlBoletin(planilla, estados)
+  const pasar = async () => {
+    setBusy(true); setNote(null)
+    try {
+      const b = await backend()
+      const docs = aprobar.map((c) => {
+        const id = idDe(c.uid)
+        const prev = data.prev[id]
+        const values = { ...Object.fromEntries(CAMPOS_INTENSIFICACION.map((k) => [k, prev?.[k] ?? null])), ...c.campos }
+        const [c1, c2] = cursada(c.uid)
+        return { id, ...anualDocs({ periodo: anual, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid: c.uid, c1, c2, values, manual: prev?.manual ?? null, prev, prevFinal: data.finales[id] }) }
+      })
+      await Promise.all(docs.map((d) => b.saveNotaAlumno(d.note, d.final, d.partial)))
+      for (const d of docs) { data.prev[d.id] = d.note; data.finales[d.id] = d.final }
+      setHecho((n) => n + docs.length)
+      setNote({ tone: 'success', text: `Se pasaron ${docs.length} ${docs.length === 1 ? 'nota' : 'notas'} al boletín. El preceptor las aprueba en «Aprobar notas».` })
+    } catch { setNote({ tone: 'error', text: BAD_SAVE }) }
+    setBusy(false)
+  }
+  return (
+    <section className="card" aria-labelledby="pl-boletin">
+      <h3 className="h3" id="pl-boletin">Pasar al boletín</h3>
+      {aprobar.length === 0 && pendientes.length === 0 && yaCargadas.length === 0 && <p className="qpts">{hecho ? 'Ya está todo pasado al boletín.' : 'No hay notas para pasar: nadie aprobó lo que debía en esta instancia.'}</p>}
+      {aprobar.length > 0 && (
+        <>
+          <p className="qpts">Aprobaron con 4 y se cargan en el boletín:</p>
+          <ul>{aprobar.map((c) => <li key={c.uid}><strong>{c.nombre}</strong>: {Object.keys(c.campos).map(campoLabel).join(' y ')}</li>)}</ul>
+        </>
+      )}
+      {pendientes.length > 0 && (
+        <>
+          <p className="qpts">Siguen sin aprobar (CCA o CSA): no se carga nada.</p>
+          <ul>{pendientes.map((c) => <li key={c.uid}><strong>{c.nombre}</strong>: {c.sigue.map((x) => `${x.cuatrimestre === 1 ? '1.er' : '2.º'} cuatrimestre ${x.resultado}`).join(', ')}</li>)}</ul>
+        </>
+      )}
+      {yaCargadas.length > 0 && <Notice tone="info">Ya tenían una nota cargada y no se cambia: {yaCargadas.map((c) => `${c.nombre} (${campoLabel(c.campo)})`).join(', ')}. Si hay que corregirla, hacelo en «Intensificación y final».</Notice>}
+      {aprobar.length > 0 && <button type="button" className={`btn${busy ? ' loading' : ''}`} disabled={busy} onClick={pasar}>Pasar {aprobar.length} {aprobar.length === 1 ? 'nota' : 'notas'} al boletín</button>}
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </section>
   )
 }
 

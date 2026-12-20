@@ -21,3 +21,11 @@ export const cleanIntensifica = (list, own) => [...new Set(list)].filter((id) =>
 
 // ¿Este alumno tiene habilitado el material de ese grupo?
 export const intensifies = (student, id) => Array.isArray(student.intensifica) && student.intensifica.includes(id)
+
+// «Mi curso»: si el alumno tiene un solo grupo de material (su curso y nada más), entra directo a esa página en vez de
+// pasar por la lista de cursos. Con más de uno (materias que intensifica) ve la lista. «ids»: «curso-sección».
+export const rutaMiCurso = (ids = [], base = '#/intensificacion') => {
+  if (ids.length !== 1) return null
+  const [curso, ...seccion] = ids[0].split('-')
+  return curso && seccion.length ? `${base}/${curso}/${seccion.join('-')}` : null
+}

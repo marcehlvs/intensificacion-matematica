@@ -122,3 +122,38 @@ ${escuela ? `<p>${esc(escuela)}</p>` : ''}<h1>${esc(rows[0][0])}</h1><p>${esc(ro
 ${tabla(iA, iB - 1)}${tabla(iB, rows.length)}
 <div class="firma"><div>Docente</div><div>Preceptor</div></div></body></html>`
 }
+
+// ---- De la planilla aprobada al boletín ----
+// En diciembre y febrero se aprueba con 4 (docenteLogic.js). CCA y CSA quieren decir que todavía no aprobó: no se carga
+// nada y la materia sigue pendiente. Para cada cuatrimestre que el alumno debe vale lo que dice la planilla en esa
+// columna y, si está vacía, la nota general de la fila. Cada cuatrimestre aprobado va al casillero «dic1»/«dic2» (o
+// «feb1»/«feb2»); el boletín ya calcula solo la nota final con ellos. Nunca pisa un casillero que el docente ya cargó.
+export const NOTA_APRUEBA = 4
+const resultadoDe = (fila, n) => fila[`c${n}`] || fila.resultado || ''
+
+// «estados»: por alumno, lo que debe y lo que ya tiene cargado: { uid: { debe1, debe2, actual: { dic1, dic2, feb1, feb2 } } }.
+export function cambiosAlBoletin(p, estados = {}) {
+  const aprobar = []
+  const pendientes = []
+  const yaCargadas = []
+  for (const f of p.filas) {
+    const st = estados[f.uid]
+    if (!st) continue
+    const campos = {}
+    const sigue = []
+    for (const n of [1, 2]) {
+      if (!st[`debe${n}`]) continue
+      const r = resultadoDe(f, n)
+      const campo = `${p.instancia}${n}`
+      if (r === '4') {
+        if (st.actual?.[campo] != null) yaCargadas.push({ uid: f.uid, nombre: f.nombre, campo })
+        else campos[campo] = NOTA_APRUEBA
+      } else if (r === 'CCA' || r === 'CSA') sigue.push({ cuatrimestre: n, resultado: r })
+    }
+    if (Object.keys(campos).length) aprobar.push({ uid: f.uid, nombre: f.nombre, campos })
+    if (sigue.length) pendientes.push({ uid: f.uid, nombre: f.nombre, sigue })
+  }
+  return { aprobar, pendientes, yaCargadas }
+}
+
+export const campoLabel = (campo) => `${campo.startsWith('dic') ? 'Diciembre' : 'Febrero'}, ${campo.endsWith('1') ? '1.er' : '2.º'} cuatrimestre`

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { COURSES } from './data/courses'
 import Activity from './engine/Activity'
 import Empty from '../shared/Empty'
@@ -16,7 +16,7 @@ import { useLoad, Status as LoadStatus } from '../account/common'
 import { useAccount, wipeBackups, accountsEnabled } from '../account/store'
 import { examen2Id } from '../account/progressData'
 import { unpack } from '../firebase/privateMaterial'
-import { allowedGroups, groupId } from '../account/access'
+import { allowedGroups, groupId, rutaMiCurso } from '../account/access'
 import { cursoConJuego, cursoJuegoNuevo, juegoDelCurso, aventuraVisible } from '../juego/cursos' // solo datos (sin dibujo ni lógica): no suma peso
 
 const Juego = lazy(() => import('../juego/Juego'))
@@ -181,6 +181,12 @@ export default function Intensificacion({ rest = [] }) {
   const section = course && sectionsOf(course).includes(sectionId) ? course.sections[sectionId] : undefined
   const term = section?.terms.find((t) => t.id === termId)
   const activity = term?.activities.find((a) => a.slug === slug)
+  // «Mi curso»: un alumno con un solo grupo de material entra directo a su curso, sin pasar por la lista de cursos.
+  const grupos = mine ? visible.flatMap((c) => sectionsOf(c).map((n) => `${c.id}-${n}`)) : []
+  const miCurso = rutaMiCurso(grupos, BASE)
+  const alMiCurso = !!miCurso && !courseId
+  useEffect(() => { if (alMiCurso) window.location.replace(miCurso) }, [alMiCurso, miCurso])
+  if (alMiCurso) return null
 
   // Error: la dirección no existe (enlace viejo o mal escrito).
   if (courseId && !(activity || section)) {
@@ -209,8 +215,9 @@ export default function Intensificacion({ rest = [] }) {
     const juego = verAventura && cursoJuegoNuevo(course.id) ? juegoDelCurso(course.id) : null
     return (
       <>
-        <Crumbs trail={[['Cursos', BASE], [`${course.title} ${sectionId}`]]} />
-        <Header title={`${course.title} «${sectionId}»`} sub="Elegí el cuatrimestre que necesitás recuperar." />
+        <Crumbs trail={mine && miCurso ? [['Inicio', '#/'], [`${course.title} ${sectionId}`]] : [[mine ? 'Mis cursos' : 'Cursos', BASE], [`${course.title} ${sectionId}`]]} />
+        <Header eyebrow={mine ? (`${course.id}-${sectionId}` === groupId(mine) ? 'Mi curso' : 'Materia que intensificás') : undefined}
+          title={`${course.title} «${sectionId}»`} sub="Intensificación: elegí el cuatrimestre que necesitás recuperar." />
         <TemasVideos curso={course.id} />
         {section.terms.map((t) => {
           const practica = juego ? t.activities.find((a) => a.mode === 'practica') : null

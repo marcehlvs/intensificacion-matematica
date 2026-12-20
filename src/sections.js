@@ -50,8 +50,12 @@ export const SOLO_INTENSIFICACION = true
 export const STUDENT_PATHS = ['', 'intensificacion', 'cuenta', 'progreso', 'intro', ...(MIS_NOTAS_ABIERTO ? ['mis-notas'] : [])]
 
 // Secciones que ve cada persona. «hasOpenTools»: si hay alguna herramienta abierta para los alumnos (ver cursos/data.js).
-export const sectionsFor = ({ teacher = false, tester = false } = {}, hasOpenTools = false) =>
+// Al alumno con su curso cargado la intensificación se le presenta como «Mi curso»: entra a su curso y adentro solo
+// está la intensificación (mismo contenido y misma dirección, solo cambia cómo se llama y a dónde lo lleva).
+const MI_CURSO = { label: 'Mi curso', short: 'Mi curso', description: 'Entrá a tu curso: acá está tu intensificación de Matemática, con los videos y las actividades de cada cuatrimestre.' }
+export const sectionsFor = ({ teacher = false, tester = false, profile = null } = {}, hasOpenTools = false) =>
   SECTIONS.filter((s) => (s.miniBoletin ? (tester || MIS_NOTAS_ABIERTO) && !teacher : !s.needsTools || teacher || tester || (hasOpenTools && !SOLO_INTENSIFICACION)))
+    .map((s) => (s.path === 'intensificacion' && !teacher && !tester && profile?.course && profile?.section ? { ...s, ...MI_CURSO } : s))
 
 // A dónde se manda a un alumno que abre una dirección que no le corresponde (#/docente, #/cursos…): a la portada.
 // Devuelve null si no hay que moverlo (docente, cuenta de prueba, sin perfil o ya está en un lugar permitido).
