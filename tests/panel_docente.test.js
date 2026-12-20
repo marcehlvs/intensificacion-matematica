@@ -53,9 +53,9 @@ describe('inactiveSince', () => {
 
 describe('solapas del panel', () => {
   const fuente = readFileSync(new URL('../src/account/Teacher.jsx', import.meta.url), 'utf8')
-  it('hay cuatro solapas: Progreso, Notas, Alumnos y Ajustes', () => {
+  it('hay cinco solapas: Progreso, Notas, Planilla, Alumnos y Ajustes', () => {
     const tabs = fuente.match(/\[\['progreso'.*?\]\]\.map/s)[0]
-    expect([...tabs.matchAll(/\['(\w+)',/g)].map((m) => m[1])).toEqual(['progreso', 'notas', 'alumnos', 'ajustes'])
+    expect([...tabs.matchAll(/\['(\w+)',/g)].map((m) => m[1])).toEqual(['progreso', 'notas', 'planilla', 'alumnos', 'ajustes'])
   })
   it('Ejercicios, Material, Modo aventura, Roles, Estructura, Familias, Códigos de ingreso, Aprobar familias, Historial, Copia de seguridad y Ciclo lectivo viven dentro de Ajustes', () => {
     expect(fuente).toContain("const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['aventura', 'Modo aventura'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias'], ['historial', 'Historial'], ['respaldo', 'Copia de seguridad'], ['ciclo', 'Ciclo lectivo']]")

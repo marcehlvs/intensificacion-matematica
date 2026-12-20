@@ -30,7 +30,7 @@ function TarjetaTema({ v: x, onAbrir }) {
       </span>
       <span className="tv-text">
         <span className="tv-title">{x.titulo} <mark>{x.marca}</mark></span>
-        <span className="tv-meta">Video de {mmss(x.duracion)} · {x.capitulos.length} temas</span>
+        <span className="tv-meta">Video de {mmss(x.duracion)}</span>
         <span className="tv-cta">{visto ? 'Ver de nuevo' : 'Ver el video'}</span>
       </span>
     </button>
@@ -47,7 +47,7 @@ export default function TemasVideos({ curso, lista = VIDEOS_TEMAS }) {
   return (
     <section className="section no-print" aria-labelledby="videos-temas">
       <h2 id="videos-temas">Videos de síntesis<em>Un repaso corto de cada cuatrimestre</em></h2>
-      <div className="tiles tight">
+      <div className="tiles tight tv-grid">
         {delCurso.map((x) => <TarjetaTema key={x.id} v={x} onAbrir={() => setAbierto(x.id)} />)}
       </div>
       {v && <VisorDe v={v} onClose={() => setAbierto(null)} />}

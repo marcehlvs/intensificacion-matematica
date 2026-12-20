@@ -288,6 +288,33 @@ export function AvisosPlanillasDocente({ lista, courses, subjects, onVista }) {
   )
 }
 
+// ---------- Pestaña «Planilla» del panel docente: elige el curso de Matemática y abre su planilla ----------
+export function PlanillaPanel() {
+  const { user } = useAccount()
+  const mine = useLoad('listMisMaterias', user?.uid)
+  const periods = useLoad('listPeriodos')
+  const subjects = useLoad('listAsignaturas')
+  const courses = useLoad('listCursos')
+  const [lid, setLid] = useState('')
+  const anio = anioActivo()
+  const all = [mine, periods, subjects, courses]
+  const bad = all.find((r) => !r.data)
+  if (bad) return <Status error={bad.error} reload={() => all.forEach((r) => r.reload())} />
+  const links = mine.data.filter((l) => l.activo !== false && l.anio === anio)
+    .sort((a, b) => a.cursoId.localeCompare(b.cursoId))
+  const link = links.find((l) => l.id === lid) || links[0]
+  if (!link) return <Notice tone="info">No tenés materias asignadas en {anio}. Se asignan en Ajustes → Estructura.</Notice>
+  const label = (l) => `${courses.data.find((c) => c.id === l.cursoId)?.nombre || l.cursoId} · ${subjects.data.find((s) => s.id === l.asignaturaId)?.nombre || l.asignaturaId}`
+  return (
+    <>
+      <label className="field"><span>Curso y materia</span>
+        <select value={link.id} onChange={(e) => setLid(e.target.value)}>{links.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}</select>
+      </label>
+      <PlanillaDocente key={`pl-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} courses={courses.data} subjects={subjects.data} />
+    </>
+  )
+}
+
 // ---------- Habilitar diciembre y febrero (directivo, preceptor y administrador) ----------
 export function HabilitarPlanillas() {
   const anio = anioActivo()

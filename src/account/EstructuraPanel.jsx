@@ -12,7 +12,7 @@ import { directorioDiff, personName, personLabel,
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
   availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelExtras, buildDirectorio,
   isPartial, checkSoloMaterias, cursosSuperiores, recursanteCandidates, dependentPartials, recursadasDeAlumno, materiasDelCurso, plantelCurso,
-  teacherCourseRows, teacherChanges, linksAfter, teacherSummary,
+  teacherCourseRows, teacherChanges, linksAfter, teacherSummary, cicloLabel, cursosDelPreceptor,
 } from './estructuraLogic'
 import { missingPeriods } from './docenteLogic'
 import { planOps } from './planEstudios'
@@ -25,29 +25,35 @@ import { BLOQUEAN, CASCADA, deletePhrase, phraseMatches, deletePlan, deleteBatch
 const FAIL = 'No se pudo guardar. Revisá la conexión y que las reglas estén publicadas (npm run deploy).'
 
 // Preceptor a cargo del curso y días de Educación Física: de ahí salen las faltas del boletín.
-function CourseConfig({ course, preceptors, reload }) {
+function CourseConfig({ course, courses = [], preceptors, reload }) {
   const [uid, setUid] = useState(course.preceptorUid || '')
   const [dias, setDias] = useState(cleanDiasEF(course.diasEF))
   const [note, setNote] = useState(null)
+  const hermanos = cursosDelPreceptor(course, courses)
+  const turnoLabel = course.turno === 'tarde' ? 'tarde' : 'mañana'
   const toggleDay = (d) => setDias((list) => cleanDiasEF(list.includes(d) ? list.filter((x) => x !== d) : [...list, d]))
   const save = async () => {
     try {
-      await (await backend()).setCursoConfig(course.id, { preceptorUid: uid, diasEF: dias })
+      const b = await backend()
+      await b.setCursoConfig(course.id, { preceptorUid: uid, diasEF: dias })
+      // El mismo preceptor para todo el ciclo y turno (cada curso conserva sus propios días de Educación Física).
+      for (const c of hermanos.filter((x) => x.id !== course.id && (x.preceptorUid || '') !== uid)) await b.setCursoConfig(c.id, { preceptorUid: uid, diasEF: cleanDiasEF(c.diasEF) })
       const prec = uid ? (preceptors.find((p) => p.uid === uid)?.name || 'preceptor sin nombre') : 'sin preceptor'
       const ef = dias.length ? DIAS.filter(([d]) => dias.includes(d)).map(([, l]) => l).join(', ') : 'sin Educación Física'
       registrar('curso.config', courseLabel(course), `Preceptor: ${prec}. Educación Física: ${ef}.`)
-      setNote({ tone: 'success', text: 'Guardado.' })
+      setNote({ tone: 'success', text: uid && hermanos.length > 1 ? `Guardado. El preceptor quedó a cargo de los ${hermanos.length} cursos de ${cicloLabel(course.anio)} del turno ${turnoLabel}.` : 'Guardado.' })
       reload()
     } catch { setNote({ tone: 'error', text: FAIL }) }
   }
   return (
     <div className="fields course-config">
-      <label className="field"><span>Preceptor a cargo</span>
+      <label className="field"><span>Preceptor a cargo de {cicloLabel(course.anio)}, turno {turnoLabel}</span>
         <select value={uid} onChange={(e) => setUid(e.target.value)}>
           <option value="">Sin preceptor</option>
           {preceptors.map((p) => <option key={p.uid} value={p.uid}>{p.name || p.uid}</option>)}
         </select>
       </label>
+      {hermanos.length > 1 && <p className="qpts">Es el mismo preceptor para los {hermanos.length} cursos de {cicloLabel(course.anio)} del turno {turnoLabel}: al guardar se cambia en todos.</p>}
       <fieldset className="att-row">
         <legend>Días con Educación Física (contra turno)</legend>
         <div className="check-grid">
@@ -158,7 +164,7 @@ function Courses({ courses, preceptors, reload, admin }) {
                 <br /><button type="button" className="link" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? 'Cerrar' : `Preceptor y Educación Física${c.preceptorUid ? ' ✓' : ''}`}</button></span>
               <span className="qpts end">{c.activo === false ? 'De baja' : 'Activo'}<br /><button type="button" className="link" onClick={() => toggle(c)}>{c.activo === false ? 'Dar de alta' : 'Dar de baja'}</button>
                 {admin && c.activo === false && <><br /><button type="button" className="link danger" onClick={() => { setDelNote(null); setDeleting(c) }}>Borrar definitivamente</button></>}</span>
-              {open === c.id && <CourseConfig key={c.id} course={c} preceptors={preceptors} reload={reload} />}
+              {open === c.id && <CourseConfig key={c.id} course={c} courses={courses} preceptors={preceptors} reload={reload} />}
             </li>
           ))}
         </ul>

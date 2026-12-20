@@ -11,6 +11,14 @@ const labelOf = (list, id) => list.find((x) => x.id === id)?.label || id
 export const courseId = ({ nivel, anio, seccion, turno }) => `${nivel}-${anio}-${String(seccion).trim()}-${turno}`
 export const courseLabel = (c) => c.nombre?.trim() || `${labelOf(NIVELES, c.nivel)} ${c.anio}.º «${c.seccion}» · ${labelOf(TURNOS, c.turno)}`
 export const subjectId = (nombre, nivel) => `${String(nombre).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}-${nivel === 'primaria' ? 'prim' : 'sec'}`
+// El preceptor se carga cuatro veces: uno para 1.º a 3.º y otro para 4.º a 6.º de cada turno (mañana y tarde). Al elegir
+// el preceptor de un curso, se aplica a los cursos de su mismo ciclo y turno.
+export const cicloDe = (anio) => (Number(anio) <= 3 ? 'basico' : 'superior')
+export const cicloLabel = (anio) => (cicloDe(anio) === 'basico' ? '1.º a 3.º' : '4.º a 6.º')
+export const cursosDelPreceptor = (course, courses = []) => courses.filter((c) => c.activo !== false && c.nivel === course.nivel
+  && c.turno === course.turno && cicloDe(c.anio) === cicloDe(course.anio))
+export const PRECEPTORES_MAX = 4
+
 export const courseSubjectId = (cursoId, asignaturaId) => `${cursoId}_${asignaturaId}`
 export const enrollmentId = (anio, cursoId, uid) => `${anio}_${cursoId}_${uid}`
 

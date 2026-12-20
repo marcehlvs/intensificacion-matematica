@@ -1,4 +1,4 @@
-// Panel docente. Cuatro solapas: Progreso, Notas, Alumnos (registro de ingresos; la lista de alumnos esperados por email,
+// Panel docente. Cinco solapas: Progreso y Notas (de quienes intensifican, con filtro), Planilla (de intensificación), Alumnos (registro de ingresos; la lista de alumnos esperados por email,
 // anterior al QR, va al final) y Ajustes (Ejercicios, Material, Roles, Estructura, Familias, Códigos, Aprobar familias e Historial).
 // Esta pantalla no protege nada por sí sola: el acceso a los datos lo controlan las reglas de Firestore.
 import { useState } from 'react'
@@ -17,6 +17,7 @@ import { cleanIntensifica, groupId } from './access'
 import Exercises from './Exercises'
 import AventuraPanel from './AventuraPanel'
 import Scores, { unreadOf } from './Scores'
+import { PlanillaPanel } from './Planillas'
 import RolesPanel from './RolesPanel'
 import EstructuraPanel from './EstructuraPanel'
 import HistorialPanel from './HistorialPanel'
@@ -357,11 +358,11 @@ export default function Teacher() {
       )}
       <div className={tab === 'progreso' ? 'wide-panel' : 'narrow'}>
         <div className="modes" role="group" aria-label="Sección del panel">
-          {[['progreso', 'Progreso'], ['notas', unread ? `Notas (${unread})` : 'Notas'], ['alumnos', 'Alumnos'], ['ajustes', 'Ajustes']].map(([id, label]) => (
+          {[['progreso', 'Progreso'], ['notas', unread ? `Notas (${unread})` : 'Notas'], ['planilla', 'Planilla'], ['alumnos', 'Alumnos'], ['ajustes', 'Ajustes']].map(([id, label]) => (
             <button key={id} type="button" aria-pressed={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
           ))}
         </div>
-        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'alumnos' ? <><Students /><Roster /></> : <Settings />}
+        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'planilla' ? <PlanillaPanel /> : tab === 'alumnos' ? <><Students /><Roster /></> : <Settings />}
       </div>
     </>
   )
