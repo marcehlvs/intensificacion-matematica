@@ -65,11 +65,11 @@ describe('portada del alumno y organización de paneles', () => {
     expect(html).toContain('href="#/progreso"')
   })
 
-  it('Materias y Preceptor usan planilla compacta (.grade-list) con barra fija y pliegan controles secundarios en <details>', () => {
+  it('Materias usa la grilla tipo Excel y Preceptor la planilla compacta (.grade-list) con barra fija y pliegan controles secundarios en <details>', () => {
     const materias = read('account/Materias.jsx')
     const preceptor = read('account/Preceptor.jsx')
     const pedidos = read('account/Pedidos.jsx')
-    expect(materias).toContain('className="card grade-list"')
+    expect(materias).toContain('<GrillaNotas')
     expect(materias).toContain('label="Guardar notas"')
     expect(materias).toContain('<details className="card att-more">')
     expect(preceptor).toContain('className="card grade-list"')

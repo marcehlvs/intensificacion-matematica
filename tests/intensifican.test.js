@@ -104,3 +104,56 @@ describe('preceptor: cuatro en total', () => {
     expect(cursosDelPreceptor(mk(1, 'A', 'manana'), l).map((c) => c.id)).toEqual(['secundaria-1-A-manana'])
   })
 })
+
+import { repartirPegado, esPegadoMultiple, opcionDe, filaVecina, promedio } from '../src/account/grillaLogic'
+import { preceptorOptions } from '../src/account/estructuraLogic'
+
+describe('grilla tipo Excel', () => {
+  const filas = ['u1', 'u2', 'u3']
+  const cols = ['a', 'b', 'c']
+  it('reparte un bloque pegado desde Excel a partir de la celda elegida', () => {
+    const r = repartirPegado('7\t8\n5\t6\n', { fila: 0, col: 1, cols, filas })
+    expect(r).toEqual([{ fila: 'u1', clave: 'b', valor: '7' }, { fila: 'u1', clave: 'c', valor: '8' }, { fila: 'u2', clave: 'b', valor: '5' }, { fila: 'u2', clave: 'c', valor: '6' }])
+  })
+  it('una columna pegada baja por los alumnos y no se pasa del final', () => {
+    const r = repartirPegado('4\r\n5\r\n6\r\n7', { fila: 1, col: 0, cols, filas })
+    expect(r.map((x) => `${x.fila}:${x.valor}`)).toEqual(['u2:4', 'u3:5'])
+  })
+  it('las celdas que no corresponden se saltean', () => {
+    const r = repartirPegado('1\n2\n3', { fila: 0, col: 0, cols, filas, deshabilitada: (id) => id === 'u2' })
+    expect(r.map((x) => x.fila)).toEqual(['u1', 'u3'])
+  })
+  it('un solo valor se pega normal', () => {
+    expect(esPegadoMultiple('7')).toBe(false)
+    expect(esPegadoMultiple('7\n')).toBe(false)
+    expect(esPegadoMultiple('7\n8')).toBe(true)
+    expect(esPegadoMultiple('7\t8')).toBe(true)
+  })
+  it('valores pegados en una lista', () => {
+    const op = [['', 'Sin valoración'], ['TEA', 'TEA (avanzada)'], ['TEP', 'TEP (en proceso)']]
+    expect(opcionDe('tep', op)).toBe('TEP')
+    expect(opcionDe('TEA (avanzada)', op)).toBe('TEA')
+    expect(opcionDe('xx', op)).toBe('')
+  })
+  it('Enter baja a la fila habilitada siguiente', () => {
+    expect(filaVecina(filas, 0, 'a', 1, (id) => id === 'u2')).toBe(2)
+    expect(filaVecina(filas, 2, 'a', 1)).toBeNull()
+    expect(filaVecina(filas, 2, 'a', -1)).toBe(1)
+  })
+  it('promedio de parciales', () => {
+    expect(promedio([7, 8, 6])).toBe(7)
+    expect(promedio([7, 8])).toBe(7.5)
+    expect(promedio([])).toBeNull()
+  })
+})
+
+describe('preceptores para elegir', () => {
+  const roles = [{ uid: 'abcdef123', rol: 'preceptor' }, { uid: 'u2', rol: 'preceptor' }, { uid: 'u3', rol: 'preceptor', activo: false }, { uid: 'u4', rol: 'docente' }]
+  it('muestra nombre, si no email y nunca el uid entero', () => {
+    const o = preceptorOptions(roles, [{ uid: 'u2', name: 'Laura Gómez', email: 'laura@x.com' }, { uid: 'abcdef123', email: 'p@x.com' }])
+    expect(o.map((x) => x.name)).toEqual(['Laura Gómez', 'p@x.com'])
+    expect(o[0].email).toBe('laura@x.com')
+    expect(preceptorOptions(roles.slice(0, 1), [])[0].name).toBe('Preceptor sin nombre (abcdef)')
+  })
+  it('deja afuera a los dados de baja y a otros roles', () => expect(preceptorOptions(roles, []).length).toBe(2))
+})

@@ -15,6 +15,8 @@ import { PedidosDocente } from './Pedidos'
 import { SolicitudesDocente } from './Solicitudes'
 import BarraSesion from './BarraSesion'
 import { PlanillaDocente, AvisosPlanillasDocente } from './Planillas'
+import GrillaNotas from './GrillaNotas'
+import { promedio } from './grillaLogic'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
@@ -118,37 +120,34 @@ function Notas({ link, anio, periods }) {
         <select value={periodo.id} onChange={(e) => setPid(e.target.value)}>{terms.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select>
       </label>
       <p className="qpts">Cargá parciales, valoración y nota final. Si dejás vacía la final, usa el promedio de parciales. El preceptor aprueba la final para el boletín.</p>
-      <ul className="card grade-list" aria-label="Planilla de notas">
-        {data.alumnos.map((a) => {
-          const f = data.finals[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
-          const e = estadoNota(f)
-          const tone = chipTone(e)
-          return (
-            <li key={a.uid} className={`grade-row${e === 'revisar' ? ' is-review' : e === 'aprobada' ? ' is-ok' : ''}`}>
-              <div className="grade-head">
-                <span className="grade-title">
-                  <span>{a.nombre}</span>
-                  {esRecursanteEnPlantel(a) && <span className="status-chip tag">Recursante</span>}
-                </span>
-                {e !== 'sin' && <span className={`status-chip${tone ? ` ${tone}` : ''}`}>{estadoLabel(e)}</span>}
-              </div>
-              {e === 'revisar' && f?.aviso && <p className="grade-meta">El preceptor pide revisar: {f.aviso}</p>}
-              {e === 'aprobada' && <p className="grade-meta">Si cambiás algo, vuelve a «Cargada» para nueva aprobación.</p>}
-              <div className="grade-fields">
-                <label className="field wide"><span>Parciales (ej.: 7 8,5 6)</span>
-                  <input type="text" inputMode="text" value={rows[a.uid]?.sueltas ?? ''} onChange={(ev) => set(a.uid, { sueltas: ev.target.value })} />
-                </label>
-                <label className="field"><span>Valoración</span>
-                  <select value={rows[a.uid]?.valoracion || ''} onChange={(ev) => set(a.uid, { valoracion: ev.target.value })}>{VALORACIONES.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-                </label>
-                <label className="field"><span>Final (0–10)</span>
-                  <input type="text" inputMode="decimal" value={rows[a.uid]?.nota ?? ''} onChange={(ev) => set(a.uid, { nota: ev.target.value })} />
-                </label>
-              </div>
-            </li>
-          )
+      <GrillaNotas titulo="Planilla de notas" valores={rows} onCambio={(uid, k, v) => set(uid, { [k]: v })}
+        columnas={[
+          { clave: 'sueltas', titulo: 'Parciales (ej.: 7 8,5 6)', tipo: 'input', inputMode: 'text', ancha: true },
+          { clave: 'promedio', titulo: 'Promedio', tipo: 'calc' },
+          { clave: 'valoracion', titulo: 'Valoración', tipo: 'select', opciones: VALORACIONES },
+          { clave: 'nota', titulo: 'Final (0–10)', tipo: 'input', ayuda: 'Si la dejás vacía, usa el promedio de parciales' },
+          { clave: 'estado', titulo: 'Estado', tipo: 'calc' },
+        ]}
+        filas={data.alumnos.map((a) => {
+          const e = estadoNota(data.finals[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)])
+          return { id: a.uid, nombre: a.nombre, nombreTexto: a.nombre, clase: e === 'revisar' ? 'is-review' : e === 'aprobada' ? 'is-ok' : undefined,
+            etiqueta: esRecursanteEnPlantel(a) ? <> <span className="status-chip tag">Recursante</span></> : null }
         })}
-      </ul>
+        celda={(uid, col) => {
+          if (col.clave === 'promedio') {
+            const g = parseSueltas(rows[uid]?.sueltas || '')
+            const m = g.error ? null : promedio(g.value)
+            return m == null ? '—' : fmt(m)
+          }
+          const f = data.finals[noteDocId(periodo, link.cursoId, link.asignaturaId, uid)]
+          const e = estadoNota(f)
+          return e === 'sin' ? '—' : <span className={`status-chip${chipTone(e) ? ` ${chipTone(e)}` : ''}`}>{estadoLabel(e)}</span>
+        }} />
+      {data.alumnos.map((a) => {
+        const f = data.finals[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
+        return estadoNota(f) === 'revisar' && f?.aviso ? <Notice key={a.uid} tone="warn">{a.nombre}: el preceptor pide revisar. {f.aviso}</Notice> : null
+      })}
+      <p className="qpts">Con Enter o las flechas bajás al alumno siguiente. Podés copiar una columna de Excel y pegarla acá. Si cambiás una nota aprobada, vuelve a «Cargada» para una nueva aprobación.</p>
       <BarraGuardar resumen={`${conDatos} de ${data.alumnos.length} alumnos con carga`} note={note} busy={busy} onSave={save} label="Guardar notas" regionLabel="Guardar notas" />
     </>
   )
@@ -216,33 +215,46 @@ function Intensificacion({ link, anio, periods }) {
   }
   return (
     <>
-      <p className="qpts">Cargá las intensificaciones de quien debe algo. La nota final se calcula sola; el preceptor la aprueba para el boletín.</p>
+      <p className="qpts">Cargá las intensificaciones de quien debe algo: los casilleros con un punto no corresponden. La nota final se calcula sola; el preceptor la aprueba para el boletín. Enter o las flechas bajan al alumno siguiente y podés pegar columnas copiadas de Excel.</p>
+      <GrillaNotas titulo="Intensificación y nota final" valores={rows} onCambio={(uid, k, v) => set(uid, { [k]: v })}
+        grupos={[{ titulo: 'Cursada', span: 2 }, { titulo: '1.ª int.', span: 1 }, { titulo: 'Diciembre (aprueba con 4)', span: 3 }, { titulo: 'Febrero (aprueba con 4)', span: 3 }, { titulo: 'Nota final', span: 3 }]}
+        columnas={[
+          { clave: 'c1', titulo: '1.er cuat.', tipo: 'calc' },
+          { clave: 'c2', titulo: '2.º cuat.', tipo: 'calc' },
+          { clave: 'int1', titulo: '1.er cuat. (con 7)', tipo: 'input', ayuda: ETIQUETAS.int1 },
+          { clave: 'dic1', titulo: '1.er cuat.', tipo: 'input', ayuda: ETIQUETAS.dic1 },
+          { clave: 'dic2', titulo: '2.º cuat.', tipo: 'input', ayuda: ETIQUETAS.dic2 },
+          { clave: 'dic', titulo: 'Completa', tipo: 'input', ayuda: ETIQUETAS.dic },
+          { clave: 'feb1', titulo: '1.er cuat.', tipo: 'input', ayuda: ETIQUETAS.feb1 },
+          { clave: 'feb2', titulo: '2.º cuat.', tipo: 'input', ayuda: ETIQUETAS.feb2 },
+          { clave: 'feb', titulo: 'Completa', tipo: 'input', ayuda: ETIQUETAS.feb },
+          { clave: 'manual', titulo: 'A mano', tipo: 'input', ayuda: 'Solo casos especiales' },
+          { clave: 'final', titulo: 'Final', tipo: 'calc' },
+          { clave: 'estado', titulo: 'Estado', tipo: 'calc' },
+        ]}
+        filas={data.alumnos.map((a) => ({ id: a.uid, nombre: a.nombre, nombreTexto: a.nombre, etiqueta: esRecursanteEnPlantel(a) ? <> <span className="status-chip tag">Recursante</span></> : null }))}
+        deshabilitada={(uid, k) => {
+          const r = rows[uid] || {}
+          if (r[k]) return false
+          const [c1, c2] = cursada(uid)
+          const { values } = leer(uid)
+          const d1 = debe1(c1, values)
+          const d2 = debe2(c2)
+          return !{ int1: !(c1 >= 7), dic1: d1, feb1: d1, dic2: d2, feb2: d2, dic: d1 && d2, feb: d1 && d2, manual: true }[k]
+        }}
+        celda={(uid, col) => {
+          const [c1, c2] = cursada(uid)
+          if (col.clave === 'c1') return c1 == null ? '—' : fmt(c1)
+          if (col.clave === 'c2') return c2 == null ? '—' : fmt(c2)
+          const { values } = leer(uid)
+          if (col.clave === 'final') { const fin = values.manual ?? finalCalculada(c1, c2, values); return fin == null ? '—' : <strong>{fmt(fin)}</strong> }
+          const f = data.finals[idDe(anual, uid)]
+          const e = estadoNota(f)
+          return f ? <span className={`status-chip${chipTone(e) ? ` ${chipTone(e)}` : ''}`}>{estadoLabel(e)}</span> : '—'
+        }} />
       {data.alumnos.map((a) => {
-        const r = rows[a.uid] || {}
-        const [c1, c2] = cursada(a.uid)
-        const { values } = leer(a.uid)
-        const d1 = debe1(c1, values)
-        const d2 = debe2(c2)
-        const ver = {
-          int1: !(c1 >= 7), dic1: d1, feb1: d1, dic2: d2, feb2: d2, dic: d1 && d2, feb: d1 && d2,
-        }
-        const final = values.manual ?? finalCalculada(c1, c2, values)
         const f = data.finals[idDe(anual, a.uid)]
-        const e = estadoNota(f)
-        const tone = chipTone(e)
-        return (
-          <article key={a.uid} className="card">
-            <h3 className="h3">{a.nombre}{esRecursanteEnPlantel(a) ? <> <span className="status-chip tag">Recursante</span></> : null} {f && <span className={`status-chip${tone ? ` ${tone}` : ''}`}>{estadoLabel(e)}</span>}</h3>
-            <p className="qpts">Cursada: 1.º {c1 == null ? 'sin nota' : fmt(c1)} · 2.º {c2 == null ? 'sin nota' : fmt(c2)}. Nota final: <strong>{final == null ? '—' : fmt(final)}</strong></p>
-            {f && estadoNota(f) === 'revisar' && f.aviso && <p className="qpts">El preceptor pide revisar: {f.aviso}</p>}
-            <div className="fields">
-              {CAMPOS_INTENSIFICACION.filter((k) => ver[k] || r[k]).map((k) => (
-                <label key={k} className="field"><span>{ETIQUETAS[k]}</span><input type="text" inputMode="decimal" value={r[k] ?? ''} onChange={(e) => set(a.uid, { [k]: e.target.value })} /></label>
-              ))}
-              <label className="field"><span>Final a mano (solo casos especiales)</span><input type="text" inputMode="decimal" value={r.manual ?? ''} onChange={(e) => set(a.uid, { manual: e.target.value })} /></label>
-            </div>
-          </article>
-        )
+        return f && estadoNota(f) === 'revisar' && f.aviso ? <Notice key={a.uid} tone="warn">{a.nombre}: el preceptor pide revisar. {f.aviso}</Notice> : null
       })}
       <button type="button" className="btn" disabled={busy} onClick={save}>Guardar intensificación y final</button>
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
@@ -385,7 +397,7 @@ export default function Materias() {
     <>
       <header className="hero"><h1>Mis materias</h1></header>
       <BarraSesion email={user.email} rol="Docente" />
-      <div className="narrow">
+      <div className={tab === 'notas' || tab === 'intensificacion' ? 'wide-panel' : 'narrow'}>
         <label className="field"><span>Ciclo lectivo</span><input type="text" inputMode="numeric" maxLength={4} value={anio} onChange={(e) => setAnio(e.target.value)} /></label>
         {!/^20\d{2}$/.test(anio) ? <Notice tone="error">Escribí un año de cuatro cifras.</Notice>
           : !link ? <Notice tone="info">No tenés materias asignadas en {anio}. La escuela te las asigna.</Notice> : (

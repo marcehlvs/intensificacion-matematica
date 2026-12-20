@@ -12,7 +12,7 @@ import { directorioDiff, personName, personLabel,
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
   availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelExtras, buildDirectorio,
   isPartial, checkSoloMaterias, cursosSuperiores, recursanteCandidates, dependentPartials, recursadasDeAlumno, materiasDelCurso, plantelCurso,
-  teacherCourseRows, teacherChanges, linksAfter, teacherSummary, cicloLabel, cursosDelPreceptor,
+  teacherCourseRows, teacherChanges, linksAfter, teacherSummary, cicloLabel, cursosDelPreceptor, preceptorOptions,
 } from './estructuraLogic'
 import { missingPeriods } from './docenteLogic'
 import { planOps } from './planEstudios'
@@ -50,7 +50,7 @@ function CourseConfig({ course, courses = [], preceptors, reload }) {
       <label className="field"><span>Preceptor a cargo de {cicloLabel(course.anio)}, turno {turnoLabel}</span>
         <select value={uid} onChange={(e) => setUid(e.target.value)}>
           <option value="">Sin preceptor</option>
-          {preceptors.map((p) => <option key={p.uid} value={p.uid}>{p.name || p.uid}</option>)}
+          {preceptors.map((p) => <option key={p.uid} value={p.uid}>{p.email ? `${p.name} · ${p.email}` : p.name}</option>)}
         </select>
       </label>
       {hermanos.length > 1 && <p className="qpts">Es el mismo preceptor para los {hermanos.length} cursos de {cicloLabel(course.anio)} del turno {turnoLabel}: al guardar se cambia en todos.</p>}
@@ -792,7 +792,7 @@ export default function EstructuraPanel({ directivo = false }) {
         {SECTIONS.map(([id, label]) => <button key={id} type="button" aria-pressed={section === id} onClick={() => setSection(id)}>{label}</button>)}
       </div>
       {section === 'cursos' && <PlanEstudios data={data} reload={reload} />}
-      {section === 'cursos' ? <Courses admin={!directivo} courses={data.courses} preceptors={data.roles.filter((r) => r.rol === 'preceptor' && r.activo !== false).map((r) => ({ uid: r.uid, name: data.accounts.find((a) => a.uid === r.uid)?.name || '' }))} reload={reload} />
+      {section === 'cursos' ? <Courses admin={!directivo} courses={data.courses} preceptors={preceptorOptions(data.roles, data.accounts)} reload={reload} />
         : section === 'materias' ? <Subjects subjects={data.subjects} reload={reload} />
         : section === 'profesores' ? <Teachers data={data} invites={invites.data} reload={reload} />
         : <PerCourse data={data} invites={invites.data} reload={reload} />}

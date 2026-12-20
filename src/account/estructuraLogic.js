@@ -19,6 +19,17 @@ export const cursosDelPreceptor = (course, courses = []) => courses.filter((c) =
   && c.turno === course.turno && cicloDe(c.anio) === cicloDe(course.anio))
 export const PRECEPTORES_MAX = 4
 
+// Preceptores para elegir en un curso: nombre de la cuenta, si no tiene el email, y si tampoco el código corto (nunca el
+// uid entero). «roles»: documentos de roles; «accounts»: cuentas o directorio.
+export function preceptorOptions(roles = [], accounts = []) {
+  return roles.filter((r) => r.rol === 'preceptor' && r.activo !== false).map((r) => {
+    const a = accounts.find((x) => x.uid === r.uid)
+    const name = String(a?.name || '').trim()
+    const email = String(a?.email || r.email || '').trim()
+    return { uid: r.uid, name: name || email || `Preceptor sin nombre (${String(r.uid).slice(0, 6)})`, email: name ? email : '' }
+  }).sort((x, y) => x.name.localeCompare(y.name, 'es'))
+}
+
 export const courseSubjectId = (cursoId, asignaturaId) => `${cursoId}_${asignaturaId}`
 export const enrollmentId = (anio, cursoId, uid) => `${anio}_${cursoId}_${uid}`
 

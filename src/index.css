@@ -721,6 +721,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .weak { color: var(--no); font-weight: 700; }
 .wide-panel { max-width: 1200px; margin: 0 auto; display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr); }
 .wide-panel > .modes { justify-self: center; }
+.wide-panel > label.field, .wide-panel > .tabs { max-width: 640px; justify-self: center; width: 100%; }
 .tabs { display: flex; flex-wrap: wrap; gap: var(--s-2); width: 100%; max-width: 100%; min-width: 0; }
 .tabs button { min-height: var(--tap); padding: 0 var(--s-4); border-radius: var(--r-pill); border: var(--bw) solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 .tabs button[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
@@ -1347,3 +1348,26 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .pl-chips button { min-width: 24px; min-height: 24px; font: inherit; font-weight: 800; color: inherit; background: none; border: 0; cursor: pointer; }
 .pl-add { display: inline-flex; gap: var(--s-1); align-items: center; }
 .pl-add input { min-width: 0; width: 150px; }
+
+/* ---------- Grilla de notas tipo Excel (Mis materias) ---------- */
+.grilla-wrap { overflow: auto; max-height: 72vh; background: var(--surface); border: var(--bw) solid var(--border); border-radius: 12px; }
+.grilla { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: var(--fs-sm); }
+.grilla th, .grilla td { padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: center; vertical-align: middle; background: var(--surface); }
+.grilla thead th { position: sticky; top: 0; z-index: 2; padding: var(--s-2); background: var(--surface-2); font-size: var(--fs-xs); font-weight: 700; line-height: 1.2; min-width: 84px; }
+.grilla thead tr.grupos th { font-size: var(--fs-xs); letter-spacing: .04em; text-transform: uppercase; background: var(--surface-3); border-bottom: 1px solid var(--border-strong); }
+.grilla thead tr.grupos + tr th { top: 30px; }
+.grilla .n { position: sticky; left: 0; z-index: 1; width: 40px; min-width: 40px; color: var(--text-muted); background: var(--surface-2); }
+.grilla .nombre { position: sticky; left: 40px; z-index: 1; min-width: 168px; max-width: 220px; padding: 0 var(--s-2); text-align: left; font-weight: 600; background: var(--surface-2); box-shadow: 2px 0 0 var(--border); }
+.grilla thead .n, .grilla thead .nombre { z-index: 3; }
+.grilla .ancha { min-width: 150px; }
+.grilla td.calc { padding: 0 var(--s-2); min-width: 72px; background: var(--surface-2); color: var(--text); }
+.grilla td.off { background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--surface-3) 6px 7px); color: var(--text-muted); }
+.grilla input, .grilla select { width: 100%; min-height: 40px; padding: 0 var(--s-2); font: inherit; text-align: center; color: var(--text); background: transparent; border: 0; border-radius: 0; box-sizing: border-box; }
+.grilla input:focus-visible, .grilla select:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; background: var(--surface); }
+.grilla tr.is-review > * { background: color-mix(in oklab, var(--warn-bg) 60%, var(--surface)); }
+.grilla tr.is-ok > .nombre, .grilla tr.is-ok > .n { background: color-mix(in oklab, var(--ok-bg) 70%, var(--surface-2)); }
+.grilla .status-chip { white-space: nowrap; }
+@media (max-width: 600px) {
+  .grilla .n { width: 28px; min-width: 28px; font-size: var(--fs-xs); }
+  .grilla .nombre { left: 28px; min-width: 104px; max-width: 120px; font-size: var(--fs-xs); }
+}
