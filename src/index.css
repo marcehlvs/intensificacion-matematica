@@ -491,6 +491,17 @@ fieldset.card > legend + * { clear: both; }
 .fields > .notice { align-self: end; margin: 0; } /* el aviso queda a la altura del campo, no del rótulo */
 @media (min-width: 768px) { .fields { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); } }
 .field { display: grid; gap: var(--s-1); font-size: var(--fs-sm); font-weight: 600; }
+/* Campos sueltos (fuera de «.fields»): mismo aspecto que los de un formulario, no el del navegador. */
+.field > :where(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--tap); padding: var(--s-2) var(--s-3);
+  font: inherit; font-size: var(--fs-md); font-weight: 400; color: var(--text); background: var(--surface);
+  border: var(--bw-2) solid var(--border-strong); border-radius: var(--r-sm);
+}
+.field > textarea { resize: vertical; }
+.field > :where(input, select, textarea):hover:not(:disabled) { border-color: var(--primary); }
+.field > :where(input, select, textarea):focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.pedido { display: grid; gap: var(--s-3); }
+.pedido > * { margin: 0; }
 .inrow { display: flex; align-items: center; gap: var(--s-2); }
 .fields input, .fields select, .dtable input {
   font-size: var(--fs-md); font-weight: 400; min-height: var(--tap); padding: var(--s-2) var(--s-3);

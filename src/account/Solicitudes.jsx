@@ -92,7 +92,7 @@ export function ParcialesDirectivo({ course, anio }) {
         const sol = solDe(l)
         const est = solicitudEstado(sol)
         return (
-          <article key={l.id} className="card">
+          <article key={l.id} className="card pedido">
             <h3 className="h3">{l.nombre} <span className={`status-chip${est.tone ? ` ${est.tone}` : ''}`}>{est.texto}</span></h3>
             {sol?.motivo && <p className="qpts">Tu motivo: {sol.motivo}</p>}
             {sol?.respuesta && <p>Respuesta del docente: {sol.respuesta}</p>}
@@ -101,7 +101,7 @@ export function ParcialesDirectivo({ course, anio }) {
                 {canAskAgain(sol) && (
                   <>
                     <label className="field"><span>Motivo del pedido</span>
-                      <input type="text" maxLength={MAX_MOTIVO} value={motivos[l.asignaturaId] || ''} onChange={(e) => setMotivos((m) => ({ ...m, [l.asignaturaId]: e.target.value }))} />
+                      <textarea rows={3} maxLength={MAX_MOTIVO} value={motivos[l.asignaturaId] || ''} onChange={(e) => setMotivos((m) => ({ ...m, [l.asignaturaId]: e.target.value }))} />
                     </label>
                     <div><button type="button" className="btn small" disabled={busy} onClick={() => pedir(l)}>{sol ? 'Volver a pedir' : 'Pedir permiso'}</button></div>
                   </>
