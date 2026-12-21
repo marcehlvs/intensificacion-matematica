@@ -14,6 +14,7 @@ import { introSeen, markIntroSeen } from './intro/seen'
 import { waitsApproval } from './account/aprobacion'
 
 const MyProgress = lazy(() => import('./account/MyProgress'))
+import AvisoAnio from './anio/AvisoAnio'
 const TuAnio = lazy(() => import('./anio/TuAnio'))
 const Teacher = lazy(() => import('./account/Teacher'))
 const AvatarChooser = lazy(() => import('./avatar/AvatarChooser'))
@@ -153,6 +154,8 @@ export default function App() {
             onPick={(id) => { chooseAvatar(id); window.location.hash = '#/' }} />
         </Suspense>
       )}
+
+      {allowed && !pending && !roleOnly && !unconfigured && <AvisoAnio path={path} />}
 
       <footer className="credit">
         Creado por el Prof. Juan Marcelo Bejarano · Material de práctica no oficial

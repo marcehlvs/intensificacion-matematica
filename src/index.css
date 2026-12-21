@@ -1409,7 +1409,7 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .grilla input[aria-invalid='true'] { color: var(--no); background: var(--no-bg); }
 
 /* ---------- Tu año en nuestra escuela (historias) ---------- */
-.anio { position: relative; display: flex; flex-direction: column; gap: var(--s-4); min-height: min(70vh, 560px); padding: var(--s-5); color: var(--on-hero); background: linear-gradient(160deg, var(--hero-from), var(--hero-to)); border-radius: var(--r-xl); box-shadow: var(--sh-3); overflow: hidden; }
+.anio { position: relative; display: flex; flex-direction: column; gap: var(--s-4); min-height: min(70vh, 560px); padding: var(--s-5); --accent: #7fe0bd; color: var(--on-hero); background: linear-gradient(160deg, #1d252d 35%, #14594a); border-radius: var(--r-xl); box-shadow: var(--sh-3); overflow: hidden; }
 .anio-barras { display: flex; gap: var(--s-1); margin: 0; padding: 0; list-style: none; position: relative; z-index: 2; }
 .anio-barras li { flex: 1; height: 4px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .3); }
 .anio-barras li.hecha, .anio-barras li.actual { background: var(--accent); }
@@ -1437,13 +1437,27 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
   .anio-historia > :nth-child(2) { animation-delay: .08s; }
   .anio-historia > :nth-child(3) { animation-delay: .22s; }
   .anio-historia > :nth-child(4) { animation-delay: .36s; }
-  .anio::after { content: ""; position: absolute; inset: auto -20% -35% auto; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(255, 229, 102, .35), transparent 65%); animation: anio-brilla 6s ease-in-out infinite alternate; pointer-events: none; }
+  .anio::after { content: ""; position: absolute; inset: auto -20% -35% auto; width: 70%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(127, 224, 189, .3), transparent 65%); animation: anio-brilla 6s ease-in-out infinite alternate; pointer-events: none; }
   .anio-barras li.actual { animation: anio-parpadea 1.6s ease-in-out infinite alternate; }
 }
 @keyframes anio-entra { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes anio-brilla { from { transform: scale(.9); opacity: .6; } to { transform: scale(1.15); opacity: 1; } }
 @keyframes anio-parpadea { from { opacity: .6; } to { opacity: 1; } }
 @media (max-width: 480px) { .anio { padding: var(--s-4); } .anio-detalle { font-size: var(--fs-lg); } }
+
+/* Aviso flotante de «Tu año» */
+.aviso-anio { position: fixed; z-index: 30; left: var(--s-3); right: var(--s-3); bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px)); max-width: 440px; margin-inline: auto; display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); color: #f2f6f3; background: linear-gradient(120deg, #1d252d, #14594a); border: var(--bw) solid #7fe0bd; border-radius: var(--r-pill); box-shadow: var(--sh-3); text-decoration: none; }
+.aviso-anio:focus-visible { outline: 3px solid #7fe0bd; outline-offset: 2px; }
+.aviso-anio-sello { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: #7fe0bd; border: 2px solid #d9dcd6; border-radius: 50%; }
+.aviso-anio-texto { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
+.aviso-anio-texto span { font-size: .875rem; opacity: .85; }
+.aviso-anio-cta { flex: none; padding: var(--s-2) var(--s-4); font-weight: 700; color: #10201a; background: #7fe0bd; border-radius: var(--r-pill); }
+.aviso-anio.chico { left: auto; right: var(--s-3); margin: 0; width: 48px; height: 48px; justify-content: center; padding: 0; color: #7fe0bd; opacity: .85; }
+.app:has(> .aviso-anio) { padding-bottom: 96px; }
+/* No tapa la tarjeta de video (queda encima) ni la barra del examen (se oculta). */
+.app:has(.nov-card, .nov-mini) > .aviso-anio { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+.app:has(.dock) > .aviso-anio { display: none; }
+@media (prefers-reduced-motion: no-preference) { .aviso-anio:not(.chico) { animation: anio-entra .6s .4s both; } .aviso-anio:not(.chico) .aviso-anio-sello { animation: anio-brilla 1.8s ease-in-out infinite alternate; } }
 
 /* Carga con la marca del sitio */
 .loader { display: grid; justify-items: center; gap: var(--s-3); padding: 18vh 0; color: var(--text); font-family: var(--font-display); font-weight: 700; }

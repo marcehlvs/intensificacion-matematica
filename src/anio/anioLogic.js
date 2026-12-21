@@ -62,7 +62,7 @@ export function construirHistorias({ nombre = '', anio, intensificacion = null, 
   const asistencia = mejorAsistencia(notas)
   if (asistencia) out.push({ id: 'asistencia', kind: 'asistencia', titulo: 'Tu mejor asistencia', grande: asistencia.faltas === 0 ? 'Sin faltas' : `${asistencia.texto} ${asistencia.faltas === 1 ? 'falta' : 'faltas'}`, detalle: `${asistencia.materia}.`, compartir: asistencia.faltas === 0 ? `Sin faltas en ${asistencia.materia}` : `Solo ${asistencia.texto} ${asistencia.faltas === 1 ? 'falta' : 'faltas'} en ${asistencia.materia}` })
   if (videos > 0) out.push({ id: 'videos', kind: 'videos', titulo: 'Videos de síntesis', grande: String(videos), detalle: videos === 1 ? 'video de síntesis visto.' : 'videos de síntesis vistos.', compartir: `${videos} ${videos === 1 ? 'video de síntesis visto' : 'videos de síntesis vistos'}` })
-  out.push({ id: 'cierre', kind: 'cierre', titulo: 'Gracias por este año', grande: `¡Buen ${anio}!`, detalle: out.length > 1 ? 'Elegí qué querés mostrar y compartilo.' : 'Cuando haya más datos, vas a ver acá tu resumen completo.', compartir: null })
+  out.push({ id: 'cierre', kind: 'cierre', titulo: 'Gracias por este año', grande: `¡Buen ${Number(anio) + 1}!`, detalle: out.length > 1 ? 'Elegí qué querés mostrar y compartilo.' : 'Cuando haya más datos, vas a ver acá tu resumen completo.', compartir: null })
   return out
 }
 

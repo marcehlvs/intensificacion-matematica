@@ -1,4 +1,3 @@
-import { tuAnioVisible } from '../anio/anioLogic'
 import Cargando from '../shared/Cargando'
 import InstalarApp from '../shared/InstalarApp'
 import { useState } from 'react'
@@ -123,7 +122,7 @@ function ProfileForm({ user, profile }) {
 }
 
 export default function Account() {
-  const { status, user, profile, teacher, tester, tuAnio } = useAccount()
+  const { status, user, profile, teacher } = useAccount()
   const logout = async () => (await backend()).logout()
   const title = !user ? 'Ingresá para practicar' : 'Mi cuenta'
   return (
@@ -148,7 +147,6 @@ export default function Account() {
                         <ProfileForm key={user.uid} user={user} profile={profile} />
                         {profile && <a className="btn" href="#/progreso">Ver mi progreso</a>}
                         <InstalarApp />
-                        {profile && tuAnioVisible({ teacher, tester, tuAnio, cuentas: true }) && <a className="btn ghost" href="#/tu-anio">Tu año en nuestra escuela</a>}
                       </>}
                   {/* Solo hace falta para dar de alta la cuenta docente, antes de completar un perfil. */}
                   {!profile && <p className="uid">Identificador de la cuenta: <code>{user.uid}</code></p>}
