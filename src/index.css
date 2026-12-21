@@ -1464,13 +1464,19 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 
 /* ---------- Ícono animado, apertura y hermanos ---------- */
 .icono { width: 36px; height: 36px; flex: none; }
-.icono-aro { transform-origin: 256px 256px; }
+.icono-aro, .icono-luz, .icono-giro3d, .icono-chispas { transform-origin: 256px 256px; }
+.icono-luz, .icono-giro3d, .icono-chispas { opacity: 0; }
 .loader .loader-mark { width: 88px; height: 88px; }
 @keyframes icono-giro { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: no-preference) {
   a:hover > .icono .icono-aro, a:active > .icono .icono-aro, a:focus-visible > .icono .icono-aro { animation: icono-giro 2.4s linear infinite; }
   .loader .icono-aro { animation: icono-giro 1.6s linear infinite; }
+  a:hover > .icono .icono-luz, a:active > .icono .icono-luz, a:focus-visible > .icono .icono-luz, .loader .icono-luz { opacity: 1; animation: icono-giro 1.2s linear infinite; }
+  a:hover > .icono .icono-giro3d, a:active > .icono .icono-giro3d, a:focus-visible > .icono .icono-giro3d, .loader .icono-giro3d { animation: icono-3d 2.4s ease-in-out infinite; }
+  a:hover > .icono .icono-chispas, a:active > .icono .icono-chispas, a:focus-visible > .icono .icono-chispas, .loader .icono-chispas { animation: icono-chispas 1.2s ease-out infinite; }
 }
+@keyframes icono-3d { 0%, 100% { opacity: 0; transform: scaleX(1); } 25% { opacity: 1; transform: scaleX(.15); } 50% { opacity: 1; transform: scaleX(1); } 75% { opacity: 1; transform: scaleY(.15); } }
+@keyframes icono-chispas { from { opacity: 1; transform: scale(.85); } to { opacity: 0; transform: scale(1.08); } }
 .splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 0; border: 0; background: #252d35; }
 .splash video { width: min(100vw, 100vh); }
 .hermanos { display: flex; gap: var(--s-2); align-items: center; min-height: 44px; }
