@@ -3,8 +3,8 @@ import { QUIENES, textoPlanillas } from './intensificanLogic'
 
 export function QuienesFiltro({ value, onChange }) {
   return (
-    <div className="tabs no-print" role="group" aria-label="Quiénes">
-      {QUIENES.map((q) => <button key={q.id} type="button" aria-pressed={q.id === value} onClick={() => onChange(q.id)}>{q.label}</button>)}
+    <div className="modes no-print" role="group" aria-label="Quiénes">
+      {QUIENES.map((q) => <button key={q.id} type="button" aria-pressed={q.id === value} className={q.id === value ? 'on' : ''} onClick={() => onChange(q.id)}>{q.label}</button>)}
     </div>
   )
 }

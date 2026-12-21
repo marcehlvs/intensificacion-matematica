@@ -137,9 +137,9 @@ function Notas({ link, anio, periods }) {
 
   return (
     <>
-      <div className="segmented" role="group" aria-label="Cuatrimestre">
+      <div className="modes" role="group" aria-label="Cuatrimestre">
         {[...terms.map((p) => [p.id, p.nombre]), ...(terms.length > 1 ? [['ambos', 'Los dos']] : [])].map(([id, text]) => (
-          <button key={id} type="button" aria-pressed={vista === id || (terms.length === 1)} onClick={() => setVista(id)}>{text}</button>
+          <button key={id} type="button" aria-pressed={vista === id || terms.length === 1} className={vista === id || terms.length === 1 ? 'on' : ''} onClick={() => setVista(id)}>{text}</button>
         ))}
       </div>
       <p className="qpts">Cargá una nota por casillero, la valoración y la final. Si dejás vacía la final, usa el promedio de parciales. El preceptor aprueba la final para el boletín.</p>
@@ -427,7 +427,7 @@ export default function Materias() {
               </label>
               <Mini key={`m-${link.id}-${anio}`} link={link} anio={anio} />
               <div className="tabs" role="group" aria-label="Qué cargar">
-                {[['notas', 'Valoración y nota final'], ['intensificacion', 'Intensificación y final'], ['planilla', 'Planilla de intensificación'], ['faltas', 'Faltas de mi materia']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
+                {[['notas', 'Cuatrimestres'], ['intensificacion', 'Final del año'], ['planilla', 'Planilla'], ['faltas', 'Faltas']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
               </div>
               {tab === 'planilla' ? <PlanillaDocente key={`pl-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} courses={courses.data} subjects={subjects.data} /> : tab === 'intensificacion' ? <Intensificacion key={`i-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : tab === 'notas' ? <Notas key={`n-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : <Faltas key={`f-${link.id}-${anio}`} link={link} anio={anio} />}
             </>

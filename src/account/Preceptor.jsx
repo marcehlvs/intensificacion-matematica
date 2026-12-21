@@ -248,7 +248,7 @@ export default function Preceptor() {
               <select value={course.id} onChange={(e) => setCid(e.target.value)}>{courses.map((c) => <option key={c.id} value={c.id}>{courseLabel(c)}</option>)}</select>
             </label>
             <div className="tabs" role="group" aria-label="Qué hacer">
-              {[['asistencia', 'Asistencia'], ['notas', 'Aprobar notas'], ['planillas', `Planillas de intensificación${porAprobar ? ` (${porAprobar})` : ''}`], ['boletin', 'Boletín del curso']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
+              {[['asistencia', 'Asistencia'], ['notas', 'Aprobar notas'], ['planillas', `Planillas${porAprobar ? ` (${porAprobar})` : ''}`], ['boletin', 'Boletín']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
             </div>
             {tab === 'asistencia' ? (
               <>

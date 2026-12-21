@@ -174,8 +174,8 @@ export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
   return (
     <>
       <p className="qpts">Completá la planilla de la instancia. Se arma con los alumnos que deben algo; podés sumar a otros y editar los contenidos pendientes. Al enviarla le llega al preceptor del curso, que la aprueba.</p>
-      <div className="tabs" role="group" aria-label="Instancia">
-        {INSTANCIAS.map((i) => <button key={i.id} type="button" aria-pressed={instancia === i.id} onClick={() => setInstancia(i.id)}>{i.label}</button>)}
+      <div className="modes" role="group" aria-label="Instancia">
+        {INSTANCIAS.map((i) => <button key={i.id} type="button" aria-pressed={instancia === i.id} className={instancia === i.id ? 'on' : ''} onClick={() => setInstancia(i.id)}>{i.label}</button>)}
       </div>
       <p><span className={`status-chip${existente?.estado === 'aprobada' ? ' ok' : ''}`}>{existente ? estadoLabel(existente.estado) : 'Todavía sin guardar'}</span></p>
       {!abierta && <Notice tone="info">{instanciaLabel(instancia)} todavía no está habilitada. La habilitan el directivo o el preceptor.</Notice>}
@@ -210,7 +210,7 @@ export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
 }
 
 // Planilla aprobada → boletín: con 4 se aprueba el cuatrimestre que debía (casillero de diciembre o febrero); CCA y CSA no
-// aprueban y no cargan nada. Usa el mismo camino que «Intensificación y final», así que el preceptor sigue aprobando la
+// aprueban y no cargan nada. Usa el mismo camino que «Final del año», así que el preceptor sigue aprobando la
 // nota final en «Aprobar notas». Nunca pisa lo que el docente ya cargó.
 function AlBoletin({ planilla, data, link, terms }) {
   const [hecho, setHecho] = useState(0)
@@ -283,7 +283,7 @@ export function AvisosPlanillasDocente({ lista, courses, subjects, onVista }) {
           <button type="button" className="btn small ghost" disabled={busy} onClick={() => visto(p)}>Entendido</button>
         </Notice>
       ))}
-      {devueltas.map((p) => <Notice key={p.id} tone="warn">El preceptor devolvió la planilla de {nombre(p)}: {p.motivoDevolucion}. Corregila en «Planilla de intensificación».</Notice>)}
+      {devueltas.map((p) => <Notice key={p.id} tone="warn">El preceptor devolvió la planilla de {nombre(p)}: {p.motivoDevolucion}. Corregila en «Planilla».</Notice>)}
     </>
   )
 }

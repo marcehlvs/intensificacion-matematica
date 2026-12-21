@@ -101,10 +101,10 @@ export function ClassProgress() {
       {intens.parcial && <Notice tone="warn">No pude leer todas las notas del boletín: la lista de «Intensifican» muestra solo a los que habilitaste.</Notice>}
       {view === 'graficos' && rows.length > 0 && (
         <>
-          <div className="tabs no-print" role="group" aria-label="Qué actividades incluir">
-            {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={f.id === filter} onClick={() => setFilter(f.id)}>{f.label}</button>)}
-            <button type="button" className="btn small ghost" onClick={() => printPanel(`Gráficos ${group.short} cuatrimestre ${term.id} ${filterLabel}`)}>Guardar en PDF</button>
+          <div className="modes no-print" role="group" aria-label="Qué actividades incluir">
+            {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={f.id === filter} className={f.id === filter ? 'on' : ''} onClick={() => setFilter(f.id)}>{f.label}</button>)}
           </div>
+          <div className="no-print"><button type="button" className="btn small ghost" onClick={() => printPanel(`Gráficos ${group.short} cuatrimestre ${term.id} ${filterLabel}`)}>Guardar en PDF</button></div>
           <p className="qpts">Incluye: {filterLabel === 'Todo' ? 'práctica y exámenes' : filterLabel.toLowerCase()}.<span className="only-print"> Generado el {new Date().toLocaleDateString('es-AR')}. Prof. Juan Marcelo Bejarano.</span></p>
         </>
       )}

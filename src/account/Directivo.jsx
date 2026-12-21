@@ -19,8 +19,8 @@ import { courseLabel, currentYear } from './estructuraLogic'
 import { fraccion } from './faltasLogic'
 import { faltasPorAlumno, resumenFaltas, notasMatriz, conteoValoraciones } from './directivoLogic'
 
-const TABS_CURSO = [['faltas', 'Faltas'], ['notas', 'Notas finales y valoraciones'], ['parciales', 'Notas parciales (con permiso)'], ['boletin', 'Boletín del curso']]
-const TABS_GESTION = [['estructura', 'Estructura'], ['codigos', 'Códigos de ingreso'], ['familias', 'Aprobar familias'], ['fechas', 'Fechas de carga'], ['planillas', 'Planillas de intensificación'], ['respaldo', 'Copia de seguridad']]
+const TABS_CURSO = [['faltas', 'Faltas'], ['notas', 'Notas finales'], ['parciales', 'Parciales'], ['boletin', 'Boletín']]
+const TABS_GESTION = [['estructura', 'Estructura'], ['codigos', 'Códigos de ingreso'], ['familias', 'Aprobar familias'], ['fechas', 'Fechas'], ['planillas', 'Planillas'], ['respaldo', 'Respaldo']]
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 
 // Carga el plantel y lo que pida «load» (faltas o notas) cada vez que cambia el curso o el año.
