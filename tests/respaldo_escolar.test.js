@@ -73,7 +73,7 @@ describe('copia de seguridad y exportación escolar', () => {
     const pack = filtrarRespaldo(raw, C1)
     const res = planillaFaltasResumenCsv(pack)
     expect(res).toHaveLength(2)
-    expect(res[1]).toEqual(['2026', 'Secundaria 1.º «A» · Mañana', 'Ana Pérez', '½', '0', '½', 2, '75'])
+    expect(res[1]).toEqual(['2026', 'Secundaria 1.º «A» · Mañana', 'Ana Pérez', '½', '1', '1½', 2, '25'])
 
     const det = planillaFaltasDetalleCsv(pack)
     expect(det).toHaveLength(3)

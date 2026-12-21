@@ -244,6 +244,12 @@ export async function getFaltasDelDia(cursoId, fecha, uids) {
 // Un documento por alumno (no en lote: las reglas leen otros documentos y un lote tiene tope de lecturas).
 export const saveFaltaDia = (cursoId, { fecha, uid, clase, ef, reason }) => setDoc(doc(db, 'asistenciaBoletin', `${cursoId}_${fecha}_${uid}`),
   { cursoId, fecha, uid, clase, ef: ef ?? null, reason: reason || '', por: auth.currentUser.uid, at: serverTimestamp() })
+// Alumno o familia: todas las faltas del boletín de un alumno y los días de Educación Física de sus cursos.
+export async function getMisFaltas(uid) {
+  const registros = (await getDocs(query(collection(db, 'asistenciaBoletin'), where('uid', '==', uid)))).docs.map((d) => d.data())
+  const cursos = await Promise.all([...new Set(registros.map((r) => r.cursoId))].map(async (id) => [id, (await getDoc(doc(db, 'cursos', id))).data()?.diasEF || []]))
+  return { registros, diasEF: Object.fromEntries(cursos) }
+}
 // Lee varios documentos por su id. Para preceptores y docentes, uno que todavía no existe responde «permiso denegado»
 // (las reglas miran sus datos): eso cuenta como «no hay». Cualquier otro error se informa.
 async function getExisting(col, ids) {

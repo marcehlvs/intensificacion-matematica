@@ -70,9 +70,9 @@ describe('notas parciales', () => {
 })
 
 describe('faltas de la materia', () => {
-  it('ausente 1, tarde 1/4, presente y justificado 0', () => {
-    expect([faltaMateria('A'), faltaMateria('T'), faltaMateria('P'), faltaMateria('J')]).toEqual([1, 0.25, 0, 0])
-    expect(totalFaltasMateria([{ estado: 'A' }, { estado: 'T' }, { estado: 'T' }, { estado: 'J' }])).toBe(1.5)
+  it('ausente y justificado 1, tarde 1/4, presente 0', () => {
+    expect([faltaMateria('A'), faltaMateria('T'), faltaMateria('P'), faltaMateria('J')]).toEqual([1, 0.25, 0, 1])
+    expect(totalFaltasMateria([{ estado: 'A' }, { estado: 'T' }, { estado: 'T' }, { estado: 'J' }])).toBe(2.5)
   })
   it('el id es «curso_materia_fecha_alumno»', () => { expect(subjectAbsenceId('c', 'm', '2026-12-07', 'u')).toBe('c_m_2026-12-07_u') })
 })

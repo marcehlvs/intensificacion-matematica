@@ -8,6 +8,7 @@ import { useLoad, Status } from './common'
 import { hijoOptions } from './familiasLogic'
 import { MiniBoletinView } from './MisNotas'
 import BoletinPublicado from './BoletinPublicado'
+import MisFaltas from './MisFaltas'
 import BarraSesion from './BarraSesion'
 
 export default function Familia() {
@@ -43,6 +44,7 @@ export default function Familia() {
             )}
             <h2 className="h3">Notas de {hijo.nombre}</h2>
             <MiniBoletinView key={hijo.uid} uid={hijo.uid} />
+            <MisFaltas key={`f-${hijo.uid}`} uid={hijo.uid} />
             <BoletinPublicado key={`b-${hijo.uid}`} uid={hijo.uid} nombre={hijo.nombre} />
           </>
         )}

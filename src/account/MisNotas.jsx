@@ -9,6 +9,7 @@ import { backend, useAccount, anioActivo } from './store'
 import { currentYear, isPartial, cursaMateria } from './estructuraLogic'
 import { idsNotasFinales, idsParciales, resumenId, miniRows, rowHasData } from './miniBoletinLogic'
 import BoletinPublicado from './BoletinPublicado'
+import MisFaltas from './MisFaltas'
 
 const denied = (e) => e?.code === 'permission-denied'
 
@@ -97,6 +98,7 @@ export default function MisNotas() {
     <>
       <header className="hero"><h1>Mis notas</h1></header>
       <MiniBoletinView uid={user.uid} />
+      <MisFaltas uid={user.uid} />
       <BoletinPublicado uid={user.uid} />
     </>
   )

@@ -7,7 +7,7 @@
 // - Día SIN Educación Física: clase ausente = 1 falta; tarde = 1/4.
 // - Día CON Educación Física: la falta se reparte mitad y mitad. Clase: ausente = 1/2, tarde = 1/4.
 //   Educación Física: ausente = 1/2; tarde NO suma (decidido).
-// - Presente y justificado nunca suman.
+// - Justificado cuenta igual que ausente (21/12/2026): solo agrega el motivo. Presente nunca suma.
 // Ejemplos: falta solo a EF y viene a la escuela = 1/2; falta a EF y llega tarde = 1/4 + 1/2 = 3/4.
 
 export const ESTADOS = [['P', 'Presente'], ['A', 'Ausente'], ['T', 'Tarde'], ['J', 'Justificado']]
@@ -33,7 +33,8 @@ export const cleanDiasEF = (list) => [...new Set((list || []).map(Number))].filt
 
 // `AsistenciaCalculadora.CalcularFraccionFalta`. materia: 'clase' o 'ef'.
 export function fraccionFalta(materia, estado, diaTieneEF) {
-  if (estado === 'P' || estado === 'J' || !estado) return 0
+  if (estado === 'P' || !estado) return 0
+  if (estado === 'J') estado = 'A'
   if (materia === 'ef') return estado === 'A' ? 0.5 : 0
   if (!diaTieneEF) return estado === 'A' ? 1 : estado === 'T' ? 0.25 : 0
   return estado === 'A' ? 0.5 : estado === 'T' ? 0.25 : 0
@@ -85,3 +86,9 @@ export function resumenEstados(estados) {
   const partes = Object.entries(n).filter(([, c]) => c).map(([k, c]) => `${c} ${NOMBRES_ESTADO[k][c === 1 ? 0 : 1]}`)
   return partes.length ? partes.join(' · ') : 'Todos presentes'
 }
+
+// Días con alguna falta o tarde de un alumno, del más reciente al más viejo (lo que ven el alumno y su familia).
+export const detalleFaltas = (registros, diasEFPorCurso = {}) => registros
+  .map((r) => ({ ...r, valor: faltasDelDia(r, diasEFPorCurso[r.cursoId] || []) }))
+  .filter((r) => r.clase !== 'P' || (r.ef != null && r.ef !== 'P'))
+  .sort((a, b) => b.fecha.localeCompare(a.fecha))

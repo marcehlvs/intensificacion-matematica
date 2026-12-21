@@ -346,7 +346,7 @@ function Faltas({ link, anio }) {
       <div className="card fields">
         <label className="field"><span>Día</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
         {!validDate ? <Notice tone="warn">Elegí un día de lunes a viernes de {anio}.</Notice> : <AvisoDia fecha={fecha} />}
-        <p className="qpts">Son las faltas de tu materia: no van al boletín. Ausente vale 1 y tarde ¼. Todos arrancan presentes: tocá solo a quien falta.</p>
+        <p className="qpts">Son las faltas de tu materia: no van al boletín. Ausente y justificado valen 1, tarde ¼. Todos arrancan presentes: tocá solo a quien falta.</p>
         {validDate && lista.length > 0 && <div><button type="button" className="btn small ghost" onClick={todosPresentes}>Todos presentes</button></div>}
       </div>
       {validDate && lista.length > 0 && (

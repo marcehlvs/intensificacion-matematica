@@ -18,7 +18,7 @@ describe('cuatrimestres y diferencias del resumen de faltas', () => {
   it('el cambio de un día suma o resta según el estado anterior', () => {
     expect(faltaDelta('2026-04-10', undefined, 'A')).toEqual({ c1: 1, c2: 0 })
     expect(faltaDelta('2026-04-10', 'A', 'T')).toEqual({ c1: -0.75, c2: 0 })
-    expect(faltaDelta('2026-09-10', 'T', 'J')).toEqual({ c1: 0, c2: -0.25 })
+    expect(faltaDelta('2026-09-10', 'T', 'J')).toEqual({ c1: 0, c2: 0.75 })
     expect(faltaDelta('2026-09-10', 'P', 'P')).toEqual({ c1: 0, c2: 0 })
   })
   it('guardar dos veces lo mismo no cambia el resumen', () => {
@@ -33,7 +33,7 @@ describe('cuatrimestres y diferencias del resumen de faltas', () => {
       { uid: 'a', fecha: '2026-08-03', estado: 'A' }, { uid: 'b', fecha: '2026-08-03', estado: 'J' },
       { uid: 'a', fecha: '2025-04-01', estado: 'A' },
     ]
-    expect(resumenDesdeRegistros(regs, 2026)).toEqual({ a: { c1: 1.25, c2: 1 }, b: { c1: 0, c2: 0 } })
+    expect(resumenDesdeRegistros(regs, 2026)).toEqual({ a: { c1: 1.25, c2: 1 }, b: { c1: 0, c2: 1 } })
   })
 })
 

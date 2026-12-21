@@ -1491,6 +1491,9 @@ service cloud.firestore {
       allow read: if isStaff()
         || (resource != null && isPreceptorOf(resource.data.cursoId))
         || (resource != null && isVerified() && toolOpen('boletinEscuela') && boletinPublished(resource.data.fecha[0:4], resource.data.cursoId)
+          && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)))
+        // Detalle día por día: con el candado «faltas», el alumno y su familia listan las suyas (consulta por uid).
+        || (resource != null && isVerified() && toolOpen('faltas')
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || isPreceptorOf(request.resource.data.cursoId)) && validFalta(request.resource.data);
       allow delete: if resource != null && yearOpen(resource.data.fecha[0:4]) && (isTeacher() || isPreceptorOf(resource.data.cursoId));

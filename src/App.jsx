@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import Cargando from './shared/Cargando'
 import { sectionsFor, studentRedirect } from './sections'
 import { toolsFor } from './cursos/data'
 import Home from './Home'
@@ -131,13 +132,13 @@ export default function App() {
         {account.backupError && <Notice tone="warn">Tu avance está guardado en este dispositivo, pero no se pudo sincronizar con tu cuenta. Revisá la conexión.</Notice>}
         {/* «version» cambia cuando llega avance de otro dispositivo: la sección se vuelve a dibujar. */}
         <LoadBoundary key={root === 'intensificacion' ? `${path}|${account.version}` : path}>
-          <Suspense fallback={<p role="status">Cargando…</p>}>
+          <Suspense fallback={<Cargando />}>
             {unconfigured ? <Notice tone="warn">Falta configurar Firebase (ver docs/FIREBASE.md).</Notice>
               : !allowed ? <Account />
                 : roleOnly && !rolePath ? <><Notice tone="info">{account.role === 'baja' ? 'Tu cuenta está dada de baja. Si es un error, avisá a la escuela.' : 'Tu rol todavía no tiene pantalla en la aplicación.'}</Notice><button type="button" className="btn ghost" onClick={async () => (await backend()).logout()}>Cerrar sesión</button></>
-                : roleRedirect ? <p role="status">Cargando…</p>
+                : roleRedirect ? <Cargando />
                 : pending ? <Pending />
-                : redirect ? <p role="status">Cargando…</p>
+                : redirect ? <Cargando />
                   : section ? <section.Component rest={rest} /> : <Home />}
           </Suspense>
         </LoadBoundary>

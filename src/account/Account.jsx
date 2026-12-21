@@ -1,4 +1,5 @@
 import { tuAnioVisible } from '../anio/anioLogic'
+import Cargando from '../shared/Cargando'
 import { useState } from 'react'
 import Notice from '../shared/Notice'
 import { COURSE_NAMES } from '../intensificacion/data/groups'
@@ -129,7 +130,7 @@ export default function Account() {
       <header className="hero"><h1>{title}</h1>{user && <p className="sub">{user.email}</p>}</header>
       <div className="narrow">
         {!accountsEnabled ? <Notice tone="info">Las cuentas se activan al configurar Firebase.</Notice>
-          : status === 'loading' ? <p role="status">Cargando…</p>
+          : status === 'loading' ? <Cargando />
             : status === 'error' ? (
               <>
                 <Notice tone="error">No pudimos cargar tu cuenta. Revisá la conexión.</Notice>

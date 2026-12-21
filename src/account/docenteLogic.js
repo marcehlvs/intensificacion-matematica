@@ -62,7 +62,7 @@ export function noteDocs({ periodo, periods, cursoId, asignaturaId, uid, nota, v
 }
 export const noteDocId = (periodo, cursoId, asignaturaId, uid) => noteId({ periodoId: periodo.id, cursoId, asignaturaId, uid })
 
-// Faltas de una materia (no van al boletín): ausente 1, tarde 1/4, presente y justificado 0.
+// Faltas de una materia (no van al boletín): ausente 1, tarde 1/4, justificado igual que ausente, presente 0.
 export const subjectAbsenceId = (cursoId, asignaturaId, fecha, uid) => `${cursoId}_${asignaturaId}_${fecha}_${uid}`
 export const faltaMateria = (estado) => fraccionFalta('clase', estado, false)
 export const totalFaltasMateria = (registros) => registros.reduce((s, r) => s + faltaMateria(r.estado), 0)

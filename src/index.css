@@ -1444,3 +1444,11 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 @keyframes anio-brilla { from { transform: scale(.9); opacity: .6; } to { transform: scale(1.15); opacity: 1; } }
 @keyframes anio-parpadea { from { opacity: .6; } to { opacity: 1; } }
 @media (max-width: 480px) { .anio { padding: var(--s-4); } .anio-detalle { font-size: var(--fs-lg); } }
+
+/* Carga con la marca del sitio */
+.loader { display: grid; justify-items: center; gap: var(--s-3); padding: 18vh 0; color: var(--text); font-family: var(--font-display); font-weight: 700; }
+.loader .loader-mark { transform: scale(1.6); margin-bottom: var(--s-3); }
+@media (prefers-reduced-motion: no-preference) {
+  .loader .loader-mark { animation: loader-pulse 1.2s ease-in-out infinite; }
+}
+@keyframes loader-pulse { 50% { transform: scale(1.35); opacity: .65; } }

@@ -30,8 +30,11 @@ describe('fracción de falta de cada registro', () => {
   it('Educación Física: ausente 1/2 y tarde no suma', () => {
     expect(fraccionFalta('ef', 'A', true)).toBe(0.5); expect(fraccionFalta('ef', 'T', true)).toBe(0)
   })
-  it('presente y justificado nunca suman', () => {
-    for (const m of ['clase', 'ef']) for (const e of ['P', 'J', null]) expect(fraccionFalta(m, e, true)).toBe(0)
+  it('presente no suma y justificado cuenta como ausente', () => {
+    for (const m of ['clase', 'ef']) {
+      for (const e of ['P', null]) expect(fraccionFalta(m, e, true)).toBe(0)
+      expect(fraccionFalta(m, 'J', true)).toBe(fraccionFalta(m, 'A', true))
+    }
   })
 })
 
@@ -117,5 +120,14 @@ describe('asistencia de lunes a viernes', () => {
   it('el fin de semana abre en el viernes anterior', () => {
     expect(ultimoDiaHabil(new Date(2026, 11, 20))).toBe('2026-12-18')
     expect(ultimoDiaHabil(new Date(2026, 11, 21))).toBe('2026-12-21')
+  })
+})
+
+describe('detalle de faltas para alumno y familia', () => {
+  it('muestra justificadas, omite presentes y ordena por fecha', async () => {
+    const { detalleFaltas } = await import('../src/account/faltasLogic')
+    const r = (fecha, clase, ef = null) => ({ cursoId: 'c', fecha, clase, ef })
+    expect(detalleFaltas([r('2026-08-03', 'J'), r('2026-08-04', 'P'), r('2026-08-05', 'P', 'A')]).map((d) => [d.fecha, d.valor]))
+      .toEqual([['2026-08-05', 0.5], ['2026-08-03', 1]])
   })
 })

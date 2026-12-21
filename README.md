@@ -26,6 +26,8 @@ En Windows la corrida completa de reglas a veces cierra Node (código 3221226505
 
 **Regla de oro:** nada nuevo se ve ni se escribe desde la cuenta de un alumno hasta abrirlo a propósito: `open: true` en `src/cursos/data.js`, `SOLO_INTENSIFICACION` en `src/sections.js` y los candados de `config/herramientas`. En cada cambio de reglas: primero reglas y pruebas, después pantalla.
 
+Faltas: el justificado suma igual que el ausente (solo agrega el motivo). El alumno y la familia ven el detalle día por día en «Mis notas» y «Familia» con el candado `faltas` de `config/herramientas`.
+
 ## Intensificación
 - Por curso, sección y cuatrimestre: práctica, Examen 1 y Examen 2. El Examen 2 no está en el código: vive en Firestore y el docente lo habilita. El repo es público: no subir material privado.
 - Ingreso con email verificado; el alumno queda pendiente hasta que el docente lo aprueba.
