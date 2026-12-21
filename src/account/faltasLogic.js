@@ -19,6 +19,14 @@ export const dayOfWeek = (fecha) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fecha || ''))
   return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay() : -1 // 0 = domingo
 }
+// La asistencia se toma de lunes a viernes.
+export const esDiaHabil = (fecha) => { const d = dayOfWeek(fecha); return d >= 1 && d <= 5 }
+// Fecha con la que abre la pantalla: hoy, o el viernes anterior si es fin de semana.
+export function ultimoDiaHabil(hoy = new Date()) {
+  const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 // ¿Este día tiene Educación Física en el curso? (`Curso.TieneEducacionFisica`)
 export const tieneEF = (fecha, diasEF = []) => { const d = dayOfWeek(fecha); return d >= 1 && d <= 6 && diasEF.includes(d) }
 export const cleanDiasEF = (list) => [...new Set((list || []).map(Number))].filter((d) => Number.isInteger(d) && d >= 1 && d <= 6).sort((a, b) => a - b)
@@ -61,7 +69,7 @@ export const faltaId = (cursoId, fecha, uid) => `${cursoId}_${fecha}_${uid}`
 // Devuelve el texto del problema o '' si el registro es válido.
 export function checkFalta(r) {
   if (!/^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(r.fecha || ''))) return 'La fecha va como AAAA-MM-DD.'
-  if (dayOfWeek(r.fecha) === 0) return 'Ese día es domingo.'
+  if (!esDiaHabil(r.fecha)) return 'La asistencia se toma de lunes a viernes.'
   if (!ESTADOS.some(([id]) => id === r.clase)) return 'Elegí el estado de la clase.'
   if (r.ef != null && !ESTADOS_EF.some(([id]) => id === r.ef)) return 'Educación Física: presente, ausente o justificado.'
   if ((r.clase === 'J' || r.ef === 'J') && !String(r.reason || '').trim()) return 'Un justificado necesita el motivo.'

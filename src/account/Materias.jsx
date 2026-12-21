@@ -6,7 +6,7 @@ import Skeleton from '../shared/Skeleton'
 import { backend, useAccount, anioActivo } from './store'
 import { useLoad, Status } from './common'
 import { currentYear, alumnosDeMateria, esRecursanteEnPlantel } from './estructuraLogic'
-import { ESTADOS, dayOfWeek, resumenEstados, fraccion } from './faltasLogic'
+import { ESTADOS, esDiaHabil, ultimoDiaHabil, resumenEstados, fraccion } from './faltasLogic'
 import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { VALORACIONES, cuatrimestres, parseNota, parseCeldas, casilleros, MAX_GRADES, noteDocs, noteDocId, faltaMateria, anualDocs, finalCalculada, debe1, debe2, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import { estadoNota, estadoLabel, chipTone } from './aprobacionNotas'
@@ -19,7 +19,6 @@ import GrillaNotas from './GrillaNotas'
 import { promedio } from './grillaLogic'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const fmt = (n) => String(n).replace('.', ',')
 
 // Alumnos del curso (plantel) y lo que pida «load»; vuelve a cargar al cambiar el curso, la materia o el año.
@@ -281,11 +280,11 @@ function Intensificacion({ link, anio, periods }) {
 }
 
 function Faltas({ link, anio }) {
-  const [fecha, setFecha] = useState(today)
+  const [fecha, setFecha] = useState(() => ultimoDiaHabil())
   const [rows, setRows] = useState({})
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
-  const validDate = fecha.startsWith(`${anio}-`) && dayOfWeek(fecha) !== 0 && /^20\d{2}-\d{2}-\d{2}$/.test(fecha)
+  const validDate = fecha.startsWith(`${anio}-`) && esDiaHabil(fecha) && /^20\d{2}-\d{2}-\d{2}$/.test(fecha)
   const { data, error } = useRoster(link, anio, async (b, alumnos) => ({ saved: validDate ? await b.getFaltasMateriaDia(link.cursoId, link.asignaturaId, fecha, alumnos.map((a) => a.uid)) : [] }), fecha)
   useEffect(() => {
     if (!data) return
@@ -325,7 +324,7 @@ function Faltas({ link, anio }) {
     <>
       <div className="card fields">
         <label className="field"><span>Día</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
-        {!validDate ? <Notice tone="warn">Elegí un día de lunes a sábado de {anio}.</Notice> : <AvisoDia fecha={fecha} />}
+        {!validDate ? <Notice tone="warn">Elegí un día de lunes a viernes de {anio}.</Notice> : <AvisoDia fecha={fecha} />}
         <p className="qpts">Son las faltas de tu materia: no van al boletín. Ausente vale 1 y tarde ¼. Todos arrancan presentes: tocá solo a quien falta.</p>
         {validDate && lista.length > 0 && <div><button type="button" className="btn small ghost" onClick={todosPresentes}>Todos presentes</button></div>}
       </div>

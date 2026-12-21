@@ -305,7 +305,8 @@ export async function saveNotaAlumno(note, final, partial) {
 // Estado de las notas finales: el docente las lee; el preceptor las aprueba o pide revisar (solo cambia estado y aviso).
 export const getNotasFinales = async (ids) => byId(await getExisting('notasFinales', ids))
 // Boletín publicado por curso y año («año_cursoId»): hasta que se publica, alumnos y familias no ven nada.
-export const getBoletinPublicacion = async (anio, cursoId) => (await getDoc(doc(db, 'boletinPublicaciones', `${anio}_${cursoId}`))).data() ?? null
+// Para el preceptor, un boletín que todavía no se publicó responde «permiso denegado» (las reglas miran sus datos): es «no hay».
+export const getBoletinPublicacion = async (anio, cursoId) => (await getExisting('boletinPublicaciones', [`${anio}_${cursoId}`]))[0]?.data() ?? null
 // Publica el boletín del curso: primero las copias por alumno (de a 3: cada una consulta varios documentos en las reglas)
 // y al final la marca «publicado», así si algo falla a mitad de camino el boletín no queda a medio publicar.
 export async function publicarBoletinCurso(anio, cursoId, copias) {

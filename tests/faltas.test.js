@@ -1,7 +1,7 @@
 // Faltas del boletín: port de AsistenciaCalculadora del proyecto en C# (rama notas-boletin).
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { fraccionFalta, tieneEF, dayOfWeek, totalFaltas, faltasDelDia, presentismo, fraccion, diasRegistrados, faltaId, checkFalta, cleanDiasEF } from '../src/account/faltasLogic'
+import { fraccionFalta, tieneEF, dayOfWeek, totalFaltas, faltasDelDia, presentismo, fraccion, diasRegistrados, faltaId, checkFalta, cleanDiasEF, esDiaHabil, ultimoDiaHabil } from '../src/account/faltasLogic'
 
 // 2026-12-07 es lunes; 2026-12-08 martes; 2026-12-11 viernes; 2026-12-13 domingo.
 const LUN = '2026-12-07', MAR = '2026-12-08', VIE = '2026-12-11', DOM = '2026-12-13'
@@ -105,5 +105,17 @@ describe('reglas de Firestore (texto)', () => {
   it('el curso admite los días de Educación Física (lunes a sábado)', () => {
     expect(rules).toContain("'preceptorUid', 'diasEF', 'activo', 'at'")
     expect(rules).toContain('d.diasEF.hasOnly([1, 2, 3, 4, 5, 6])')
+  })
+})
+
+describe('asistencia de lunes a viernes', () => {
+  it('no admite sábado ni domingo', () => {
+    expect(esDiaHabil('2026-12-18')).toBe(true)
+    expect(esDiaHabil('2026-12-19')).toBe(false)
+    expect(esDiaHabil('2026-12-20')).toBe(false)
+  })
+  it('el fin de semana abre en el viernes anterior', () => {
+    expect(ultimoDiaHabil(new Date(2026, 11, 20))).toBe('2026-12-18')
+    expect(ultimoDiaHabil(new Date(2026, 11, 21))).toBe('2026-12-21')
   })
 })

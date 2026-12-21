@@ -8,7 +8,7 @@ import Skeleton from '../shared/Skeleton'
 import { backend, useAccount, anioActivo } from './store'
 import { useLoad, Status } from './common'
 import { courseLabel, alumnosRegulares, alumnosDeMateria, esRecursanteEnPlantel } from './estructuraLogic'
-import { ESTADOS, ESTADOS_EF, DIAS, tieneEF, faltasDelDia, fraccion, checkFalta, dayOfWeek, resumenEstados } from './faltasLogic'
+import { ESTADOS, ESTADOS_EF, DIAS, tieneEF, faltasDelDia, fraccion, checkFalta, esDiaHabil, ultimoDiaHabil, resumenEstados } from './faltasLogic'
 import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { cuatrimestres, noteDocId } from './docenteLogic'
 import BoletinCurso from './BoletinCurso'
@@ -17,17 +17,16 @@ import { PlanillasPreceptor } from './Planillas'
 import { aprobarPendientes } from './planillaLogic'
 import { estadoNota, estadoLabel, chipTone, aprobable, checkAviso, MAX_AVISO, revisadoPorLabel, recursadasParaAprobar } from './aprobacionNotas'
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 function Day({ course }) {
-  const [fecha, setFecha] = useState(today)
+  const [fecha, setFecha] = useState(() => ultimoDiaHabil())
   const [plantel, setPlantel] = useState(undefined) // undefined = cargando, null = sin armar
   const [rows, setRows] = useState({})
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
   const anio = fecha.slice(0, 4)
   const ef = tieneEF(fecha, course.diasEF || [])
-  const validDate = /^20\d{2}-\d{2}-\d{2}$/.test(fecha) && dayOfWeek(fecha) !== 0
+  const validDate = /^20\d{2}-\d{2}-\d{2}$/.test(fecha) && esDiaHabil(fecha)
 
   useEffect(() => {
     let alive = true
@@ -72,7 +71,7 @@ function Day({ course }) {
     <>
       <div className="card fields">
         <label className="field"><span>Día</span><input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
-        {!validDate ? <Notice tone="warn">Elegí un día de lunes a sábado.</Notice> : <AvisoDia fecha={fecha} />}
+        {!validDate ? <Notice tone="warn">Elegí un día de lunes a viernes.</Notice> : <AvisoDia fecha={fecha} />}
         {validDate && <p className="qpts">{ef ? 'Día con Educación Física: la falta se reparte mitad clase y mitad Educación Física (tarde en EF no suma).' : 'Día sin Educación Física: ausente vale 1 falta y tarde ¼.'} Todos arrancan presentes: tocá solo a quien falta.</p>}
         {lista.length > 0 && <div><button type="button" className="btn small ghost" onClick={todosPresentes}>Todos presentes</button></div>}
       </div>
