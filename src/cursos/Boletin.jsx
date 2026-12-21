@@ -19,7 +19,7 @@ export function BoletinSheet({ b }) {
       <div className="bol-row"><div className="bol-2"><Field label="ESTUDIANTE" value={b.name} /></div><div><Field label="DNI" value="" /></div><div><Field label="TURNO" value={b.shift} /></div></div>
       <hr />
       <table>
-        <colgroup>{[5, 18, 5, 8, 8, 8, 8, 8, 8, 8, 16].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
+        <colgroup>{[4.5, 17.5, 4, 11, 7, 11, 7, 9.5, 9, 6.5, 13].map((w, i) => <col key={i} style={{ width: `${w}%` }} />)}</colgroup>
         <thead>
           <tr>
             <th scope="col">TIPO<br />(C-R)</th><th scope="col" className="l">MATERIAS</th><th scope="col">AÑO</th>
@@ -39,7 +39,6 @@ export function BoletinSheet({ b }) {
           ))}
         </tbody>
       </table>
-      <p className="bol-note">NOTAS: 1) TIPO indica «C» (primera vez) o «R» (recursada). 2) VALORACIÓN PRELIMINAR: TEA/TEP/TED. 3) CALIFICACIÓN FINAL: cursada con 7; intensificación de diciembre y febrero con 4.</p>
       {b.pending.length > 0 && (
         <>
           <h3>MATERIAS PENDIENTES DE APROBACIÓN</h3>
@@ -59,7 +58,6 @@ export function BoletinSheet({ b }) {
         </tbody>
       </table>
       <div className="bol-sign"><div>DIRECTORA / DIRECTOR</div><div>ADULTO/A RESPONSABLE</div><div>ESTUDIANTE</div></div>
-      <p className="bol-foot">Generado el {new Date().toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })}</p>
     </section>
   )
 }
