@@ -4,7 +4,7 @@
 // 2. Ignora rutas reservadas de Firebase Hosting (/__/*) y pedidos parciales de video (Range / .mp4).
 // 3. Navegación (index.html): red primero (cada deploy se ve al instante) y copia local si no hay señal.
 // 4. Archivos con hash de Vite (assets/*): caché primero. Imágenes estáticas (juego/*, avatar/*): caché + actualización en segundo plano.
-const CACHE = 'mate-pwa-v3'
+const CACHE = 'mate-pwa-v4'
 const scopeUrl = (rel) => new URL(rel, self.registration.scope).href
 const BASE_REL = ['./', './index.html', './manifest.webmanifest', './icono-192.png']
 
