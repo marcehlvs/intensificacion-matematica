@@ -26,26 +26,75 @@ export function groupOfCourse(cursoId) {
 
 const clean = (s) => String(s || '').replace(/[<>"';\t]+/g, ' ').replace(/\s+/g, ' ').trim()
 
-// Lista del curso, una línea por alumno: «Nombre y apellido» o «Nombre y apellido; clave de familia». Dos alumnos con
-// la misma clave de familia (hermanos) comparten el código de la familia; sin clave, cada alumno tiene el suyo.
-// La primera línea se ignora si es un encabezado. Separador: «;», coma o tabulación.
+// Lista del curso, una línea por alumno: «Nombre y apellido», con grupo familiar opcional separado por «;» o
+// tabulación. La coma separa la familia solo si el encabezado lo indica o si lo que sigue parece una clave (número,
+// minúsculas, «fam…» o una palabra del nombre); si no, es «Apellido, Nombre» y no agrupa a nadie.
+const plano = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+function columnas(line, comaSepara) {
+  const q = /^"((?:[^"]|"")*)"\s*(?:[;,\t](.*))?$/.exec(line)
+  if (q) return { nombre: q[1], familia: q[2] || '', apellido: q[1].includes(',') ? q[1].split(',')[0] : '' }
+  if (/[;\t]/.test(line)) {
+    const [nombre, familia = ''] = line.split(/[;\t]/)
+    return { nombre, familia }
+  }
+  const i = line.lastIndexOf(',')
+  if (i < 0) return { nombre: line, familia: '' }
+  const antes = line.slice(0, i).trim()
+  const despues = line.slice(i + 1).trim()
+  const esClave = comaSepara || !despues || /\d/.test(despues) || despues === despues.toLowerCase()
+    || /^fam/i.test(despues) || plano(antes).split(/\s+/).includes(plano(despues))
+  return esClave ? { nombre: antes, familia: despues } : { nombre: `${despues} ${antes}`, familia: '', apellido: antes }
+}
+
 export function parseListaCurso(text) {
   const rows = []
   const errors = []
+  const apellidos = {}
   const seen = new Set()
-  String(text || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((line, n) => {
-    const [nombreRaw, familiaRaw = ''] = line.split(/[;\t]|,(?=[^,]*$)/).map((x) => x.trim())
-    const nombre = clean(nombreRaw)
-    if (n === 0 && /^(nombre|alumno|apellido)/i.test(nombre) && /(familia|hermano|nombre)/i.test(line)) return
+  let comaSepara = false
+  String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((line, n) => {
+    if (n === 0 && /^"?(nombre|alumno|apellido)/i.test(line) && /(famili|hermano|nombre)/i.test(line)) {
+      comaSepara = !/[;\t]/.test(line) && /,.*(famili|hermano)/i.test(line)
+      return
+    }
+    const c = columnas(line, comaSepara)
+    const nombre = clean(c.nombre)
+    if (/^ejemplo\b/i.test(nombre)) return
     if (!nombre) return errors.push({ line, reason: 'Falta el nombre y apellido.' })
     if (nombre.length > 80) return errors.push({ line, reason: 'El nombre es demasiado largo (máximo 80).' })
     const key = nombre.toLowerCase()
     if (seen.has(key)) return errors.push({ line, reason: 'Ese alumno ya está en la lista.' })
     seen.add(key)
-    rows.push({ nombre, familia: clean(familiaRaw).toLowerCase() })
+    if (c.apellido) apellidos[nombre] = clean(c.apellido)
+    rows.push({ nombre, familia: clean(c.familia).toLowerCase() })
   })
-  return { rows, errors }
+  return { rows, errors, apellidos }
 }
+
+// Posibles hermanos: mismo apellido (sin tildes ni mayúsculas) y sin grupo cargado. Solo se sugiere.
+export function sugerirHermanos(rows, apellidos = {}) {
+  const grupos = new Map()
+  rows.filter((r) => !r.familia).forEach((r) => {
+    const palabras = r.nombre.split(' ')
+    if (!apellidos[r.nombre] && palabras.length < 2) return
+    const k = plano(apellidos[r.nombre] || palabras[palabras.length - 1])
+    grupos.set(k, [...(grupos.get(k) || []), r.nombre])
+  })
+  return [...grupos].filter(([, l]) => l.length > 1 && l.length <= MAX_HIJOS_CODIGO).map(([clave, nombres]) => ({ clave, nombres }))
+}
+
+export const agruparHermanos = (rows, sugeridos, elegidos) => rows.map((r) => {
+  const g = sugeridos.find((s) => elegidos.includes(s.clave) && s.nombres.includes(r.nombre))
+  return g ? { ...r, familia: `__h_${g.clave}` } : r
+})
+
+// Excel en español suele guardar el CSV en Windows-1252: si no es UTF-8 válido, se lee así.
+export function decodificarCsv(buffer) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buffer) } catch { return new TextDecoder('windows-1252').decode(buffer) }
+}
+
+export const PLANTILLA_CSV = '\uFEFF' + ['Nombre y apellido;Grupo familiar (solo hermanos, opcional)', 'Ejemplo Ana Pérez;1', 'Ejemplo Luis Pérez;1', 'Ejemplo María Gómez;'].join('\r\n') + '\r\n'
 
 // Documentos de «codigos/{código}» y tarjetas para imprimir. Un código de alumno por fila y un código de familia por
 // clave de familia (o por alumno sin clave). Devuelve { codigos: [{ id, data }], tarjetas } o { error }.

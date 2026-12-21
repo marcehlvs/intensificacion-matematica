@@ -8,9 +8,14 @@ import { useLoad, Status } from './common'
 import { backend, useAccount, anioActivo } from './store'
 import { courseLabel, currentYear } from './estructuraLogic'
 import { printPanel } from './printPanel'
-import { parseListaCurso, buildCodigos, groupOfCourse, ingresoUrl, paginarTarjetas, tarjetasDelCurso, resumenCodigos } from './codigosLogic'
+import { parseListaCurso, buildCodigos, groupOfCourse, ingresoUrl, paginarTarjetas, tarjetasDelCurso, resumenCodigos, sugerirHermanos, agruparHermanos, decodificarCsv, PLANTILLA_CSV } from './codigosLogic'
 
-const EJEMPLO = 'Nombre y apellido; familia (opcional)\nAna Pérez; perez\nLuis Pérez; perez\nMaría Gómez'
+const EJEMPLO = 'Pegá la columna de nombres\nAna Pérez\nLuis Pérez\nMaría Gómez'
+const bajarPlantilla = () => {
+  const url = URL.createObjectURL(new Blob([PLANTILLA_CSV], { type: 'text/csv;charset=utf-8' }))
+  Object.assign(document.createElement('a'), { href: url, download: 'plantilla-curso.csv' }).click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
 const base = () => `${window.location.origin}${window.location.pathname}`
 
 function Hoja({ tarjetas, titulo }) {
@@ -54,6 +59,7 @@ export default function CodigosPanel() {
   const [cid, setCid] = useState('')
   const [anio, setAnio] = useState(anioActivo())
   const [text, setText] = useState('')
+  const [juntos, setJuntos] = useState([])
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState(null)
   const [sheet, setSheet] = useState(false)
@@ -69,15 +75,16 @@ export default function CodigosPanel() {
   const tarjetas = tarjetasDelCurso(codigos.data, curso.id, anio)
   const existentes = new Set(resumen.alumnos.map((a) => a.nombre.toLowerCase()))
   const nuevos = parsed.rows.filter((r) => !existentes.has(r.nombre.toLowerCase()))
-  const onFile = async (e) => { const f = e.target.files?.[0]; if (f) { setText(await f.text()); setNote(null) } e.target.value = '' }
+  const onFile = async (e) => { const f = e.target.files?.[0]; if (f) { setText(decodificarCsv(await f.arrayBuffer())); setJuntos([]); setNote(null) } e.target.value = '' }
+  const sugeridos = sugerirHermanos(nuevos, parsed.apellidos)
   const create = async () => {
     setBusy(true); setNote(null)
-    const built = buildCodigos({ rows: nuevos, cursoId: curso.id, anio, creadoPor: user.uid })
+    const built = buildCodigos({ rows: agruparHermanos(nuevos, sugeridos, juntos), cursoId: curso.id, anio, creadoPor: user.uid })
     if (built.error) { setNote({ tone: 'error', text: built.error }); setBusy(false); return }
     try {
       await (await backend()).saveCodigos(built.codigos)
       setNote({ tone: 'success', text: `Se crearon ${built.codigos.length} códigos (${nuevos.length} de alumnos y ${built.codigos.length - nuevos.length} de familias). Imprimí la hoja abajo.` })
-      setText(''); codigos.reload(); setSheet(true)
+      setText(''); setJuntos([]); codigos.reload(); setSheet(true)
     } catch { setNote({ tone: 'error', text: 'No se pudieron guardar los códigos. Revisá la conexión y que las reglas estén publicadas.' }) }
     setBusy(false)
   }
@@ -101,12 +108,23 @@ export default function CodigosPanel() {
         <label className="field"><span>Ciclo lectivo</span>
           <input type="number" min="2020" max="2100" value={anio} onChange={(e) => { setAnio(e.target.value); setSheet(false) }} />
         </label>
-        <label className="field"><span>Lista del curso (una línea por alumno: «Nombre y apellido; clave de familia»)</span>
-          <textarea rows="7" value={text} onChange={(e) => setText(e.target.value)} placeholder={EJEMPLO} />
+        <label className="field"><span>Lista del curso (un alumno por línea)</span>
+          <textarea rows="7" value={text} onChange={(e) => { setText(e.target.value); setJuntos([]) }} placeholder={EJEMPLO} />
         </label>
-        <p className="qpts">La clave de familia es opcional: los hermanos con la misma clave comparten un código de familia (hasta 4). También podés <label className="link">elegir un archivo CSV<input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={onFile} hidden /></label>.</p>
+        <p className="qpts"><button type="button" className="link" onClick={bajarPlantilla}>Descargar plantilla</button>. Para hermanos, poné el mismo número en «Grupo familiar» (hasta 4). También podés <label className="link">elegir un archivo CSV<input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={onFile} hidden /></label>.</p>
         {parsed.errors.length > 0 && <Notice tone="warn">{parsed.errors.length} {parsed.errors.length === 1 ? 'línea no se puede cargar' : 'líneas no se pueden cargar'}: {parsed.errors.slice(0, 3).map((e) => `«${e.line}» (${e.reason})`).join(' · ')}</Notice>}
         {parsed.rows.length > nuevos.length && <Notice tone="info">{parsed.rows.length - nuevos.length} de la lista ya tienen código en este curso y se omiten.</Notice>}
+        {sugeridos.length > 0 && (
+          <fieldset>
+            <legend>Hay alumnos con el mismo apellido. Marcá solo los que son hermanos para que compartan el código de familia.</legend>
+            {sugeridos.map((s) => (
+              <label className="hermanos" key={s.clave}>
+                <input type="checkbox" checked={juntos.includes(s.clave)} onChange={(e) => setJuntos(e.target.checked ? [...juntos, s.clave] : juntos.filter((k) => k !== s.clave))} />
+                {s.nombres.join(' y ')}
+              </label>
+            ))}
+          </fieldset>
+        )}
         <button type="button" className="btn" disabled={busy || !yearOk || nuevos.length === 0} onClick={create}>{busy ? 'Creando…' : `Crear códigos (${nuevos.length} ${nuevos.length === 1 ? 'alumno' : 'alumnos'})`}</button>
         {note && <Notice tone={note.tone}>{note.text}</Notice>}
         <h2 className="h3 codigos-estado">Estado del curso</h2>

@@ -1,5 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import Cargando from './shared/Cargando'
+import Icono from './shared/Icono'
+import Splash from './shared/Splash'
 import { sectionsFor, studentRedirect } from './sections'
 import { toolsFor } from './cursos/data'
 import Home from './Home'
@@ -103,12 +105,13 @@ export default function App() {
 
   return (
     <>
+    <Splash skip={showIntro} />
     <div className="app" inert={showIntro ? '' : undefined}>
       <a className="skip" href="#contenido" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>Saltar al contenido</a>
       <div className="nav-wrap">
         <nav className="nav" aria-label="Secciones">
           <a className="brand" href="#/" aria-label="Inicio" aria-current={!section ? 'page' : undefined}>
-            <span className="brand-mark" aria-hidden="true">x²</span>
+            <Icono />
             <span className="brand-name">Matemática</span>
           </a>
           {allowed && !pending && !roleOnly && !unconfigured && sections.map((s) => (

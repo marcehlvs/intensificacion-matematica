@@ -1,6 +1,7 @@
 // Boletín oficial publicado, para el alumno (Mis notas) y la familia (de cada hijo): la copia que guardó el preceptor al
 // publicar, con la hoja del curso. No hay nada que ver hasta que el preceptor publica y la escuela abre el candado
 // «boletinEscuela»; las reglas de Firestore lo controlan, esta pantalla solo lo explica.
+import Cargando from '../shared/Cargando'
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import { BoletinSheet, usePrint } from '../cursos/Boletin'
@@ -28,7 +29,7 @@ export default function BoletinPublicado({ uid, nombre }) {
       <label className="field"><span>Ciclo lectivo</span>
         <select value={anio} onChange={(e) => setAnio(e.target.value)}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</select>
       </label>
-      {state.status === 'loading' && <p role="status">Cargando…</p>}
+      {state.status === 'loading' && <Cargando />}
       {state.status === 'error' && (
         <Notice tone="error">No se pudo leer el boletín. Revisá la conexión. <button type="button" className="link" onClick={() => setVersion((v) => v + 1)}>Reintentar</button></Notice>
       )}

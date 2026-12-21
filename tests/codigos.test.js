@@ -100,3 +100,12 @@ describe('tarjetas y resumen por curso', () => {
     expect([r.alumnos.length, r.alumnosIngresaron, r.familias.length, r.familiasIngresaron]).toEqual([2, 1, 2, 1])
   })
 })
+
+describe('carga masiva', () => {
+  it('no confunde «Apellido, Nombre» con una familia', () => {
+    expect(parseListaCurso('Pérez, Ana\nLuis Gómez, gomez\nEva Ruiz;1').rows).toEqual([{ nombre: 'Ana Pérez', familia: '' }, { nombre: 'Luis Gómez', familia: 'gomez' }, { nombre: 'Eva Ruiz', familia: '1' }])
+  })
+  it('respeta el encabezado con coma e ignora los ejemplos', () => {
+    expect(parseListaCurso('Nombre y apellido,Grupo familiar\nAna Paz,A\nEjemplo Luis,1').rows).toEqual([{ nombre: 'Ana Paz', familia: 'a' }])
+  })
+})

@@ -1447,8 +1447,16 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 
 /* Carga con la marca del sitio */
 .loader { display: grid; justify-items: center; gap: var(--s-3); padding: 18vh 0; color: var(--text); font-family: var(--font-display); font-weight: 700; }
-.loader .loader-mark { transform: scale(1.6); margin-bottom: var(--s-3); }
+
+/* ---------- Ícono animado, apertura y hermanos ---------- */
+.icono { width: 36px; height: 36px; flex: none; }
+.icono-aro { transform-origin: 256px 256px; }
+.loader .loader-mark { width: 88px; height: 88px; }
+@keyframes icono-giro { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: no-preference) {
-  .loader .loader-mark { animation: loader-pulse 1.2s ease-in-out infinite; }
+  a:hover > .icono .icono-aro, a:active > .icono .icono-aro, a:focus-visible > .icono .icono-aro { animation: icono-giro 2.4s linear infinite; }
+  .loader .icono-aro { animation: icono-giro 1.6s linear infinite; }
 }
-@keyframes loader-pulse { 50% { transform: scale(1.35); opacity: .65; } }
+.splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 0; border: 0; background: #252d35; }
+.splash video { width: min(100vw, 100vh); }
+.hermanos { display: flex; gap: var(--s-2); align-items: center; min-height: 44px; }
