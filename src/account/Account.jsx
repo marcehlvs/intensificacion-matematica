@@ -1,5 +1,6 @@
 import { tuAnioVisible } from '../anio/anioLogic'
 import Cargando from '../shared/Cargando'
+import InstalarApp from '../shared/InstalarApp'
 import { useState } from 'react'
 import Notice from '../shared/Notice'
 import { COURSE_NAMES } from '../intensificacion/data/groups'
@@ -146,6 +147,7 @@ export default function Account() {
                         <Privacy />
                         <ProfileForm key={user.uid} user={user} profile={profile} />
                         {profile && <a className="btn" href="#/progreso">Ver mi progreso</a>}
+                        <InstalarApp />
                         {profile && tuAnioVisible({ teacher, tester, tuAnio, cuentas: true }) && <a className="btn ghost" href="#/tu-anio">Tu año en nuestra escuela</a>}
                       </>}
                   {/* Solo hace falta para dar de alta la cuenta docente, antes de completar un perfil. */}

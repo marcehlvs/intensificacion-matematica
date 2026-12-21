@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Matemática – Intensificación y Cursos",
   "short_name": "Matemática",
   "description": "Prácticas interactivas, exámenes, modo aventura y seguimiento de Matemática.",
@@ -6,6 +7,10 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
+  "categories": [
+    "education"
+  ],
   "background_color": "#f7f8fc",
   "theme_color": "#1b3fa0",
   "icons": [

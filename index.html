@@ -12,10 +12,34 @@
     <link rel="icon" type="image/png" href="./icono-192.png" />
     <link rel="apple-touch-icon" href="./icono-maskable-512.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <style>
+      /* Pantalla de carga previa a React: fondo según el tema guardado o el del sistema, sin destello blanco. */
+      html { background: #f6f7fb; color-scheme: light; }
+      html[data-theme='dark'] { background: #0d1220; color-scheme: dark; }
+      @media (prefers-color-scheme: dark) { html:not([data-theme='light']) { background: #0d1220; color-scheme: dark; } }
+      .pre { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; font: 700 1rem system-ui, sans-serif; color: #141a2b; }
+      html[data-theme='dark'] .pre { color: #e9edf8; }
+      @media (prefers-color-scheme: dark) { html:not([data-theme='light']) .pre { color: #e9edf8; } }
+      .pre svg { width: 88px; height: 88px; }
+      .pre .aro { transform-origin: 256px 256px; }
+      @media (prefers-reduced-motion: no-preference) { .pre .aro { animation: pre-giro 1.6s linear infinite; } }
+      @keyframes pre-giro { to { transform: rotate(360deg); } }
+    </style>
+    <script>
+      try { var t = localStorage.getItem('tema-matematica'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t) } catch (e) {}
+    </script>
     <title>Matemática – Intensificación</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="pre" role="status">
+        <svg viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+          <circle cx="256" cy="256" r="256" fill="#1b3fa0" />
+          <g class="aro" fill="none" stroke="#fff"><circle cx="256" cy="256" r="222" stroke-width="12" /><circle cx="256" cy="256" r="236" stroke-width="10" stroke-dasharray="4 33" opacity=".7" /></g>
+        </svg>
+        <p>Cargando…</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
