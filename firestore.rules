@@ -43,6 +43,19 @@ service cloud.firestore {
         && d.course in ['1', '2', '3', '5', '6'] && d.section in ['A', 'B'];
     }
 
+    // Copia de los registros de un alumno sin cuenta a la cuenta unida: idénticos salvo «uid», y nunca pisa uno que ya
+    // exista (es solo «create»). Por eso conserva las aprobaciones.
+    function copiaDeUnion(col, id, d) {
+      let desde = get(/databases/$(database)/documents/users/$(d.uid)).data.get('unidoDe', '');
+      return desde != ''
+        && d.diff(get(/databases/$(database)/documents/$(col)/$(id.replace(d.uid, desde))).data).affectedKeys().hasOnly(['uid'])
+        && get(/databases/$(database)/documents/$(col)/$(id.replace(d.uid, desde))).data.uid == desde;
+    }
+    match /{col}/{id} {
+      allow create: if col in ['inscripciones', 'notasMateria', 'notasParciales', 'notasFinales', 'asistenciaMateria', 'asistenciaBoletin', 'resumenFaltasMateria', 'pendientes', 'boletinesPublicados']
+        && isTeacher() && copiaDeUnion(col, id, request.resource.data);
+    }
+
     match /admins/{uid} {
       allow get: if isOwner(uid);
       allow list, write: if false;
@@ -278,6 +291,15 @@ service cloud.firestore {
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.visits == 1 && request.resource.data.pdfClicks == 0
         && request.resource.data.createdAt == request.time && request.resource.data.lastVisitAt == request.time;
+      // Alumno sin cuenta: lo carga el docente administrador para poder calificarlo aunque no ingrese. El id empieza con
+      // «manual_», así nunca coincide con el UID de una cuenta, y el perfil no tiene email ni ingresos.
+      allow create: if isTeacher() && uid.matches('^manual_[a-z0-9]{20,40}$')
+        && request.resource.data.keys().hasOnly(['name', 'email', 'course', 'section', 'estado', 'manual', 'visits', 'pdfClicks', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'email', 'course', 'section', 'estado', 'manual', 'visits', 'pdfClicks', 'createdAt'])
+        && validProfile(request.resource.data)
+        && request.resource.data.email == '' && request.resource.data.estado == 'aprobado' && request.resource.data.manual == true
+        && request.resource.data.visits == 0 && request.resource.data.pdfClicks == 0
+        && request.resource.data.createdAt == request.time;
       // Alta por código del cuaderno: la escuela ya cargó su nombre real y su curso, y el código lo emitió ella, así que
       // el alumno entra APROBADO y sin escribir nada. El perfil sale idéntico al código (nombre, curso y sección).
       allow create: if isStudent(uid)
@@ -308,6 +330,11 @@ service cloud.firestore {
         && validProfile(request.resource.data)
         && request.resource.data.get('estado', 'aprobado') in ['pendiente', 'aprobado', 'baja']
         && (!('intensifica' in request.resource.data) || validIntensifica(request.resource.data));
+      // Unión de un alumno cargado sin cuenta con su cuenta: solo si el nombre coincide exactamente.
+      allow update: if isTeacher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unidoDe'])
+        && request.resource.data.unidoDe.matches('^manual_[a-z0-9]{20,40}$')
+        && get(/databases/$(database)/documents/users/$(request.resource.data.unidoDe)).data.name == resource.data.name;
       // Borrado definitivo en dos pasos: primero la baja (del alumno o de su rol) y recién después se borra.
       allow delete: if isTeacher() && (resource.data.get('estado', '') == 'baja'
         || (exists(/databases/$(database)/documents/roles/$(uid))

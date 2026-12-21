@@ -154,7 +154,8 @@ export const emptySolicitud = ({ anio, cursoId, asignaturaId, periodoId, directi
 export function finalDoc({ periodo, periods, notes, cursoId, asignaturaId, uid }) {
   if (!periodo || (periodo.tipo !== 'cuatrimestre' && periodo.tipo !== 'anual')) return null
   const own = notes?.[periodo.id] || {}
-  const nota = consolidated(periodo.id, periods, notes)
+  // En un cuatrimestre solo vale la «Final» que pone el docente; el promedio de parciales es orientativo.
+  const nota = periodo.tipo === 'cuatrimestre' ? own.manual ?? null : consolidated(periodo.id, periods, notes)
   return {
     anio: periodo.anio, cursoId, asignaturaId, periodoId: periodo.id, uid,
     nota: nota == null ? null : round2(nota),

@@ -9,7 +9,7 @@ import { useLoad, Status, downloadCsv } from './common'
 import { alumnosDeMateria, nombreCurso, courseLabel } from './estructuraLogic'
 import { cuatrimestres, noteDocId, debe1, debe2, anualDocs, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import {
-  RESULTADOS, INSTANCIAS, instanciaLabel, estadoLabel, planillaId, temasPorCuatrimestre, filaDeAlumno, filaVacia, sumarAlumnos, normalizarPendientes,
+  RESULTADOS, INSTANCIAS, instanciaLabel, estadoLabel, planillaId, temasPorCuatrimestre, filaDeAlumno, filaVacia, sumarAlumnos, completarFilas, normalizarPendientes,
   errorPlanilla, faltantesParaEnviar, cambiosAlBoletin, campoLabel, docentePuedeEditar, habilitada, filasParaExportar, planillaHtml, aprobadasSinVer, devueltasSinVer, MAX_FILAS, MAX_MOTIVO,
 } from './planillaLogic'
 
@@ -130,13 +130,19 @@ export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
         const { COURSES } = await import('../intensificacion/data/courses')
         const temas = temasPorCuatrimestre(COURSES.find((c) => c.id === String(curso?.anio))?.sections?.[curso?.seccion]?.terms)
         // Quién debe: solo con nota cargada y por debajo de 7 (sin nota no se sabe).
-        const deben = alumnos.map((a) => {
+        const deudores = alumnos.map((a) => {
           const [c1, c2] = terms.map((p) => finales[noteDocId(p, link.cursoId, link.asignaturaId, a.uid)]?.nota ?? null)
-          return { alumno: a, d1: c1 != null && debe1(c1), d2: c2 != null && debe2(c2) }
-        }).filter((x) => x.d1 || x.d2).map((x) => filaDeAlumno(x.alumno, { debe1: x.d1, debe2: x.d2 }, temas))
+          const v = anual ? prev[noteDocId(anual, link.cursoId, link.asignaturaId, a.uid)] || {} : {}
+          return { alumno: a, debe1: c1 != null && debe1(c1, v), debe2: c2 != null && debe2(c2) }
+        }).filter((x) => x.debe1 || x.debe2)
+        const deben = deudores.map((x) => filaDeAlumno(x.alumno, x, temas))
         if (!alive) return
         setExistente(planilla)
-        setFilas(planilla ? planilla.filas : sumarAlumnos([], deben))
+        const guardadas = planilla?.filas || []
+        const alDia = instancia === 'dic' && habilitada(config, anio, instancia) && docentePuedeEditar(planilla)
+        const nuevas = alDia ? completarFilas(guardadas, deudores, temas) : planilla ? guardadas : sumarAlumnos([], deben)
+        setFilas(nuevas)
+        if (planilla && JSON.stringify(nuevas) !== JSON.stringify(guardadas)) setNote({ tone: 'info', text: 'Se sumaron alumnos o contenidos según las notas. Guardá la planilla para que queden.' })
         setData({ loading: false, error: false, config, alumnos, deben, anual, prev, finales })
       } catch { if (alive) setData({ loading: false, error: true }) }
     })()

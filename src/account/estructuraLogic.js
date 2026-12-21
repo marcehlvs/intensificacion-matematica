@@ -312,3 +312,37 @@ export function personName(uid, accounts = [], invites = []) {
 export function personLabel(uid, accounts = [], invites = []) {
   return personName(uid, accounts, invites) || invites.find((i) => i.usadaPor === uid)?.id || `Docente sin nombre (${String(uid).slice(0, 6)})`
 }
+
+// ---- Alumnos sin cuenta ----
+// Un nombre por línea. Saltea los repetidos y a quienes ya están inscriptos en ese curso y año.
+export const idSinCuenta = (bytes = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n))) =>
+  `manual_${Array.from(bytes(12), (b) => b.toString(16).padStart(2, '0')).join('')}`
+
+export function alumnosSinCuenta(text, inscriptos = []) {
+  const clave = (s) => String(s || '').trim().toLowerCase()
+  const vistos = new Set(inscriptos.map((a) => clave(a.name)))
+  const nuevos = []
+  const salteados = []
+  for (const linea of String(text || '').split(/\r?\n/)) {
+    const nombre = linea.replace(/[<>"';\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
+    if (!nombre) continue
+    if (vistos.has(clave(nombre))) salteados.push(nombre)
+    else { vistos.add(clave(nombre)); nuevos.push(nombre) }
+  }
+  return { nuevos, salteados }
+}
+
+// Cuentas que se pueden unir con alumnos sin cuenta del mismo curso: el nombre tiene que ser idéntico y único.
+export function uniones(accounts, grupo) {
+  const del = accounts.filter((a) => a.course === grupo.course && a.section === grupo.section && a.estado !== 'baja' && a.estado !== 'pendiente')
+  const manuales = del.filter((a) => a.manual)
+  const cuentas = del.filter((a) => !a.manual)
+  const iguales = (lista, name) => lista.filter((x) => x.name === name)
+  const pares = manuales.flatMap((m) => {
+    const c = iguales(cuentas, m.name)
+    return c.length === 1 && iguales(manuales, m.name).length === 1 ? [{ manual: m, cuenta: c[0] }] : []
+  })
+  // Sin alumnos cargados a mano no hay nada que avisar.
+  const sinCoincidencia = manuales.length ? cuentas.filter((c) => !iguales(manuales, c.name).length) : []
+  return { pares, sinCoincidencia, manuales }
+}

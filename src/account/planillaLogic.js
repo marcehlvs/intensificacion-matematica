@@ -51,6 +51,39 @@ export function sumarAlumnos(filas, alumnos) {
     .slice(0, MAX_FILAS).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 }
 
+// Pone al día las filas con quienes deben: suma a los que faltan y, a quien ya estaba, los temas de un cuatrimestre del que
+// todavía no tenía ninguno (así no vuelve a agregar un contenido suelto que el docente quitó). No toca notas ni fechas.
+export function completarFilas(filas, deudores, temas = { 1: [], 2: [] }) {
+  const porUid = new Map(deudores.map((d) => [d.alumno.uid, d]))
+  const puestas = filas.map((f) => {
+    const d = porUid.get(f.uid)
+    if (!d) return f
+    const tiene = new Set(f.pendientes.map((t) => t.toLowerCase()))
+    const nuevos = [1, 2].filter((n) => d[`debe${n}`] && !(temas[n] || []).some((t) => tiene.has(limpiarTexto(t).toLowerCase())))
+      .flatMap((n) => temas[n] || [])
+    const pendientes = normalizarPendientes([...f.pendientes, ...nuevos])
+    return pendientes.length === f.pendientes.length ? f : { ...f, pendientes }
+  })
+  return sumarAlumnos(puestas, deudores.map((d) => filaDeAlumno(d.alumno, d, temas)))
+}
+
+// Crea o actualiza el borrador cuando se guardan notas. Respeta las reglas: solo con la instancia habilitada, con
+// preceptor asignado y en borrador. Una planilla devuelta no se toca, para no borrar el motivo del preceptor.
+export async function sincronizarPlanilla(b, { anio, instancia = 'dic', link, preceptorUid, userUid, deudores, temas }) {
+  if (!deudores.length) return 'sin-cambios'
+  if (!habilitada(await b.getConfigPlanillas(), anio, instancia)) return 'cerrada'
+  if (!preceptorUid) return 'sin-preceptor'
+  const datos = { anio, instancia, cursoId: link.cursoId, asignaturaId: link.asignaturaId }
+  const id = planillaId(datos)
+  const previa = await b.getPlanilla(id, userUid)
+  if (previa && (previa.estado !== 'borrador' || previa.motivoDevolucion)) return 'no-editable'
+  const filas = completarFilas(previa?.filas || [], deudores, temas)
+  if (previa && JSON.stringify(filas) === JSON.stringify(previa.filas)) return 'sin-cambios'
+  if (previa) await b.guardarPlanilla(id, filas, 'borrador')
+  else await b.crearPlanilla(id, { ...datos, docenteUid: link.docenteUid, preceptorUid, filas })
+  return 'actualizada'
+}
+
 export function errorFila(f) {
   if (!f || typeof f.uid !== 'string' || !f.uid || f.uid.length > 128) return 'Falta el alumno.'
   const nombre = f.nombre || f.uid

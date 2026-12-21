@@ -171,9 +171,9 @@ describe('directivo: notas finales y pedido de parciales', () => {
   const periods = [anual, c1, c2, t1]
   const ids = { cursoId: 'curso', asignaturaId: 'mate', uid: 'alu' }
 
-  it('la nota final de un cuatrimestre sale de las sueltas y no lleva las sueltas', () => {
+  it('las sueltas no ponen la nota final de un cuatrimestre ni van en el documento', () => {
     const d = finalDoc({ periodo: c1, periods, notes: { '2026_c1': { g: [7, 8, 9], valoracion: 'TEA' } }, ...ids })
-    expect(d).toEqual({ anio: '2026', cursoId: 'curso', asignaturaId: 'mate', periodoId: '2026_c1', uid: 'alu', nota: 8, valoracion: 'TEA', dic: null, feb: null })
+    expect(d).toEqual({ anio: '2026', cursoId: 'curso', asignaturaId: 'mate', periodoId: '2026_c1', uid: 'alu', nota: null, valoracion: 'TEA', dic: null, feb: null })
     expect(Object.keys(d)).not.toContain('g')
   })
   it('la calificación a mano gana, y sin notas queda en null', () => {

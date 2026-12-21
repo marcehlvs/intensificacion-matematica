@@ -667,3 +667,15 @@ describe('pendientes y bajas no leen lo del curso (8/12/2026)', () => {
     })
   }
 })
+
+describe('alumnos sin cuenta', () => {
+  const alta = () => ({ name: 'Sin Cuenta', email: '', course: '1', section: 'A', estado: 'aprobado', manual: true, visits: 0, pdfClicks: 0, createdAt: serverTimestamp() })
+  const id = 'manual_0123456789abcdef01234567'
+  it('solo el docente administrador los crea', async () => {
+    await assertFails(setDoc(doc(as('alu1'), `users/${id}`), alta()))
+    await assertSucceeds(setDoc(doc(as('docente'), `users/${id}`), alta()))
+  })
+  it('no sirve para crear el perfil de una cuenta', async () => {
+    await assertFails(setDoc(doc(as('docente'), 'users/otro'), alta()))
+  })
+})

@@ -40,6 +40,8 @@ const db = getFirestore(app)
 
 const toDate = (t) => t?.toDate?.() ?? null
 const userRef = (uid) => doc(db, 'users', uid)
+export const crearAlumnoSinCuenta = (id, { name, course, section }) =>
+  setDoc(userRef(id), { name, email: '', course, section, estado: 'aprobado', manual: true, visits: 0, pdfClicks: 0, createdAt: serverTimestamp() })
 const newEvent = (uid) => doc(collection(db, 'users', uid, 'events'))
 const event = (type, activity = '', label = '') => ({ type, activity: activity.slice(0, 60), label: label.slice(0, 160), at: serverTimestamp() })
 
@@ -799,3 +801,17 @@ export const deleteFechaCarga = (id) => deleteDoc(doc(db, 'fechasCarga', id))
 export const getPedidos = async (ids) => byId(await getExisting('pedidosCarga', ids))
 export const pedirCarga = (p) => setDoc(doc(db, 'pedidosCarga', `${p.periodoId}_${p.cursoId}_${p.asignaturaId}`), { ...p, por: auth.currentUser.uid, at: serverTimestamp() })
 export const marcarPedidoLeido = (id) => updateDoc(doc(db, 'pedidosCarga', id), { leidoPor: auth.currentUser.uid, leidoAt: serverTimestamp() })
+
+// Pasa los registros del alumno sin cuenta a su cuenta. No borra los originales: el perfil cargado a mano queda de baja.
+const DE_UNION = ['inscripciones', 'notasMateria', 'notasParciales', 'notasFinales', 'asistenciaMateria', 'asistenciaBoletin', 'resumenFaltasMateria', 'pendientes', 'boletinesPublicados']
+export async function unirAlumno(desde, uid) {
+  await updateDoc(userRef(uid), { unidoDe: desde })
+  for (const col of DE_UNION) {
+    const snap = await getDocs(query(collection(db, col), where('uid', '==', desde)))
+    for (const d of snap.docs) {
+      const destino = doc(db, col, d.id.replace(desde, uid))
+      if (destino.id !== d.id && !(await getDoc(destino)).exists()) await setDoc(destino, { ...d.data(), uid })
+    }
+  }
+  await updateDoc(userRef(desde), { estado: 'baja' })
+}

@@ -15,6 +15,7 @@ import { PedidosDocente } from './Pedidos'
 import { SolicitudesDocente } from './Solicitudes'
 import BarraSesion from './BarraSesion'
 import { PlanillaDocente, AvisosPlanillasDocente } from './Planillas'
+import { sincronizarPlanilla, temasPorCuatrimestre } from './planillaLogic'
 import GrillaNotas from './GrillaNotas'
 import { promedio } from './grillaLogic'
 
@@ -41,7 +42,8 @@ function useRoster(link, anio, load, extraKey = '') {
   return state
 }
 
-function Notas({ link, anio, periods }) {
+function Notas({ link, anio, periods, curso }) {
+  const { user } = useAccount()
   const terms = cuatrimestres(periods, anio)
   const [vista, setVista] = useState('ambos')
   const [rows, setRows] = useState({})
@@ -76,7 +78,8 @@ function Notas({ link, anio, periods }) {
   const parciales = (uid, t) => indices.map((i) => rows[uid]?.[`${t}_p${i}`] || '')
   const cambiado = (uid, t) => Object.keys({ ...rows[uid], ...base[uid] })
     .some((k) => k.startsWith(`${t}_`) && (rows[uid]?.[k] || '') !== (base[uid]?.[k] || ''))
-  const pendientes = data.alumnos.flatMap((a) => terms.map((p, t) => ({ a, p, t }))).filter(({ a, t }) => cambiado(a.uid, t))
+  const pendientes = data.alumnos.flatMap((a) => terms.map((p, t) => ({ a, p, t }))).filter(({ a, p, t }) => cambiado(a.uid, t)
+    || (data.finals[idDe(p, a.uid)]?.nota ?? null) !== (data.prev[idDe(p, a.uid)]?.manual ?? null))
   const set = (uid, patch) => { setNote(null); setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } })) }
 
   const save = async () => {
@@ -111,7 +114,25 @@ function Notas({ link, anio, periods }) {
         for (const d of nuevos) { data.prev[d.id] = d.note; data.finals[d.id] = d.final }
       }
       setBase(rows)
-      setNote({ tone: 'success', text: 'Notas guardadas.' })
+      // Con las notas ya guardadas, quien desaprobó pasa a la planilla de diciembre. Si esto falla, las notas quedan igual.
+      let aviso = ''
+      try {
+        const deudores = data.alumnos.map((a) => {
+          const [c1, c2] = terms.map((p) => data.finals[idDe(p, a.uid)]?.nota ?? null)
+          const v = anual ? data.prev[idDe(anual, a.uid)] || {} : {}
+          return { alumno: { uid: a.uid, nombre: a.nombre }, debe1: c1 != null && debe1(c1, v), debe2: c2 != null && debe2(c2) }
+        }).filter((x) => x.debe1 || x.debe2)
+        const { COURSES } = await import('../intensificacion/data/courses')
+        const temas = temasPorCuatrimestre(COURSES.find((c) => c.id === String(curso?.anio))?.sections?.[curso?.seccion]?.terms)
+        const r = await sincronizarPlanilla(b, { anio, link, preceptorUid: curso?.preceptorUid, userUid: user.uid, deudores, temas })
+        aviso = {
+          actualizada: ' La planilla de diciembre quedó actualizada (ver «Planilla»).',
+          cerrada: ' Hay alumnos que deben: la planilla se completa cuando habiliten diciembre.',
+          'sin-preceptor': ' Hay alumnos que deben, pero el curso no tiene preceptor asignado: no se pudo crear la planilla.',
+          'no-editable': ' La planilla de diciembre ya fue enviada o devuelta: no se modificó.',
+        }[r] || ''
+      } catch { aviso = ' No se pudo actualizar la planilla: abrila en «Planilla».' }
+      setNote({ tone: 'success', text: `Notas guardadas.${aviso}` })
     } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
     setBusy(false)
   }
@@ -125,7 +146,7 @@ function Notas({ link, anio, periods }) {
       ...indices.map((i) => ({ clave: `${t}_p${i}`, titulo: String(i + 1), etiquetaAria: `${p.nombre}, parcial ${i + 1}`, tipo: 'input', clase: `parcial ${i === 0 ? corte : ''}` })),
       { clave: `${t}_prom`, titulo: 'Prom.', tipo: 'calc', t, clase: 'prom' },
       { clave: `${t}_val`, titulo: 'Valoración', etiquetaAria: `${p.nombre}, valoración`, tipo: 'select', opciones: valoraciones, clase: 'valoracion' },
-      { clave: `${t}_nota`, titulo: 'Final', etiquetaAria: `${p.nombre}, nota final`, tipo: 'input', ayuda: 'De 0 a 10. Si la dejás vacía, usa el promedio de parciales', clase: 'parcial' },
+      { clave: `${t}_nota`, titulo: 'Final', etiquetaAria: `${p.nombre}, nota final`, tipo: 'input', ayuda: 'De 0 a 10. Es la que va al boletín', clase: 'parcial' },
       { clave: `${t}_estado`, titulo: 'Estado', tipo: 'calc', t },
     ]
   })
@@ -142,7 +163,7 @@ function Notas({ link, anio, periods }) {
           <button key={id} type="button" aria-pressed={vista === id || terms.length === 1} className={vista === id || terms.length === 1 ? 'on' : ''} onClick={() => setVista(id)}>{text}</button>
         ))}
       </div>
-      <p className="qpts">Cargá una nota por casillero, la valoración y la final. Si dejás vacía la final, usa el promedio de parciales. El preceptor aprueba la final para el boletín.</p>
+      <p className="qpts">Cargá una nota por casillero, la valoración y la final. El promedio es orientativo: al boletín va la final que ponés vos. El preceptor aprueba la final para el boletín.</p>
       <GrillaNotas titulo="Planilla de notas" valores={rows} onCambio={(uid, k, v) => set(uid, { [k]: v })} grupos={grupos} columnas={columnas}
         invalida={(uid, k) => !k.endsWith('_val') && !!parseNota(rows[uid]?.[k]).error}
         filas={data.alumnos.map((a) => {
@@ -429,7 +450,7 @@ export default function Materias() {
               <div className="tabs" role="group" aria-label="Qué cargar">
                 {[['notas', 'Cuatrimestres'], ['intensificacion', 'Final del año'], ['planilla', 'Planilla'], ['faltas', 'Faltas']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
               </div>
-              {tab === 'planilla' ? <PlanillaDocente key={`pl-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} courses={courses.data} subjects={subjects.data} /> : tab === 'intensificacion' ? <Intensificacion key={`i-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : tab === 'notas' ? <Notas key={`n-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : <Faltas key={`f-${link.id}-${anio}`} link={link} anio={anio} />}
+              {tab === 'planilla' ? <PlanillaDocente key={`pl-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} courses={courses.data} subjects={subjects.data} /> : tab === 'intensificacion' ? <Intensificacion key={`i-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} /> : tab === 'notas' ? <Notas key={`n-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} curso={courses.data.find((c) => c.id === link.cursoId)} /> : <Faltas key={`f-${link.id}-${anio}`} link={link} anio={anio} />}
             </>
           )}
       </div>

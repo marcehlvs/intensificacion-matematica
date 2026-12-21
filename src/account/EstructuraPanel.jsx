@@ -12,7 +12,7 @@ import { directorioDiff, personName, personLabel,
   NIVELES, TURNOS, GRUPOS, courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
   availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, currentYear, plantelExtras, buildDirectorio,
   isPartial, checkSoloMaterias, cursosSuperiores, recursanteCandidates, dependentPartials, recursadasDeAlumno, materiasDelCurso, plantelCurso,
-  teacherCourseRows, teacherChanges, linksAfter, teacherSummary, cicloLabel, cursosDelPreceptor, preceptorOptions,
+  alumnosSinCuenta, idSinCuenta, uniones, teacherCourseRows, teacherChanges, linksAfter, teacherSummary, cicloLabel, cursosDelPreceptor, preceptorOptions,
 } from './estructuraLogic'
 import { missingPeriods } from './docenteLogic'
 import { planOps } from './planEstudios'
@@ -308,7 +308,100 @@ function EnrollRecursante({ course, anio, courses, subjects, links, enrollments,
   )
 }
 
-function Enroll({ course, anio, courses, subjects, links, enrollments, accounts, reload }) {
+// Alta por nombre, para calificar a quienes no ingresan. Solo el docente administrador (lo exigen las reglas).
+function SinCuenta({ course, anio, ctx, reload }) {
+  const [text, setText] = useState('')
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const grupo = { course: String(course.anio), section: course.seccion }
+  if (!['1', '2', '3', '5', '6'].includes(grupo.course) || !['A', 'B'].includes(grupo.section)) return null
+  const save = async () => {
+    const { nuevos, salteados } = alumnosSinCuenta(text, enrolled(course.id, anio, ctx.enrollments, ctx.accounts))
+    if (!nuevos.length) return setNote({ tone: 'info', text: 'No hay alumnos nuevos para cargar.' })
+    setBusy(true); setNote(null)
+    const hechos = []
+    const cuentas = []
+    let fallo = false
+    try {
+      const b = await backend()
+      try {
+        for (const name of nuevos) {
+          const uid = idSinCuenta()
+          await b.crearAlumnoSinCuenta(uid, { name, ...grupo })
+          const id = enrollmentId(anio, course.id, uid)
+          const nueva = { id, anio: String(anio), cursoId: course.id, uid, activo: true }
+          await b.saveInscripcion(id, nueva)
+          hechos.push(nueva)
+          cuentas.push({ uid, name, email: '', ...grupo })
+        }
+      } catch { fallo = true }
+      // El listado del curso se guarda una vez, con los que llegaron a inscribirse.
+      if (hechos.length) {
+        const p = plantelCurso(course.id, anio, { ...ctx, enrollments: [...ctx.enrollments, ...hechos], accounts: [...ctx.accounts, ...cuentas] })
+        await b.savePlantel(anio, course.id, p.alumnos, p.extras)
+      }
+    } catch { fallo = true }
+    setBusy(false)
+    if (fallo) setNote({ tone: 'error', text: `Se cargaron ${hechos.length} de ${nuevos.length}. ${FAIL}` })
+    else {
+      setText('')
+      setNote({ tone: 'success', text: `Se cargaron ${hechos.length}.${salteados.length ? ` Ya estaban: ${salteados.join(', ')}.` : ''}` })
+    }
+    if (hechos.length) reload()
+  }
+  return (
+    <details className="card">
+      <summary><strong>Cargar alumnos sin cuenta</strong></summary>
+      <div className="fields">
+        <p className="qpts">Para calificar a quienes no ingresan a la app. Un «Apellido Nombre» por línea. No les generes además un código QR: quedarían dos veces.</p>
+        <label className="field"><span>Alumnos de {courseLabel(course)}</span>
+          <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} />
+        </label>
+        <div><button type="button" className="btn small" disabled={busy || !text.trim()} onClick={save}>Cargar al curso</button></div>
+        {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      </div>
+    </details>
+  )
+}
+
+// Cartel de coincidencia: se une solo si el nombre es idéntico.
+function Unir({ course, anio, ctx, reload }) {
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const { pares, sinCoincidencia, manuales } = uniones(ctx.accounts, { course: String(course.anio), section: course.seccion })
+  const unir = async ({ manual, cuenta }) => {
+    setBusy(true); setNote(null)
+    try {
+      const b = await backend()
+      await b.unirAlumno(manual.uid, cuenta.uid)
+      const id = enrollmentId(anio, course.id, cuenta.uid)
+      const enrollments = [...ctx.enrollments.filter((e) => e.uid !== manual.uid && e.id !== id), { id, anio: String(anio), cursoId: course.id, uid: cuenta.uid, activo: true }]
+      const p = plantelCurso(course.id, anio, { ...ctx, enrollments, accounts: ctx.accounts.filter((a) => a.uid !== manual.uid) })
+      await b.savePlantel(anio, course.id, p.alumnos, p.extras)
+      await b.saveInscripcion(enrollmentId(anio, course.id, manual.uid), { anio: String(anio), cursoId: course.id, uid: manual.uid, activo: false })
+      setNote({ tone: 'success', text: `${cuenta.name} quedó unido a su cuenta. Revisá que en la planilla no aparezca dos veces.` })
+      reload()
+    } catch { setNote({ tone: 'error', text: FAIL }) }
+    setBusy(false)
+  }
+  return (
+    <>
+      {pares.map((par) => (
+        <Notice key={par.manual.uid} tone="info">
+          {par.cuenta.name} ya tiene cuenta. <button type="button" className="btn small" disabled={busy} onClick={() => unir(par)}>Unir</button>
+        </Notice>
+      ))}
+      {sinCoincidencia.length > 0 && (
+        <Notice tone="error">
+          No coinciden con ningún nombre cargado: {sinCoincidencia.map((c) => c.name).join(', ')}. Sin cuenta: {manuales.map((m) => m.name).join(', ')}. Si es la misma persona, corregí el nombre para que sea idéntico.
+        </Notice>
+      )}
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </>
+  )
+}
+
+function Enroll({ course, anio, courses, subjects, links, enrollments, accounts, reload, admin }) {
   const [query, setQuery] = useState('')
   const [note, setNote] = useState(null)
   const [confirm, setConfirm] = useState(null)
@@ -367,6 +460,8 @@ function Enroll({ course, anio, courses, subjects, links, enrollments, accounts,
           ))}
         </ul>
       )}
+      {admin && <Unir key={`u-${course.id}-${anio}`} course={course} anio={anio} ctx={ctx} reload={reload} />}
+      {admin && <SinCuenta key={`${course.id}-${anio}`} course={course} anio={anio} ctx={ctx} reload={reload} />}
       {superiores.length > 0 && materias.length > 0 && (
         <EnrollRecursante course={course} anio={anio} courses={courses} subjects={subjects} links={links} enrollments={enrollments} accounts={accounts} onSaved={reload} />
       )}
@@ -495,7 +590,7 @@ function PerCourse({ data, invites = [], reload }) {
             )
           })()}
           {note && <Notice tone={note.tone}>{note.text}</Notice>}
-          <Enroll course={course} anio={anio} courses={courses} subjects={subjects} links={links} enrollments={enrollments} accounts={accounts} reload={reload} />
+          <Enroll course={course} anio={anio} courses={courses} subjects={subjects} links={links} enrollments={enrollments} accounts={accounts} reload={reload} admin={data.admin} />
         </>
       )}
     </>
@@ -784,7 +879,7 @@ export default function EstructuraPanel({ directivo = false }) {
   const reload = () => all.forEach((r) => r.reload())
   const bad = all.find((r) => !r.data)
   if (bad) return <Status error={bad.error} reload={reload} />
-  const data = { courses: courses.data, subjects: subjects.data, links: links.data, enrollments: enrollments.data, roles: roles.data, accounts: students.data, periods: periods.data }
+  const data = { admin: !directivo, courses: courses.data, subjects: subjects.data, links: links.data, enrollments: enrollments.data, roles: roles.data, accounts: students.data, periods: periods.data }
   return (
     <>
       {!directivo && <DirectorioAviso key={dirVersion} accounts={data.accounts} roles={data.roles} onSynced={() => setDirVersion((v) => v + 1)} />}

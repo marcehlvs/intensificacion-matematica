@@ -42,7 +42,7 @@ describe('nota final y valoración', () => {
   it('sin nota ni valoración guarda vacíos; conserva notas sueltas y observación de antes', () => {
     const out = noteDocs({ ...base, nota: null, valoracion: '', prev: { g: [7, 8], obs: 'ok', manual: 6 } })
     expect(out.note).toMatchObject({ manual: null, valoracion: null, g: [7, 8], obs: 'ok' })
-    expect(out.final.nota).toBe(7.5) // sin nota a mano, promedia las sueltas
+    expect(out.final.nota).toBeNull() // sin «Final» no hay nota: el promedio es orientativo
   })
   it('la valoración solo va en un cuatrimestre', () => {
     expect(noteDocs({ ...base, periodo: periods[0], nota: 7, valoracion: 'TEA' }).error).not.toBe('')
@@ -64,7 +64,7 @@ describe('notas parciales', () => {
     const periods = standardPeriods('2026')
     const out = noteDocs({ periodo: periods[1], periods, cursoId: 'c', asignaturaId: 'm', uid: 'u', nota: null, valoracion: '', g: [9], prev: { g: [4], obs: 'privada' } })
     expect(out.note.g).toEqual([9])
-    expect(out.final.nota).toBe(9)
+    expect(out.final.nota).toBeNull()
     expect(out.partial).toEqual({ anio: '2026', cursoId: 'c', asignaturaId: 'm', periodoId: periods[1].id, uid: 'u', g: [9] })
   })
 })

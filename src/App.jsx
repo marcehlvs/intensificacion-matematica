@@ -153,6 +153,7 @@ export default function App() {
       <footer className="credit">
         Creado por el Prof. Juan Marcelo Bejarano
         <span className="credit-note">Material de práctica no oficial</span>
+        <span className="credit-note">Ícono de la app: <a href="https://www.flaticon.es/resultados/2?word=escuela" target="_blank" rel="noreferrer">justicon – Flaticon</a></span>
       </footer>
     </div>
     {showIntro && <Suspense fallback={null}><IntroVideo onEnter={enterFromIntro} /></Suspense>}

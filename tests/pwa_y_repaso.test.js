@@ -49,7 +49,7 @@ describe('soporte PWA instalable y práctica sin conexión', () => {
     expect(manifest.display).toBe('standalone')
     expect(manifest.lang).toBe('es-AR')
     expect(manifest.start_url).toBe('./')
-    expect(fs.existsSync('public/icono.svg')).toBe(true)
+    expect(pngSize('public/icono-maskable-512.png')).toEqual([512, 512])
     expect(pngSize('public/icono-192.png')).toEqual([192, 192])
     expect(pngSize('public/icono-512.png')).toEqual([512, 512])
 
