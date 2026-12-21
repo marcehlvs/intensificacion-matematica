@@ -153,7 +153,12 @@ export default function App() {
       <footer className="credit">
         Creado por el Prof. Juan Marcelo Bejarano
         <span className="credit-note">Material de práctica no oficial</span>
-        <span className="credit-note">Ícono de la app: <a href="https://www.flaticon.es/resultados/2?word=escuela" target="_blank" rel="noreferrer">justicon – Flaticon</a></span>
+        <span className="credit-note">¿Querés esta app para tu curso? Escribime.</span>
+        <span className="credit-note">
+          <a href="https://www.instagram.com/prof.mbejarano" target="_blank" rel="noreferrer">Instagram @prof.mbejarano</a>
+          {' · '}
+          <a href="https://github.com/marcehlvs/intensificacion-matematica" target="_blank" rel="noreferrer">GitHub</a>
+        </span>
       </footer>
     </div>
     {showIntro && <Suspense fallback={null}><IntroVideo onEnter={enterFromIntro} /></Suspense>}

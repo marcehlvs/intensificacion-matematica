@@ -186,7 +186,7 @@ function Notas({ link, anio, periods, curso }) {
         return estadoNota(f) === 'revisar' && f?.aviso ? <Notice key={`${a.uid}-${p.id}`} tone="warn">{a.nombre}, {p.nombre}: el preceptor pide revisar. {f.aviso}</Notice> : null
       }))}
       <p className="qpts">Con Enter o las flechas bajás al alumno siguiente. Podés copiar celdas de Excel y pegarlas acá. Si cambiás una nota aprobada, vuelve a «Cargada» para una nueva aprobación.</p>
-      <BarraGuardar resumen={pendientes.length ? `Cambios sin guardar: ${pendientes.length}` : 'Sin cambios pendientes'} note={note} busy={busy} onSave={save} label="Guardar notas" regionLabel="Guardar notas" />
+      <BarraGuardar resumen={pendientes.length ? `Cambios sin guardar: ${pendientes.length}` : 'Sin cambios pendientes'} note={note} busy={busy} onSave={save} visible={pendientes.length > 0} label="Guardar notas" regionLabel="Guardar notas" />
     </>
   )
 }

@@ -609,6 +609,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
   border-radius: var(--r-xl); box-shadow: var(--sh-3);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
+.dock.compacta .dock-inner { width: fit-content; max-width: 100%; margin-right: auto; margin-left: auto; padding: var(--s-2) var(--s-3); }
 .dock-space { height: calc(92px + env(safe-area-inset-bottom, 0px)); }
 .dock-space.tall { height: calc(150px + env(safe-area-inset-bottom, 0px)); }
 .dock-bar { display: flex; align-items: center; gap: var(--s-3); }

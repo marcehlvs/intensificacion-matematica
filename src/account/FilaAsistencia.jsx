@@ -59,11 +59,13 @@ export function AvisoDia({ fecha }) {
 }
 
 // Barra fija al pie con el resumen (o el resultado de guardar) y el botón. Reserva su lugar al final de la página.
-export function BarraGuardar({ resumen, note, busy, onSave, label = 'Guardar', regionLabel = 'Guardar asistencia' }) {
+export function BarraGuardar({ resumen, note, busy, onSave, label = 'Guardar', regionLabel = 'Guardar asistencia', visible = true }) {
+  // Sin nada para guardar ni para avisar, la barra no ocupa la pantalla.
+  if (!visible && !note) return null
   return (
     <>
       <DockSpace />
-      <Dock label={regionLabel}>
+      <Dock label={regionLabel} className="compacta">
         <div className="dock-bar">
           <span className={`grow dock-msg${note ? ` ${note.tone}` : ''}`} role="status">{note ? note.text : resumen}</span>
           <button type="button" className={`btn${busy ? ' loading' : ''}`} disabled={busy} onClick={onSave}>{label}</button>
