@@ -142,8 +142,8 @@ export function SolicitudesDocente({ links, periods, anio, label }) {
         const l = links.find((x) => x.cursoId === s.cursoId && x.asignaturaId === s.asignaturaId)
         const est = solicitudEstado(s)
         return (
-          <article key={s.id} className="card pedido">
-            <h3 className="h3">El directivo pide ver tus notas parciales <span className={`status-chip${est.tone ? ` ${est.tone}` : ''}`}>{est.texto}</span></h3>
+          <details key={`${s.id}-${s.estado}`} className="card pedido" open={s.estado === 'pendiente'}>
+            <summary><strong>El directivo pide ver tus notas parciales</strong> <span className={`status-chip${est.tone ? ` ${est.tone}` : ''}`}>{est.texto}</span></summary>
             <p>{label(l)} · {periods.find((p) => p.id === s.periodoId)?.nombre || s.periodoId}</p>
             <p>Motivo: {s.motivo}</p>
             <label className="field"><span>Tu respuesta (opcional)</span>
@@ -157,7 +157,7 @@ export function SolicitudesDocente({ links, periods, anio, label }) {
                 </>
               ) : <button type="button" className="btn small ghost" disabled={busy} onClick={() => answer(s, 'revocada')}>Revocar el permiso</button>}
             </div>
-          </article>
+          </details>
         )
       })}
       {note && <Notice tone={note.tone}>{note.text}</Notice>}

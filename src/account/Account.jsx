@@ -65,8 +65,8 @@ function Login() {
       <form className="fields" onSubmit={(e) => { e.preventDefault(); call('loginEmail') }}>
         <label className="field"><span>Email</span><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         <label className="field"><span>Contraseña</span><input type="password" autoComplete="current-password" minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
-        <button type="submit" className="btn" disabled={busy}>Ingresar</button>
-        <button type="button" className="btn ghost" disabled={busy || !email || password.length < 6} onClick={() => call('registerEmail')}>Crear cuenta nueva</button>
+        <button type="submit" className="btn ghost" disabled={busy}>Ingresar</button>
+        <button type="button" className="link" disabled={busy} onClick={() => (email && password.length >= 6 ? call('registerEmail') : setNote({ tone: 'info', text: 'Para crear la cuenta, completá tu email y una contraseña de al menos 6 caracteres.' }))}>Crear cuenta nueva</button>
       </form>
       <button type="button" className="link" disabled={busy} onClick={() => run(async () => (await backend()).resetPassword(email.trim()), 'Si hay una cuenta con ese email, vas a recibir un correo para cambiar la contraseña.')}>Olvidé mi contraseña</button>
       {note && <Notice tone={note.tone}>{note.text}</Notice>}

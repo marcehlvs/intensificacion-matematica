@@ -1372,6 +1372,11 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .pl-add input { min-width: 0; width: 150px; }
 
 /* ---------- Grilla de notas tipo Excel (Mis materias) ---------- */
+@media screen and (min-width: 900px) {
+  .wide-panel > .grilla-wrap { width: min(1600px, 100vw - 48px); margin-left: calc(50% - min(800px, 50vw - 24px)); }
+  .grilla thead th.parcial, .grilla td.parcial input { min-width: 36px; }
+  .grilla .nombre { min-width: 140px; }
+}
 .grilla-wrap { overflow: auto; max-height: 72vh; background: var(--surface); border: var(--bw) solid var(--border); border-radius: 12px; }
 .grilla { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: var(--fs-sm); }
 .grilla th, .grilla td { padding: 0; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: center; vertical-align: middle; background: var(--surface); }
