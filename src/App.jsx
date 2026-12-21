@@ -151,13 +151,9 @@ export default function App() {
       )}
 
       <footer className="credit">
-        Creado por el Prof. Juan Marcelo Bejarano
-        <span className="credit-note">Material de práctica no oficial</span>
-        <span className="credit-note">¿Querés esta app para tu curso? Escribime.</span>
-        <span className="credit-note">
-          <a href="https://www.instagram.com/prof.mbejarano" target="_blank" rel="noreferrer">Instagram @prof.mbejarano</a>
-          {' · '}
-          <a href="https://github.com/marcehlvs/intensificacion-matematica" target="_blank" rel="noreferrer">GitHub</a>
+        Creado por el Prof. Juan Marcelo Bejarano · Material de práctica no oficial
+        <span className="credit-note">¿Querés esta app para tu curso? Escribime{' '}
+          <a href="https://www.instagram.com/prof.mbejarano" target="_blank" rel="noreferrer"><span aria-hidden="true">📷</span> @prof.mbejarano</a>
         </span>
       </footer>
     </div>
