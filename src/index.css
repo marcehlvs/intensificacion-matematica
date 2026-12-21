@@ -1009,10 +1009,13 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 /* ---------- Boletín (formato del RITE: blanco y negro, no cambia con el modo oscuro) ---------- */
 .slist li.bol-item { display: block; } /* «.slist li» es flex: sin esto el botón y la hoja quedan apretados en una fila */
 .bol-item-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
-.bol-item-head > span:first-child { flex: 1 1 12rem; font-weight: 700; }
+.bol-item-head > .bol-check { flex: 1 1 12rem; }
+.bol-check { display: flex; align-items: center; gap: var(--s-2); min-height: var(--tap); font-weight: 700; cursor: pointer; }
+.bol-check input { width: 20px; height: 20px; flex: none; accent-color: var(--primary); }
+.slist.att-list { grid-template-columns: minmax(0, 1fr); } /* la hoja no ensancha la columna: queda centrada */
 .bol-scroll { margin-top: var(--s-3); overflow-x: auto; border: var(--bw) solid var(--border); border-radius: var(--r-md); }
 .bol-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.bol { box-sizing: border-box; min-width: 700px; padding: 18px; background: #fff; color: #000; font: 9pt/1.35 Arial, Helvetica, sans-serif; }
+.bol { box-sizing: border-box; min-width: 620px; padding: 16px; background: #fff; color: #000; font: 9pt/1.35 Arial, Helvetica, sans-serif; }
 .bol h1 { margin: 0; font-size: 12pt; text-align: center; }
 .bol h2 { margin: 0 0 8px; font-size: 10pt; text-align: center; }
 .bol p { margin: 0; }

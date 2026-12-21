@@ -2,7 +2,7 @@
 // calendario y avisos antes de publicar. Lógica sin Firebase.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin, copiasPublicables } from '../src/account/boletinOficialLogic'
+import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin, copiasPublicables, seleccionInicial } from '../src/account/boletinOficialLogic'
 import { standardPeriods } from '../src/account/docenteLogic'
 import { noteId } from '../src/account/periodosLogic'
 
@@ -216,4 +216,11 @@ describe('alumno recursante (tanda 3: único boletín en el curso principal con 
     ])
     expect(readFileSync(new URL('../src/cursos/Boletin.jsx', import.meta.url), 'utf8')).toContain("r.year || b.level.replace('°', '')")
   })
+})
+
+describe('selección de boletines a publicar', () => {
+  const al = (uid, aprobadas, pendientes) => ({ uid, conteo: { aprobadas, pendientes } })
+  const lista = [al('ana', 3, 0), al('luis', 1, 2), al('eva', 0, 0)]
+  it('sin copias previas tilda solo a quien no espera aprobación', () => expect(seleccionInicial(lista)).toEqual(['ana']))
+  it('con copias previas respeta lo que ya estaba publicado', () => expect(seleccionInicial(lista, ['luis'])).toEqual(['luis']))
 })

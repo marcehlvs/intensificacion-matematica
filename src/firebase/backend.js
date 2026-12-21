@@ -309,7 +309,9 @@ export const getNotasFinales = async (ids) => byId(await getExisting('notasFinal
 export const getBoletinPublicacion = async (anio, cursoId) => (await getExisting('boletinPublicaciones', [`${anio}_${cursoId}`]))[0]?.data() ?? null
 // Publica el boletín del curso: primero las copias por alumno (de a 3: cada una consulta varios documentos en las reglas)
 // y al final la marca «publicado», así si algo falla a mitad de camino el boletín no queda a medio publicar.
-export async function publicarBoletinCurso(anio, cursoId, copias) {
+export async function publicarBoletinCurso(anio, cursoId, copias, quitar = []) {
+  // Primero se borran las copias destildadas que estaban publicadas: así no reaparecen.
+  for (const uid of quitar) await deleteDoc(doc(db, 'boletinesPublicados', `${anio}_${uid}`))
   for (let i = 0; i < copias.length; i += 3) {
     const batch = writeBatch(db)
     copias.slice(i, i + 3).forEach((c) => batch.set(doc(db, 'boletinesPublicados', c.id), { anio: String(c.anio), cursoId: c.cursoId, uid: c.uid, hoja: c.hoja, publicadoPor: auth.currentUser.uid, at: serverTimestamp() }))
@@ -317,6 +319,8 @@ export async function publicarBoletinCurso(anio, cursoId, copias) {
   }
   await setBoletinPublicacion(anio, cursoId, true)
 }
+// Uid de los alumnos de este curso que ya tienen copia publicada (la que no existe cuenta como «no hay»).
+export const getCopiasBoletin = async (anio, cursoId, uids) => (await getExisting('boletinesPublicados', uids.map((uid) => `${anio}_${uid}`))).map((d) => d.data()).filter((c) => c.cursoId === cursoId).map((c) => c.uid)
 // Boletín oficial publicado de un alumno en un año (null si no hay o todavía no se puede ver).
 export const getBoletinPublicado = async (uid, anio) => (await getDoc(doc(db, 'boletinesPublicados', `${anio}_${uid}`))).data()?.hoja ?? null
 export const setBoletinPublicacion = (anio, cursoId, publicado) => setDoc(doc(db, 'boletinPublicaciones', `${anio}_${cursoId}`), { anio: String(anio), cursoId, publicado: !!publicado, publicadoPor: auth.currentUser.uid, at: serverTimestamp() })

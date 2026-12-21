@@ -131,6 +131,13 @@ export function avisoPublicar(b) {
   return partes.length ? `Antes de publicar: ${partes.join('; ')}.` : ''
 }
 
+// Qué boletines aparecen tildados: los que ya tienen copia publicada; si no hay ninguna, los que no esperan aprobación.
+export function seleccionInicial(alumnos, copiados = []) {
+  const conCopia = alumnos.filter((a) => copiados.includes(a.uid))
+  const base = conCopia.length ? conCopia : alumnos.filter((a) => a.conteo.pendientes === 0 && a.conteo.aprobadas > 0)
+  return base.map((a) => a.uid)
+}
+
 // Hojas listas para dibujar con BoletinSheet (src/cursos/Boletin.jsx): una por alumno, con una fila por materia.
 // «curso» es el documento de cursos/{id} ({ anio, seccion, turno }); «school» es config/escuela ({ school, district, shift }).
 // Si «school.shift» está vacío, toma el turno del propio curso («Mañana» o «Tarde»).
