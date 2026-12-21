@@ -6,7 +6,7 @@ import Notice from '../shared/Notice'
 import Skeleton from '../shared/Skeleton'
 import { backend, useAccount, anioActivo } from './store'
 import { useLoad, Status, downloadCsv } from './common'
-import { alumnosDeMateria } from './estructuraLogic'
+import { alumnosDeMateria, nombreCurso, courseLabel } from './estructuraLogic'
 import { cuatrimestres, noteDocId, debe1, debe2, anualDocs, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import {
   RESULTADOS, INSTANCIAS, instanciaLabel, estadoLabel, planillaId, temasPorCuatrimestre, filaDeAlumno, filaVacia, sumarAlumnos, normalizarPendientes,
@@ -111,7 +111,7 @@ export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
   const [agregar, setAgregar] = useState('')
   const curso = courses.find((c) => c.id === link.cursoId)
   const id = planillaId({ anio, instancia, cursoId: link.cursoId, asignaturaId: link.asignaturaId })
-  const cursoLabel = curso?.nombre || link.cursoId
+  const cursoLabel = curso ? courseLabel(curso) : link.cursoId
   const materiaLabel = subjects.find((s) => s.id === link.asignaturaId)?.nombre || link.asignaturaId
   const terms = cuatrimestres(periods, anio)
 
@@ -273,7 +273,7 @@ export function AvisosPlanillasDocente({ lista, courses, subjects, onVista }) {
   const devueltas = devueltasSinVer(lista)
   const [busy, setBusy] = useState(false)
   if (!aprobadas.length && !devueltas.length) return null
-  const nombre = (p) => `${instanciaLabel(p.instancia)} ${p.anio} · ${courses.find((c) => c.id === p.cursoId)?.nombre || p.cursoId} · ${subjects.find((s) => s.id === p.asignaturaId)?.nombre || p.asignaturaId}`
+  const nombre = (p) => `${instanciaLabel(p.instancia)} ${p.anio} · ${nombreCurso(courses, p.cursoId)} · ${subjects.find((s) => s.id === p.asignaturaId)?.nombre || p.asignaturaId}`
   const visto = async (p) => { setBusy(true); try { await (await backend()).marcarPlanillaVista(p.id); onVista() } catch { /* se reintenta con el botón */ } setBusy(false) }
   return (
     <>
@@ -304,7 +304,7 @@ export function PlanillaPanel() {
     .sort((a, b) => a.cursoId.localeCompare(b.cursoId))
   const link = links.find((l) => l.id === lid) || links[0]
   if (!link) return <Notice tone="info">No tenés materias asignadas en {anio}. Se asignan en Ajustes → Estructura.</Notice>
-  const label = (l) => `${courses.data.find((c) => c.id === l.cursoId)?.nombre || l.cursoId} · ${subjects.data.find((s) => s.id === l.asignaturaId)?.nombre || l.asignaturaId}`
+  const label = (l) => `${nombreCurso(courses.data, l.cursoId)} · ${subjects.data.find((s) => s.id === l.asignaturaId)?.nombre || l.asignaturaId}`
   return (
     <>
       <label className="field"><span>Curso y materia</span>
@@ -411,7 +411,7 @@ export function PlanillasDirectivo() {
             <tbody>
               {[...lista.data].sort((a, b) => b.anio.localeCompare(a.anio) || a.cursoId.localeCompare(b.cursoId)).map((p) => (
                 <tr key={p.id}>
-                  <th scope="row">{cursos.data.find((c) => c.id === p.cursoId)?.nombre || p.cursoId}</th>
+                  <th scope="row">{nombreCurso(cursos.data, p.cursoId)}</th>
                   <td>{subjects.data.find((s) => s.id === p.asignaturaId)?.nombre || p.asignaturaId}</td>
                   <td>{instanciaLabel(p.instancia)} {p.anio}</td>
                   <td>{estadoLabel(p.estado)}</td>

@@ -142,7 +142,7 @@ export function SolicitudesDocente({ links, periods, anio, label }) {
         const l = links.find((x) => x.cursoId === s.cursoId && x.asignaturaId === s.asignaturaId)
         const est = solicitudEstado(s)
         return (
-          <article key={s.id} className="card">
+          <article key={s.id} className="card pedido">
             <h3 className="h3">El directivo pide ver tus notas parciales <span className={`status-chip${est.tone ? ` ${est.tone}` : ''}`}>{est.texto}</span></h3>
             <p>{label(l)} · {periods.find((p) => p.id === s.periodoId)?.nombre || s.periodoId}</p>
             <p>Motivo: {s.motivo}</p>

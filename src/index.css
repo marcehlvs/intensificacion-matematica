@@ -503,6 +503,8 @@ fieldset.card > legend + * { clear: both; }
 .field > :where(input, select, textarea):focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 .pedido { display: grid; gap: var(--s-3); }
 .pedido > * { margin: 0; }
+.wide-panel > .pedido { box-sizing: border-box; width: 100%; max-width: 640px; justify-self: center; } /* mismo ancho que los campos */
+.card:not(.pedido, .fields) > .field + div, .card:not(.pedido, .fields) > .field + button { margin-top: var(--s-3); }
 .inrow { display: flex; align-items: center; gap: var(--s-2); }
 .fields input, .fields select, .dtable input {
   font-size: var(--fs-md); font-weight: 400; min-height: var(--tap); padding: var(--s-2) var(--s-3);

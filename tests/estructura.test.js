@@ -3,8 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { directorioDiff, personName, personLabel,
   courseId, courseLabel, subjectId, courseSubjectId, enrollmentId, checkCourse, checkSubject,
-  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, buildDirectorio,
-} from '../src/account/estructuraLogic'
+  availableSubjects, courseSubjects, enrolled, otherEnrollment, candidates, buildDirectorio, nombreCurso } from '../src/account/estructuraLogic'
 
 const course = { id: 'secundaria-1-A-manana', nivel: 'secundaria', anio: 1, seccion: 'A', turno: 'manana' }
 
@@ -174,3 +173,11 @@ describe('aviso del directorio del directivo', () => {
   })
 })
 
+
+describe('nombre de curso legible', () => {
+  it('no muestra el id si el curso existe', () => {
+    const c = { id: 'secundaria-1-A-manana', nivel: 'secundaria', anio: 1, seccion: 'A', turno: 'manana' }
+    expect(nombreCurso([c], c.id)).toBe('Secundaria 1.º «A» · Mañana')
+    expect(nombreCurso([], c.id)).toBe(c.id)
+  })
+})

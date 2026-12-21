@@ -5,7 +5,7 @@ import Notice from '../shared/Notice'
 import Skeleton from '../shared/Skeleton'
 import { backend, useAccount, anioActivo } from './store'
 import { useLoad, Status } from './common'
-import { currentYear, alumnosDeMateria, esRecursanteEnPlantel } from './estructuraLogic'
+import { currentYear, alumnosDeMateria, esRecursanteEnPlantel, nombreCurso } from './estructuraLogic'
 import { ESTADOS, esDiaHabil, ultimoDiaHabil, resumenEstados, fraccion } from './faltasLogic'
 import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { VALORACIONES, cuatrimestres, parseNota, parseCeldas, casilleros, MAX_GRADES, noteDocs, noteDocId, faltaMateria, anualDocs, finalCalculada, debe1, debe2, CAMPOS_INTENSIFICACION } from './docenteLogic'
@@ -409,7 +409,7 @@ export default function Materias() {
   if (bad) return <Status error={bad.error} reload={() => all.forEach((r) => r.reload())} />
   const links = mine.data.filter((l) => l.activo !== false && l.anio === anio)
   const link = links.find((l) => l.id === lid) || links[0]
-  const label = (l) => `${courses.data.find((c) => c.id === l.cursoId)?.nombre || l.cursoId} · ${subjects.data.find((s) => s.id === l.asignaturaId)?.nombre || l.asignaturaId}`
+  const label = (l) => `${nombreCurso(courses.data, l.cursoId)} · ${subjects.data.find((s) => s.id === l.asignaturaId)?.nombre || l.asignaturaId}`
   return (
     <>
       <header className="hero"><h1>Mis materias</h1></header>
