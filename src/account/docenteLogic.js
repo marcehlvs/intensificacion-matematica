@@ -36,6 +36,17 @@ export function parseSueltas(text) {
   return { value: parsed.map((p) => p.value), error: '' }
 }
 
+// Notas parciales cargadas de a una por casillero. Los vacíos se ignoran.
+export { MAX_GRADES }
+export const MIN_CASILLEROS = 5
+export function parseCeldas(celdas = []) {
+  const parsed = celdas.map(parseNota)
+  if (parsed.some((p) => p.error)) return { value: [], error: 'Cada parcial va de 0 a 10, una nota por casillero.' }
+  return { value: parsed.filter((p) => p.value != null).map((p) => p.value), error: '' }
+}
+// Cuántos casilleros mostrar: los de quien más parciales tiene, con un mínimo y un máximo.
+export const casilleros = (cantidades = [], pedidos = 0) => Math.min(MAX_GRADES, Math.max(MIN_CASILLEROS, pedidos, ...cantidades))
+
 // Los dos documentos de un alumno en un cuatrimestre (se guardan juntos): notasMateria y notasFinales. La nota final se
 // guarda como la calificación «a mano» del cuatrimestre (gana sobre el promedio). Conserva lo que ya tenía (notas
 // sueltas y observación, salvo que se pasen sueltas nuevas en «g»). «partial» es la copia de las sueltas que puede ver el

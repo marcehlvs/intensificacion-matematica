@@ -1384,6 +1384,21 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
   .grilla .nombre { left: 28px; min-width: 104px; max-width: 120px; font-size: var(--fs-xs); }
 }
 
+/* Parciales: un casillero por nota; «corte» separa un cuatrimestre del otro. */
+.grilla thead th.parcial { min-width: 44px; padding: var(--s-2) 0; }
+.grilla td.parcial input { min-width: 44px; padding: 0; font-variant-numeric: tabular-nums; }
+.grilla thead th.prom, .grilla td.calc.prom { min-width: 48px; padding: 0 var(--s-1); }
+.grilla thead th.valoracion { min-width: 72px; padding: var(--s-2) var(--s-1); }
+.grilla td.valoracion select { min-width: 72px; padding: 0 var(--s-1); }
+.grilla .corte { border-left: 3px solid var(--primary); }
+.grilla input[aria-invalid='true'] { color: var(--no); background: var(--no-bg); }
+
+/* Selector de cuatrimestre: opciones a la vista, sin desplegable. */
+.segmented { display: flex; gap: var(--s-1); justify-self: center; width: 100%; max-width: 640px; padding: var(--s-1); box-sizing: border-box; background: var(--surface-3); border-radius: var(--r-pill); }
+.segmented button { flex: 1; min-height: var(--tap); padding: 0 var(--s-2); font: inherit; font-size: var(--fs-sm); font-weight: 600; color: var(--text-muted); background: transparent; border: 0; border-radius: var(--r-pill); cursor: pointer; }
+.segmented button[aria-pressed='true'] { color: var(--primary); background: var(--surface); box-shadow: var(--sh-1); }
+.segmented button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+
 /* ---------- Tu año en nuestra escuela (historias) ---------- */
 .anio { position: relative; display: flex; flex-direction: column; gap: var(--s-4); min-height: min(70vh, 560px); padding: var(--s-5); color: var(--on-hero); background: linear-gradient(160deg, var(--hero-from), var(--hero-to)); border-radius: var(--r-xl); box-shadow: var(--sh-3); overflow: hidden; }
 .anio-barras { display: flex; gap: var(--s-1); margin: 0; padding: 0; list-style: none; position: relative; z-index: 2; }

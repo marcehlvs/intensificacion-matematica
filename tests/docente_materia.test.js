@@ -1,7 +1,7 @@
 // Docente de una materia: periodos estándar, nota final y valoración, y faltas de su materia (no van al boletín).
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { standardPeriods, missingPeriods, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria, totalFaltasMateria, subjectAbsenceId } from '../src/account/docenteLogic'
+import { standardPeriods, missingPeriods, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria, totalFaltasMateria, subjectAbsenceId , parseCeldas, casilleros } from '../src/account/docenteLogic'
 import { docentesDelCurso } from '../src/account/estructuraLogic'
 import { checkPeriod } from '../src/account/periodosLogic'
 
@@ -102,5 +102,18 @@ describe('reglas (texto)', () => {
   })
   it('la pantalla del docente escribe notas de a un alumno por lote', () => {
     expect(read('../src/firebase/backend.js')).toContain("batch.set(doc(db, 'notasFinales', id)")
+  })
+})
+
+describe('parciales por casillero', () => {
+  it('ignora los vacíos, acepta coma y rechaza dos notas en un casillero', () => {
+    expect(parseCeldas(['7', '', '8,5']).value).toEqual([7, 8.5])
+    expect(parseCeldas(['7 8']).error).not.toBe('')
+    expect(parseCeldas(['11']).error).not.toBe('')
+  })
+  it('muestra al menos cinco casilleros y no pasa del máximo', () => {
+    expect(casilleros([])).toBe(5)
+    expect(casilleros([2, 7])).toBe(7)
+    expect(casilleros([], 30)).toBe(20)
   })
 })

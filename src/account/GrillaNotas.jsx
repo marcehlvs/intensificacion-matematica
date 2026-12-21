@@ -6,7 +6,7 @@ import { repartirPegado, esPegadoMultiple, opcionDe, filaVecina } from './grilla
 
 const EDITABLES = ['input', 'select']
 
-export default function GrillaNotas({ titulo, columnas, filas, valores, onCambio, deshabilitada = () => false, celda, grupos }) {
+export default function GrillaNotas({ titulo, columnas, filas, valores, onCambio, deshabilitada = () => false, celda, grupos, invalida = () => false }) {
   const cols = useMemo(() => columnas.filter((c) => EDITABLES.includes(c.tipo)), [columnas])
   const claves = cols.map((c) => c.clave)
   const ids = filas.map((f) => f.id)
@@ -39,13 +39,13 @@ export default function GrillaNotas({ titulo, columnas, filas, valores, onCambio
           {grupos && (
             <tr className="grupos">
               <th colSpan={2} />
-              {grupos.map((g) => <th key={g.titulo} colSpan={g.span} scope="colgroup">{g.titulo}</th>)}
+              {grupos.map((g, i) => <th key={i} colSpan={g.span} scope="colgroup" className={g.clase}>{g.titulo}</th>)}
             </tr>
           )}
           <tr>
             <th scope="col" className="n">N.º</th>
             <th scope="col" className="nombre">Alumno</th>
-            {columnas.map((c) => <th key={c.clave} scope="col" className={c.ancha ? 'ancha' : undefined} title={c.ayuda}>{c.titulo}</th>)}
+            {columnas.map((c) => <th key={c.clave} scope="col" className={[c.ancha && 'ancha', c.clase].filter(Boolean).join(' ') || undefined} title={c.ayuda}>{c.titulo}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -54,11 +54,11 @@ export default function GrillaNotas({ titulo, columnas, filas, valores, onCambio
               <td className="n">{i + 1}</td>
               <th scope="row" className="nombre">{f.nombre}{f.etiqueta}</th>
               {columnas.map((c) => {
-                if (!EDITABLES.includes(c.tipo)) return <td key={c.clave} className="calc">{celda(f.id, c)}</td>
+                if (!EDITABLES.includes(c.tipo)) return <td key={c.clave} className={`calc ${c.clase || ''}`}>{celda(f.id, c)}</td>
                 if (off(f.id, c.clave)) return <td key={c.clave} className="off" aria-label={`${c.titulo}: no corresponde`}><span aria-hidden="true">·</span></td>
-                const comun = { 'data-celda': `${i}|${c.clave}`, 'aria-label': `${c.titulo}: ${f.nombreTexto || f.id}`, value: valores[f.id]?.[c.clave] ?? '' }
+                const comun = { 'data-celda': `${i}|${c.clave}`, 'aria-label': `${c.etiquetaAria || c.titulo}: ${f.nombreTexto || f.id}`, 'aria-invalid': invalida(f.id, c.clave) || undefined, value: valores[f.id]?.[c.clave] ?? '' }
                 return (
-                  <td key={c.clave} className={c.ancha ? 'ancha' : undefined}>
+                  <td key={c.clave} className={[c.ancha && 'ancha', c.clase].filter(Boolean).join(' ') || undefined}>
                     {c.tipo === 'select'
                       ? <select {...comun} onChange={(e) => onCambio(f.id, c.clave, e.target.value)} onKeyDown={(e) => teclas(e, i, c.clave)}>{c.opciones.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
                       : <input type="text" inputMode={c.inputMode || 'decimal'} autoComplete="off" {...comun} onChange={(e) => onCambio(f.id, c.clave, e.target.value)} onKeyDown={(e) => teclas(e, i, c.clave)} onPaste={(e) => pegar(e, i, c.clave)} />}

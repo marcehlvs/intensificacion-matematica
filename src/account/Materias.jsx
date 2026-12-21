@@ -8,7 +8,7 @@ import { useLoad, Status } from './common'
 import { currentYear, alumnosDeMateria, esRecursanteEnPlantel } from './estructuraLogic'
 import { ESTADOS, dayOfWeek, resumenEstados, fraccion } from './faltasLogic'
 import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
-import { VALORACIONES, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria, anualDocs, finalCalculada, debe1, debe2, CAMPOS_INTENSIFICACION } from './docenteLogic'
+import { VALORACIONES, cuatrimestres, parseNota, parseCeldas, casilleros, MAX_GRADES, noteDocs, noteDocId, faltaMateria, anualDocs, finalCalculada, debe1, debe2, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import { estadoNota, estadoLabel, chipTone } from './aprobacionNotas'
 import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
 import { PedidosDocente } from './Pedidos'
@@ -44,9 +44,10 @@ function useRoster(link, anio, load, extraKey = '') {
 
 function Notas({ link, anio, periods }) {
   const terms = cuatrimestres(periods, anio)
-  const [pid, setPid] = useState('')
-  const periodo = terms.find((p) => p.id === pid) || terms[0]
+  const [vista, setVista] = useState('ambos')
   const [rows, setRows] = useState({})
+  const [base, setBase] = useState({}) // lo guardado: solo se vuelve a guardar lo que cambió
+  const [extra, setExtra] = useState(0)
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
   const { data, error } = useRoster(link, anio, async (b, alumnos) => {
@@ -55,100 +56,117 @@ function Notas({ link, anio, periods }) {
     const [prev, finals] = terms.length ? await Promise.all([b.getNotasMateria(ids), b.getNotasFinales(ids)]) : [{}, {}]
     return { prev, finals }
   })
+  const idDe = (p, uid) => noteDocId(p, link.cursoId, link.asignaturaId, uid)
   useEffect(() => {
-    if (!data || !periodo) return
-    setRows(Object.fromEntries(data.alumnos.map((a) => {
-      const prev = data.prev[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
-      return [a.uid, { sueltas: (prev?.g || []).map(fmt).join(' '), nota: prev?.manual != null ? fmt(prev.manual) : '', valoracion: prev?.valoracion || '' }]
-    })))
+    if (!data) return
+    const inicial = Object.fromEntries(data.alumnos.map((a) => [a.uid, Object.fromEntries(terms.flatMap((p, t) => {
+      const prev = data.prev[idDe(p, a.uid)]
+      return [[`${t}_nota`, prev?.manual != null ? fmt(prev.manual) : ''], [`${t}_val`, prev?.valoracion || ''], ...(prev?.g || []).map((n, i) => [`${t}_p${i}`, fmt(n)])]
+    }))]))
+    setRows(inicial)
+    setBase(inicial)
     setNote(null)
-  }, [data, periodo?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data]) // eslint-disable-line react-hooks/exhaustive-deps
   if (error) return <Notice tone="error">{BAD}</Notice>
   if (!terms.length) return <Notice tone="info">Todavía no están creados los cuatrimestres de {anio}. Los crea el docente principal en Estructura → Por curso.</Notice>
   if (!data) return <Skeleton rows={4} />
   if (!data.hasPlantel || !data.alumnos.length) return <Notice tone="info">Todavía no hay alumnos en el listado de este curso para {anio}. Lo arma el docente principal en Estructura.</Notice>
+
+  const n = casilleros(data.alumnos.flatMap((a) => terms.map((p) => data.prev[idDe(p, a.uid)]?.g?.length || 0)), extra)
+  const indices = Array.from({ length: n }, (_, i) => i)
+  const parciales = (uid, t) => indices.map((i) => rows[uid]?.[`${t}_p${i}`] || '')
+  const cambiado = (uid, t) => Object.keys({ ...rows[uid], ...base[uid] })
+    .some((k) => k.startsWith(`${t}_`) && (rows[uid]?.[k] || '') !== (base[uid]?.[k] || ''))
+  const pendientes = data.alumnos.flatMap((a) => terms.map((p, t) => ({ a, p, t }))).filter(({ a, t }) => cambiado(a.uid, t))
   const set = (uid, patch) => { setNote(null); setRows((r) => ({ ...r, [uid]: { ...r[uid], ...patch } })) }
+
   const save = async () => {
+    if (!pendientes.length) return setNote({ tone: 'info', text: 'No hay cambios para guardar.' })
     const docs = []
-    for (const a of data.alumnos) {
-      const r = rows[a.uid]
-      if (!r) continue
-      const { value, error: e1 } = parseNota(r.nota)
-      if (e1) return setNote({ tone: 'error', text: `${a.nombre}: ${e1}` })
-      const { value: g, error: e2 } = parseSueltas(r.sueltas)
-      if (e2) return setNote({ tone: 'error', text: `${a.nombre}: ${e2}` })
-      const prev = data.prev[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
-      const out = noteDocs({ periodo, periods, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid: a.uid, nota: value, valoracion: r.valoracion, g, prev })
-      if (out.error) return setNote({ tone: 'error', text: `${a.nombre}: ${out.error}` })
-      docs.push(out)
+    for (const { a, p, t } of pendientes) {
+      const falla = (text) => setNote({ tone: 'error', text: `${a.nombre}, ${p.nombre}: ${text}` })
+      const { value, error: e1 } = parseNota(rows[a.uid][`${t}_nota`])
+      if (e1) return falla(e1)
+      const { value: g, error: e2 } = parseCeldas(parciales(a.uid, t))
+      if (e2) return falla(e2)
+      const out = noteDocs({ periodo: p, periods, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid: a.uid, nota: value, valoracion: rows[a.uid][`${t}_val`], g, prev: data.prev[idDe(p, a.uid)] })
+      if (out.error) return falla(out.error)
+      docs.push({ id: idDe(p, a.uid), ...out })
     }
     setBusy(true); setNote(null)
     try {
       const b = await backend()
-      await Promise.all(docs.map((d) => b.saveNotaAlumno(d.note, d.final, d.partial))) // un lote por alumno
-      // Lo recién guardado pasa a ser lo «anterior», para que cambiar de cuatrimestre no muestre datos viejos.
-      for (const d of docs) {
-        const id = noteDocId(periodo, link.cursoId, link.asignaturaId, d.note.uid)
-        data.prev[id] = d.note
-        data.finals[id] = d.final
-      }
+      await Promise.all(docs.map((d) => b.saveNotaAlumno(d.note, d.final, d.partial))) // un lote por alumno y cuatrimestre
+      for (const d of docs) { data.prev[d.id] = d.note; data.finals[d.id] = d.final }
       // Si el alumno ya tenía nota del año, se recalcula con la calificación nueva.
       const anual = periods.find((p) => p.anio === anio && p.tipo === 'anual' && p.activo !== false)
       if (anual) {
-        const nuevos = docs.map((d) => {
-          const uid = d.note.uid
-          const id = noteDocId(anual, link.cursoId, link.asignaturaId, uid)
+        const nuevos = [...new Set(docs.map((d) => d.note.uid))].map((uid) => {
+          const id = idDe(anual, uid)
           if (!data.prev[id]) return null
-          const [c1, c2] = terms.map((p) => data.finals[noteDocId(p, link.cursoId, link.asignaturaId, uid)]?.nota ?? null)
+          const [c1, c2] = terms.map((p) => data.finals[idDe(p, uid)]?.nota ?? null)
           const out = anualDocs({ periodo: anual, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid, c1, c2, values: data.prev[id], manual: data.prev[id].manual ?? null, prev: data.prev[id], prevFinal: data.finals[id] })
           return out.changed ? { id, ...out } : null
         }).filter(Boolean)
         await Promise.all(nuevos.map((d) => b.saveNotaAlumno(d.note, d.final, d.partial)))
         for (const d of nuevos) { data.prev[d.id] = d.note; data.finals[d.id] = d.final }
       }
+      setBase(rows)
       setNote({ tone: 'success', text: 'Notas guardadas.' })
     } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
     setBusy(false)
   }
-  const conDatos = data.alumnos.filter((a) => {
-    const r = rows[a.uid]
-    return r && (String(r.nota || '').trim() || String(r.sueltas || '').trim() || r.valoracion)
-  }).length
+
+  const visibles = terms.map((p, t) => ({ p, t })).filter(({ p }) => vista === 'ambos' || vista === p.id)
+  const juntos = visibles.length > 1
+  const valoraciones = juntos ? VALORACIONES.map(([id]) => [id, id || '—']) : VALORACIONES
+  const columnas = visibles.flatMap(({ p, t }, orden) => {
+    const corte = orden > 0 ? 'corte' : ''
+    return [
+      ...indices.map((i) => ({ clave: `${t}_p${i}`, titulo: String(i + 1), etiquetaAria: `${p.nombre}, parcial ${i + 1}`, tipo: 'input', clase: `parcial ${i === 0 ? corte : ''}` })),
+      { clave: `${t}_prom`, titulo: 'Prom.', tipo: 'calc', t, clase: 'prom' },
+      { clave: `${t}_val`, titulo: 'Valoración', etiquetaAria: `${p.nombre}, valoración`, tipo: 'select', opciones: valoraciones, clase: 'valoracion' },
+      { clave: `${t}_nota`, titulo: 'Final', etiquetaAria: `${p.nombre}, nota final`, tipo: 'input', ayuda: 'De 0 a 10. Si la dejás vacía, usa el promedio de parciales', clase: 'parcial' },
+      { clave: `${t}_estado`, titulo: 'Estado', tipo: 'calc', t },
+    ]
+  })
+  const grupos = visibles.flatMap(({ p }, orden) => [
+    { titulo: `${p.nombre}: parciales`, span: n, clase: orden > 0 ? 'corte' : undefined },
+    { titulo: p.nombre, span: 4 },
+  ])
+  const estadoDe = (uid, t) => estadoNota(data.finals[idDe(terms[t], uid)])
+
   return (
     <>
-      <label className="field"><span>Cuatrimestre</span>
-        <select value={periodo.id} onChange={(e) => setPid(e.target.value)}>{terms.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select>
-      </label>
-      <p className="qpts">Cargá parciales, valoración y nota final. Si dejás vacía la final, usa el promedio de parciales. El preceptor aprueba la final para el boletín.</p>
-      <GrillaNotas titulo="Planilla de notas" valores={rows} onCambio={(uid, k, v) => set(uid, { [k]: v })}
-        columnas={[
-          { clave: 'sueltas', titulo: 'Parciales (ej.: 7 8,5 6)', tipo: 'input', inputMode: 'text', ancha: true },
-          { clave: 'promedio', titulo: 'Promedio', tipo: 'calc' },
-          { clave: 'valoracion', titulo: 'Valoración', tipo: 'select', opciones: VALORACIONES },
-          { clave: 'nota', titulo: 'Final (0–10)', tipo: 'input', ayuda: 'Si la dejás vacía, usa el promedio de parciales' },
-          { clave: 'estado', titulo: 'Estado', tipo: 'calc' },
-        ]}
+      <div className="segmented" role="group" aria-label="Cuatrimestre">
+        {[...terms.map((p) => [p.id, p.nombre]), ...(terms.length > 1 ? [['ambos', 'Los dos']] : [])].map(([id, text]) => (
+          <button key={id} type="button" aria-pressed={vista === id || (terms.length === 1)} onClick={() => setVista(id)}>{text}</button>
+        ))}
+      </div>
+      <p className="qpts">Cargá una nota por casillero, la valoración y la final. Si dejás vacía la final, usa el promedio de parciales. El preceptor aprueba la final para el boletín.</p>
+      <GrillaNotas titulo="Planilla de notas" valores={rows} onCambio={(uid, k, v) => set(uid, { [k]: v })} grupos={grupos} columnas={columnas}
+        invalida={(uid, k) => !k.endsWith('_val') && !!parseNota(rows[uid]?.[k]).error}
         filas={data.alumnos.map((a) => {
-          const e = estadoNota(data.finals[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)])
-          return { id: a.uid, nombre: a.nombre, nombreTexto: a.nombre, clase: e === 'revisar' ? 'is-review' : e === 'aprobada' ? 'is-ok' : undefined,
+          const estados = visibles.map(({ t }) => estadoDe(a.uid, t))
+          return { id: a.uid, nombre: a.nombre, nombreTexto: a.nombre, clase: estados.includes('revisar') ? 'is-review' : estados.every((e) => e === 'aprobada') ? 'is-ok' : undefined,
             etiqueta: esRecursanteEnPlantel(a) ? <> <span className="status-chip tag">Recursante</span></> : null }
         })}
         celda={(uid, col) => {
-          if (col.clave === 'promedio') {
-            const g = parseSueltas(rows[uid]?.sueltas || '')
+          if (col.clave.endsWith('_prom')) {
+            const g = parseCeldas(parciales(uid, col.t))
             const m = g.error ? null : promedio(g.value)
             return m == null ? '—' : fmt(m)
           }
-          const f = data.finals[noteDocId(periodo, link.cursoId, link.asignaturaId, uid)]
-          const e = estadoNota(f)
+          const e = estadoDe(uid, col.t)
           return e === 'sin' ? '—' : <span className={`status-chip${chipTone(e) ? ` ${chipTone(e)}` : ''}`}>{estadoLabel(e)}</span>
         }} />
-      {data.alumnos.map((a) => {
-        const f = data.finals[noteDocId(periodo, link.cursoId, link.asignaturaId, a.uid)]
-        return estadoNota(f) === 'revisar' && f?.aviso ? <Notice key={a.uid} tone="warn">{a.nombre}: el preceptor pide revisar. {f.aviso}</Notice> : null
-      })}
-      <p className="qpts">Con Enter o las flechas bajás al alumno siguiente. Podés copiar una columna de Excel y pegarla acá. Si cambiás una nota aprobada, vuelve a «Cargada» para una nueva aprobación.</p>
-      <BarraGuardar resumen={`${conDatos} de ${data.alumnos.length} alumnos con carga`} note={note} busy={busy} onSave={save} label="Guardar notas" regionLabel="Guardar notas" />
+      {n < MAX_GRADES && <div><button type="button" className="btn small ghost" onClick={() => setExtra(n + 1)}>Agregar casillero de parcial</button></div>}
+      {data.alumnos.flatMap((a) => terms.map((p) => {
+        const f = data.finals[idDe(p, a.uid)]
+        return estadoNota(f) === 'revisar' && f?.aviso ? <Notice key={`${a.uid}-${p.id}`} tone="warn">{a.nombre}, {p.nombre}: el preceptor pide revisar. {f.aviso}</Notice> : null
+      }))}
+      <p className="qpts">Con Enter o las flechas bajás al alumno siguiente. Podés copiar celdas de Excel y pegarlas acá. Si cambiás una nota aprobada, vuelve a «Cargada» para una nueva aprobación.</p>
+      <BarraGuardar resumen={pendientes.length ? `Cambios sin guardar: ${pendientes.length}` : 'Sin cambios pendientes'} note={note} busy={busy} onSave={save} label="Guardar notas" regionLabel="Guardar notas" />
     </>
   )
 }
