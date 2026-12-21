@@ -21,11 +21,11 @@ export function dibujarTarjeta({ anio, nombre = '', lineas = [] }) {
   canvas.height = H
   const ctx = canvas.getContext('2d')
   const g = ctx.createLinearGradient(0, 0, W, H)
-  g.addColorStop(0, '#1d252d')
-  g.addColorStop(1, '#14594a')
+  g.addColorStop(0, '#14504a')
+  g.addColorStop(1, '#1f7a60')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, W, H)
-  ctx.fillStyle = '#7fe0bd'
+  ctx.fillStyle = '#c4f7e3'
   ctx.fillRect(80, 150, 160, 12)
   ctx.fillStyle = '#ffffff'
   ctx.textBaseline = 'alphabetic'
@@ -33,7 +33,7 @@ export function dibujarTarjeta({ anio, nombre = '', lineas = [] }) {
   let y = 270
   for (const l of partirTexto(ctx, 'Tu año en nuestra escuela', W - 160)) { ctx.fillText(l, 80, y); y += 96 }
   ctx.font = '600 52px "Figtree", system-ui, sans-serif'
-  ctx.fillStyle = '#7fe0bd'
+  ctx.fillStyle = '#c4f7e3'
   ctx.fillText(String(anio), 80, y + 10)
   y += 90
   if (nombre) { ctx.fillStyle = '#ffffff'; ctx.font = '500 44px "Figtree", system-ui, sans-serif'; ctx.fillText(nombre, 80, y); y += 70 }
@@ -41,7 +41,7 @@ export function dibujarTarjeta({ anio, nombre = '', lineas = [] }) {
   ctx.fillStyle = '#ffffff'
   ctx.font = '600 56px "Figtree", system-ui, sans-serif'
   for (const texto of lineas.slice(0, 6)) {
-    ctx.fillStyle = '#7fe0bd'
+    ctx.fillStyle = '#c4f7e3'
     ctx.fillText('★', 80, y)
     ctx.fillStyle = '#ffffff'
     for (const l of partirTexto(ctx, texto, W - 260)) { ctx.fillText(l, 150, y); y += 68 }

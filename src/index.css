@@ -1409,12 +1409,13 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .grilla input[aria-invalid='true'] { color: var(--no); background: var(--no-bg); }
 
 /* ---------- Tu año en nuestra escuela (historias) ---------- */
-.anio { position: relative; display: flex; flex-direction: column; gap: var(--s-4); min-height: min(70vh, 560px); padding: var(--s-5); --accent: #7fe0bd; color: var(--on-hero); background: linear-gradient(160deg, #1d252d 35%, #14594a); border-radius: var(--r-xl); box-shadow: var(--sh-3); overflow: hidden; }
+.anio { position: relative; display: flex; flex-direction: column; gap: var(--s-4); min-height: min(70vh, 560px); padding: var(--s-5); --accent: #c4f7e3; color: var(--on-hero); background: linear-gradient(160deg, #14504a, #1f7a60); border-radius: var(--r-xl); box-shadow: var(--sh-3); overflow: hidden; }
 .anio-barras { display: flex; gap: var(--s-1); margin: 0; padding: 0; list-style: none; position: relative; z-index: 2; }
 .anio-barras li { flex: 1; height: 4px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .3); }
 .anio-barras li.hecha, .anio-barras li.actual { background: var(--accent); }
 .anio-historia { position: relative; z-index: 2; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--s-3); padding: var(--s-4) var(--s-1); pointer-events: none; }
 .anio-historia > * { pointer-events: auto; }
+.anio-avatar { width: min(100%, 320px); border: 3px solid var(--accent); border-radius: var(--r-lg); overflow: hidden; }
 .anio-titulo { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
 .anio-grande { margin: 0; font-family: var(--font-display); font-size: clamp(2.5rem, 1.5rem + 6vw, 4.5rem); line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; overflow-wrap: anywhere; text-wrap: balance; }
 .anio-detalle { margin: 0; font-size: var(--fs-xl); max-width: 32ch; }

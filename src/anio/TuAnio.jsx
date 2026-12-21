@@ -10,6 +10,7 @@ import { GROUPS } from '../account/groups'
 import { allowedGroups } from '../account/access'
 import { termReport } from '../account/progressData'
 import { loadReward, characterOf, stagesOf } from '../avatar/rewards'
+import { Art } from '../avatar/AvatarCard'
 import { VIDEOS_TEMAS } from '../video/temasData'
 import { estaVisto } from '../video/visto'
 import { construirHistorias, resumenIntensificacion, tuAnioVisible } from './anioLogic'
@@ -64,7 +65,7 @@ function Compartir({ historias, nombre, anio }) {
   )
 }
 
-function Historias({ historias, nombre, anio }) {
+function Historias({ historias, nombre, anio, reward }) {
   const [i, setI] = useState(0)
   const ultima = historias.length - 1
   const ir = useCallback((d) => setI((v) => Math.min(ultima, Math.max(0, v + d))), [ultima])
@@ -81,6 +82,7 @@ function Historias({ historias, nombre, anio }) {
       </ol>
       <section key={h.id} className="anio-historia" aria-live="polite">
         <h2 className="anio-titulo">{h.titulo}</h2>
+        {h.kind === 'avatar' && <div className="anio-avatar"><Art stage={Math.min(8, reward.etapa)} reward={reward} /></div>}
         <Grande texto={h.grande} />
         <p className="anio-detalle">{h.detalle}</p>
         {h.kind === 'cierre' && <Compartir historias={historias} nombre={nombre} anio={anio} />}
@@ -94,6 +96,10 @@ function Historias({ historias, nombre, anio }) {
     </div>
   )
 }
+
+const terminosDe = (profile) => { const p = allowedGroups(profile); return GROUPS.filter((g) => p.has(g.id)).flatMap((g) => g.terms) }
+// Etapa más alta ganada por el alumno entre sus actividades.
+const avatarEtapa = (profile) => Math.max(0, ...terminosDe(profile).flatMap((t) => t.activities.map((a) => loadReward(a.id).best || 0)))
 
 function Resumen({ uid, profile }) {
   const anio = anioActivo()
@@ -109,11 +115,9 @@ function Resumen({ uid, profile }) {
 
   const historias = useMemo(() => {
     if (!progreso.data) return []
-    const permitidos = allowedGroups(profile)
-    const terms = GROUPS.filter((g) => permitidos.has(g.id)).flatMap((g) => g.terms)
+    const terms = terminosDe(profile)
     const intensificacion = resumenIntensificacion(terms.map((t) => termReport(t, progreso.data)))
-    const rewards = terms.flatMap((t) => t.activities.map((a) => loadReward(a.id)))
-    const etapa = Math.max(0, ...rewards.map((r) => r.best || 0))
+    const etapa = avatarEtapa(profile)
     const base = loadReward('')
     const avatar = { nombre: characterOf(base.character).name, etapa, etapas: stagesOf(base).length }
     const videos = VIDEOS_TEMAS.filter((v) => v.visible && estaVisto(v.id)).length
@@ -122,7 +126,7 @@ function Resumen({ uid, profile }) {
 
   if (progreso.error) return <><Notice tone="error">No se pudo armar tu resumen. Revisá la conexión e intentá de nuevo.</Notice><button type="button" className="btn" onClick={() => setIntento((v) => v + 1)}>Reintentar</button></>
   if (!progreso.data || mini.status === 'loading') return <Skeleton rows={4} label="Armando tu año…" />
-  return <Historias historias={historias} nombre={(profile.name || '').split(' ')[0]} anio={anio} />
+  return <Historias historias={historias} reward={{ ...loadReward(''), etapa: avatarEtapa(profile) }} nombre={(profile.name || '').split(' ')[0]} anio={anio} />
 }
 
 export default function TuAnio() {
