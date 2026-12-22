@@ -157,3 +157,15 @@ describe('la nota que sale al boletín', () => {
     expect(finalCalculada(3, 2, { dic1: 4 })).toBe(null)
   })
 })
+
+describe('tablero de avance', () => {
+  it('lista cada materia activa del ciclo, con o sin planilla', async () => {
+    const { tablero } = await import('../src/account/planillaLogic')
+    const link = (asignaturaId, o = {}) => ({ anio: '2026', cursoId: 'c', asignaturaId, docenteUid: 'd', activo: true, ...o })
+    const filas = tablero({
+      anio: '2026', instancia: 'dic', links: [link('mat'), link('len', { docenteUid: null }), link('his', { activo: false }), link('geo', { anio: '2025' })],
+      planillas: [{ anio: '2026', instancia: 'dic', cursoId: 'c', asignaturaId: 'mat', estado: 'completa' }],
+    })
+    expect(filas.map((f) => [f.asignaturaId, f.estado, f.sinDocente])).toEqual([['mat', 'completa', false], ['len', 'sin', true]])
+  })
+})

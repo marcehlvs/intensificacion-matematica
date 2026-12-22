@@ -10,7 +10,7 @@ import { alumnosDeMateria, nombreCurso, courseLabel } from './estructuraLogic'
 import { cuatrimestres, noteDocId, debe1, debe2, anualDocs, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import {
   RESULTADOS, INSTANCIAS, instanciaLabel, estadoLabel, planillaId, temasPorCuatrimestre, filaDeAlumno, filaVacia, sumarAlumnos, completarFilas, normalizarPendientes,
-  errorPlanilla, faltantesParaEnviar, cambiosAlBoletin, campoLabel, docentePuedeEditar, habilitada, filasParaExportar, planillaHtml, aprobadasSinVer, devueltasSinVer, MAX_FILAS, MAX_MOTIVO,
+  errorPlanilla, faltantesParaEnviar, cambiosAlBoletin, campoLabel, docentePuedeEditar, habilitada, tablero, ESTADOS_TABLERO, filasParaExportar, planillaHtml, aprobadasSinVer, devueltasSinVer, MAX_FILAS, MAX_MOTIVO,
 } from './planillaLogic'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
@@ -370,11 +370,54 @@ export function HabilitarPlanillas() {
   )
 }
 
+// ---------- Tablero de avance (preceptor y directivo) ----------
+function Tablero({ links, planillas, cursos, subjects }) {
+  const anio = anioActivo()
+  const [instancia, setInstancia] = useState('dic')
+  const nombre = (f) => subjects.find((s) => s.id === f.asignaturaId)?.nombre || f.asignaturaId
+  const filas = tablero({ anio, instancia, links, planillas })
+  const grupos = cursos.map((c) => ({ curso: c, filas: filas.filter((f) => f.cursoId === c.id).sort((a, b) => nombre(a).localeCompare(nombre(b), 'es')) }))
+    .filter((g) => g.filas.length > 0).sort((a, b) => courseLabel(a.curso).localeCompare(courseLabel(b.curso), 'es'))
+  const visibles = grupos.flatMap((g) => g.filas)
+  return (
+    <section className="card" aria-labelledby="tablero-planillas">
+      <h2 className="h3" id="tablero-planillas">Avance de planillas {anio}</h2>
+      <div className="tabs" role="group" aria-label="Instancia">
+        {INSTANCIAS.map((i) => <button key={i.id} type="button" aria-pressed={instancia === i.id} onClick={() => setInstancia(i.id)}>{i.label}</button>)}
+      </div>
+      {visibles.length === 0 ? <Notice tone="info">No hay materias cargadas para {anio}. Se asignan en Estructura.</Notice> : (
+        <>
+          <ul className="tab-resumen">
+            {ESTADOS_TABLERO.map((e) => <li key={e.id}><strong>{visibles.filter((f) => f.estado === e.id).length}</strong><span className={`status-chip${e.tono}`}>{e.label}</span></li>)}
+          </ul>
+          {grupos.map((g) => (
+            <div key={g.curso.id}>
+              {grupos.length > 1 && <h3 className="h3 tab-curso">{courseLabel(g.curso)}</h3>}
+              <ul className="tab-lista">
+                {g.filas.map((f) => {
+                  const e = ESTADOS_TABLERO.find((x) => x.id === f.estado)
+                  return (
+                    <li key={f.asignaturaId}>
+                      <span>{nombre(f)}{f.sinDocente && <small className="qpts"> Sin docente asignado</small>}</span>
+                      <span className={`status-chip${e.tono}`}>{e.label}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
+        </>
+      )}
+    </section>
+  )
+}
+
 // ---------- Preceptor ----------
 export function PlanillasPreceptor({ course }) {
   const { user } = useAccount()
   const lista = useLoad('listPlanillasPreceptor', user?.uid)
   const subjects = useLoad('listAsignaturas')
+  const materias = useLoad('listMateriasDeCurso', course.id)
   const [abierta, setAbierta] = useState('')
   const [motivo, setMotivo] = useState('')
   const [busy, setBusy] = useState(false)
@@ -395,6 +438,9 @@ export function PlanillasPreceptor({ course }) {
   return (
     <>
       <HabilitarPlanillas />
+      {materias.data
+        ? <Tablero links={materias.data} planillas={lista.data} cursos={[course]} subjects={subjects.data} />
+        : <Status error={materias.error} reload={materias.reload} rows={2} />}
       <p className="qpts">Acá llegan las planillas de intensificación que los docentes envían de {courseLabel(course)}. Revisalas y aprobalas, o devolvelas con el motivo.</p>
       {delCurso.length === 0 ? <Notice tone="info">Todavía no hay planillas de este curso.</Notice> : delCurso.map((p) => (
         <article key={p.id} className="card">
@@ -430,17 +476,23 @@ export function PlanillasDirectivo() {
   const lista = useLoad('listPlanillas')
   const cursos = useLoad('listCursos')
   const subjects = useLoad('listAsignaturas')
-  const todo = [lista, cursos, subjects]
+  const links = useLoad('listCursoAsignaturas')
+  const todo = [lista, cursos, subjects, links]
   const bad = todo.find((r) => !r.data)
+  // El tablero muestra el ciclo activo; la tabla, las planillas de ciclos anteriores.
+  const anteriores = bad ? [] : lista.data.filter((p) => p.anio !== String(anioActivo()))
   return (
     <>
       <HabilitarPlanillas />
-      {bad ? <Status error={bad.error} reload={() => todo.forEach((r) => r.reload())} /> : lista.data.length === 0 ? <Notice tone="info">Todavía no hay planillas cargadas.</Notice> : (
-        <div className="ptable-wrap" tabIndex={0} role="region" aria-label="Estado de las planillas">
+      {bad ? <Status error={bad.error} reload={() => todo.forEach((r) => r.reload())} /> : (
+        <Tablero links={links.data} planillas={lista.data} cursos={cursos.data} subjects={subjects.data} />
+      )}
+      {anteriores.length > 0 && (
+        <div className="ptable-wrap" tabIndex={0} role="region" aria-label="Planillas de ciclos anteriores">
           <table className="ptable">
             <thead><tr><th scope="col">Curso</th><th scope="col">Materia</th><th scope="col">Instancia</th><th scope="col">Estado</th></tr></thead>
             <tbody>
-              {[...lista.data].sort((a, b) => b.anio.localeCompare(a.anio) || a.cursoId.localeCompare(b.cursoId)).map((p) => (
+              {[...anteriores].sort((a, b) => b.anio.localeCompare(a.anio) || a.cursoId.localeCompare(b.cursoId)).map((p) => (
                 <tr key={p.id}>
                   <th scope="row">{nombreCurso(cursos.data, p.cursoId)}</th>
                   <td>{subjects.data.find((s) => s.id === p.asignaturaId)?.nombre || p.asignaturaId}</td>

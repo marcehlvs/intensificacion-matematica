@@ -226,6 +226,7 @@ const listAll = async (name) => (await getDocs(collection(db, name))).docs.map((
 export const listCursos = () => listAll('cursos')
 export const listAsignaturas = () => listAll('asignaturas')
 export const listCursoAsignaturas = () => listAll('cursoAsignaturas')
+export const listMateriasDeCurso = async (cursoId) => (await getDocs(query(collection(db, 'cursoAsignaturas'), where('cursoId', '==', cursoId)))).docs.map((d) => ({ id: d.id, ...d.data() }))
 export const listInscripciones = () => listAll('inscripciones')
 export const saveCurso = (id, { nivel, anio, seccion, turno, nombre, grupo, activo = true }) => setDoc(doc(db, 'cursos', id),
   { nivel, anio, seccion, turno, ...(nombre ? { nombre } : {}), ...(grupo ? { grupo } : {}), activo, at: serverTimestamp() })

@@ -157,3 +157,12 @@ describe('quién lee', () => {
     await assertFails(deleteDoc(doc(as('admin'), `planillas/${ID}`)))
   })
 })
+
+describe('materias del curso (tablero)', () => {
+  const delCurso = (uid) => getDocs(query(collection(as(uid), 'cursoAsignaturas'), where('cursoId', '==', C1)))
+  it('el preceptor del curso las lee; otro preceptor y la familia, no', async () => {
+    await assertSucceeds(delCurso('preceptor'))
+    await assertFails(delCurso('preceptor2'))
+    await assertFails(delCurso('familia'))
+  })
+})

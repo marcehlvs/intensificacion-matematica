@@ -1496,3 +1496,13 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .hab-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
 @media (max-width: 420px) { .hab-actions .btn { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .hab-switch, .hab-switch::before { transition: none; } }
+
+/* Tablero de avance de planillas */
+.tab-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: var(--s-2); list-style: none; margin: var(--s-4) 0; padding: 0; }
+.tab-resumen li { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); padding: var(--s-3); border: var(--bw) solid var(--border); border-radius: var(--r-md); }
+.tab-resumen strong { font-family: var(--font-display); font-size: var(--fs-xl); }
+.tab-curso { margin-top: var(--s-4); }
+.tab-lista { list-style: none; margin: 0; padding: 0; }
+.tab-lista li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--tap); padding: var(--s-2) 0; border-top: var(--bw) solid var(--border); }
+.tab-lista small { display: block; }
+.tab-lista .status-chip { flex: none; }

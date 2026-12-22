@@ -190,3 +190,18 @@ export function cambiosAlBoletin(p, estados = {}) {
 }
 
 export const campoLabel = (campo) => `${campo.startsWith('dic') ? 'Diciembre' : 'Febrero'}, ${campo.endsWith('1') ? '1.er' : '2.º'} cuatrimestre`
+
+// Tablero de avance: una fila por materia activa de cada curso, tenga o no planilla.
+export const ESTADOS_TABLERO = [
+  { id: 'sin', label: 'Sin iniciar', tono: '' }, { id: 'borrador', label: 'En preparación', tono: ' info' },
+  { id: 'completa', label: 'Enviada', tono: ' warn' }, { id: 'aprobada', label: 'Aprobada', tono: ' ok' },
+]
+export function tablero({ anio, instancia, links, planillas }) {
+  const estados = new Map(planillas.map((p) => [planillaId(p), p.estado]))
+  return links.filter((l) => l.anio === String(anio) && l.activo !== false).map((l) => ({
+    cursoId: l.cursoId,
+    asignaturaId: l.asignaturaId,
+    sinDocente: !l.docenteUid,
+    estado: estados.get(planillaId({ anio, instancia, cursoId: l.cursoId, asignaturaId: l.asignaturaId })) || 'sin',
+  }))
+}

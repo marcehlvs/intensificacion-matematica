@@ -830,6 +830,8 @@ service cloud.firestore {
           && d.at == request.time;
       }
       allow read: if isStaff()
+        // El preceptor lee las materias de sus cursos (tablero de planillas).
+        || (resource != null && isPreceptorOf(resource.data.cursoId))
         || (isVerified() && resource != null
           && (resource.data.docenteUid == request.auth.uid
             || exists(/databases/$(database)/documents/inscripciones/$(resource.data.anio + '_' + resource.data.cursoId + '_' + request.auth.uid))));
