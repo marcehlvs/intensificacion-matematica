@@ -1,6 +1,7 @@
 // Panel docente. Cinco solapas: Progreso y Notas (de quienes intensifican, con filtro), Planilla (de intensificación), Alumnos (registro de ingresos; la lista de alumnos esperados por email,
 // anterior al QR, va al final) y Ajustes (Ejercicios, Material, Roles, Estructura, Familias, Códigos, Aprobar familias e Historial).
 // Esta pantalla no protege nada por sí sola: el acceso a los datos lo controlan las reglas de Firestore.
+import { TITULO_ANIO } from '../anio/nombre'
 import { useState } from 'react'
 import Notice from '../shared/Notice'
 import Empty from '../shared/Empty'
@@ -312,7 +313,7 @@ function PrivateExams() {
 
 // Ajustes: lo que se toca de vez en cuando (ejercicios, material de examen y roles), agrupado en 3 áreas claras para no
 // mezclar el material de Intensificación con la gestión de la escuela ni el archivo.
-const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['aventura', 'Modo aventura'], ['tuanio', 'Tu año en la escuela'], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias'], ['historial', 'Historial'], ['respaldo', 'Copia de seguridad'], ['ciclo', 'Ciclo lectivo']]
+const SETTINGS = [['ejercicios', 'Ejercicios'], ['material', 'Material'], ['aventura', 'Modo aventura'], ['tuanio', TITULO_ANIO], ['roles', 'Roles'], ['estructura', 'Estructura'], ['familias', 'Familias'], ['codigos', 'Códigos de ingreso'], ['aprobar', 'Aprobar familias'], ['historial', 'Historial'], ['respaldo', 'Copia de seguridad'], ['ciclo', 'Ciclo lectivo']]
 const SETTINGS_AREAS = [
   ['escuela', 'Escuela', ['estructura', 'roles', 'codigos', 'aprobar', 'familias']],
   ['intensificacion', 'Intensificación', ['ejercicios', 'material', 'aventura', 'tuanio']],

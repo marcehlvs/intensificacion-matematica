@@ -1,4 +1,4 @@
-// «Tu año en nuestra escuela»: historias, interruptor y pantalla solo con lo que el alumno ya puede leer.
+// «Tu año en Matemática»: historias, interruptor y pantalla solo con lo que el alumno ya puede leer.
 import { describe, it, expect } from 'vitest'
 import fs from 'node:fs'
 import { faltaNumero, mejorNota, mejorAsistencia, resumenIntensificacion, construirHistorias, tuAnioVisible } from '../src/anio/anioLogic'
@@ -73,7 +73,7 @@ describe('interruptor', () => {
   })
   it('el administrador lo cambia desde Ajustes → Intensificación', () => {
     const src = leer('src/account/Teacher.jsx')
-    expect(src).toContain("['tuanio', 'Tu año en la escuela']")
+    expect(src).toContain("['tuanio', TITULO_ANIO]")
     expect(src).toContain('<TuAnioPanel />')
   })
   it('la dirección #/tu-anio está permitida para el alumno y la pantalla respeta el interruptor', () => {

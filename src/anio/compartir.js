@@ -3,6 +3,7 @@
 const W = 1080
 const H = 1350
 
+import { TITULO_ANIO } from './nombre'
 // Parte un texto en renglones que entren en «max» píxeles.
 export function partirTexto(ctx, texto, max) {
   const out = []
@@ -31,7 +32,7 @@ export function dibujarTarjeta({ anio, nombre = '', lineas = [] }) {
   ctx.textBaseline = 'alphabetic'
   ctx.font = '700 84px "Bricolage Grotesque", "Figtree", system-ui, sans-serif'
   let y = 270
-  for (const l of partirTexto(ctx, 'Tu año en nuestra escuela', W - 160)) { ctx.fillText(l, 80, y); y += 96 }
+  for (const l of partirTexto(ctx, TITULO_ANIO, W - 160)) { ctx.fillText(l, 80, y); y += 96 }
   ctx.font = '600 52px "Figtree", system-ui, sans-serif'
   ctx.fillStyle = '#c4f7e3'
   ctx.fillText(String(anio), 80, y + 10)
@@ -60,7 +61,7 @@ export async function compartirImagen(datos) {
   const blob = await aBlob(dibujarTarjeta(datos))
   const file = new File([blob], `tu-anio-${datos.anio}.png`, { type: 'image/png' })
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Tu año en nuestra escuela' }); return 'compartido' } catch (e) { if (e?.name === 'AbortError') return 'cancelado' }
+    try { await navigator.share({ files: [file], title: TITULO_ANIO }); return 'compartido' } catch (e) { if (e?.name === 'AbortError') return 'cancelado' }
   }
   const url = URL.createObjectURL(blob)
   const a = Object.assign(document.createElement('a'), { href: url, download: file.name })

@@ -2,6 +2,7 @@
 // Solo usa datos que el propio alumno ya puede leer (intensificación, mini boletín autorizado por el docente, avatar y
 // videos vistos). Lógica sin Firebase ni pantalla: la prueban los tests.
 
+import { TITULO_ANIO } from './nombre'
 // «3¼» → 3.25, «½» → 0.5, «2,5» → 2.5 (las faltas del mini boletín vienen escritas con fracciones).
 const GLIFOS = { '¼': 0.25, '½': 0.5, '¾': 0.75 }
 export function faltaNumero(texto) {
@@ -50,7 +51,7 @@ export function resumenIntensificacion(reportes = []) {
 // Cada historia: { id, kind, titulo, grande, detalle, compartir } (compartir: texto corto para la imagen, o null).
 // Una historia sin dato no se arma: nunca se muestra un cero ni un «sin datos» como si fuera un logro.
 export function construirHistorias({ nombre = '', anio, intensificacion = null, notas = [], avatar = null, videos = 0 } = {}) {
-  const out = [{ id: 'inicio', kind: 'inicio', titulo: `Tu ${anio}`, grande: 'Tu año en nuestra escuela', detalle: nombre ? `${nombre}, mirá todo lo que hiciste.` : 'Mirá todo lo que hiciste.', compartir: null }]
+  const out = [{ id: 'inicio', kind: 'inicio', titulo: `Tu ${anio}`, grande: TITULO_ANIO, detalle: nombre ? `${nombre}, mirá todo lo que hiciste.` : 'Mirá todo lo que hiciste.', compartir: null }]
   if (intensificacion) {
     out.push({ id: 'intensificacion', kind: 'intensificacion', titulo: 'Intensificación', grande: `${intensificacion.avance}%`, detalle: 'de avance en tus prácticas y exámenes de Matemática.', compartir: `${intensificacion.avance}% de avance en Matemática` })
     if (intensificacion.aciertos != null) out.push({ id: 'aciertos', kind: 'aciertos', titulo: 'Tus aciertos', grande: `${intensificacion.aciertos}%`, detalle: `${intensificacion.ok} de ${intensificacion.done} ítems bien, sin ayuda.`, compartir: `${intensificacion.aciertos}% de aciertos` })

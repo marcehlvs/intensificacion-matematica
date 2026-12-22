@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { TITULO_ANIO } from './anio/nombre'
 import instagram from './shared/instagram.png'
 import Cargando from './shared/Cargando'
 import Icono from './shared/Icono'
@@ -30,7 +31,7 @@ const PruebaBanner = lazy(() => import('./account/PruebaBanner'))
 const EXTRA = [
   { path: 'cuenta', label: 'Mi cuenta', Component: Account },
   { path: 'progreso', label: 'Mi progreso', Component: MyProgress },
-  { path: 'tu-anio', label: 'Tu año en nuestra escuela', Component: TuAnio },
+  { path: 'tu-anio', label: TITULO_ANIO, Component: TuAnio },
   { path: 'docente', label: 'Panel docente', Component: Teacher },
   { path: 'preceptor', label: 'Preceptor', Component: Preceptor },
   { path: 'directivo', label: 'Directivo', Component: Directivo },

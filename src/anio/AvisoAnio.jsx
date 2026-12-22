@@ -1,4 +1,5 @@
 // Aviso flotante de «Tu año en nuestra escuela»: grande hasta que el alumno lo abre; después queda como un botón chico.
+import { TITULO_ANIO } from './nombre'
 import { useEffect, useState } from 'react'
 import { useAccount, anioActivo } from '../account/store'
 import { tuAnioVisible } from './anioLogic'
@@ -20,7 +21,7 @@ export default function AvisoAnio({ path }) {
 
   // No tapa los controles del modo aventura.
   if (!user || !profile || teacher || aqui || path.includes('/juego') || !tuAnioVisible({ teacher, tester, tuAnio, cuentas: true })) return null
-  if (leer(clave)) return <a className="aviso-anio chico" href="#/tu-anio" aria-label="Tu año en nuestra escuela" title="Tu año en nuestra escuela"><Estrella /></a>
+  if (leer(clave)) return <a className="aviso-anio chico" href="#/tu-anio" aria-label={`${TITULO_ANIO}`} title={`${TITULO_ANIO}`}><Estrella /></a>
   return (
       <a className="aviso-anio" href="#/tu-anio">
         <span className="aviso-anio-sello"><Estrella /></span>

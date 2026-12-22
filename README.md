@@ -22,7 +22,7 @@ En Windows la corrida completa de reglas a veces cierra Node (código 3221226505
 | Modo aventura (1.º, 2.º, 3.º, 5.º A y B, 6.º) | Hecho; cerrado a los alumnos hasta activarlo en Ajustes → Intensificación → Modo aventura (16/12/2026); falta probar en celular real |
 | Escuela completa (estructura, roles, QR, notas, faltas, boletín, recursantes, historial) | Hecha; falta probar con cuentas reales |
 | Mis cursos, «Mis notas», boletín para alumnos y familias | Cerrados a los alumnos |
-| «Tu año en nuestra escuela» (resumen animado y privado del alumno) | Hecho (20/12/2026); cerrado a los alumnos hasta activarlo en Ajustes → Intensificación → Tu año en la escuela; falta probarlo con cuentas reales y en celular |
+| «Tu año en Matemática» (resumen animado y privado del alumno) | Hecho (20/12/2026); cerrado a los alumnos hasta activarlo en Ajustes → Intensificación → Tu año en Matemática; falta probarlo con cuentas reales y en celular |
 
 **Regla de oro:** nada nuevo se ve ni se escribe desde la cuenta de un alumno hasta abrirlo a propósito: `open: true` en `src/cursos/data.js`, `SOLO_INTENSIFICACION` en `src/sections.js` y los candados de `config/herramientas`. En cada cambio de reglas: primero reglas y pruebas, después pantalla.
 
@@ -53,11 +53,11 @@ Faltas: el justificado suma igual que el ausente (solo agrega el motivo). El alu
 ## Carga e instalación (21/12/2026)
 `index.html` trae su propio «Cargando…» (ícono con aro girando, fondo según el tema guardado o del sistema) para que no haya pantalla en blanco ni destello claro antes de que cargue React. El manifiesto suma `id` y categoría. En Mi cuenta, `src/shared/InstalarApp.jsx` muestra «Instalar app» (Android/Chrome/Edge, con `beforeinstallprompt` capturado desde `main.jsx`) o los pasos de Safari en iPhone/iPad, y se oculta si la app ya está instalada. Pendiente: capturas de pantalla en el manifiesto; el fondo de arranque del sistema en Android usa `background_color` (solo uno, claro). Probar en un celular real.
 
-## Tu año en nuestra escuela
+## Tu año en Matemática
 `src/anio/`. Resumen anual en historias que avanzan con un toque (o con las flechas del teclado), con animación que se apaga si el dispositivo pide menos movimiento. Ruta `#/tu-anio`, con botón en Mi cuenta.
 - **Solo datos que el alumno ya puede leer:** su progreso en la intensificación (avance, aciertos, tema fuerte), el avatar (etapa alcanzada), los videos de síntesis vistos y, del mini boletín, solo las materias que su docente autorizó (mejor nota; mejor asistencia solo donde el docente marcó «asistencia»). No hay reglas de lectura nuevas ni comparaciones con otros alumnos, y el modo aventura no entra porque no guarda nada en Firebase. Una historia sin dato no se arma (nunca un cero como logro). Lógica en `anioLogic.js`, sin Firebase.
 - **Compartir:** en la última historia el alumno tilda qué mostrar (y si incluye su nombre, destildado de entrada); la imagen se dibuja en su dispositivo (`compartir.js`, canvas) y se comparte con el menú del celular o se descarga. No se sube a ningún servidor.
-- **Interruptor:** `config/tuAnio` = `{ activo: true|false }` (Ajustes → Intensificación → Tu año en la escuela, igual que el modo aventura). Sin documento, sin conexión o sin permiso queda cerrado; el docente y la cuenta de prueba lo ven siempre, y el docente ve un aviso porque no tiene datos de alumno. Alcanza con `npm run deploy` (incluye las reglas) y apretar el botón.
+- **Interruptor:** `config/tuAnio` = `{ activo: true|false }` (Ajustes → Intensificación → Tu año en Matemática, igual que el modo aventura). Sin documento, sin conexión o sin permiso queda cerrado; el docente y la cuenta de prueba lo ven siempre, y el docente ve un aviso porque no tiene datos de alumno. Alcanza con `npm run deploy` (incluye las reglas) y apretar el botón.
 - Pruebas: `tests/tu_anio.test.js` y, con el emulador, `tests-reglas/cursos.reglas.js` (`npm run test:reglas`).
 
 ## Escuela completa

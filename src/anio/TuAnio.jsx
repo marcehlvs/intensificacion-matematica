@@ -1,6 +1,7 @@
 // «Tu año en nuestra escuela»: resumen animado y privado del alumno, en historias que avanzan con un toque.
 // Usa solo lo que el alumno ya puede leer (progreso propio, mini boletín autorizado, avatar y videos vistos). Cerrado a los
 // alumnos hasta que el administrador lo active (config/tuAnio); el docente y la cuenta de prueba lo ven siempre.
+import { TITULO_ANIO } from './nombre'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Notice from '../shared/Notice'
 import Skeleton from '../shared/Skeleton'
@@ -133,12 +134,12 @@ export default function TuAnio() {
   const { user, profile, teacher, tester, tuAnio } = useAccount()
   const cuerpo = !user ? <Notice tone="info">Ingresá con tu cuenta para ver tu año.</Notice>
     : teacher ? <Notice tone="info">Cada alumno ve su propio resumen. Para probarlo, entrá con la cuenta de prueba.</Notice>
-      : !tuAnioVisible({ teacher, tester, tuAnio, cuentas: true }) ? <Notice tone="info">Tu año en nuestra escuela todavía no está disponible. Cuando se abra, lo vas a ver acá.</Notice>
+      : !tuAnioVisible({ teacher, tester, tuAnio, cuentas: true }) ? <Notice tone="info">{TITULO_ANIO} todavía no está disponible. Cuando se abra, lo vas a ver acá.</Notice>
         : !profile ? <Notice tone="info">Completá tu perfil para ver tu año.</Notice>
           : <Resumen uid={user.uid} profile={profile} />
   return (
     <>
-      <header className="hero"><h1>Tu año en nuestra escuela</h1></header>
+      <header className="hero"><h1>{TITULO_ANIO}</h1></header>
       <div className="narrow">{cuerpo}</div>
     </>
   )
