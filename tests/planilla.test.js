@@ -169,3 +169,15 @@ describe('tablero de avance', () => {
     expect(filas.map((f) => [f.asignaturaId, f.estado, f.sinDocente])).toEqual([['mat', 'completa', false], ['len', 'sin', true]])
   })
 })
+
+describe('aviso de planillas por completar', () => {
+  it('cuenta solo instancias habilitadas y planillas sin enviar ni devueltas', async () => {
+    const { porCompletar } = await import('../src/account/planillaLogic')
+    const links = ['a', 'b', 'c', 'd'].map((asignaturaId) => ({ cursoId: 'x', asignaturaId }))
+    const p = (asignaturaId, estado, motivoDevolucion = '') => ({ anio: '2026', instancia: 'dic', cursoId: 'x', asignaturaId, estado, motivoDevolucion })
+    const planillas = [p('b', 'borrador'), p('c', 'completa'), p('d', 'borrador', 'faltan fechas')]
+    const faltan = porCompletar({ config: { anio: '2026', dic: true, feb: false }, anio: '2026', links, planillas })
+    expect(faltan.map((f) => f.asignaturaId)).toEqual(['a', 'b'])
+    expect(porCompletar({ config: {}, anio: '2026', links, planillas })).toEqual([])
+  })
+})

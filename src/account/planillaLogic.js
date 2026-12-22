@@ -205,3 +205,13 @@ export function tablero({ anio, instancia, links, planillas }) {
     estado: estados.get(planillaId({ anio, instancia, cursoId: l.cursoId, asignaturaId: l.asignaturaId })) || 'sin',
   }))
 }
+
+// Aviso al docente: materias con una instancia habilitada y la planilla sin enviar. Las devueltas tienen su propio aviso.
+export function porCompletar({ config, anio, links, planillas }) {
+  const porId = new Map(planillas.map((p) => [p.id || planillaId(p), p]))
+  return INSTANCIAS.filter((i) => habilitada(config, anio, i.id)).flatMap((i) => links.flatMap((l) => {
+    const p = porId.get(planillaId({ anio, instancia: i.id, cursoId: l.cursoId, asignaturaId: l.asignaturaId }))
+    const pendiente = !p || (p.estado === 'borrador' && !p.motivoDevolucion)
+    return pendiente ? [{ instancia: i.id, cursoId: l.cursoId, asignaturaId: l.asignaturaId }] : []
+  }))
+}

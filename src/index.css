@@ -1493,7 +1493,7 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .hab-switch:checked::before { background: var(--on-primary); transform: translateX(20px); }
 .hab-switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .hab-switch:disabled { opacity: .5; cursor: not-allowed; }
-.hab-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+.hab-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
 @media (max-width: 420px) { .hab-actions .btn { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .hab-switch, .hab-switch::before { transition: none; } }
 

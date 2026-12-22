@@ -379,6 +379,8 @@ const OCULTO = { visible: false, parciales: false, asistencia: false }
 function Mini({ link, anio }) {
   const [state, setState] = useState({ loading: true, flags: OCULTO, error: false })
   const [busy, setBusy] = useState(false)
+  const [cambios, setCambios] = useState(null) // marcado y sin guardar
+  const [ok, setOk] = useState(false)
   useEffect(() => {
     let alive = true
     setState({ loading: true, flags: OCULTO, error: false })
@@ -387,14 +389,21 @@ function Mini({ link, anio }) {
       .catch(() => alive && setState({ loading: false, flags: OCULTO, error: true }))
     return () => { alive = false }
   }, [link.id, anio])
-  const toggle = async (key) => {
-    const next = { ...state.flags, [key]: !state.flags[key] }
-    setBusy(true)
-    try { await (await backend()).setMiniBoletin(anio, link.cursoId, link.asignaturaId, next); setState({ loading: false, flags: next, error: false }) } catch { setState((s) => ({ ...s, error: true })) }
+  const marcar = (key) => { setCambios({ ...(cambios ?? state.flags), [key]: !(cambios ?? state.flags)[key] }); setOk(false) }
+  const guardar = async () => {
+    setBusy(true); setOk(false)
+    try { await (await backend()).setMiniBoletin(anio, link.cursoId, link.asignaturaId, cambios); setState({ loading: false, flags: cambios, error: false }); setCambios(null); setOk(true) } catch { setState((s) => ({ ...s, error: true })) }
     setBusy(false)
   }
   if (state.loading) return null
-  const check = (key, text, disabled) => <p><label><input type="checkbox" checked={state.flags[key]} disabled={busy || disabled} onChange={() => toggle(key)} /> {text}</label></p>
+  const elegido = cambios ?? state.flags
+  const pendiente = Object.keys(OCULTO).some((k) => elegido[k] !== state.flags[k])
+  const check = (key, text, disabled) => (
+    <li><label className="hab-row">
+      <span className="hab-name">{text}</span>
+      <input type="checkbox" role="switch" className="hab-switch" checked={elegido[key]} disabled={busy || disabled} onChange={() => marcar(key)} />
+    </label></li>
+  )
   const resumenMini = !state.flags.visible ? 'Oculto' : ['Nota final', state.flags.parciales && 'parciales', state.flags.asistencia && 'asistencia'].filter(Boolean).join(' + ')
   return (
     <details className="card att-more">
@@ -404,11 +413,18 @@ function Mini({ link, anio }) {
         </span>
       </summary>
       <div>
-        {check('visible', 'Mostrar el mini boletín de esta materia (nota final y valoración)', false)}
-        {check('parciales', 'Mostrar también las notas parciales', !state.flags.visible)}
-        {check('asistencia', 'Mostrar también la asistencia de mi materia', !state.flags.visible)}
-        <p className="qpts">No reemplaza al boletín oficial. Si la primera casilla está sin marcar, no ven nada.</p>
+        <ul className="hab-list">
+          {check('visible', 'Mostrar nota final y valoración', false)}
+          {check('parciales', 'Mostrar las notas parciales', !elegido.visible)}
+          {check('asistencia', 'Mostrar la asistencia de mi materia', !elegido.visible)}
+        </ul>
+        <p className="qpts">No reemplaza al boletín oficial. Si el primer interruptor está apagado, no ven nada.</p>
         {state.error && <Notice tone="error">No se pudo guardar o leer. Revisá la conexión y las reglas publicadas.</Notice>}
+        {ok && <Notice tone="success">Cambios guardados.</Notice>}
+        <div className="hab-actions">
+          {pendiente && <><span className="status-chip warn">Sin guardar</span><button type="button" className="btn ghost" disabled={busy} onClick={() => setCambios(null)}>Descartar</button></>}
+          <button type="button" className={`btn${busy ? ' loading' : ''}`} disabled={!pendiente || busy} onClick={guardar}>Guardar cambios</button>
+        </div>
       </div>
     </details>
   )
@@ -442,7 +458,7 @@ export default function Materias() {
             <>
               <PedidosDocente key={`p-${anio}`} links={links} periods={periods.data} anio={anio} label={label} />
               <SolicitudesDocente key={`s-${anio}`} links={links} periods={periods.data} anio={anio} label={label} />
-              {planillas.data && <AvisosPlanillasDocente lista={planillas.data.filter((p) => p.anio === anio)} courses={courses.data} subjects={subjects.data} onVista={planillas.reload} />}
+              {planillas.data && <AvisosPlanillasDocente links={links} anio={anio} lista={planillas.data.filter((p) => p.anio === anio)} courses={courses.data} subjects={subjects.data} onVista={planillas.reload} />}
               <label className="field"><span>Curso y materia</span>
                 <select value={link.id} onChange={(e) => setLid(e.target.value)}>{links.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}</select>
               </label>

@@ -10,7 +10,7 @@ import { alumnosDeMateria, nombreCurso, courseLabel } from './estructuraLogic'
 import { cuatrimestres, noteDocId, debe1, debe2, anualDocs, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import {
   RESULTADOS, INSTANCIAS, instanciaLabel, estadoLabel, planillaId, temasPorCuatrimestre, filaDeAlumno, filaVacia, sumarAlumnos, completarFilas, normalizarPendientes,
-  errorPlanilla, faltantesParaEnviar, cambiosAlBoletin, campoLabel, docentePuedeEditar, habilitada, tablero, ESTADOS_TABLERO, filasParaExportar, planillaHtml, aprobadasSinVer, devueltasSinVer, MAX_FILAS, MAX_MOTIVO,
+  errorPlanilla, faltantesParaEnviar, cambiosAlBoletin, campoLabel, docentePuedeEditar, habilitada, porCompletar, tablero, ESTADOS_TABLERO, filasParaExportar, planillaHtml, aprobadasSinVer, devueltasSinVer, MAX_FILAS, MAX_MOTIVO,
 } from './planillaLogic'
 
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
@@ -274,15 +274,22 @@ function AlBoletin({ planilla, data, link, terms }) {
 }
 
 // Avisos para el docente: planillas aprobadas o devueltas que todavía no vio.
-export function AvisosPlanillasDocente({ lista, courses, subjects, onVista }) {
+export function AvisosPlanillasDocente({ lista, links, anio, courses, subjects, onVista }) {
+  const config = useLoad('getConfigPlanillas')
+  const faltan = config.data ? porCompletar({ config: config.data, anio, links, planillas: lista }) : []
   const aprobadas = aprobadasSinVer(lista)
   const devueltas = devueltasSinVer(lista)
   const [busy, setBusy] = useState(false)
-  if (!aprobadas.length && !devueltas.length) return null
+  if (!faltan.length && !aprobadas.length && !devueltas.length) return null
   const nombre = (p) => `${instanciaLabel(p.instancia)} ${p.anio} · ${nombreCurso(courses, p.cursoId)} · ${subjects.find((s) => s.id === p.asignaturaId)?.nombre || p.asignaturaId}`
   const visto = async (p) => { setBusy(true); try { await (await backend()).marcarPlanillaVista(p.id); onVista() } catch { /* se reintenta con el botón */ } setBusy(false) }
   return (
     <>
+      {faltan.length > 0 && (
+        <Notice tone="warn">
+          Hay planillas habilitadas sin enviar: {faltan.map((p) => nombre({ ...p, anio })).join('; ')}. Se completan en la solapa «Planilla».
+        </Notice>
+      )}
       {aprobadas.map((p) => (
         <Notice key={p.id} tone="success">
           El preceptor aprobó la planilla de {nombre(p)}.{' '}
