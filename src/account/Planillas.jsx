@@ -370,14 +370,14 @@ export function PlanillasPreceptor({ course }) {
   return (
     <>
       <HabilitarPlanillas />
-      <p className="qpts">Acá llegan las planillas de intensificación que los docentes envían de {course.nombre}. Revisalas y aprobalas, o devolvelas con el motivo.</p>
+      <p className="qpts">Acá llegan las planillas de intensificación que los docentes envían de {courseLabel(course)}. Revisalas y aprobalas, o devolvelas con el motivo.</p>
       {delCurso.length === 0 ? <Notice tone="info">Todavía no hay planillas de este curso.</Notice> : delCurso.map((p) => (
         <article key={p.id} className="card">
           <h3 className="h3">{instanciaLabel(p.instancia)} {p.anio} · {materia(p)} <span className={`status-chip${p.estado === 'aprobada' ? ' ok' : p.estado === 'completa' ? ' warn' : ''}`}>{estadoLabel(p.estado)}</span></h3>
           <div className="stack">
             <button type="button" className="btn small ghost" aria-expanded={abierta === p.id} onClick={() => { setAbierta(abierta === p.id ? '' : p.id); setMotivo(''); setNote(null) }}>{abierta === p.id ? 'Ocultar' : 'Ver planilla'}</button>
-            <button type="button" className="btn small ghost" onClick={() => exportar(p, { cursoLabel: course.nombre, materiaLabel: materia(p) })}>Exportar (Excel)</button>
-            <button type="button" className="btn small ghost" onClick={() => imprimir(planillaHtml(p, { cursoLabel: course.nombre, materiaLabel: materia(p) }))}>Imprimir / PDF</button>
+            <button type="button" className="btn small ghost" onClick={() => exportar(p, { cursoLabel: courseLabel(course), materiaLabel: materia(p) })}>Exportar (Excel)</button>
+            <button type="button" className="btn small ghost" onClick={() => imprimir(planillaHtml(p, { cursoLabel: courseLabel(course), materiaLabel: materia(p) }))}>Imprimir / PDF</button>
           </div>
           {abierta === p.id && (
             <>

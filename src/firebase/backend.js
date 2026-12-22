@@ -278,7 +278,8 @@ export const answerSolicitud = (id, estado, respuesta) => updateDoc(doc(db, 'sol
 export const deleteSolicitud = (id) => deleteDoc(doc(db, 'solicitudesNotas', id))
 // Planillas de intensificación (firestore.rules: planillas y config/planillas). El directivo, el preceptor o el administrador
 // habilitan diciembre y/o febrero; el docente completa y envía; el preceptor del curso aprueba o devuelve.
-export const getConfigPlanillas = async () => (await getDoc(doc(db, 'config', 'planillas'))).data() ?? null
+// Sin documento (nunca se habilitó) devuelve {}: useLoad toma null como «todavía cargando».
+export const getConfigPlanillas = async () => (await getDoc(doc(db, 'config', 'planillas'))).data() ?? {}
 export const setConfigPlanillas = (anio, dic, feb) => setDoc(doc(db, 'config', 'planillas'), { anio: String(anio), dic: !!dic, feb: !!feb, por: auth.currentUser.uid, updatedAt: serverTimestamp() })
 export const listPlanillasDocente = async (uid) => (await getDocs(query(collection(db, 'planillas'), where('docenteUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
 export const listPlanillasPreceptor = async (uid) => (await getDocs(query(collection(db, 'planillas'), where('preceptorUid', '==', uid)))).docs.map((d) => ({ id: d.id, ...d.data() }))
