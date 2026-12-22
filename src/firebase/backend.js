@@ -824,3 +824,7 @@ export async function unirAlumno(desde, uid) {
   }
   await updateDoc(userRef(desde), { estado: 'baja' })
 }
+
+// Aperturas de «Tu año»: un documento por alumno y año, con cuántas veces lo abrió y la última.
+export const registrarAperturaAnio = (uid, anio) => setDoc(doc(db, 'vistasAnio', `${anio}_${uid}`), { anio: String(anio), uid, veces: increment(1), at: serverTimestamp() }, { merge: true })
+export const listVistasAnio = async () => (await getDocs(collection(db, 'vistasAnio'))).docs.map((d) => { const v = d.data(); return { uid: v.uid, anio: v.anio, veces: v.veces, at: toDate(v.at) } })

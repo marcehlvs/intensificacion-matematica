@@ -6,6 +6,17 @@ service cloud.firestore {
     function isTeacher() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
     // Alumno: su propia cuenta y con el email verificado.
     function isStudent(uid) { return isOwner(uid) && request.auth.token.email_verified == true; }
+    // Aperturas de «Tu año» («vistasAnio/{año_uid}»): el alumno solo suma la suya de a una; las lee y borra el docente.
+    match /vistasAnio/{id} {
+      function vista(d) {
+        return d.keys().hasOnly(['anio', 'uid', 'veces', 'at']) && d.keys().hasAll(['anio', 'uid', 'veces', 'at'])
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && isStudent(d.uid)
+          && id == d.anio + '_' + d.uid && d.veces is int && d.at == request.time;
+      }
+      allow read, delete: if isTeacher();
+      allow create: if vista(request.resource.data) && request.resource.data.veces == 1;
+      allow update: if vista(request.resource.data) && request.resource.data.veces == resource.data.veces + 1;
+    }
     // Cuenta de prueba: un alumno común (email verificado) cuyo UID figura en pruebas/{UID}. Se crea a mano desde la
     // consola, igual que admins. Se comporta como un alumno en todas las reglas; lo único que suma es poder cambiar
     // su propio curso y sección para probar cada curso sin registrarse de nuevo.

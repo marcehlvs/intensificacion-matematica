@@ -107,6 +107,8 @@ function Resumen({ uid, profile }) {
   const mini = useMini(uid, anio)
   const [progreso, setProgreso] = useState({ data: null, error: false })
   const [intento, setIntento] = useState(0)
+  // Anota que lo abrió (lo ve el docente). Si falla, el resumen se muestra igual.
+  useEffect(() => { backend().then((b) => b.registrarAperturaAnio(uid, anio)).catch(() => {}) }, [uid, anio])
   useEffect(() => {
     let vivo = true
     setProgreso({ data: null, error: false })
@@ -140,7 +142,10 @@ export default function TuAnio() {
   return (
     <>
       <header className="hero"><h1>{TITULO_ANIO}</h1></header>
-      <div className="narrow">{cuerpo}</div>
+      <div className="narrow">
+        {cuerpo}
+        {user && !teacher && profile && <p className="qpts">Tu profe puede ver si abriste este resumen y cuándo.</p>}
+      </div>
     </>
   )
 }

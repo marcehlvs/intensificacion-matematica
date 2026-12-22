@@ -19,6 +19,7 @@ export const DE_ALUMNO = [
   ['consultas', 'consultas'],
   ['entregas', 'entregas'],
   ['lecturas', 'avisos leídos'],
+  ['vistasAnio', 'aperturas de «Tu año»'],
 ]
 export const SUBCOLECCIONES = ['events', 'progreso', 'ajustes', 'respaldo', 'notas']
 
