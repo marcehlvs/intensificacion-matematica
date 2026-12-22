@@ -87,6 +87,7 @@ Faltas: el justificado suma igual que el ausente (solo agrega el motivo). El alu
 - **Nota de cuatrimestre:** solo vale la «Final» que carga el docente; el promedio de parciales es orientativo. Las notas guardadas antes con el promedio aparecen como cambios sin guardar y se corrigen al guardar.
 - **Tablero de avance de planillas (21/12/2026):** Preceptor → Planillas y Directivo → Planillas muestran cada materia del curso como sin iniciar, en preparación, enviada o aprobada. El preceptor ahora puede leer las materias de sus cursos: **toca `firestore.rules`** (publicar con `npm run deploy`).
 - **Aviso al docente y candados de la materia (21/12/2026):** Mis materias avisa qué planillas habilitadas faltan enviar. «Qué ven los alumnos y sus familias» usa interruptores y se guarda con «Guardar cambios».
+- **Planillas en el respaldo (21/12/2026):** la copia completa (JSON) incluye las planillas de intensificación del ciclo. No hay restauración desde la app.
 - **Alumnos sin cuenta:** en Estructura → Por curso, el administrador carga nombres (`users/manual_…`) para calificarlos aunque no ingresen. Si después ingresan con el mismo nombre exacto, el panel ofrece unirlos (`unirAlumno`); las planillas ya armadas no se reescriben. Falta correr `npm run test:reglas`.
 - **Faltas del boletín:** sin Educación Física, ausente 1 y tarde ¼. Con EF: clase ausente ½ y tarde ¼; EF ausente ½ y tarde 0.
 - **Nota final:** cursada e intensificación aprueban con 7; diciembre y febrero con 4. Promedia la nota con que se aprobó cada cuatrimestre.

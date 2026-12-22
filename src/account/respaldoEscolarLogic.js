@@ -27,6 +27,7 @@ export function filtrarRespaldo(raw, cursoId = '') {
     asistenciaBoletin: keep(raw.asistenciaBoletin),
     asistenciaMateria: keep(raw.asistenciaMateria),
     boletinesPublicados: keep(raw.boletinesPublicados),
+    planillas: keep(raw.planillas),
   }
 }
 
@@ -43,6 +44,7 @@ export function resumenRespaldo(pack) {
     faltasBoletin: pack.asistenciaBoletin.length,
     faltasMateria: pack.asistenciaMateria.length,
     boletinesPublicados: pack.boletinesPublicados.length,
+    planillas: pack.planillas.length,
   }
 }
 
@@ -165,6 +167,7 @@ export function armarJsonRespaldo(pack, now = new Date()) {
       asistenciaBoletin: pack.asistenciaBoletin,
       asistenciaMateria: pack.asistenciaMateria,
       boletinesPublicados: pack.boletinesPublicados,
+      planillas: pack.planillas,
     },
   }
 }

@@ -40,6 +40,7 @@ const raw = {
   ],
   asistenciaMateria: [{ cursoId: C1, asignaturaId: 'matematica-sec', fecha: '2026-04-07', uid: 'ana', estado: 'A' }],
   boletinesPublicados: [{ id: '2026_ana', cursoId: C1, anio: '2026', uid: 'ana' }],
+  planillas: [{ id: `2026_dic_${C1}_matematica-sec`, cursoId: C1, anio: '2026', instancia: 'dic', estado: 'aprobada', filas: [] }],
 }
 
 describe('copia de seguridad y exportación escolar', () => {
@@ -47,7 +48,7 @@ describe('copia de seguridad y exportación escolar', () => {
     const todo = filtrarRespaldo(raw, '')
     expect(resumenRespaldo(todo)).toEqual({
       cursos: 2, alumnos: 2, notasFinales: 3, notasAprobadas: 2, parciales: 1,
-      faltasBoletin: 3, faltasMateria: 1, boletinesPublicados: 1,
+      faltasBoletin: 3, faltasMateria: 1, boletinesPublicados: 1, planillas: 1,
     })
     const solo1A = filtrarRespaldo(raw, C1)
     expect(resumenRespaldo(solo1A)).toMatchObject({ cursos: 1, alumnos: 1, faltasBoletin: 2 })
@@ -105,5 +106,12 @@ describe('copia de seguridad y exportación escolar', () => {
     expect(directivo).toContain('<RespaldoPanel />')
     const panel = readFileSync(new URL('../src/account/RespaldoPanel.jsx', import.meta.url), 'utf8')
     expect(panel).not.toMatch(/\.(save|set|delete|remove|assign)[A-Z]/)
+  })
+})
+
+describe('planillas en la copia de seguridad', () => {
+  it('van en el JSON y respetan el curso elegido', () => {
+    expect(armarJsonRespaldo(filtrarRespaldo(raw, C1)).datos.planillas).toHaveLength(1)
+    expect(armarJsonRespaldo(filtrarRespaldo(raw, C2)).datos.planillas).toEqual([])
   })
 })

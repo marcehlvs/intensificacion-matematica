@@ -375,7 +375,7 @@ export async function exportarRespaldoEscolar(anio, { incluirParciales = false }
   const s = String(anio)
   const byAnio = (col) => getDocs(query(collection(db, col), where('anio', '==', s))).then((q) => q.docs.map(plainDoc))
   const byFecha = (col) => getDocs(query(collection(db, col), where('fecha', '>=', `${s}-01-01`), where('fecha', '<=', `${s}-12-31`))).then((q) => q.docs.map(plainDoc))
-  const [cursos, asignaturas, periodos, planteles, notasFinales, parciales, asistenciaBoletin, asistenciaMateria, boletinesPublicados] = await Promise.all([
+  const [cursos, asignaturas, periodos, planteles, notasFinales, parciales, asistenciaBoletin, asistenciaMateria, boletinesPublicados, planillas] = await Promise.all([
     getDocs(collection(db, 'cursos')).then((q) => q.docs.map(plainDoc)),
     getDocs(collection(db, 'asignaturas')).then((q) => q.docs.map(plainDoc)),
     byAnio('periodos'),
@@ -385,8 +385,9 @@ export async function exportarRespaldoEscolar(anio, { incluirParciales = false }
     byFecha('asistenciaBoletin'),
     byFecha('asistenciaMateria'),
     byAnio('boletinesPublicados'),
+    byAnio('planillas'),
   ])
-  return { anio: s, incluyeParciales: !!incluirParciales, cursos, asignaturas, periodos, planteles, notasFinales, parciales, asistenciaBoletin, asistenciaMateria, boletinesPublicados }
+  return { anio: s, incluyeParciales: !!incluirParciales, cursos, asignaturas, periodos, planteles, notasFinales, parciales, asistenciaBoletin, asistenciaMateria, boletinesPublicados, planillas }
 }
 // Borrado definitivo de un curso (solo el administrador y con el curso de baja; ver borrarCursoLogic.js).
 // Revisa qué registros tiene (alcanza con uno para bloquear) y junta lo que depende del curso.

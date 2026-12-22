@@ -57,7 +57,7 @@ export default function RespaldoPanel({ admin = false }) {
 
   return (
     <section aria-label="Copia de seguridad de notas y faltas">
-      <p className="qpts">Guardá una copia de seguridad al cerrar cada cuatrimestre o el año: descargás las planillas CSV (se abren en Excel) y un archivo JSON completo con notas, faltas y boletines publicados.{admin ? ' Como administrador, incluye también las notas parciales cargadas por cada docente.' : ' Incluye las notas finales, valoraciones y asistencias oficiales de la escuela.'}</p>
+      <p className="qpts">Guardá una copia de seguridad al cerrar cada cuatrimestre o el año: descargás las planillas CSV (se abren en Excel) y un archivo JSON completo con notas, faltas, boletines publicados y planillas de intensificación.{admin ? ' Como administrador, incluye también las notas parciales cargadas por cada docente.' : ' Incluye las notas finales, valoraciones y asistencias oficiales de la escuela.'}</p>
       <div className="card fields">
         <label className="field"><span>Ciclo lectivo</span>
           <input type="number" min="2020" max="2100" value={anio} onChange={(e) => setAnio(e.target.value)} />
@@ -81,7 +81,7 @@ export default function RespaldoPanel({ admin = false }) {
             </select>
           </label>
           <p className="qpts" role="status">
-            <strong>{sum.cursos}</strong> {sum.cursos === 1 ? 'curso' : 'cursos'} · <strong>{sum.alumnos}</strong> {sum.alumnos === 1 ? 'alumno' : 'alumnos'} en plantel · <strong>{sum.notasFinales}</strong> notas finales ({sum.notasAprobadas} aprobadas){admin ? ` · ${sum.parciales} registros con parciales` : ''} · <strong>{sum.faltasBoletin}</strong> registros de asistencia del boletín · <strong>{sum.faltasMateria}</strong> faltas por materia · <strong>{sum.boletinesPublicados}</strong> copias de boletín publicadas.
+            <strong>{sum.cursos}</strong> {sum.cursos === 1 ? 'curso' : 'cursos'} · <strong>{sum.alumnos}</strong> {sum.alumnos === 1 ? 'alumno' : 'alumnos'} en plantel · <strong>{sum.notasFinales}</strong> notas finales ({sum.notasAprobadas} aprobadas){admin ? ` · ${sum.parciales} registros con parciales` : ''} · <strong>{sum.faltasBoletin}</strong> registros de asistencia del boletín · <strong>{sum.faltasMateria}</strong> faltas por materia · <strong>{sum.boletinesPublicados}</strong> copias de boletín publicadas · <strong>{sum.planillas}</strong> planillas de intensificación.
           </p>
           <div className="row-actions">
             <button type="button" className="btn small" onClick={() => bajar('json')}>Descargar copia completa (JSON)</button>
