@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import instagram from './shared/instagram.png'
 import Cargando from './shared/Cargando'
 import Icono from './shared/Icono'
 import Splash from './shared/Splash'
@@ -160,7 +161,9 @@ export default function App() {
       <footer className="credit">
         Creado por el Prof. Juan Marcelo Bejarano · Material de práctica no oficial
         <span className="credit-note">¿Querés esta app para tu curso? Escribime{' '}
-          <a href="https://www.instagram.com/prof.mbejarano" target="_blank" rel="noreferrer"><span aria-hidden="true">📷</span> @prof.mbejarano</a>
+          <a className="credit-social" href="https://www.instagram.com/prof.mbejarano" target="_blank" rel="noreferrer" aria-label="Instagram del profe (se abre en otra pestaña)">
+            <img src={instagram} alt="" width="24" height="24" />
+          </a>
         </span>
       </footer>
     </div>

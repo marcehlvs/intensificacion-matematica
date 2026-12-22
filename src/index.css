@@ -1506,3 +1506,7 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .tab-lista li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: var(--tap); padding: var(--s-2) 0; border-top: var(--bw) solid var(--border); }
 .tab-lista small { display: block; }
 .tab-lista .status-chip { flex: none; }
+
+/* Enlace a Instagram del pie: el logo solo, con área de toque completa */
+.credit-social { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); vertical-align: middle; border-radius: var(--r-pill); }
+.credit-social:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
