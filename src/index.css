@@ -1481,3 +1481,18 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .splash { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 0; border: 0; background: #252d35; }
 .splash video { width: min(100vw, 100vh); }
 .hermanos { display: flex; gap: var(--s-2); align-items: center; min-height: 44px; }
+
+/* Habilitar planillas de intensificación */
+.hab-list { list-style: none; margin: var(--s-4) 0; padding: 0; border: var(--bw) solid var(--border); border-radius: var(--r-md); }
+.hab-list li + li { border-top: var(--bw) solid var(--border); }
+.hab-row { display: flex; align-items: center; gap: var(--s-3); min-height: 60px; padding: 0 var(--s-4); cursor: pointer; }
+.hab-name { flex: 1; font-weight: 700; }
+.hab-switch { appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: var(--r-pill); border: var(--bw-2) solid var(--text-muted); background: var(--surface); cursor: pointer; transition: background var(--ease), border-color var(--ease); }
+.hab-switch::before { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--text-muted); transition: transform var(--ease); }
+.hab-switch:checked { background: var(--primary); border-color: var(--primary); }
+.hab-switch:checked::before { background: var(--on-primary); transform: translateX(20px); }
+.hab-switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.hab-switch:disabled { opacity: .5; cursor: not-allowed; }
+.hab-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+@media (max-width: 420px) { .hab-actions .btn { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .hab-switch, .hab-switch::before { transition: none; } }

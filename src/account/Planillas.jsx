@@ -325,22 +325,47 @@ export function PlanillaPanel() {
 export function HabilitarPlanillas() {
   const anio = anioActivo()
   const { data, error, reload } = useLoad('getConfigPlanillas')
+  const [guardado, setGuardado] = useState(null) // lo último que se guardó desde esta tarjeta
+  const [cambios, setCambios] = useState(null) // lo marcado y todavía sin guardar
   const [busy, setBusy] = useState(false)
-  const [fallo, setFallo] = useState(false)
-  if (!data && !error) return <Skeleton rows={1} />
+  const [note, setNote] = useState(null)
+  if (!data && !error) return <Skeleton rows={2} />
   if (error) return <Status error reload={reload} />
-  const cfg = { dic: habilitada(data, anio, 'dic'), feb: habilitada(data, anio, 'feb') }
-  const cambiar = async (k) => {
-    setBusy(true); setFallo(false)
-    try { await (await backend()).setConfigPlanillas(anio, k === 'dic' ? !cfg.dic : cfg.dic, k === 'feb' ? !cfg.feb : cfg.feb); reload() } catch { setFallo(true) }
+  const actual = guardado ?? { dic: habilitada(data, anio, 'dic'), feb: habilitada(data, anio, 'feb') }
+  const elegido = cambios ?? actual
+  const pendiente = INSTANCIAS.some((i) => elegido[i.id] !== actual[i.id])
+  const marcar = (id) => { setCambios({ ...elegido, [id]: !elegido[id] }); setNote(null) }
+  const guardar = async () => {
+    setBusy(true); setNote(null)
+    try {
+      await (await backend()).setConfigPlanillas(anio, elegido.dic, elegido.feb)
+      setGuardado(elegido); setCambios(null)
+      setNote({ tone: 'success', text: 'Cambios guardados.' })
+    } catch { setNote({ tone: 'error', text: BAD_SAVE }) }
     setBusy(false)
   }
   return (
-    <section className="card" aria-labelledby="hab-planillas">
-      <h2 className="h3" id="hab-planillas">Planillas de intensificación · {anio}</h2>
-      <p className="qpts">Mientras una instancia esté cerrada, los docentes no pueden completar su planilla.</p>
-      {INSTANCIAS.map((i) => <p key={i.id}><label><input type="checkbox" checked={cfg[i.id]} disabled={busy} onChange={() => cambiar(i.id)} /> {i.label} habilitado</label></p>)}
-      {fallo && <Notice tone="error">{BAD_SAVE}</Notice>}
+    <section className="card hab" aria-labelledby="hab-planillas">
+      <h2 className="h3" id="hab-planillas">Planillas de intensificación {anio}</h2>
+      <p className="qpts">Los docentes solo pueden completar la planilla de una instancia habilitada.</p>
+      <ul className="hab-list">
+        {INSTANCIAS.map((i) => (
+          <li key={i.id}>
+            <label className="hab-row">
+              <span className="hab-name">{i.label}</span>
+              <span className={`status-chip${elegido[i.id] !== actual[i.id] ? ' warn' : elegido[i.id] ? ' ok' : ''}`} aria-hidden="true">
+                {elegido[i.id] !== actual[i.id] ? 'Sin guardar' : elegido[i.id] ? 'Habilitado' : 'Cerrado'}
+              </span>
+              <input type="checkbox" role="switch" className="hab-switch" aria-label={`Habilitar ${i.label}`} checked={elegido[i.id]} disabled={busy} onChange={() => marcar(i.id)} />
+            </label>
+          </li>
+        ))}
+      </ul>
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      <div className="hab-actions">
+        {pendiente && <button type="button" className="btn ghost" disabled={busy} onClick={() => { setCambios(null); setNote(null) }}>Descartar</button>}
+        <button type="button" className={`btn${busy ? ' loading' : ''}`} disabled={!pendiente || busy} onClick={guardar}>Guardar cambios</button>
+      </div>
     </section>
   )
 }
