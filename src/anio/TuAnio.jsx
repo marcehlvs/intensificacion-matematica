@@ -5,11 +5,12 @@ import { TITULO_ANIO } from './nombre'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Notice from '../shared/Notice'
 import Skeleton from '../shared/Skeleton'
-import { backend, useAccount, anioActivo } from '../account/store'
+import { backend, useAccount, anioActivo, ponerAlDia } from '../account/store'
 import { useMini } from '../account/MisNotas'
 import { GROUPS } from '../account/groups'
 import { allowedGroups } from '../account/access'
-import { termReport } from '../account/progressData'
+import { termReport, examen2Id, releasedExtras } from '../account/progressData'
+import { unpack } from '../firebase/privateMaterial'
 import { loadReward, characterOf, stagesOf } from '../avatar/rewards'
 import { Art } from '../avatar/AvatarCard'
 import { VIDEOS_TEMAS } from '../video/temasData'
@@ -99,8 +100,8 @@ function Historias({ historias, nombre, anio, reward }) {
 }
 
 const terminosDe = (profile) => { const p = allowedGroups(profile); return GROUPS.filter((g) => p.has(g.id)).flatMap((g) => g.terms) }
-// Etapa más alta ganada por el alumno entre sus actividades.
-const avatarEtapa = (profile) => Math.max(0, ...terminosDe(profile).flatMap((t) => t.activities.map((a) => loadReward(a.id).best || 0)))
+// Etapa más alta ganada por el alumno entre sus actividades (también el Examen 2).
+const avatarEtapa = (profile) => Math.max(0, ...terminosDe(profile).flatMap((t) => [...t.activities.map((a) => a.id), examen2Id(t)].map((id) => loadReward(id).best || 0)))
 
 function Resumen({ uid, profile }) {
   const anio = anioActivo()
@@ -109,27 +110,46 @@ function Resumen({ uid, profile }) {
   const [intento, setIntento] = useState(0)
   // Anota que lo abrió (lo ve el docente). Si falla, el resumen se muestra igual.
   useEffect(() => { backend().then((b) => b.registrarAperturaAnio(uid, anio)).catch(() => {}) }, [uid, anio])
+  // Primero se envía lo pendiente y recién después se lee: las historias salen con todo actualizado.
+  // Al volver a la pestaña se vuelve a leer sin perder la historia en la que estaba.
   useEffect(() => {
     let vivo = true
+    const leer = async () => {
+      const alDia = await ponerAlDia().catch(() => false)
+      const b = await backend()
+      const data = await b.getProgress(uid)
+      // El Examen 2 cuenta solo si el docente lo habilitó.
+      const docs = await Promise.all(terminosDe(profile).map((t) => Promise.resolve().then(() => b.getReleased(examen2Id(t))).catch(() => null)))
+      const extras = terminosDe(profile).map((t, k) => releasedExtras(docs[k] ? [{ id: examen2Id(t), ...docs[k] }] : [], t, unpack))
+      if (vivo) setProgreso({ data, extras, alDia, error: false })
+    }
+    const fallo = () => vivo && setProgreso((p) => (p.data ? p : { data: null, error: true }))
     setProgreso({ data: null, error: false })
-    backend().then((b) => b.getProgress(uid)).then((data) => vivo && setProgreso({ data, error: false })).catch(() => vivo && setProgreso({ data: null, error: true }))
-    return () => { vivo = false }
-  }, [uid, intento])
+    leer().catch(fallo)
+    const volver = () => { if (document.visibilityState === 'visible') leer().catch(fallo) }
+    document.addEventListener('visibilitychange', volver)
+    return () => { vivo = false; document.removeEventListener('visibilitychange', volver) }
+  }, [uid, profile, intento])
 
   const historias = useMemo(() => {
     if (!progreso.data) return []
     const terms = terminosDe(profile)
-    const intensificacion = resumenIntensificacion(terms.map((t) => termReport(t, progreso.data)))
+    const intensificacion = resumenIntensificacion(terms.map((t, k) => termReport(t, progreso.data, progreso.extras[k])))
     const etapa = avatarEtapa(profile)
     const base = loadReward('')
     const avatar = { nombre: characterOf(base.character).name, etapa, etapas: stagesOf(base).length }
     const videos = VIDEOS_TEMAS.filter((v) => v.visible && estaVisto(v.id)).length
     return construirHistorias({ nombre: (profile.name || '').split(' ')[0], anio, intensificacion, notas: mini.status === 'ok' ? mini.rows : [], avatar, videos })
-  }, [progreso.data, mini.status, mini.rows, profile, anio])
+  }, [progreso.data, progreso.extras, mini.status, mini.rows, profile, anio])
 
   if (progreso.error) return <><Notice tone="error">No se pudo armar tu resumen. Revisá la conexión e intentá de nuevo.</Notice><button type="button" className="btn" onClick={() => setIntento((v) => v + 1)}>Reintentar</button></>
   if (!progreso.data || mini.status === 'loading') return <Skeleton rows={4} label="Armando tu año…" />
-  return <Historias historias={historias} reward={{ ...loadReward(''), etapa: avatarEtapa(profile) }} nombre={(profile.name || '').split(' ')[0]} anio={anio} />
+  return (
+    <>
+      {!progreso.alDia && <Notice tone="info">Puede que falte lo último que resolviste. Revisá la conexión y volvé a entrar.</Notice>}
+      <Historias historias={historias} reward={{ ...loadReward(''), etapa: avatarEtapa(profile) }} nombre={(profile.name || '').split(' ')[0]} anio={anio} />
+    </>
+  )
 }
 
 export default function TuAnio() {

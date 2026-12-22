@@ -16,6 +16,9 @@ import TemasVideos, { VideoDelCuatrimestre } from '../video/TemasVideos'
 import { useLoad, Status as LoadStatus } from '../account/common'
 import { useAccount, wipeBackups, accountsEnabled } from '../account/store'
 import { examen2Id } from '../account/progressData'
+import { applyHidden } from './data/hidden'
+import { activityKey } from '../shared/progress'
+import { estadoAventura } from '../juego/tarjeta'
 import { unpack } from '../firebase/privateMaterial'
 import { allowedGroups, groupId, rutaMiCurso } from '../account/access'
 import { cursoConJuego, cursoJuegoNuevo, juegoDelCurso, aventuraVisible } from '../juego/cursos' // solo datos (sin dibujo ni lógica): no suma peso
@@ -37,6 +40,26 @@ function Status({ p }) {
       <span className="bar small" role="progressbar" aria-label="Avance de la actividad" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done}>
         <span className={`fill ${graded && !p.hidden ? toneOf(p.pct) : ''}`} style={{ width: `${p.total ? (p.done / p.total) * 100 : 0}%` }} />
       </span>
+    </p>
+  )
+}
+
+// Tarjeta del modo aventura: avance en puertas, como en el mapa.
+function EstadoAventura({ term }) {
+  const practica = applyHidden(term.activities.find((a) => a.mode === 'practica'))
+  const examen = term.activities.find((a) => a.mode === 'examen')
+  let state = {}
+  try { state = JSON.parse(localStorage.getItem(activityKey(practica))) || {} } catch { /* sin almacenamiento */ }
+  const e = estadoAventura(practica, state, examen ? activityProgress(examen) : null)
+  return (
+    <p className={`status ${e.tono}`}>
+      <span className="status-chip">{e.chip}</span>
+      {e.texto && <span>{e.texto}</span>}
+      {e.tono !== 'none' && (
+        <span className="bar small" role="progressbar" aria-label="Puertas abiertas" aria-valuemin={0} aria-valuemax={e.total} aria-valuenow={e.abiertas}>
+          <span className="fill" style={{ width: `${(e.abiertas / e.total) * 100}%` }} />
+        </span>
+      )}
     </p>
   )
 }
@@ -242,8 +265,8 @@ export default function Intensificacion({ rest = [] }) {
                 {practica && (
                   <a className="tile tile-juego" href={`${BASE}/${course.id}/${sectionId}/${t.id}/juego`}>
                     <h3>Modo aventura <span className="av-chip av-chip-new">Nuevo</span></h3>
-                    <p>Recorré {juego.nombre.toLowerCase()} superando la práctica y el Examen 1.</p>
-                    <Status p={activityProgress(practica)} />
+                    <p>Recorré {juego.nombre.toLowerCase()} superando la práctica y el Examen 1. Lo que resolvés en la práctica ya cuenta.</p>
+                    <EstadoAventura term={t} />
                     <span className="cta">Jugar<Arrow /></span>
                   </a>
                 )}

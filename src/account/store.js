@@ -194,6 +194,15 @@ function syncAccount(uid, teacher) {
 // Espera la sincronización antes de mostrar las actividades, pero sin trabar la app si la conexión es mala.
 const syncAndWait = (uid, teacher) => Promise.race([syncAccount(uid, teacher), new Promise((ok) => setTimeout(ok, 6000))])
 
+// Envía lo pendiente y trae lo de la cuenta antes de armar un resumen («Tu año»). Devuelve false si algo quedó sin sincronizar.
+export async function ponerAlDia() {
+  const uid = accountUid()
+  if (!uid) return true
+  flush()
+  await syncAndWait(uid, state.teacher)
+  return !state.backupError && !Object.keys(readPending(uid)).length
+}
+
 // «Reiniciar todo el progreso (prueba)»: deja vacío lo de la cuenta, para que no reaparezca.
 export async function wipeBackups() {
   const uid = accountUid()
