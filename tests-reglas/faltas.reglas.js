@@ -291,7 +291,7 @@ describe('estado de las notas y mini boletín', () => {
   it('la valoración preliminar se ve con su propio interruptor', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'config/herramientas'), { miniBoletin: true })
-      await setDoc(doc(ctx.firestore(), `notasValoraciones/${NID}`), { anio: '2026', cursoId: C1, asignaturaId: MAT, uid: 'alu', v: 'TEA' })
+      await setDoc(doc(ctx.firestore(), `notasValoraciones/${NID}`), { anio: '2026', cursoId: C1, asignaturaId: MAT, uid: 'alumno', v: 'TEA' })
     })
     await assertSucceeds(setDoc(doc(as('docente2'), `miniBoletines/2026_${C1}_${MAT}`), { ...mini(true), valoracion: false, final: true }))
     await assertFails(getDoc(doc(as('familia'), `notasValoraciones/${NID}`)))
@@ -406,9 +406,12 @@ describe('estado de las notas y mini boletín', () => {
 })
 
 describe('cuentas de prueba', () => {
+  const MAT = 'matematica-sec'
+  const NID = `2026_1-cuatrimestre_${C1}_${MAT}_alumno`
   it('con los candados cerrados, solo la cuenta marcada en pruebas lee lo autorizado', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'config/herramientas'), {})
+      await setDoc(doc(ctx.firestore(), `notasFinales/${NID}`), { anio: '2026', cursoId: C1, asignaturaId: MAT, periodoId: '2026_1-cuatrimestre', uid: 'alumno', nota: 8, valoracion: 'TEA', dic: null, feb: null, por: 'docente2', at: new Date() })
       await setDoc(doc(ctx.firestore(), `miniBoletines/2026_${C1}_${MAT}`), { anio: '2026', cursoId: C1, asignaturaId: MAT, visible: true, final: true })
     })
     await assertFails(getDoc(doc(as('familia'), `notasFinales/${NID}`)))
