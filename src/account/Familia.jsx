@@ -43,7 +43,7 @@ export default function Familia() {
               </label>
             )}
             <h2 className="h3">Notas de {hijo.nombre}</h2>
-            <MiniBoletinView key={hijo.uid} uid={hijo.uid} />
+            <MiniBoletinView key={hijo.uid} uid={hijo.uid} nombre={hijo.nombre} />
             <MisFaltas key={`f-${hijo.uid}`} uid={hijo.uid} />
             <BoletinPublicado key={`b-${hijo.uid}`} uid={hijo.uid} nombre={hijo.nombre} />
           </>

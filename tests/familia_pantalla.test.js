@@ -29,7 +29,7 @@ describe('ingreso de la familia', () => {
     expect(read('../src/account/Familia.jsx')).toContain("role !== 'familia'")
   })
   it('la pantalla de la familia usa el mismo componente que el alumno, con el uid del hijo', () => {
-    expect(read('../src/account/Familia.jsx')).toContain('<MiniBoletinView key={hijo.uid} uid={hijo.uid} />')
+    expect(read('../src/account/Familia.jsx')).toContain('<MiniBoletinView key={hijo.uid} uid={hijo.uid} nombre={hijo.nombre} />')
   })
 })
 

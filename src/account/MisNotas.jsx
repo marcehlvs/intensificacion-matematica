@@ -55,12 +55,13 @@ export function useMini(uid, anio) {
   return state
 }
 
-export function MiniBoletinView({ uid, anio = anioActivo() }) {
+// «nombre» llega desde la pantalla de la familia: los avisos hablan del hijo o la hija, no de quien lee.
+export function MiniBoletinView({ uid, nombre, anio = anioActivo() }) {
   const { status, rows } = useMini(uid, anio)
   if (status === 'loading') return <Skeleton rows={3} />
   if (status === 'error') return <Notice tone="error">No se pudo leer. Revisá la conexión e intentá de nuevo.</Notice>
   if (status === 'closed') return <Notice tone="info">El mini boletín todavía no está disponible.</Notice>
-  if (status === 'nocurso') return <Notice tone="info">Todavía no figurás inscripto en un curso de {anio}. Si ya empezaron las clases, avisale a la escuela.</Notice>
+  if (status === 'nocurso') return <Notice tone="info">{nombre ? `${nombre} todavía no figura` : 'Todavía no figurás'} en ningún curso de {anio}. Si ya empezaron las clases, avisale a la escuela.</Notice>
   if (status === 'empty') return <Empty title="Todavía no hay notas para ver">Cada docente decide cuándo mostrar las notas de su materia. Cuando lo haga, van a aparecer acá.</Empty>
   return (
     <>
