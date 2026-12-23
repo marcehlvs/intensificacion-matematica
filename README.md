@@ -79,6 +79,7 @@ Faltas: el justificado suma igual que el ausente (solo agrega el motivo). El alu
 - **Parciales por casillero y los dos cuatrimestres:** en «Valoración y nota final» hay un casillero por parcial (mínimo 5, se agregan hasta 20), un selector «1.º / 2.º / Los dos» en lugar del desplegable, y al guardar solo se escribe lo que cambió.
 - **Preceptor:** la asistencia (del boletín y de cada materia) se toma de lunes a viernes; «Boletín del curso» ya no falla cuando todavía no se publicó.
 - **Aviso sin curso en «Familia» (22/12/2026):** si el hijo no tiene inscripción en el año, el cartel lo nombra a él en lugar de hablarle a quien lee (`MiniBoletinView`, prop `nombre`).
+- **Ingreso con rol colgado en «Cargando…» (22/12/2026):** al ingresar desde «Mi cuenta», familia, preceptor, directivo y docente quedaban en `#/` sin avanzar. Ya van directo a su pantalla (`App.jsx`). Prueba: `tests/ingreso_rol.test.js`.
 - **Menús:** tres niveles en toda la app: `.modes` para elegir entre pocas opciones (área, cuatrimestre, filtro), `.tabs` subrayadas para las secciones y `.subtabs` (chips) dentro de una sección.
 - **Publicar boletines elegidos:** en «Boletín» se tilda a quién publicar; las copias destildadas que ya estaban publicadas se borran.
 - **Selector de preceptor:** muestra nombre y email de la cuenta (si no tiene nombre, el email; nunca el uid entero).

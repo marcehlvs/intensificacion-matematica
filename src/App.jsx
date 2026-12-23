@@ -82,7 +82,8 @@ export default function App() {
   const rolePath = allowed && !account.teacher ? ROLE_PANELS[account.role] || null : null
   const roleOnly = allowed && !account.teacher && !!account.role
   const roleRedirect = roleOnly && rolePath && root !== rolePath ? `#/${rolePath}` : null
-  useEffect(() => { if (roleRedirect) window.location.replace(roleRedirect) }, [roleRedirect])
+  // Depende también de «path»: si la dirección cambia y el destino es el mismo, hay que volver a redirigir.
+  useEffect(() => { if (roleRedirect) window.location.replace(roleRedirect) }, [roleRedirect, path])
   // En la versión publicada nunca se abre sin Firebase configurado.
   const unconfigured = !accountsEnabled && import.meta.env.PROD
   // El alumno solo llega a la portada, la intensificación, su cuenta y su progreso: cualquier otra dirección
@@ -96,8 +97,9 @@ export default function App() {
   const wasOut = useRef(false)
   if (accountsEnabled && account.status === 'ready' && !account.user) wasOut.current = true
   useEffect(() => {
-    if (allowed && wasOut.current && root === 'cuenta') { wasOut.current = false; window.location.hash = '#/' }
-  }, [allowed, root])
+    // Quien tiene un rol de la escuela va a su pantalla (arriba), no a la portada.
+    if (allowed && wasOut.current && root === 'cuenta') { wasOut.current = false; if (!roleOnly) window.location.hash = '#/' }
+  }, [allowed, root, roleOnly])
   const enterFromIntro = () => { markIntroSeen(); setIntroDone(true); window.location.hash = '#/cuenta' }
   useEffect(() => {
     document.title = `${section ? section.label : 'Inicio'} – Matemática`
