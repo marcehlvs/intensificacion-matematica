@@ -8,6 +8,7 @@ export const DE_ALUMNO = [
   ['calificaciones', 'notas del curso', true],
   ['notasMateria', 'notas por materia', true],
   ['notasParciales', 'notas parciales', true],
+  ['notasValoraciones', 'valoraciones preliminares', true],
   ['notasFinales', 'notas finales', true],
   ['asistencia', 'asistencias del curso', true],
   ['asistenciaMateria', 'faltas de materia', true],

@@ -282,6 +282,22 @@ describe('estado de las notas y mini boletín', () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `miniBoletines/2026_${C1}_${MAT}`), { ...mini(false), at: new Date() }))
     await assertFails(getDoc(ref('alumno'))) // el docente lo volvió a ocultar
   })
+  it('con «final» apagado, alumno y familia no leen la nota final', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'config/herramientas'), { miniBoletin: true }))
+    await assertSucceeds(setDoc(doc(as('docente2'), `miniBoletines/2026_${C1}_${MAT}`), { ...mini(true), final: false, parciales: true }))
+    await assertFails(getDoc(doc(as('alumno'), `notasFinales/${NID}`)))
+    await assertFails(getDoc(doc(as('familia'), `notasFinales/${NID}`)))
+  })
+  it('la valoración preliminar se ve con su propio interruptor', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'config/herramientas'), { miniBoletin: true })
+      await setDoc(doc(ctx.firestore(), `notasValoraciones/${NID}`), { anio: '2026', cursoId: C1, asignaturaId: MAT, uid: 'alu', v: 'TEA' })
+    })
+    await assertSucceeds(setDoc(doc(as('docente2'), `miniBoletines/2026_${C1}_${MAT}`), { ...mini(true), valoracion: false, final: true }))
+    await assertFails(getDoc(doc(as('familia'), `notasValoraciones/${NID}`)))
+    await assertSucceeds(setDoc(doc(as('docente2'), `miniBoletines/2026_${C1}_${MAT}`), { ...mini(true), valoracion: true, final: false }))
+    await assertSucceeds(getDoc(doc(as('familia'), `notasValoraciones/${NID}`)))
+  })
   it('cuando el docente cambia la nota vuelve a «cargada»', async () => {
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `notasFinales/${NID}`), { ...nota, estado: 'aprobada' }))
     await assertFails(setDoc(doc(as('docente2'), `notasFinales/${NID}`), { ...nota, estado: 'aprobada', at: serverTimestamp() }))

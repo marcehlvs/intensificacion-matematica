@@ -2,8 +2,10 @@
 // texto de las reglas (las reglas con el emulador están en tests-reglas/faltas.reglas.js).
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { cuatrimestreDe, faltaDelta, resumenDesdeRegistros, resumenId, idsNotasFinales, miniRows, rowHasData } from '../src/account/miniBoletinLogic'
+import { cuatrimestreDe, faltaDelta, resumenDesdeRegistros, resumenId, idsNotasFinales, miniRows, rowHasData, docMini, flagsMini, evaluacionesId } from '../src/account/miniBoletinLogic'
 import { standardPeriods } from '../src/account/docenteLogic'
+import { noteId } from '../src/account/periodosLogic'
+import { columnasDe } from '../src/account/docenteLogic'
 import { MIS_NOTAS_ABIERTO, STUDENT_PATHS, sectionsFor, studentRedirect } from '../src/sections'
 
 // En Windows el archivo puede tener saltos de línea CRLF: se normalizan para cortar bien cada bloque.
@@ -127,7 +129,7 @@ describe('reglas del mini boletín (texto)', () => {
   })
   it('las notas finales no exigen que el preceptor las haya aprobado (decisión del 6/12)', () => {
     const b = block('notasFinales')
-    expect(b).toContain("toolOpen('miniBoletin') && miniVisible(")
+    expect(b).toContain("toolOpen('miniBoletin') && miniShowsFinal(")
     expect(b).not.toContain("estado == 'aprobada'\n")
   })
 })
@@ -147,5 +149,46 @@ describe('Mi curso: el alumno entra directo a su curso y adentro solo está la i
   it('sigue sin abrirle nada más: ni «Mis cursos» ni «Mis notas»', () => {
     expect(sectionsFor(alumno, true).map((x) => x.path)).not.toContain('cursos')
     expect(sectionsFor(alumno, true).map((x) => x.path)).not.toContain('mis-notas')
+  })
+})
+
+describe('interruptores independientes', () => {
+  it('solo parciales: hay algo visible sin mostrar la nota final', () => {
+    expect(docMini({ final: false, parciales: true, asistencia: false })).toEqual({ visible: true, valoracion: false, final: false, parciales: true, asistencia: false })
+  })
+  it('los tres apagados: nada visible', () => {
+    expect(docMini({ final: false, parciales: false, asistencia: false }).visible).toBe(false)
+  })
+  it('un documento anterior (sin «final») sigue mostrando lo mismo que antes', () => {
+    expect(flagsMini({ visible: true, parciales: false })).toEqual({ valoracion: true, final: true, parciales: false, asistencia: false })
+    expect(flagsMini({ visible: false, parciales: true })).toEqual({ valoracion: false, final: false, parciales: false, asistencia: false })
+  })
+  it('sin «final», las filas no traen nota final ni anual aunque lleguen los documentos', () => {
+    const [anual, c1] = standardPeriods('2026')
+    const id = (p) => noteId({ periodoId: p.id, cursoId: 'c', asignaturaId: 'm', uid: 'u' })
+    const [row] = miniRows({ anio: '2026', cursoId: 'c', uid: 'u', minis: [{ asignaturaId: 'm', visible: true, final: false, parciales: true }],
+      finals: { [id(c1)]: { nota: 6, valoracion: 'TEP' }, [id(anual)]: { nota: 6 } }, parciales: { [id(c1)]: { g: [8] } } })
+    expect(row.cuatrimestres[0]).toMatchObject({ nota: '', valoracion: '', cargada: false, parciales: '8' })
+    expect(row.anual).toBe('')
+  })
+})
+
+describe('valoración preliminar y evaluaciones', () => {
+  const c1 = standardPeriods('2026')[1]
+  const id = noteId({ periodoId: c1.id, cursoId: 'c', asignaturaId: 'm', uid: 'u' })
+  const base = { anio: '2026', cursoId: 'c', uid: 'u' }
+  it('la valoración se muestra sin la nota final', () => {
+    const [row] = miniRows({ ...base, minis: [{ asignaturaId: 'm', visible: true, valoracion: true, final: false }],
+      finals: { [id]: { nota: 6, valoracion: 'TED' } }, preliminares: { [id]: { v: 'TEA' } } })
+    expect(row.cuatrimestres[0]).toMatchObject({ valoracion: 'TEA', nota: '' })
+    expect(rowHasData(row)).toBe(true)
+  })
+  it('cada parcial sale con el nombre y la fecha de su columna, aunque falte una anterior', () => {
+    const [row] = miniRows({ ...base, minis: [{ asignaturaId: 'm', visible: true, final: false, parciales: true }],
+      parciales: { [id]: { g: [8], c: [1] } }, evaluaciones: { [evaluacionesId({ periodoId: c1.id, cursoId: 'c', asignaturaId: 'm' })]: { e: { 1: { n: 'Fracciones', f: '2026-05-12' } } } } })
+    expect(row.cuatrimestres[0].detalle).toEqual([{ col: 1, rotulo: 'Fracciones · 12/05', nota: '8' }])
+  })
+  it('un casillero vacío no corre las columnas', () => {
+    expect(columnasDe(['', '7', '', '9'])).toEqual([1, 3])
   })
 })

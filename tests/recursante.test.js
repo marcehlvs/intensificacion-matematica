@@ -101,7 +101,7 @@ describe('las reglas', () => {
     expect(rules).toContain("!('soloMaterias' in request.resource.data) && !('principalId' in request.resource.data)")
   })
   it('las colecciones de notas y faltas de materia exigen que el alumno curse esa materia', () => {
-    expect(rules.match(/cursaMateria\(d\.anio, d\.cursoId, d\.uid, d\.asignaturaId\)/g)).toHaveLength(4)
+    expect(rules.match(/cursaMateria\(d\.anio, d\.cursoId, d\.uid, d\.asignaturaId\)/g)).toHaveLength(5)
     expect(rules.match(/cursaMateria\(d\.fecha\[0:4\], d\.cursoId, d\.uid, d\.asignaturaId\)/g)).toHaveLength(1)
   })
   it('el preceptor del curso principal lee y aprueba las notas finales, y nada más', () => {

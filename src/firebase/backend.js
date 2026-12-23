@@ -16,6 +16,7 @@ import { toDoc, fromDoc, legacyOf } from '../account/backup'
 import { scoreOf } from '../intensificacion/engine/check'
 import { emptyCalendar } from '../cursos/calendarioLogic'
 import { toDocData } from '../cursos/materialLogic'
+import { docMini } from '../account/miniBoletinLogic'
 import { autor } from '../account/historialLogic'
 import { DE_ALUMNO, SUBCOLECCIONES, sinAlumno, sinUid } from '../account/borrarCuentaLogic'
 import { normalizeCiclo, cicloDoc, isYearOpen, canRenewWithCode } from '../account/cicloLogic'
@@ -304,12 +305,13 @@ export const resolverPlanilla = (id, aprobar, motivo = '') => updateDoc(doc(db, 
   : { estado: 'borrador', aprobadaPor: null, vistaDocente: true, motivoDevolucion: String(motivo).trim().slice(0, 200), at: serverTimestamp() })
 export const marcarPlanillaVista = (id) => updateDoc(doc(db, 'planillas', id), { vistaDocente: true, at: serverTimestamp() })
 // Un alumno: sus tres documentos juntos (las reglas leen otros documentos; un alumno por lote, ver periodosLogic).
-export async function saveNotaAlumno(note, final, partial) {
+export async function saveNotaAlumno(note, final, partial, preliminar) {
   const id = `${note.periodoId}_${note.cursoId}_${note.asignaturaId}_${note.uid}`
   const batch = writeBatch(db)
   batch.set(doc(db, 'notasMateria', id), { ...note, por: auth.currentUser.uid, at: serverTimestamp() })
   batch.set(doc(db, 'notasFinales', id), { ...final, por: auth.currentUser.uid, at: serverTimestamp() })
   batch.set(doc(db, 'notasParciales', id), { ...partial, por: auth.currentUser.uid, at: serverTimestamp() })
+  if (preliminar) batch.set(doc(db, 'notasValoraciones', id), { ...preliminar, por: auth.currentUser.uid, at: serverTimestamp() })
   await batch.commit()
 }
 // Estado de las notas finales: el docente las lee; el preceptor las aprueba o pide revisar (solo cambia estado y aviso).
@@ -338,7 +340,7 @@ export const aprobarNota = (id) => updateDoc(doc(db, 'notasFinales', id), { esta
 export const pedirRevision = (id, aviso) => updateDoc(doc(db, 'notasFinales', id), { estado: 'revisar', aviso, revisadoPor: auth.currentUser.uid, revisadoAt: serverTimestamp() })
 // Mini boletín de una materia: lo autoriza el docente que la dicta.
 export const getMiniBoletin = async (anio, cursoId, asignaturaId) => (await getDoc(doc(db, 'miniBoletines', `${anio}_${cursoId}_${asignaturaId}`))).data() ?? null
-export const setMiniBoletin = (anio, cursoId, asignaturaId, { visible, parciales, asistencia }) => setDoc(doc(db, 'miniBoletines', `${anio}_${cursoId}_${asignaturaId}`), { anio: String(anio), cursoId, asignaturaId, visible: !!visible, parciales: !!parciales, asistencia: !!asistencia, por: auth.currentUser.uid, at: serverTimestamp() })
+export const setMiniBoletin = (anio, cursoId, asignaturaId, flags) => setDoc(doc(db, 'miniBoletines', `${anio}_${cursoId}_${asignaturaId}`), { anio: String(anio), cursoId, asignaturaId, ...docMini(flags), por: auth.currentUser.uid, at: serverTimestamp() })
 export async function getFaltasMateriaDia(cursoId, asignaturaId, fecha, uids) {
   return (await getExisting('asistenciaMateria', uids.map((uid) => `${cursoId}_${asignaturaId}_${fecha}_${uid}`))).map((d) => d.data())
 }
@@ -792,6 +794,16 @@ export const listMinisVisibles = async (anio, cursoId) => (await getDocs(query(c
 export const getNotasFinalesSeguras = (ids) => getSafe('notasFinales', ids)
 export const getResumenesSeguros = (ids) => getSafe('resumenFaltasMateria', ids)
 export const getParcialesSeguras = (ids) => getSafe('notasParciales', ids)
+export const getPreliminaresSeguras = (ids) => getSafe('notasValoraciones', ids)
+export const getEvaluacionesSeguras = (ids) => getSafe('evaluaciones', ids)
+// Docente: nombre y fecha de cada evaluación. «e» es { columna: { n, f } }.
+export const saveEvaluaciones = ({ anio, cursoId, asignaturaId, periodoId }, e) => setDoc(doc(db, 'evaluaciones', `${periodoId}_${cursoId}_${asignaturaId}`), { anio, cursoId, asignaturaId, periodoId, e, por: auth.currentUser.uid, at: serverTimestamp() })
+// Copia las valoraciones ya cargadas (de las notas finales) al documento que puede ver la familia.
+export async function copiarPreliminares(ids) {
+  const finals = await getNotasFinales(ids)
+  await Promise.all(Object.entries(finals).map(([id, { anio, cursoId, asignaturaId, periodoId, uid, valoracion }]) =>
+    setDoc(doc(db, 'notasValoraciones', id), { anio, cursoId, asignaturaId, periodoId, uid, v: valoracion ?? null, por: auth.currentUser.uid, at: serverTimestamp() })))
+}
 
 // Familia: los hijos vinculados (los carga la escuela) y sus nombres (la familia puede leer el perfil de cada hijo).
 export async function getHijosDeFamilia(uid) {
@@ -812,7 +824,7 @@ export const pedirCarga = (p) => setDoc(doc(db, 'pedidosCarga', `${p.periodoId}_
 export const marcarPedidoLeido = (id) => updateDoc(doc(db, 'pedidosCarga', id), { leidoPor: auth.currentUser.uid, leidoAt: serverTimestamp() })
 
 // Pasa los registros del alumno sin cuenta a su cuenta. No borra los originales: el perfil cargado a mano queda de baja.
-const DE_UNION = ['inscripciones', 'notasMateria', 'notasParciales', 'notasFinales', 'asistenciaMateria', 'asistenciaBoletin', 'resumenFaltasMateria', 'pendientes', 'boletinesPublicados']
+const DE_UNION = ['inscripciones', 'notasMateria', 'notasParciales', 'notasValoraciones', 'notasFinales', 'asistenciaMateria', 'asistenciaBoletin', 'resumenFaltasMateria', 'pendientes', 'boletinesPublicados']
 export async function unirAlumno(desde, uid) {
   await updateDoc(userRef(uid), { unidoDe: desde })
   for (const col of DE_UNION) {

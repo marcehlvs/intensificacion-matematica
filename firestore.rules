@@ -63,7 +63,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/$(col)/$(id.replace(d.uid, desde))).data.uid == desde;
     }
     match /{col}/{id} {
-      allow create: if col in ['inscripciones', 'notasMateria', 'notasParciales', 'notasFinales', 'asistenciaMateria', 'asistenciaBoletin', 'resumenFaltasMateria', 'pendientes', 'boletinesPublicados']
+      allow create: if col in ['inscripciones', 'notasMateria', 'notasParciales', 'notasValoraciones', 'notasFinales', 'asistenciaMateria', 'asistenciaBoletin', 'resumenFaltasMateria', 'pendientes', 'boletinesPublicados']
         && isTeacher() && copiaDeUnion(col, id, request.resource.data);
     }
 
@@ -1028,7 +1028,7 @@ service cloud.firestore {
     match /notasMateria/{id} {
       function validGrade(n) { return n == null || (n is number && n >= 0 && n <= 10); }
       function validNote(d) {
-        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'manual', 'valoracion', 'dic', 'feb', 'obs', 'por', 'at', 'int1', 'dic1', 'dic2', 'feb1', 'feb2'])
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'c', 'manual', 'valoracion', 'dic', 'feb', 'obs', 'por', 'at', 'int1', 'dic1', 'dic2', 'feb1', 'feb2'])
           && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'manual', 'valoracion', 'dic', 'feb', 'por', 'at'])
           && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
@@ -1043,7 +1043,7 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid))
           && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid)).data.activo == true
           && cursaMateria(d.anio, d.cursoId, d.uid, d.asignaturaId)
-          && d.g is list && d.g.size() <= 20
+          && d.g is list && d.g.size() <= 20 && d.get('c', []) is list && d.get('c', []).size() <= 20
           && validGrade(d.manual) && validGrade(d.dic) && validGrade(d.feb)
           && (d.valoracion == null || (d.valoracion in ['TEA', 'TEP', 'TED']
             && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.tipo == 'cuatrimestre'))
@@ -1067,8 +1067,9 @@ service cloud.firestore {
 
     // Mini boletín de una materia: el docente que la dicta lo autoriza para sus alumnos y familias («año_curso_materia»,
     // «visible»). Mientras no exista o diga false no se ve nada. NO reemplaza al boletín oficial del preceptor.
-    // «visible» muestra la nota final y la valoración. Además, y solo si «visible» está en true, «parciales» muestra las
-    // notas sueltas (notasParciales) y «asistencia» las faltas de la materia. Si no están, cuentan como false.
+    // «visible» dice que hay algo autorizado. Con él en true, cada cosa va por separado: «final» muestra la nota final,
+    // «valoracion» la preliminar (notasValoraciones; ausente acompaña a «final»), «parciales» las notas sueltas (notasParciales) y «asistencia» las faltas de la materia. «parciales» y
+    // «asistencia» ausentes cuentan como false; «final» ausente cuenta como true (documentos anteriores).
     function miniVisible(anio, cursoId, asignaturaId) {
       return exists(/databases/$(database)/documents/miniBoletines/$(anio + '_' + cursoId + '_' + asignaturaId))
         && get(/databases/$(database)/documents/miniBoletines/$(anio + '_' + cursoId + '_' + asignaturaId)).data.visible == true;
@@ -1077,13 +1078,22 @@ service cloud.firestore {
       return miniVisible(anio, cursoId, asignaturaId)
         && get(/databases/$(database)/documents/miniBoletines/$(anio + '_' + cursoId + '_' + asignaturaId)).data.get(campo, false) == true;
     }
+    function miniShowsFinal(anio, cursoId, asignaturaId) {
+      return miniVisible(anio, cursoId, asignaturaId)
+        && get(/databases/$(database)/documents/miniBoletines/$(anio + '_' + cursoId + '_' + asignaturaId)).data.get('final', true) == true;
+    }
+    function miniShowsValoracion(anio, cursoId, asignaturaId) {
+      return miniVisible(anio, cursoId, asignaturaId)
+        && get(/databases/$(database)/documents/miniBoletines/$(anio + '_' + cursoId + '_' + asignaturaId)).data.get('valoracion',
+          get(/databases/$(database)/documents/miniBoletines/$(anio + '_' + cursoId + '_' + asignaturaId)).data.get('final', true)) == true;
+    }
     match /miniBoletines/{id} {
       function validMini(d) {
-        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'visible', 'parciales', 'asistencia', 'por', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'visible', 'por', 'at'])
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'visible', 'valoracion', 'final', 'parciales', 'asistencia', 'por', 'at']) && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'visible', 'por', 'at'])
           && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio) && d.cursoId is string && d.asignaturaId is string
           && id == d.anio + '_' + d.cursoId + '_' + d.asignaturaId
           && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
-          && d.visible is bool && d.get('parciales', false) is bool && d.get('asistencia', false) is bool
+          && d.visible is bool && d.get('valoracion', true) is bool && d.get('final', true) is bool && d.get('parciales', false) is bool && d.get('asistencia', false) is bool
           && d.por == request.auth.uid && d.at == request.time;
       }
       // Alumnos y familias leen solo los autorizados y con el candado «miniBoletin» abierto: el documento no tiene datos de
@@ -1100,7 +1110,7 @@ service cloud.firestore {
     // para ver «notasMateria».
     match /notasParciales/{id} {
       function validPartial(d) {
-        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'por', 'at'])
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'c', 'por', 'at'])
           && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'g', 'por', 'at'])
           && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
           && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
@@ -1115,7 +1125,7 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid))
           && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid)).data.activo == true
           && cursaMateria(d.anio, d.cursoId, d.uid, d.asignaturaId)
-          && d.g is list && d.g.size() <= 20
+          && d.g is list && d.g.size() <= 20 && d.get('c', []) is list && d.get('c', []).size() <= 20
           && d.por == request.auth.uid && d.at == request.time;
       }
       allow read: if isTeacher()
@@ -1133,6 +1143,56 @@ service cloud.firestore {
     // app con consolidated()); «valoracion» (solo cuatrimestre) y «dic»/«feb» (solo anual) son como en notasMateria.
     // Las escribe el docente (admins) o el docente de esa materia en ese curso; el directivo solo las lee (también en
     // consulta). Las reglas no comprueban que «nota» coincida con las sueltas: lo hace la app al guardar las dos juntas.
+    match /notasValoraciones/{id} {
+      function validPrelim(d) {
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'v', 'por', 'at'])
+          && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'uid', 'v', 'por', 'at'])
+          && d.anio is string && d.anio.matches('^20[0-9]{2}$') && yearOpen(d.anio)
+          && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
+          && d.uid is string && d.uid.size() > 0 && d.uid.size() <= 128
+          && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId + '_' + d.uid
+          && exists(/databases/$(database)/documents/periodos/$(d.periodoId))
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.activo == true
+          && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.anio == d.anio
+          && get(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId)).data.activo == true
+          && exists(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid))
+          && get(/databases/$(database)/documents/inscripciones/$(d.anio + '_' + d.cursoId + '_' + d.uid)).data.activo == true
+          && cursaMateria(d.anio, d.cursoId, d.uid, d.asignaturaId)
+          && (d.v == null || d.v in ['TEA', 'TEP', 'TED'])
+          && d.por == request.auth.uid && d.at == request.time;
+      }
+      allow read: if isTeacher()
+        || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
+        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShowsValoracion(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
+          && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
+      allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
+        && validPrelim(request.resource.data);
+      allow delete: if resource != null && yearOpen(resource.data.anio) && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
+    }
+
+    // Nombre y fecha de cada evaluación (columna de parciales) de un periodo, curso y materia. No tiene datos de alumnos:
+    // lo leen alumnos y familias solo si el docente muestra las parciales.
+    match /evaluaciones/{id} {
+      function validEval(d) {
+        return d.keys().hasOnly(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'e', 'por', 'at'])
+          && d.keys().hasAll(['anio', 'cursoId', 'asignaturaId', 'periodoId', 'e', 'por', 'at'])
+          && d.anio is string && yearOpen(d.anio) && d.cursoId is string && d.asignaturaId is string && d.periodoId is string
+          && id == d.periodoId + '_' + d.cursoId + '_' + d.asignaturaId
+          && get(/databases/$(database)/documents/periodos/$(d.periodoId)).data.anio == d.anio
+          && exists(/databases/$(database)/documents/cursoAsignaturas/$(d.cursoId + '_' + d.asignaturaId))
+          && d.e is map && d.e.size() <= 20
+          && d.por == request.auth.uid && d.at == request.time;
+      }
+      allow read: if isTeacher()
+        || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
+        || (resource != null && isVerified() && notBlocked() && toolOpen('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'parciales'));
+      allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
+        && validEval(request.resource.data);
+      allow delete: if resource != null && yearOpen(resource.data.anio) && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
+    }
+
     match /notasFinales/{id} {
       function validGrade(n) { return n == null || (n is number && n >= 0 && n <= 10); }
       function validFinalPeriodo(d, p) {
@@ -1171,7 +1231,7 @@ service cloud.firestore {
       allow read: if isTeacher() || isDirective()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)
           || isPreceptorPrincipal(resource.data.anio, resource.data.cursoId, resource.data.uid)))
-        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniVisible(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
+        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShowsFinal(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validFinal(request.resource.data);

@@ -8,9 +8,9 @@ import { useLoad, Status } from './common'
 import { currentYear, alumnosDeMateria, esRecursanteEnPlantel, nombreCurso } from './estructuraLogic'
 import { ESTADOS, esDiaHabil, ultimoDiaHabil, resumenEstados, fraccion } from './faltasLogic'
 import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
-import { VALORACIONES, cuatrimestres, parseNota, parseCeldas, casilleros, MAX_GRADES, noteDocs, noteDocId, faltaMateria, anualDocs, finalCalculada, debe1, debe2, CAMPOS_INTENSIFICACION } from './docenteLogic'
+import { VALORACIONES, cuatrimestres, parseNota, parseCeldas, casilleros, columnasDe, MIN_CASILLEROS, MAX_GRADES, noteDocs, noteDocId, faltaMateria, anualDocs, finalCalculada, debe1, debe2, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import { estadoNota, estadoLabel, chipTone } from './aprobacionNotas'
-import { faltaDelta, resumenDesdeRegistros } from './miniBoletinLogic'
+import { faltaDelta, resumenDesdeRegistros, flagsMini, evaluacionesId } from './miniBoletinLogic'
 import { PedidosDocente } from './Pedidos'
 import { SolicitudesDocente } from './Solicitudes'
 import BarraSesion from './BarraSesion'
@@ -55,14 +55,15 @@ function Notas({ link, anio, periods, curso }) {
     const anual = periods.find((p) => p.anio === anio && p.tipo === 'anual' && p.activo !== false)
     const ids = [...terms, ...(anual ? [anual] : [])].flatMap((p) => alumnos.map((a) => noteDocId(p, link.cursoId, link.asignaturaId, a.uid)))
     const [prev, finals] = terms.length ? await Promise.all([b.getNotasMateria(ids), b.getNotasFinales(ids)]) : [{}, {}]
-    return { prev, finals }
+    const evaluaciones = await b.getEvaluacionesSeguras(terms.map((p) => evaluacionesId({ periodoId: p.id, cursoId: link.cursoId, asignaturaId: link.asignaturaId })))
+    return { prev, finals, evaluaciones }
   })
   const idDe = (p, uid) => noteDocId(p, link.cursoId, link.asignaturaId, uid)
   useEffect(() => {
     if (!data) return
     const inicial = Object.fromEntries(data.alumnos.map((a) => [a.uid, Object.fromEntries(terms.flatMap((p, t) => {
       const prev = data.prev[idDe(p, a.uid)]
-      return [[`${t}_nota`, prev?.manual != null ? fmt(prev.manual) : ''], [`${t}_val`, prev?.valoracion || ''], ...(prev?.g || []).map((n, i) => [`${t}_p${i}`, fmt(n)])]
+      return [[`${t}_nota`, prev?.manual != null ? fmt(prev.manual) : ''], [`${t}_val`, prev?.valoracion || ''], ...(prev?.g || []).map((n, i) => [`${t}_p${prev.c?.[i] ?? i}`, fmt(n)])]
     }))]))
     setRows(inicial)
     setBase(inicial)
@@ -73,7 +74,9 @@ function Notas({ link, anio, periods, curso }) {
   if (!data) return <Skeleton rows={4} />
   if (!data.hasPlantel || !data.alumnos.length) return <Notice tone="info">Todavía no hay alumnos en el listado de este curso para {anio}. Lo arma el docente principal en Estructura.</Notice>
 
-  const n = casilleros(data.alumnos.flatMap((a) => terms.map((p) => data.prev[idDe(p, a.uid)]?.g?.length || 0)), extra)
+  // Casilleros con algo cargado (guardado o sin guardar): no se pueden quitar.
+  const ocupados = [rows, base].flatMap((m) => Object.values(m).flatMap((r) => Object.entries(r).map(([k, v]) => (v && /_p\d+$/.test(k) ? Number(k.split('_p')[1]) + 1 : 0))))
+  const n = casilleros(ocupados, extra)
   const indices = Array.from({ length: n }, (_, i) => i)
   const parciales = (uid, t) => indices.map((i) => rows[uid]?.[`${t}_p${i}`] || '')
   const cambiado = (uid, t) => Object.keys({ ...rows[uid], ...base[uid] })
@@ -91,14 +94,14 @@ function Notas({ link, anio, periods, curso }) {
       if (e1) return falla(e1)
       const { value: g, error: e2 } = parseCeldas(parciales(a.uid, t))
       if (e2) return falla(e2)
-      const out = noteDocs({ periodo: p, periods, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid: a.uid, nota: value, valoracion: rows[a.uid][`${t}_val`], g, prev: data.prev[idDe(p, a.uid)] })
+      const out = noteDocs({ periodo: p, periods, cursoId: link.cursoId, asignaturaId: link.asignaturaId, uid: a.uid, nota: value, valoracion: rows[a.uid][`${t}_val`], g, c: columnasDe(parciales(a.uid, t)), prev: data.prev[idDe(p, a.uid)] })
       if (out.error) return falla(out.error)
       docs.push({ id: idDe(p, a.uid), ...out })
     }
     setBusy(true); setNote(null)
     try {
       const b = await backend()
-      await Promise.all(docs.map((d) => b.saveNotaAlumno(d.note, d.final, d.partial))) // un lote por alumno y cuatrimestre
+      await Promise.all(docs.map((d) => b.saveNotaAlumno(d.note, d.final, d.partial, d.preliminar))) // un lote por alumno y cuatrimestre
       for (const d of docs) { data.prev[d.id] = d.note; data.finals[d.id] = d.final }
       // Si el alumno ya tenía nota del año, se recalcula con la calificación nueva.
       const anual = periods.find((p) => p.anio === anio && p.tipo === 'anual' && p.activo !== false)
@@ -180,7 +183,12 @@ function Notas({ link, anio, periods, curso }) {
           const e = estadoDe(uid, col.t)
           return e === 'sin' ? '—' : <span className={`status-chip${chipTone(e) ? ` ${chipTone(e)}` : ''}`}>{estadoLabel(e)}</span>
         }} />
-      {n < MAX_GRADES && <div><button type="button" className="btn small ghost" onClick={() => setExtra(n + 1)}>Agregar casillero de parcial</button></div>}
+      <div className="hab-actions">
+        {n < MAX_GRADES && <button type="button" className="btn small ghost" onClick={() => setExtra(n + 1)}>Agregar casillero de parcial</button>}
+        {n > MIN_CASILLEROS && <button type="button" className="btn small ghost" disabled={Math.max(0, ...ocupados) >= n} onClick={() => setExtra(n - 1)}>Quitar el último casillero</button>}
+      </div>
+      {n > MIN_CASILLEROS && Math.max(0, ...ocupados) >= n && <p className="qpts">Para quitar el casillero {n}, primero borrá sus notas y guardá.</p>}
+      {visibles.map(({ p }) => <Evaluaciones key={p.id} periodo={p} link={link} anio={anio} n={n} inicial={data.evaluaciones} />)}
       {data.alumnos.flatMap((a) => terms.map((p) => {
         const f = data.finals[idDe(p, a.uid)]
         return estadoNota(f) === 'revisar' && f?.aviso ? <Notice key={`${a.uid}-${p.id}`} tone="warn">{a.nombre}, {p.nombre}: el preceptor pide revisar. {f.aviso}</Notice> : null
@@ -188,6 +196,39 @@ function Notas({ link, anio, periods, curso }) {
       <p className="qpts">Con Enter o las flechas bajás al alumno siguiente. Podés copiar celdas de Excel y pegarlas acá. Si cambiás una nota aprobada, vuelve a «Cargada» para una nueva aprobación.</p>
       <BarraGuardar resumen={pendientes.length ? `Cambios sin guardar: ${pendientes.length}` : 'Sin cambios pendientes'} note={note} busy={busy} onSave={save} visible={pendientes.length > 0} label="Guardar notas" regionLabel="Guardar notas" />
     </>
+  )
+}
+
+// Nombre y fecha de cada evaluación (cada columna de parciales): se cargan una vez y valen para todo el curso.
+function Evaluaciones({ periodo, link, anio, n, inicial }) {
+  const clave = { anio, cursoId: link.cursoId, asignaturaId: link.asignaturaId, periodoId: periodo.id }
+  const [lista, setLista] = useState(() => inicial[evaluacionesId(clave)]?.e || {})
+  const [note, setNote] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const set = (i, patch) => { setNote(null); setLista((l) => ({ ...l, [i]: { n: '', f: '', ...l[i], ...patch } })) }
+  const guardar = async () => {
+    setBusy(true); setNote(null)
+    // Solo los casilleros que existen y tienen algo: al quitar una columna, su nombre se borra.
+    const limpia = Object.fromEntries(Object.entries(lista).map(([i, e]) => [i, { n: e.n.trim(), f: e.f }]).filter(([i, e]) => Number(i) < n && (e.n || e.f)))
+    try {
+      await (await backend()).saveEvaluaciones(clave, limpia)
+      inicial[evaluacionesId(clave)] = { e: limpia }
+      setLista(limpia); setNote({ tone: 'success', text: 'Evaluaciones guardadas.' })
+    } catch { setNote({ tone: 'error', text: 'No se pudo guardar. Revisá la conexión y las reglas publicadas.' }) }
+    setBusy(false)
+  }
+  return (
+    <details className="card att-more">
+      <summary>Nombre y fecha de las evaluaciones: {periodo.nombre}</summary>
+      {Array.from({ length: n }, (_, i) => (
+        <div className="fields" key={i}>
+          <label className="field"><span>Evaluación {i + 1}</span><input type="text" maxLength={60} value={lista[i]?.n || ''} onChange={(e) => set(i, { n: e.target.value })} /></label>
+          <label className="field"><span>Fecha {i + 1}</span><input type="date" value={lista[i]?.f || ''} onChange={(e) => set(i, { f: e.target.value })} /></label>
+        </div>
+      ))}
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      <div className="hab-actions"><button type="button" className={`btn${busy ? ' loading' : ''}`} disabled={busy} onClick={guardar}>Guardar evaluaciones</button></div>
+    </details>
   )
 }
 
@@ -373,10 +414,11 @@ function Faltas({ link, anio }) {
   )
 }
 
-// El docente decide qué ven los alumnos y sus familias de su materia. La primera casilla es la principal: sin ella no se
-// ve nada. Las parciales y la asistencia se marcan aparte. No reemplaza al boletín oficial y se puede volver a ocultar.
-const OCULTO = { visible: false, parciales: false, asistencia: false }
-function Mini({ link, anio }) {
+// El docente decide qué ven los alumnos y sus familias de su materia. Cada casilla es independiente: se puede mostrar
+// una nota parcial sin mostrar la final. No reemplaza al boletín oficial y se puede volver a ocultar.
+const OCULTO = { valoracion: false, final: false, parciales: false, asistencia: false }
+function Mini({ link, anio, periods }) {
+  const terms = cuatrimestres(periods, anio)
   const [state, setState] = useState({ loading: true, flags: OCULTO, error: false })
   const [busy, setBusy] = useState(false)
   const [cambios, setCambios] = useState(null) // marcado y sin guardar
@@ -385,40 +427,48 @@ function Mini({ link, anio }) {
     let alive = true
     setState({ loading: true, flags: OCULTO, error: false })
     backend().then((b) => b.getMiniBoletin(anio, link.cursoId, link.asignaturaId))
-      .then((m) => alive && setState({ loading: false, flags: { visible: !!m?.visible, parciales: !!m?.parciales, asistencia: !!m?.asistencia }, error: false }))
+      .then((m) => alive && setState({ loading: false, flags: flagsMini(m), error: false }))
       .catch(() => alive && setState({ loading: false, flags: OCULTO, error: true }))
     return () => { alive = false }
   }, [link.id, anio])
   const marcar = (key) => { setCambios({ ...(cambios ?? state.flags), [key]: !(cambios ?? state.flags)[key] }); setOk(false) }
   const guardar = async () => {
     setBusy(true); setOk(false)
-    try { await (await backend()).setMiniBoletin(anio, link.cursoId, link.asignaturaId, cambios); setState({ loading: false, flags: cambios, error: false }); setCambios(null); setOk(true) } catch { setState((s) => ({ ...s, error: true })) }
+    try { const b = await backend()
+      await b.setMiniBoletin(anio, link.cursoId, link.asignaturaId, cambios)
+      if (cambios.valoracion) {
+        const alumnos = alumnosDeMateria((await b.getPlantel(anio, link.cursoId))?.alumnos || [], link.asignaturaId)
+        await b.copiarPreliminares(terms.flatMap((p) => alumnos.map((a) => noteDocId(p, link.cursoId, link.asignaturaId, a.uid))))
+      }
+       setState({ loading: false, flags: cambios, error: false }); setCambios(null); setOk(true) } catch { setState((s) => ({ ...s, error: true })) }
     setBusy(false)
   }
   if (state.loading) return null
   const elegido = cambios ?? state.flags
   const pendiente = Object.keys(OCULTO).some((k) => elegido[k] !== state.flags[k])
-  const check = (key, text, disabled) => (
+  const check = (key, text) => (
     <li><label className="hab-row">
       <span className="hab-name">{text}</span>
-      <input type="checkbox" role="switch" className="hab-switch" checked={elegido[key]} disabled={busy || disabled} onChange={() => marcar(key)} />
+      <input type="checkbox" role="switch" className="hab-switch" checked={elegido[key]} disabled={busy} onChange={() => marcar(key)} />
     </label></li>
   )
-  const resumenMini = !state.flags.visible ? 'Oculto' : ['Nota final', state.flags.parciales && 'parciales', state.flags.asistencia && 'asistencia'].filter(Boolean).join(' + ')
+  const partes = [state.flags.valoracion && 'valoración', state.flags.final && 'nota final', state.flags.parciales && 'parciales', state.flags.asistencia && 'asistencia'].filter(Boolean).join(' + ')
+  const resumenMini = partes ? partes[0].toUpperCase() + partes.slice(1) : 'Oculto'
   return (
     <details className="card att-more">
       <summary>
         <span>Qué ven los alumnos y sus familias{' '}
-          <span className={`status-chip${state.flags.visible ? ' ok' : ''}`}>{resumenMini}</span>
+          <span className={`status-chip${partes ? ' ok' : ''}`}>{resumenMini}</span>
         </span>
       </summary>
       <div>
         <ul className="hab-list">
-          {check('visible', 'Mostrar nota final y valoración', false)}
-          {check('parciales', 'Mostrar las notas parciales', !elegido.visible)}
-          {check('asistencia', 'Mostrar la asistencia de mi materia', !elegido.visible)}
+          {check('valoracion', 'Mostrar la valoración preliminar')}
+          {check('final', 'Mostrar la nota final')}
+          {check('parciales', 'Mostrar las notas parciales')}
+          {check('asistencia', 'Mostrar la asistencia de mi materia')}
         </ul>
-        <p className="qpts">No reemplaza al boletín oficial. Si el primer interruptor está apagado, no ven nada.</p>
+        <p className="qpts">No reemplaza al boletín oficial. Cada interruptor funciona por separado.</p>
         {state.error && <Notice tone="error">No se pudo guardar o leer. Revisá la conexión y las reglas publicadas.</Notice>}
         {ok && <Notice tone="success">Cambios guardados.</Notice>}
         <div className="hab-actions">
@@ -462,7 +512,7 @@ export default function Materias() {
               <label className="field"><span>Curso y materia</span>
                 <select value={link.id} onChange={(e) => setLid(e.target.value)}>{links.map((l) => <option key={l.id} value={l.id}>{label(l)}</option>)}</select>
               </label>
-              <Mini key={`m-${link.id}-${anio}`} link={link} anio={anio} />
+              <Mini key={`m-${link.id}-${anio}`} link={link} anio={anio} periods={periods.data} />
               <div className="tabs" role="group" aria-label="Qué cargar">
                 {[['notas', 'Cuatrimestres'], ['intensificacion', 'Final del año'], ['planilla', 'Planilla'], ['faltas', 'Faltas']].map(([id, text]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>)}
               </div>

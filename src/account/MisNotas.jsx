@@ -1,5 +1,5 @@
-// «Mis notas»: el mini boletín del alumno (y, con otro uid, de cada hijo de una familia). Muestra la nota final y la
-// valoración de cada materia que el docente autorizó y, si lo marcó, las parciales y las faltas. Es informativo: no reemplaza al boletín oficial.
+// «Mis notas»: el mini boletín del alumno (y, con otro uid, de cada hijo de una familia). Muestra, de cada materia, lo
+// que el docente marcó: nota final y valoración, parciales y faltas, cada cosa por separado. Es informativo: no reemplaza al boletín oficial.
 // Esta pantalla solo refleja lo que dejan leer las reglas de Firestore (candado «miniBoletin» + autorización del docente).
 import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
@@ -7,7 +7,7 @@ import Empty from '../shared/Empty'
 import Skeleton from '../shared/Skeleton'
 import { backend, useAccount, anioActivo } from './store'
 import { currentYear, isPartial, cursaMateria } from './estructuraLogic'
-import { idsNotasFinales, idsParciales, resumenId, miniRows, rowHasData } from './miniBoletinLogic'
+import { idsNotasFinales, idsParciales, resumenId, miniRows, rowHasData, flagsMini } from './miniBoletinLogic'
 import BoletinPublicado from './BoletinPublicado'
 import MisFaltas from './MisFaltas'
 
@@ -38,13 +38,16 @@ export function useMini(uid, anio) {
         const nombres = Object.fromEntries(subjects.map((s) => [s.id, s.nombre]))
         const bloques = await Promise.all(activos.map(async ({ insc: e, minis }) => {
           const asig = minis.map((m) => m.asignaturaId)
-          const con = (campo) => minis.filter((m) => m[campo]).map((m) => m.asignaturaId)
-          const [finals, resumenes, parciales] = await Promise.all([
-            b.getNotasFinalesSeguras(idsNotasFinales(anio, e.cursoId, asig, uid)),
+          const con = (campo) => minis.filter((m) => flagsMini(m)[campo]).map((m) => m.asignaturaId)
+          const idsEval = idsParciales(anio, e.cursoId, con('parciales'), '').map((id) => id.slice(0, -1))
+          const [finals, resumenes, parciales, preliminares, evaluaciones] = await Promise.all([
+            b.getNotasFinalesSeguras(idsNotasFinales(anio, e.cursoId, con('final'), uid)),
             b.getResumenesSeguros(con('asistencia').map((a) => resumenId(anio, e.cursoId, a, uid))),
             b.getParcialesSeguras(idsParciales(anio, e.cursoId, con('parciales'), uid)),
+            b.getPreliminaresSeguras(idsParciales(anio, e.cursoId, con('valoracion'), uid)),
+            b.getEvaluacionesSeguras(idsEval),
           ])
-          return miniRows({ anio, cursoId: e.cursoId, uid, minis, nombres, finals, resumenes, parciales })
+          return miniRows({ anio, cursoId: e.cursoId, uid, minis, nombres, finals, resumenes, parciales, preliminares, evaluaciones })
             .map((r) => ({ ...r, key: `${e.cursoId}_${r.asignaturaId}`, nombre: isPartial(e) ? `${r.nombre} (recursada)` : r.nombre }))
         }))
         if (alive) setState({ status: 'ok', rows: bloques.flat() })
@@ -71,10 +74,14 @@ export function MiniBoletinView({ uid, nombre, anio = anioActivo() }) {
           <h3 className="h3">{r.nombre}</h3>
           {!rowHasData(r) ? <p>Todavía no hay nada cargado en esta materia.</p> : (
             <dl className="mini-grid">
-              {r.cuatrimestres.map((t) => (
+              {(r.verValoracion || r.verFinal || r.verParciales) && r.cuatrimestres.map((t) => (
                 <div key={t.nombre}>
                   <dt>{t.nombre}</dt>
-                  <dd>{t.cargada ? <>{t.nota ? <strong>{t.nota}</strong> : 'Sin nota'}{t.valoracion ? ` · ${t.valoracion}` : ''}{t.aprobada ? <> <span className="status-chip ok">Revisada</span></> : null}</> : 'Sin cargar'}{t.parciales ? <div>Parciales: {t.parciales}</div> : null}</dd>
+                  <dd>
+                    {r.verValoracion && <div>Valoración preliminar: {t.valoracion || 'Sin cargar'}</div>}
+                    {r.verFinal && <div>Nota final: {t.nota ? <strong>{t.nota}</strong> : 'Sin cargar'}{t.aprobada ? <> <span className="status-chip ok">Revisada</span></> : null}</div>}
+                    {r.verParciales && (t.detalle.length ? t.detalle.map((d) => <div key={d.col}>{d.rotulo}: <strong>{d.nota}</strong></div>) : <div>Parciales: sin cargar</div>)}
+                  </dd>
                 </div>
               ))}
               {r.anual && <div><dt>Año</dt><dd><strong>{r.anual}</strong></dd></div>}

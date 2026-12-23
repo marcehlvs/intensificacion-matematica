@@ -1,5 +1,5 @@
-// Mini boletín del alumno y la familia: nota final y valoración de cada materia que el docente autorizó y, si además lo
-// marcó, las notas parciales y las faltas.
+// Mini boletín del alumno y la familia: de cada materia, solo lo que el docente marcó (nota final y valoración, notas
+// parciales y faltas, cada cosa por separado).
 // Informativo: no reemplaza al boletín oficial. Lógica sin Firebase (la prueban los tests); los documentos coinciden con
 // lo que exigen las reglas (miniBoletines, notasFinales y resumenFaltasMateria).
 import { noteId } from './periodosLogic'
@@ -31,6 +31,16 @@ export function resumenDesdeRegistros(registros, anio) {
   return out
 }
 
+// Interruptores del docente. «visible» (hay algo autorizado) no se marca a mano: sale de los otros tres.
+// Los documentos anteriores no tienen «final»: ahí «visible» significaba «muestro la nota final».
+export function flagsMini(m) {
+  const visible = !!m && m.visible !== false
+  const final = visible && m.final !== false
+  // Sin «valoracion» (documentos anteriores) acompaña a la nota final, como se veía antes.
+  return { valoracion: visible && (m.valoracion ?? final), final, parciales: visible && !!m.parciales, asistencia: visible && !!m.asistencia }
+}
+export const docMini = ({ valoracion, final, parciales, asistencia }) => ({ visible: !!(valoracion || final || parciales || asistencia), valoracion: !!valoracion, final: !!final, parciales: !!parciales, asistencia: !!asistencia })
+
 // Ids de las notas finales que hay que leer: un cuatrimestre por materia (y el anual, que trae la nota del año).
 export const idsNotasFinales = (anio, cursoId, asignaturas, uid) => standardPeriods(anio)
   .flatMap((p) => asignaturas.map((asignaturaId) => noteId({ periodoId: p.id, cursoId, asignaturaId, uid })))
@@ -42,23 +52,40 @@ const fmtNota = (n) => (n == null ? '' : String(Math.round(n * 100) / 100).repla
 export const idsParciales = (anio, cursoId, asignaturas, uid) => standardPeriods(anio).slice(1)
   .flatMap((p) => asignaturas.map((asignaturaId) => noteId({ periodoId: p.id, cursoId, asignaturaId, uid })))
 
+// Id del documento con el nombre y la fecha de cada evaluación (uno por periodo, curso y materia).
+export const evaluacionesId = ({ periodoId, cursoId, asignaturaId }) => `${periodoId}_${cursoId}_${asignaturaId}`
+const diaMes = (f) => (/^\d{4}-\d{2}-\d{2}$/.test(f || '') ? `${f.slice(8)}/${f.slice(5, 7)}` : '')
+// «Prueba de fracciones · 12/05»; sin datos cargados, «Evaluación 2».
+export const rotuloEvaluacion = (e, columna) => [e?.n || `Evaluación ${columna + 1}`, diaMes(e?.f)].filter(Boolean).join(' · ')
+
 // Filas para mostrar: una por materia autorizada, con sus dos cuatrimestres, el año y las faltas.
 //   minis: [{ asignaturaId, parciales, asistencia }] autorizados; parciales: { idDeNota: documento }; nombres: { asignaturaId: 'Matemática' };
 //   finals: { idDeNotaFinal: documento }; resumenes: { idDeResumen: documento }.
-export function miniRows({ anio, cursoId, uid, minis, nombres = {}, finals = {}, resumenes = {}, parciales = {} }) {
+export function miniRows({ anio, cursoId, uid, minis, nombres = {}, finals = {}, resumenes = {}, parciales = {}, preliminares = {}, evaluaciones = {} }) {
   const [anual, c1, c2] = standardPeriods(anio)
-  return minis.map(({ asignaturaId, parciales: verParciales, asistencia: verAsistencia }) => {
-    const get = (p) => finals[noteId({ periodoId: p.id, cursoId, asignaturaId, uid })] || null
+  return minis.map((mini) => {
+    const { asignaturaId } = mini
+    const { valoracion: verValoracion, final: verFinal, parciales: verParciales, asistencia: verAsistencia } = flagsMini(mini)
+    const get = (p) => (verFinal ? finals[noteId({ periodoId: p.id, cursoId, asignaturaId, uid })] || null : null)
     const term = (p) => {
       const f = get(p)
-      const g = verParciales ? parciales[noteId({ periodoId: p.id, cursoId, asignaturaId, uid })]?.g || [] : []
-      return { parciales: g.map(fmtNota).join(' · '), nombre: p.nombre, nota: f ? fmtNota(f.nota) : '', valoracion: f?.valoracion ? valoracionLabel(f.valoracion) : '', aprobada: !!f && estadoNota(f) === 'aprobada', cargada: !!f && (f.nota != null || !!f.valoracion) }
+      const id = noteId({ periodoId: p.id, cursoId, asignaturaId, uid })
+      const doc = verParciales ? parciales[id] : null
+      const g = doc?.g || []
+      const nombresEval = evaluaciones[evaluacionesId({ periodoId: p.id, cursoId, asignaturaId })]?.e || {}
+      const detalle = g.map((n, i) => { const col = doc.c?.[i] ?? i; return { col, rotulo: rotuloEvaluacion(nombresEval[col], col), nota: fmtNota(n) } })
+      // La copia de la valoración manda; las cargadas antes de que existiera salen de la nota final, si está a la vista.
+      const v = !verValoracion ? null : id in preliminares ? preliminares[id].v : f?.valoracion
+      return { detalle, parciales: g.map(fmtNota).join(' · '), nombre: p.nombre, nota: f ? fmtNota(f.nota) : '', valoracion: v ? valoracionLabel(v) : '', aprobada: !!f && estadoNota(f) === 'aprobada', cargada: !!f && (f.nota != null || !!v) }
     }
     const year = get(anual)
     const r = verAsistencia ? resumenes[resumenId(anio, cursoId, asignaturaId, uid)] || null : null
     return {
       asignaturaId,
-      verAsistencia: !!verAsistencia,
+      verValoracion,
+      verFinal,
+      verParciales,
+      verAsistencia,
       nombre: nombres[asignaturaId] || asignaturaId,
       cuatrimestres: [term(c1), term(c2)],
       anual: year && year.nota != null ? fmtNota(year.nota) : '',
@@ -68,4 +95,4 @@ export function miniRows({ anio, cursoId, uid, minis, nombres = {}, finals = {},
 }
 
 // ¿Hay algo para mostrar en esa fila?
-export const rowHasData = (row) => row.cuatrimestres.some((t) => t.cargada || t.parciales) || !!row.anual || !!row.faltas
+export const rowHasData = (row) => row.cuatrimestres.some((t) => t.cargada || t.parciales || t.valoracion) || !!row.anual || !!row.faltas

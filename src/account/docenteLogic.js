@@ -44,6 +44,9 @@ export function parseCeldas(celdas = []) {
   if (parsed.some((p) => p.error)) return { value: [], error: 'Cada parcial va de 0 a 10, una nota por casillero.' }
   return { value: parsed.filter((p) => p.value != null).map((p) => p.value), error: '' }
 }
+// Casillero (desde 0) de cada nota que devuelve parseCeldas: así un casillero vacío no corre las demás de columna.
+export const columnasDe = (celdas = []) => celdas.flatMap((c, i) => (parseNota(c).value == null ? [] : [i]))
+
 // Cuántos casilleros mostrar: los de quien más parciales tiene, con un mínimo y un máximo.
 export const casilleros = (cantidades = [], pedidos = 0) => Math.min(MAX_GRADES, Math.max(MIN_CASILLEROS, pedidos, ...cantidades))
 
@@ -51,14 +54,17 @@ export const casilleros = (cantidades = [], pedidos = 0) => Math.min(MAX_GRADES,
 // guarda como la calificación «a mano» del cuatrimestre (gana sobre el promedio). Conserva lo que ya tenía (notas
 // sueltas y observación, salvo que se pasen sueltas nuevas en «g»). «partial» es la copia de las sueltas que puede ver el
 // alumno. Devuelve { note, final, partial, error }.
-export function noteDocs({ periodo, periods, cursoId, asignaturaId, uid, nota, valoracion, g, prev }) {
+export function noteDocs({ periodo, periods, cursoId, asignaturaId, uid, nota, valoracion, g, c, prev }) {
   const base = { ...emptyNote({ anio: periodo.anio, cursoId, asignaturaId, periodoId: periodo.id, uid }), ...(prev ? { g: prev.g || [], obs: prev.obs || '', dic: prev.dic ?? null, feb: prev.feb ?? null } : {}) }
   const note = { ...base, g: g ?? base.g, manual: nota ?? null, valoracion: valoracion || null }
+  const col = g ? c : prev?.c
+  if (col) note.c = col
   const error = checkNote(note, periodo)
   if (error) return { error }
   const final = { ...finalDoc({ periodo, periods, notes: { [periodo.id]: note }, cursoId, asignaturaId, uid }), estado: 'cargada' } // lo que carga el docente vuelve a «cargada»
-  const partial = { anio: note.anio, cursoId, asignaturaId, periodoId: periodo.id, uid, g: note.g }
-  return { note, final, partial, error: '' }
+  const partial = { anio: note.anio, cursoId, asignaturaId, periodoId: periodo.id, uid, g: note.g, ...(note.c ? { c: note.c } : {}) }
+  const preliminar = { anio: note.anio, cursoId, asignaturaId, periodoId: periodo.id, uid, v: note.valoracion }
+  return { note, final, partial, preliminar, error: '' }
 }
 export const noteDocId = (periodo, cursoId, asignaturaId, uid) => noteId({ periodoId: periodo.id, cursoId, asignaturaId, uid })
 

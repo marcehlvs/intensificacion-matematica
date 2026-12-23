@@ -9,6 +9,8 @@ import { TURNOS } from './estructuraLogic'
 export const BLOQUEAN = [
   ['notasMateria', 'notas cargadas'],
   ['notasParciales', 'notas parciales'],
+  ['notasValoraciones', 'valoración preliminar', 'valoraciones preliminares'],
+  ['evaluaciones', 'lista de evaluaciones', 'listas de evaluaciones'],
   ['notasFinales', 'notas finales'],
   ['asistenciaBoletin', 'faltas del boletín'],
   ['asistenciaMateria', 'faltas de una materia'],
