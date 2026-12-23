@@ -58,8 +58,10 @@ export const sectionsFor = ({ teacher = false, tester = false, profile = null } 
     .map((s) => (s.path === 'intensificacion' && !teacher && !tester && profile?.course && profile?.section ? { ...s, ...MI_CURSO } : s))
 
 // A dónde se manda a un alumno que abre una dirección que no le corresponde (#/docente, #/cursos…): a la portada.
-// Devuelve null si no hay que moverlo (docente, cuenta de prueba, sin perfil o ya está en un lugar permitido).
-export const studentRedirect = ({ teacher = false, tester = false, profile = null } = {}, root = '') => {
-  if (!SOLO_INTENSIFICACION || teacher || tester || !profile) return null
+// Devuelve null si no hay que moverlo (docente, cuenta de prueba, cuenta con rol, sin perfil o ya está en un lugar permitido).
+// Una cuenta con rol puede tener además un perfil de alumno: la mueve solo la redirección de su rol (App.jsx). Si las
+// dos actúan a la vez, se mandan una a la otra sin fin.
+export const studentRedirect = ({ teacher = false, tester = false, profile = null, role = null } = {}, root = '') => {
+  if (!SOLO_INTENSIFICACION || teacher || tester || role || !profile) return null
   return STUDENT_PATHS.includes(root) ? null : '#/'
 }
