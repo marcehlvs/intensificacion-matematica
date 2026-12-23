@@ -1090,12 +1090,6 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 }
 
 /* Mini boletín (Mis notas): una fila por cuatrimestre, año y faltas. */
-.mini-grid { display: grid; gap: var(--s-3); margin: var(--s-3) 0 0; }
-.mini-grid > div { display: grid; gap: var(--s-1); padding-bottom: var(--s-3); border-bottom: 1px solid var(--border); }
-.mini-grid > div:last-child { border-bottom: 0; padding-bottom: 0; }
-.mini-grid dt { color: var(--text-muted); font-size: var(--fs-xs); font-weight: 700; }
-.mini-grid dd { margin: 0; }
-@media (min-width: 768px) { .mini-grid > div { grid-template-columns: 14rem 1fr; align-items: baseline; } }
 
 /* ---------- Celular: menos scroll en «Mis cursos» ---------- */
 /* Las herramientas del curso van de a dos y más bajas, el título pierde aire y el aviso de la cuenta de prueba se acorta. */
@@ -1512,3 +1506,20 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 /* Enlace a Instagram del pie: el logo solo, con área de toque completa */
 .credit-social { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); vertical-align: middle; border-radius: var(--r-pill); }
 .credit-social:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Mini boletín (alumnos y familias): una ficha por nota, con el nombre arriba. */
+.boletin > * + * { border-top: var(--bw) solid var(--border); margin-top: var(--s-4); padding-top: var(--s-4); }
+.boletin-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-3); }
+.boletin-head h4 { margin: 0; font-size: var(--fs-md); }
+.boletin-val { padding: var(--s-1) var(--s-3); border-radius: var(--r-pill); border: var(--bw) solid var(--border); font-size: var(--fs-sm); }
+.boletin-val.tea { color: var(--ok); background: var(--ok-bg); }
+.boletin-val.tep { color: var(--warn); background: var(--warn-bg); }
+.boletin-val.ted { color: var(--no); background: var(--no-bg); }
+.boletin-notas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--s-2); }
+.boletin-notas.faltas { grid-template-columns: repeat(3, 1fr); }
+.boletin-notas li { display: flex; flex-direction: column; justify-content: space-between; gap: var(--s-1); padding: var(--s-2); background: var(--bg); border: var(--bw) solid var(--border); border-radius: var(--r-md); }
+.boletin-notas span { font-size: var(--fs-xs); color: var(--text-muted); overflow-wrap: anywhere; }
+.boletin-notas strong { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.boletin-final { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: 0; }
+.boletin-final strong { font-family: var(--font-display); font-size: var(--fs-xl); }
+.boletin-vacio, .boletin-final em { color: var(--text-muted); }

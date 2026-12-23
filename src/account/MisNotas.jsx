@@ -73,25 +73,44 @@ export function MiniBoletinView({ uid, nombre, anio = anioActivo() }) {
         <article key={r.key || r.asignaturaId} className="card">
           <h3 className="h3">{r.nombre}</h3>
           {!rowHasData(r) ? <p>Todavía no hay nada cargado en esta materia.</p> : (
-            <dl className="mini-grid">
+            <div className="boletin">
               {(r.verValoracion || r.verFinal || r.verParciales) && r.cuatrimestres.map((t) => (
-                <div key={t.nombre}>
-                  <dt>{t.nombre}</dt>
-                  <dd>
-                    {r.verValoracion && <div>Valoración preliminar: {t.valoracion || 'Sin cargar'}</div>}
-                    {r.verFinal && <div>Nota final: {t.nota ? <strong>{t.nota}</strong> : 'Sin cargar'}{t.aprobada ? <> <span className="status-chip ok">Revisada</span></> : null}</div>}
-                    {r.verParciales && (t.detalle.length ? t.detalle.map((d) => <div key={d.col}>{d.rotulo}: <strong>{d.nota}</strong></div>) : <div>Parciales: sin cargar</div>)}
-                  </dd>
-                </div>
+                <section key={t.nombre} aria-label={`${r.nombre}, ${t.nombre}`}>
+                  <div className="boletin-head">
+                    <h4>{t.nombre}</h4>
+                    {r.verValoracion && (
+                      <span className={`boletin-val ${t.valoracion.slice(0, 3).toLowerCase()}`}>
+                        Valoración preliminar: <strong>{t.valoracion || 'sin cargar'}</strong>
+                      </span>
+                    )}
+                  </div>
+                  {r.verParciales && (t.detalle.length ? (
+                    <ul className="boletin-notas">
+                      {t.detalle.map((d) => <li key={d.col}><span>{d.rotulo}</span> <strong>{d.nota}</strong></li>)}
+                    </ul>
+                  ) : <p className="boletin-vacio">Parciales: sin cargar</p>)}
+                  {r.verFinal && (
+                    <p className="boletin-final">
+                      <span>Nota final</span> {t.nota ? <strong>{t.nota}</strong> : <em>Sin cargar</em>}
+                      {t.aprobada ? <span className="status-chip ok">Revisada</span> : null}
+                    </p>
+                  )}
+                </section>
               ))}
-              {r.anual && <div><dt>Año</dt><dd><strong>{r.anual}</strong></dd></div>}
+              {r.anual && <p className="boletin-final"><span>Año</span> <strong>{r.anual}</strong></p>}
               {r.verAsistencia && (
-                <div>
-                  <dt>Faltas de esta materia</dt>
-                  <dd>{r.faltas ? `1.º cuatrimestre: ${r.faltas.c1} · 2.º cuatrimestre: ${r.faltas.c2} · Total: ${r.faltas.total}` : 'Sin registro'}</dd>
-                </div>
+                <section aria-label={`Faltas de ${r.nombre}`}>
+                  <div className="boletin-head"><h4>Faltas de esta materia</h4></div>
+                  {r.faltas ? (
+                    <ul className="boletin-notas faltas">
+                      <li><span>1.º cuatrim.</span> <strong>{r.faltas.c1}</strong></li>
+                      <li><span>2.º cuatrim.</span> <strong>{r.faltas.c2}</strong></li>
+                      <li><span>Total</span> <strong>{r.faltas.total}</strong></li>
+                    </ul>
+                  ) : <p className="boletin-vacio">Sin registro</p>}
+                </section>
               )}
-            </dl>
+            </div>
           )}
         </article>
       ))}
