@@ -21,12 +21,13 @@ export default function MisFaltas({ uid }) {
   }, [uid])
   const total = state.dias.reduce((s, d) => s + d.valor, 0)
   return (
-    <section aria-label="Faltas">
-      <h2 className="h2">Faltas {anioActivo()}</h2>
+    <section aria-label="Faltas del boletín">
+      <h2 className="h2">Faltas del boletín {anioActivo()}</h2>
+      <p className="qpts">Las registra preceptoría, día por día. Se cuentan aparte de las inasistencias de cada materia.</p>
       {state.status === 'loading' && <Skeleton rows={2} />}
       {state.status === 'error' && <Notice tone="error">No se pudieron leer las faltas. Revisá la conexión.</Notice>}
       {state.status === 'cerrado' && <Notice tone="info">El detalle de faltas todavía no está disponible.</Notice>}
-      {state.status === 'ok' && (!state.dias.length ? <p>No hay faltas registradas.</p> : (
+      {state.status === 'ok' && (!state.dias.length ? <p>Preceptoría todavía no registró faltas.</p> : (
         <article className="card">
           <p><strong>Total: {fraccion(total)}</strong></p>
           <ul>

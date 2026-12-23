@@ -7,7 +7,7 @@ import Empty from '../shared/Empty'
 import Skeleton from '../shared/Skeleton'
 import { backend, useAccount, anioActivo } from './store'
 import { currentYear, isPartial, cursaMateria } from './estructuraLogic'
-import { idsNotasFinales, idsParciales, resumenId, miniRows, rowHasData, flagsMini } from './miniBoletinLogic'
+import { idsNotasFinales, idsParciales, resumenId, miniRows, rowHasData, flagsMini, resumenFila } from './miniBoletinLogic'
 import BoletinPublicado from './BoletinPublicado'
 import MisFaltas from './MisFaltas'
 
@@ -58,6 +58,62 @@ export function useMini(uid, anio) {
   return state
 }
 
+// Una materia de la lista: cerrada muestra el resumen; al tocarla, el detalle. Sin nada cargado no se despliega.
+export function Materia({ r, abierta }) {
+  if (!rowHasData(r)) return <li className="materia"><div className="materia-fila"><h3>{r.nombre}</h3><p>Todavía no hay nada cargado.</p></div></li>
+  return (
+    <li className="materia">
+      <details open={abierta}>
+        <summary className="materia-fila">
+          <h3>{r.nombre}</h3>
+          <span className="materia-datos">
+            {resumenFila(r).map((d) => <span key={d.rotulo}><small>{d.rotulo}</small> <strong className={`boletin-val ${d.tono}`}>{d.valor}</strong></span>)}
+          </span>
+        </summary>
+        <div className="boletin">
+          {(r.verValoracion || r.verFinal || r.verParciales) && r.cuatrimestres.map((t) => (
+            <section key={t.nombre} aria-label={`${r.nombre}, ${t.nombre}`}>
+              <div className="boletin-head">
+                <h4>{t.nombre}</h4>
+                {r.verValoracion && (
+                  <span className={`boletin-val ${t.valoracion.slice(0, 3).toLowerCase()}`}>
+                    Valoración preliminar: <strong>{t.valoracion || 'sin cargar'}</strong>
+                  </span>
+                )}
+              </div>
+              {r.verParciales && (t.detalle.length ? (
+                <ul className="boletin-notas">
+                  {t.detalle.map((d) => <li key={d.col}><span>{d.rotulo}</span> <strong>{d.nota}</strong></li>)}
+                </ul>
+              ) : <p className="boletin-vacio">Parciales: sin cargar</p>)}
+              {r.verFinal && (
+                <p className="boletin-final">
+                  <span>Nota final</span> {t.nota ? <strong>{t.nota}</strong> : <em>Sin cargar</em>}
+                  {t.aprobada ? <span className="status-chip ok">Revisada</span> : null}
+                </p>
+              )}
+            </section>
+          ))}
+          {r.anual && <p className="boletin-final"><span>Año</span> <strong>{r.anual}</strong></p>}
+          {r.verAsistencia && (
+            <section aria-label={`Asistencia a ${r.nombre}`}>
+              <div className="boletin-head"><h4>Inasistencias a clases de esta materia</h4></div>
+              <p className="boletin-vacio">Las registra el docente. No son las faltas del boletín.</p>
+              {r.faltas ? (
+                <ul className="boletin-notas faltas">
+                  <li><span>1.º cuatrim.</span> <strong>{r.faltas.c1}</strong></li>
+                  <li><span>2.º cuatrim.</span> <strong>{r.faltas.c2}</strong></li>
+                  <li><span>Total</span> <strong>{r.faltas.total}</strong></li>
+                </ul>
+              ) : <p className="boletin-vacio">Sin registro</p>}
+            </section>
+          )}
+        </div>
+      </details>
+    </li>
+  )
+}
+
 // «nombre» llega desde la pantalla de la familia: los avisos hablan del hijo o la hija, no de quien lee.
 export function MiniBoletinView({ uid, nombre, anio = anioActivo() }) {
   const { status, rows } = useMini(uid, anio)
@@ -69,51 +125,9 @@ export function MiniBoletinView({ uid, nombre, anio = anioActivo() }) {
   return (
     <>
       <p className="qpts">Es un resumen informativo de cada materia: no reemplaza al boletín oficial de la escuela. Las notas pueden cambiar hasta que el preceptor las revise.</p>
-      {rows.map((r) => (
-        <article key={r.key || r.asignaturaId} className="card">
-          <h3 className="h3">{r.nombre}</h3>
-          {!rowHasData(r) ? <p>Todavía no hay nada cargado en esta materia.</p> : (
-            <div className="boletin">
-              {(r.verValoracion || r.verFinal || r.verParciales) && r.cuatrimestres.map((t) => (
-                <section key={t.nombre} aria-label={`${r.nombre}, ${t.nombre}`}>
-                  <div className="boletin-head">
-                    <h4>{t.nombre}</h4>
-                    {r.verValoracion && (
-                      <span className={`boletin-val ${t.valoracion.slice(0, 3).toLowerCase()}`}>
-                        Valoración preliminar: <strong>{t.valoracion || 'sin cargar'}</strong>
-                      </span>
-                    )}
-                  </div>
-                  {r.verParciales && (t.detalle.length ? (
-                    <ul className="boletin-notas">
-                      {t.detalle.map((d) => <li key={d.col}><span>{d.rotulo}</span> <strong>{d.nota}</strong></li>)}
-                    </ul>
-                  ) : <p className="boletin-vacio">Parciales: sin cargar</p>)}
-                  {r.verFinal && (
-                    <p className="boletin-final">
-                      <span>Nota final</span> {t.nota ? <strong>{t.nota}</strong> : <em>Sin cargar</em>}
-                      {t.aprobada ? <span className="status-chip ok">Revisada</span> : null}
-                    </p>
-                  )}
-                </section>
-              ))}
-              {r.anual && <p className="boletin-final"><span>Año</span> <strong>{r.anual}</strong></p>}
-              {r.verAsistencia && (
-                <section aria-label={`Faltas de ${r.nombre}`}>
-                  <div className="boletin-head"><h4>Faltas de esta materia</h4></div>
-                  {r.faltas ? (
-                    <ul className="boletin-notas faltas">
-                      <li><span>1.º cuatrim.</span> <strong>{r.faltas.c1}</strong></li>
-                      <li><span>2.º cuatrim.</span> <strong>{r.faltas.c2}</strong></li>
-                      <li><span>Total</span> <strong>{r.faltas.total}</strong></li>
-                    </ul>
-                  ) : <p className="boletin-vacio">Sin registro</p>}
-                </section>
-              )}
-            </div>
-          )}
-        </article>
-      ))}
+      <ul className="card materias">
+        {rows.map((r) => <Materia key={r.key || r.asignaturaId} r={r} abierta={rows.length === 1} />)}
+      </ul>
     </>
   )
 }

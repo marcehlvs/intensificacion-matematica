@@ -1507,7 +1507,26 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .credit-social { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); vertical-align: middle; border-radius: var(--r-pill); }
 .credit-social:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-/* Mini boletín (alumnos y familias): una ficha por nota, con el nombre arriba. */
+/* Mini boletín (alumnos y familias): una fila por materia que se despliega; adentro, una ficha por nota. */
+.card.materias { list-style: none; margin: var(--s-3) 0; padding: 0; overflow: hidden; }
+.materia + .materia { border-top: var(--bw) solid var(--border); }
+.materia-fila { display: grid; grid-template-columns: 1fr; gap: var(--s-2); padding: var(--s-3) var(--s-4); min-height: var(--tap); }
+.materia summary { cursor: pointer; list-style: none; }
+.materia summary::-webkit-details-marker { display: none; }
+.materia summary:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.materia-fila h3 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.materia summary h3::before { content: ''; display: inline-block; width: 0.45em; height: 0.45em; margin-right: var(--s-3); border: solid var(--text-muted); border-width: 0 2px 2px 0; transform: translateY(-0.15em) rotate(-45deg); }
+.materia details[open] summary h3::before { transform: translateY(-0.2em) rotate(45deg); }
+.materia-fila p { margin: 0; color: var(--text-muted); font-size: var(--fs-sm); }
+.materia-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-2); }
+.materia-datos > span { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); }
+.materia-datos small { font-size: var(--fs-xs); color: var(--text-muted); }
+.materia-datos .boletin-val:not(.tea, .tep, .ted) { border-color: transparent; }
+.materia .boletin { padding: var(--s-4); border-top: var(--bw) solid var(--border); }
+.materia .boletin-head + .boletin-vacio { font-size: var(--fs-sm); }
+@media (min-width: 600px) {
+  .materia-fila { grid-template-columns: minmax(0, 1fr) 20rem; align-items: center; }
+}
 .boletin > * + * { border-top: var(--bw) solid var(--border); margin-top: var(--s-4); padding-top: var(--s-4); }
 .boletin-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-3); }
 .boletin-head h4 { margin: 0; font-size: var(--fs-md); }

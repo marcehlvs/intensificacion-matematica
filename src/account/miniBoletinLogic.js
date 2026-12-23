@@ -94,5 +94,17 @@ export function miniRows({ anio, cursoId, uid, minis, nombres = {}, finals = {},
   }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
 }
 
+// Lo que se ve de una materia sin desplegarla: un dato por cuatrimestre y el total de inasistencias. Vale la valoración;
+// si no hay, la nota final; si solo se muestran parciales, cuántos son. Sin dato va «—», nunca un cero.
+export function resumenFila(row) {
+  const cuatris = row.cuatrimestres.map((t, i) => {
+    const n = t.detalle.length
+    const valor = t.valoracion || t.nota || (!row.verValoracion && !row.verFinal && n ? `${n} ${n === 1 ? 'nota' : 'notas'}` : '—')
+    return { rotulo: `${i + 1}.º cuat.`, valor, tono: t.valoracion ? t.valoracion.slice(0, 3).toLowerCase() : '' }
+  })
+  const notas = row.verValoracion || row.verFinal || row.verParciales ? cuatris : []
+  return row.verAsistencia ? [...notas, { rotulo: 'Inasist.', valor: row.faltas ? row.faltas.total : '—', tono: '' }] : notas
+}
+
 // ¿Hay algo para mostrar en esa fila?
 export const rowHasData = (row) => row.cuatrimestres.some((t) => t.cargada || t.parciales || t.valoracion) || !!row.anual || !!row.faltas
