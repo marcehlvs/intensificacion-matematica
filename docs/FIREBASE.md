@@ -61,6 +61,8 @@ Es el candado `miniBoletin`: el alumno y su familia ven la nota final y la valor
 
 La familia ve lo mismo que el alumno, de cada hijo vinculado, desde `#/familia`: no necesita el paso 3 (el rol Familia ya está encendido) pero sí el candado `miniBoletin` abierto. La cuenta `familia.prueba@matematica.test` que crea `scripts/sembrar-pruebas.mjs` queda vinculada al alumno de prueba.
 
+Para probar **sin abrir los candados a nadie más**, creá `pruebas/{UID}` (campo `rol`, texto, `prueba`) para cada cuenta de prueba, alumno o familia: con eso leen `miniBoletin`, `faltas` y `boletinEscuela` como si estuvieran abiertos.
+
 Antes de abrirlo: cada docente de materia entra a **Faltas de mi materia** y toca **Recalcular el resumen que ven los alumnos** una vez, para que cuenten los días cargados antes de este cambio. Para cerrarlo de nuevo, poné el campo en `false`.
 
 **Ojo con el aviso del preceptor:** cuando pide revisar una nota, su aviso se guarda dentro de la misma nota final, y Firestore no puede ocultar un campo. Un alumno con conocimientos técnicos podría leerlo; la pantalla no lo muestra. Pedile al preceptor que escriba avisos neutros (por ejemplo «revisar la nota del 2.º cuatrimestre»).

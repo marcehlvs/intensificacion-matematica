@@ -117,11 +117,11 @@ describe('«Mis notas» está cerrada a los alumnos', () => {
 
 describe('reglas del mini boletín (texto)', () => {
   it('alumnos y familias leen miniBoletines solo si están autorizados, sin bloqueo y con el candado abierto', () => {
-    expect(block('miniBoletines')).toContain("isVerified() && notBlocked() && toolOpen('miniBoletin') && resource.data.visible == true")
+    expect(block('miniBoletines')).toContain("isVerified() && notBlocked() && abierto('miniBoletin') && resource.data.visible == true")
   })
   it('el resumen de faltas lo escribe el docente de la materia y lo leen alumno y familia con candado y autorización', () => {
     const b = block('resumenFaltasMateria')
-    expect(b).toContain("toolOpen('miniBoletin') && miniShows(")
+    expect(b).toContain("abierto('miniBoletin') && miniShows(")
     expect(b).toContain("'asistencia')")
     expect(b).toContain('((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid))')
     expect(b).toContain('teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)')
@@ -129,7 +129,7 @@ describe('reglas del mini boletín (texto)', () => {
   })
   it('las notas finales no exigen que el preceptor las haya aprobado (decisión del 6/12)', () => {
     const b = block('notasFinales')
-    expect(b).toContain("toolOpen('miniBoletin') && miniShowsFinal(")
+    expect(b).toContain("abierto('miniBoletin') && miniShowsFinal(")
     expect(b).not.toContain("estado == 'aprobada'\n")
   })
 })

@@ -397,7 +397,7 @@ export async function loadAccount(user) {
     set({ user })
     if (teacher || (user.verified && profile && !waitsApproval({ profile, teacher }))) await syncAndWait(user.uid, teacher)
     if (stale()) return
-    set({ status: 'ready', user, profile, role, teacher, tester, ingreso, codigoPendiente: !!readCode() })
+    set({ status: 'ready', user, profile, role, teacher, tester: tester && !role, ingreso, codigoPendiente: !!readCode() })
     watchScores(teacher)
     touch()
   } catch {

@@ -28,6 +28,12 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/config/herramientas)
         && get(/databases/$(database)/documents/config/herramientas).data.get(name, false) == true;
     }
+    // Candado abierto para quien consulta: para todos, o solo para las cuentas de prueba (pruebas/{uid}, se cargan a mano
+    // en la consola; sirve para un alumno o una familia). No saltea ningún otro permiso.
+    function abierto(name) {
+      return toolOpen(name)
+        || (request.auth != null && exists(/databases/$(database)/documents/pruebas/$(request.auth.uid)));
+    }
     // Ciclo lectivo abierto para escribir: config/ciclo.cerrados lista los años archivados en solo lectura.
     // Mientras config/ciclo no exista o el año no figure en cerrados, sigue abierto.
     function yearOpen(anio) {
@@ -1009,7 +1015,7 @@ service cloud.firestore {
           && d.activo is bool
           && d.at == request.time;
       }
-      allow read: if isStaff() || hasRole('docente') || hasRole('preceptor') || (isVerified() && toolOpen('boletinEscuela'));
+      allow read: if isStaff() || hasRole('docente') || hasRole('preceptor') || (isVerified() && abierto('boletinEscuela'));
       allow create, update: if isStaff() && validPeriod(request.resource.data);
       allow delete: if false;
     }
@@ -1099,7 +1105,7 @@ service cloud.firestore {
       // Alumnos y familias leen solo los autorizados y con el candado «miniBoletin» abierto: el documento no tiene datos de
       // ningún alumno (solo curso, materia y si se muestra), y sirve para saber qué materias listar.
       allow read: if isStaff() || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
-        || (resource != null && isVerified() && notBlocked() && toolOpen('miniBoletin') && resource.data.visible == true);
+        || (resource != null && isVerified() && notBlocked() && abierto('miniBoletin') && resource.data.visible == true);
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validMini(request.resource.data);
       allow delete: if isTeacher() && resource != null && yearOpen(resource.data.anio);
     }
@@ -1130,7 +1136,7 @@ service cloud.firestore {
       }
       allow read: if isTeacher()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
-        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'parciales')
+        || (resource != null && isVerified() && abierto('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'parciales')
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validPartial(request.resource.data);
@@ -1165,7 +1171,7 @@ service cloud.firestore {
       }
       allow read: if isTeacher()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
-        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShowsValoracion(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
+        || (resource != null && isVerified() && abierto('miniBoletin') && miniShowsValoracion(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validPrelim(request.resource.data);
@@ -1187,7 +1193,7 @@ service cloud.firestore {
       }
       allow read: if isTeacher()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
-        || (resource != null && isVerified() && notBlocked() && toolOpen('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'parciales'));
+        || (resource != null && isVerified() && notBlocked() && abierto('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'parciales'));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validEval(request.resource.data);
       allow delete: if resource != null && yearOpen(resource.data.anio) && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
@@ -1231,7 +1237,7 @@ service cloud.firestore {
       allow read: if isTeacher() || isDirective()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)
           || isPreceptorPrincipal(resource.data.anio, resource.data.cursoId, resource.data.uid)))
-        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShowsFinal(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
+        || (resource != null && isVerified() && abierto('miniBoletin') && miniShowsFinal(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId)
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId))
         && validFinal(request.resource.data);
@@ -1387,7 +1393,7 @@ service cloud.firestore {
           && d.publicadoPor == request.auth.uid
           && d.at == request.time;
       }
-      allow read: if isStaff() || (resource != null && isPreceptorOf(resource.data.cursoId)) || (isVerified() && toolOpen('boletinEscuela'));
+      allow read: if isStaff() || (resource != null && isPreceptorOf(resource.data.cursoId)) || (isVerified() && abierto('boletinEscuela'));
       allow create, update: if (isStaff() || isPreceptorOf(request.resource.data.cursoId)) && validPublication(request.resource.data);
       allow delete: if false;
     }
@@ -1414,7 +1420,7 @@ service cloud.firestore {
           && d.publicadoPor == request.auth.uid && d.at == request.time;
       }
       allow read: if isStaff() || (resource != null && isPreceptorOf(resource.data.cursoId))
-        || (resource != null && toolOpen('boletinEscuela') && boletinPublished(resource.data.anio, resource.data.cursoId)
+        || (resource != null && abierto('boletinEscuela') && boletinPublished(resource.data.anio, resource.data.cursoId)
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create: if (isStaff() || isPreceptorOf(request.resource.data.cursoId)) && validCopy(request.resource.data);
       allow update: if (isStaff() || (isPreceptorOf(request.resource.data.cursoId) && resource.data.cursoId == request.resource.data.cursoId))
@@ -1503,7 +1509,7 @@ service cloud.firestore {
       }
       allow read: if isStaff()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
-        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.fecha[0:4], resource.data.cursoId, resource.data.asignaturaId, 'asistencia')
+        || (resource != null && isVerified() && abierto('miniBoletin') && miniShows(resource.data.fecha[0:4], resource.data.cursoId, resource.data.asignaturaId, 'asistencia')
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validSubjectAbsence(request.resource.data);
       allow delete: if resource != null && yearOpen(resource.data.fecha[0:4]) && (isTeacher() || teachesSubject(resource.data.cursoId, resource.data.asignaturaId));
@@ -1530,7 +1536,7 @@ service cloud.firestore {
       }
       allow read: if isStaff()
         || (resource != null && (teachesSubject(resource.data.cursoId, resource.data.asignaturaId) || isPreceptorOf(resource.data.cursoId)))
-        || (resource != null && isVerified() && toolOpen('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'asistencia')
+        || (resource != null && isVerified() && abierto('miniBoletin') && miniShows(resource.data.anio, resource.data.cursoId, resource.data.asignaturaId, 'asistencia')
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || teachesSubject(request.resource.data.cursoId, request.resource.data.asignaturaId)) && validResumen(request.resource.data);
       allow delete: if isTeacher() && resource != null && yearOpen(resource.data.anio);
@@ -1563,10 +1569,10 @@ service cloud.firestore {
       }
       allow read: if isStaff()
         || (resource != null && isPreceptorOf(resource.data.cursoId))
-        || (resource != null && isVerified() && toolOpen('boletinEscuela') && boletinPublished(resource.data.fecha[0:4], resource.data.cursoId)
+        || (resource != null && isVerified() && abierto('boletinEscuela') && boletinPublished(resource.data.fecha[0:4], resource.data.cursoId)
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)))
         // Detalle día por día: con el candado «faltas», el alumno y su familia listan las suyas (consulta por uid).
-        || (resource != null && isVerified() && toolOpen('faltas')
+        || (resource != null && isVerified() && abierto('faltas')
           && ((isStudent(resource.data.uid) && notBlocked()) || isFamilyOf(resource.data.uid)));
       allow create, update: if (isTeacher() || isPreceptorOf(request.resource.data.cursoId)) && validFalta(request.resource.data);
       allow delete: if resource != null && yearOpen(resource.data.fecha[0:4]) && (isTeacher() || isPreceptorOf(resource.data.cursoId));

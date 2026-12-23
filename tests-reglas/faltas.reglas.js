@@ -404,3 +404,16 @@ describe('estado de las notas y mini boletín', () => {
     await assertSucceeds(getDocs(query(collection(as('familia'), 'inscripciones'), where('uid', '==', 'alumno'))))
   })
 })
+
+describe('cuentas de prueba', () => {
+  it('con los candados cerrados, solo la cuenta marcada en pruebas lee lo autorizado', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'config/herramientas'), {})
+      await setDoc(doc(ctx.firestore(), `miniBoletines/2026_${C1}_${MAT}`), { anio: '2026', cursoId: C1, asignaturaId: MAT, visible: true, final: true })
+    })
+    await assertFails(getDoc(doc(as('familia'), `notasFinales/${NID}`)))
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'pruebas/familia'), { rol: 'prueba' }))
+    await assertSucceeds(getDoc(doc(as('familia'), `notasFinales/${NID}`)))
+    await assertFails(getDoc(doc(as('alumno'), `notasFinales/${NID}`)))
+  })
+})

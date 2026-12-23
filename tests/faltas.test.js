@@ -103,7 +103,7 @@ describe('reglas de Firestore (texto)', () => {
   })
   it('el directivo lee todas; el alumno y la familia solo con el candado abierto y el boletín publicado', () => {
     expect(block).toContain('allow read: if isStaff()')
-    expect(block).toContain("toolOpen('boletinEscuela') && boletinPublished(")
+    expect(block).toContain("abierto('boletinEscuela') && boletinPublished(")
   })
   it('el curso admite los días de Educación Física (lunes a sábado)', () => {
     expect(rules).toContain("'preceptorUid', 'diasEF', 'activo', 'at'")

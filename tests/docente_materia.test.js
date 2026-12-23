@@ -93,7 +93,7 @@ describe('reglas (texto)', () => {
     const b = rules.slice(rules.indexOf('match /asistenciaMateria/{id}'), rules.indexOf('// ---- Faltas del boletín'))
     expect(b).toContain('allow create, update: if (isTeacher() || teachesSubject(')
     // el alumno y la familia las leen solo con el mini boletín autorizado por el docente y el candado «miniBoletin» abierto
-    expect(b).toContain("toolOpen('miniBoletin') && miniShows(")
+    expect(b).toContain("abierto('miniBoletin') && miniShows(")
     expect(b).not.toMatch(/allow (create|update|delete)[^;]*(isDirective|isPreceptorOf|isStaff)/)
   })
   it('el docente de una materia lee el plantel solo si figura en «docentes»', () => {
