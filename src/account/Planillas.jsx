@@ -287,7 +287,7 @@ export function AvisosPlanillasDocente({ lista, links, anio, courses, subjects, 
     <>
       {faltan.length > 0 && (
         <Notice tone="warn">
-          Hay planillas habilitadas sin enviar: {faltan.map((p) => nombre({ ...p, anio })).join('; ')}. Se completan en la solapa «Planilla».
+          Falta enviar (solapa «Planilla»): {faltan.map((p) => nombre({ ...p, anio })).join('; ')}.
         </Notice>
       )}
       {aprobadas.map((p) => (

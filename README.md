@@ -81,6 +81,7 @@ Faltas: el justificado suma igual que el ausente (solo agrega el motivo). El alu
 - **Aviso sin curso en «Familia» (22/12/2026):** si el hijo no tiene inscripción en el año, el cartel lo nombra a él en lugar de hablarle a quien lee (`MiniBoletinView`, prop `nombre`).
 - **Ingreso con rol colgado en «Cargando…» (22/12/2026):** al ingresar desde «Mi cuenta», familia, preceptor, directivo y docente quedaban en `#/` sin avanzar. Ya van directo a su pantalla (`App.jsx`). Prueba: `tests/ingreso_rol.test.js`.
 - **Cuenta con rol y perfil de alumno (22/12/2026):** la redirección de alumno y la del rol se mandaban una a la otra sin fin («Cargando…»). `studentRedirect` ya no mueve a las cuentas con rol.
+- **Ancho de avisos en «Mis materias» (22/12/2026):** el aviso de planillas y «Qué ven los alumnos» tienen el mismo ancho que los campos (640 px); el texto del aviso es más corto.
 - **Menús:** tres niveles en toda la app: `.modes` para elegir entre pocas opciones (área, cuatrimestre, filtro), `.tabs` subrayadas para las secciones y `.subtabs` (chips) dentro de una sección.
 - **Publicar boletines elegidos:** en «Boletín» se tilda a quién publicar; las copias destildadas que ya estaban publicadas se borran.
 - **Selector de preceptor:** muestra nombre y email de la cuenta (si no tiene nombre, el email; nunca el uid entero).

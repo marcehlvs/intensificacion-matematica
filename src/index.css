@@ -738,6 +738,8 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
 .wide-panel { max-width: 1200px; margin: 0 auto; display: grid; gap: var(--s-3); grid-template-columns: minmax(0, 1fr); }
 .wide-panel > .modes { justify-self: center; }
 .wide-panel > label.field, .wide-panel > .tabs { max-width: 640px; justify-self: center; width: 100%; }
+/* Avisos y desplegables: el mismo ancho que los campos (el ancho completo queda para las grillas). */
+.wide-panel > .notice, .wide-panel > .att-more { box-sizing: border-box; max-width: 640px; justify-self: center; width: 100%; }
 /* Progreso del docente: una sola barra de filtros (curso, cuatrimestre, quiénes, vista) en lugar de cuatro filas de botones. */
 .pbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3) var(--s-5); padding: var(--s-3) var(--s-4); background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-lg); box-shadow: var(--sh-1); }
 .pbar-campo { display: grid; gap: var(--s-1); min-width: 0; }
