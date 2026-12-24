@@ -572,6 +572,9 @@ const cicloRef = doc(db, 'config', 'ciclo')
 export const getCiclo = async () => normalizeCiclo((await getDoc(cicloRef)).data())
 export const saveCiclo = ({ actual, cerrados }) => setDoc(cicloRef, { ...cicloDoc({ actual, cerrados }), updatedAt: serverTimestamp() })
 
+// Para las pantallas que cargan varias cosas y alguna está cerrada: no consulta nada.
+export const nada = async () => []
+
 // ---------- Consultas al docente ----------
 const questions = () => collection(db, 'consultas')
 export const createQuestion = ({ uid, name, group, subject, text }) => setDoc(doc(questions()),
@@ -579,16 +582,28 @@ export const createQuestion = ({ uid, name, group, subject, text }) => setDoc(do
 // Sin uid: todas (solo el docente). Con uid: las de ese alumno.
 export async function listQuestions(uid) {
   const snap = await getDocs(uid ? query(questions(), where('uid', '==', uid)) : questions())
-  return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at), answeredAt: toDate(d.data().answeredAt), followAnswerAt: toDate(d.data().followAnswerAt) }))
 }
 export const answerQuestion = (id, answer) => updateDoc(doc(questions(), id), { answer, answeredAt: serverTimestamp() })
 export const deleteQuestion = (id) => deleteDoc(doc(questions(), id))
+export const askFollowUp = (id, followUp) => updateDoc(doc(questions(), id), { followUp, followUpAt: serverTimestamp() })
+export const answerFollowUp = (id, followAnswer) => updateDoc(doc(questions(), id), { followAnswer, followAnswerAt: serverTimestamp() })
+export const markClear = (id) => updateDoc(doc(questions(), id), { clear: true })
+
+// Dudas frecuentes de un curso, las más nuevas arriba.
+const faqs = () => collection(db, 'frecuentes')
+export async function listFaqs(group) {
+  const snap = await getDocs(query(faqs(), where('group', '==', group)))
+  return snap.docs.map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) })).sort((a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0))
+}
+export const saveFaq = ({ group, question, answer }) => setDoc(doc(faqs()), { group, question, answer, at: serverTimestamp() })
+export const deleteFaq = (id) => deleteDoc(doc(faqs(), id))
 
 // ---------- Trabajos y entregas ----------
 const tasks = () => collection(db, 'trabajos')
 const works = () => collection(db, 'entregas')
 const listWorks = async (field, value) => (await getDocs(query(works(), where(field, '==', value)))).docs
-  .map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at) }))
+  .map((d) => ({ id: d.id, ...d.data(), at: toDate(d.data().at), feedbackAt: toDate(d.data().feedbackAt) }))
 export const listMyWorks = (uid) => listWorks('uid', uid)
 export const listTaskWorks = (task) => listWorks('task', task)
 // Los de un curso, con la fecha límite más lejana arriba.

@@ -32,6 +32,7 @@ export default function Home() {
   const cards = isStudent && !sections.some((s) => s.path === 'progreso')
     ? [...sections, { path: 'progreso', label: 'Mi progreso', description: 'Mirá cuánto avanzaste en cada tema y qué conviene reforzar.' }]
     : sections
+  const visibles = cards.filter((s) => !s.hidden)
   const cursoAlumno = isStudent && profile.course && profile.section ? groupName(profile) : ''
   const saludo = isStudent && firstName(profile.name) ? `Hola, ${firstName(profile.name)}. Elegí a dónde querés entrar.` : 'Elegí a dónde querés entrar.'
   return (
@@ -49,8 +50,8 @@ export default function Home() {
         </p>
       )}
       <div className="tiles">
-        {cards.map((s) => (
-          <a key={s.path} className="tile" href={`#/${s.path}`}>
+        {visibles.map((s) => (
+          <a key={s.path} className="tile" href={`#/${s.href || s.path}`}>
             <span className="ico" aria-hidden="true">{ICONS[s.path] || FALLBACK}</span>
             <h2>{s.label}</h2>
             <p>{s.description}</p>

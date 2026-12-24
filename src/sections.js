@@ -1,5 +1,6 @@
 // Secciones de la página (portada y menú). Para sumar una: su línea `lazy` y un bloque en esta lista.
 import { lazy } from 'react'
+import { taskGroup } from './cursos/entregas'
 
 // Cada sección se descarga recién cuando se abre.
 const Intensificacion = lazy(() => import('./intensificacion/Intensificacion'))
@@ -53,15 +54,30 @@ export const STUDENT_PATHS = ['', 'intensificacion', 'cuenta', 'progreso', 'intr
 // Al alumno con su curso cargado la intensificación se le presenta como «Mi curso»: entra a su curso y adentro solo
 // está la intensificación (mismo contenido y misma dirección, solo cambia cómo se llama y a dónde lo lleva).
 const MI_CURSO = { label: 'Mi curso', short: 'Mi curso', description: 'Entrá a tu curso: acá está tu intensificación de Matemática, con los videos y las actividades de cada cuatrimestre.' }
-export const sectionsFor = ({ teacher = false, tester = false, profile = null } = {}, hasOpenTools = false) =>
-  SECTIONS.filter((s) => (s.miniBoletin ? (tester || MIS_NOTAS_ABIERTO) && !teacher : !s.needsTools || teacher || tester || (hasOpenTools && !SOLO_INTENSIFICACION)))
-    .map((s) => (s.path === 'intensificacion' && !teacher && !tester && profile?.course && profile?.section ? { ...s, ...MI_CURSO } : s))
+export const sectionsFor = ({ teacher = false, tester = false, profile = null } = {}, hasOpenTools = false) => {
+  const list = SECTIONS.filter((s) => (s.miniBoletin ? (tester || MIS_NOTAS_ABIERTO) && !teacher : !s.needsTools || teacher || tester || (hasOpenTools && !SOLO_INTENSIFICACION)))
+  if (teacher || !profile?.course || !profile?.section) return list
+  // Sin «Mis cursos» a la vista: la intensificación es «Mi curso».
+  if (!list.some((s) => s.path === 'cursos')) return tester ? list : list.map((s) => (s.path === 'intensificacion' ? { ...s, ...MI_CURSO } : s))
+  // Con «Mis cursos» a la vista: una sola entrada, «Mi curso», directo a su curso. La intensificación sigue en la lista
+  // (su dirección tiene que seguir funcionando) pero no se muestra en el menú, salvo que intensifique otros cursos:
+  // en ese caso necesita la entrada para llegar a ellos.
+  const group = taskGroup(profile)
+  const otros = (profile.intensifica || []).some((g) => g !== group)
+  return list.map((s) => {
+    if (s.path === 'cursos') return { ...s, ...MI_CURSO, href: `cursos/${group}`, covers: otros ? [] : ['intensificacion'] }
+    if (s.path === 'intensificacion' && !otros) return { ...s, hidden: true }
+    return s
+  })
+}
 
 // A dónde se manda a un alumno que abre una dirección que no le corresponde (#/docente, #/cursos…): a la portada.
 // Devuelve null si no hay que moverlo (docente, cuenta de prueba, cuenta con rol, sin perfil o ya está en un lugar permitido).
 // Una cuenta con rol puede tener además un perfil de alumno: la mueve solo la redirección de su rol (App.jsx). Si las
 // dos actúan a la vez, se mandan una a la otra sin fin.
 export const studentRedirect = ({ teacher = false, tester = false, profile = null, role = null } = {}, root = '') => {
-  if (!SOLO_INTENSIFICACION || teacher || tester || role || !profile) return null
-  return STUDENT_PATHS.includes(root) ? null : '#/'
+  if (teacher || tester || role || !profile) return null
+  // Al abrir «Mis cursos» (SOLO_INTENSIFICACION en false) se suma solo esa dirección: el resto sigue cerrado.
+  const paths = SOLO_INTENSIFICACION ? STUDENT_PATHS : [...STUDENT_PATHS, 'cursos']
+  return paths.includes(root) ? null : '#/'
 }

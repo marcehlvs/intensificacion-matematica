@@ -1,12 +1,14 @@
 // Trabajos de un curso: el docente publica la consigna y devuelve; el alumno entrega con texto o enlace.
 // Esta pantalla no protege nada por sí sola: el acceso lo controlan las reglas de Firestore.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Notice from '../shared/Notice'
 import Dialog from '../shared/Dialog'
 import { useAccount, backend } from '../account/store'
 import { useLoad, Status } from '../account/common'
 import { fmtDate } from '../account/logic'
 import { clean } from './consultasLogic'
+import { claveEntrega } from './novedadesLogic'
+import { marcarVistas } from './vistas'
 import { MAX, taskGroup, dueDate, isLate, validLink, validWork, validTask, byName } from './entregas'
 
 const WorkBody = ({ work }) => (
@@ -63,6 +65,7 @@ function StudentTasks() {
   const { user, profile } = useAccount()
   const tasks = useLoad('listTasks', taskGroup(profile))
   const works = useLoad('listMyWorks', user.uid)
+  useEffect(() => { marcarVistas((works.data || []).filter((w) => w.feedback).map(claveEntrega)) }, [works.data])
   if (!tasks.data || !works.data) return <Status error={tasks.error || works.error} reload={() => { tasks.reload(); works.reload() }} />
   if (!tasks.data.length) return <p className="qpts">Todavía no hay trabajos publicados.</p>
   return tasks.data.map((task) => {

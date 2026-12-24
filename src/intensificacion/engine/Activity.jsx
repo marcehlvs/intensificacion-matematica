@@ -14,6 +14,7 @@ import { Plane, TriangleFigure, NumberLine, Trapezoid } from './Geometry'
 import Printable from './Printable'
 import { actividadDeRepaso } from './repasoLogic'
 import { pistaDe } from '../../juego/pistas'
+import { enlaceConsulta } from '../../cursos/puedeConsultar'
 import { trackPdf, trackResults, trackScore, useAccount, activityChanged } from '../../account/store'
 import { stable } from '../../account/backup'
 import Field, { KeyCtx } from './Field'
@@ -33,7 +34,8 @@ const load = (key) => {
 // mode 'practica': cada ítem se comprueba por separado. mode 'examen': se corrige todo al final.
 // extra (opcional, solo práctica): algo más para mostrar en cada ítem, como la pista del sabio del modo aventura.
 export default function Activity({ activity: given, course, term, extra }) {
-  const { teacher } = useAccount() // además, vuelve a dibujar cuando cambia la lista de ocultos
+  const account = useAccount()
+  const { teacher } = account // además, vuelve a dibujar cuando cambia la lista de ocultos
   const activity = applyHidden(given) // sin los ejercicios que el docente ocultó
   // Los exámenes cambiaron de casilleros: se guardan aparte de las respuestas de la versión anterior.
   const storageKey = activityKey(activity)
@@ -150,6 +152,8 @@ export default function Activity({ activity: given, course, term, extra }) {
   )
 
   const renderItem = (item, exercise) => {
+    // Solo en práctica: en los exámenes no se ofrece ayuda.
+    const consulta = !exam && enlaceConsulta(account, `${course} · ${activity.title}: ej. ${exercise.n}, ítem ${item.label || item.id}`)
     const skipped = exam && submitted && isSkipped(exercise, item, values)
     const reveal = !skipped && (exam ? revealed : !!checked[item.id])
     const ok = reveal && isItemOk(item, values)
@@ -214,6 +218,7 @@ export default function Activity({ activity: given, course, term, extra }) {
               {open[item.id] ? 'Ocultar desarrollo' : 'Ver desarrollo paso a paso'}
             </button>
           )}
+          {consulta && <a className="link" href={consulta}>No entiendo esto</a>}
         </div>
 
         {wrong.length > 0 && (

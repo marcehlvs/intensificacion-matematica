@@ -8,7 +8,7 @@ import { useLoad, Status } from '../account/common'
 import { clean } from './consultasLogic'
 import { fmtDay, todayStr } from './asistenciaLogic'
 import { taskGroup } from './entregas'
-import { ALL, TYPES, MAX, typeLabel, validNotice, arrange, readIds, unreadCount, readersOf } from './avisosLogic'
+import { ALL, TYPES, MAX, typeLabel, validNotice, arrange, readIds, unreadCount, readersOf, mensajeWhatsApp } from './avisosLogic'
 
 const NEW = { id: null, scope: '', type: 'aviso', title: '', text: '', date: '', active: true }
 
@@ -154,6 +154,7 @@ function TeacherAvisos({ curso }) {
           <>
             <Readers n={n} roster={roster} reads={reads} />
             <div className="att-actions">
+              {n.active && <a className="btn small" target="_blank" rel="noopener noreferrer" href={mensajeWhatsApp(n, `${window.location.origin}${window.location.pathname}${n.scope === ALL ? '' : `#/cursos/${curso.id}/avisos`}`)}>Compartir por WhatsApp</a>}
               <button type="button" className="btn small ghost" onClick={() => edit(n)}>Editar</button>
               <button type="button" className="btn small ghost" disabled={busy} onClick={() => toggle(n)}>{n.active ? 'Ocultar' : 'Mostrar'}</button>
               <button type="button" className="link" onClick={() => setRemove(n)}>Borrar</button>

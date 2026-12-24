@@ -11,7 +11,12 @@ export const validAnswer = (s) => !!clean(s) && clean(s).length <= MAX.answer
 // Perfiles viejos con una sección sin material (por ejemplo 6.º A) se muestran en el curso del mismo año.
 const courseOf = (group) => (GROUP_IDS.includes(group) ? group : GROUP_IDS.find((id) => id.startsWith(`${group.split('-')[0]}-`)) || group)
 const time = (c) => c.at?.getTime?.() ?? 0
+// Falta que responda el docente: la consulta o la repregunta. «Me quedó claro» la cierra.
+export const waiting = (c) => !c.clear && (!c.answer || (!!c.followUp && !c.followAnswer))
+// Tema precargado al consultar desde un ejercicio (viene en la dirección).
+export const temaDesdeRuta = (s) => { try { return clean(decodeURIComponent(s || '')).slice(0, MAX.subject) } catch { return '' } }
+
 // Las de un curso: primero las que faltan responder y, dentro de cada grupo, las más nuevas arriba.
 export const ofGroup = (list, group) => list.filter((c) => courseOf(c.group) === group)
-  .sort((a, b) => (a.answer ? 1 : 0) - (b.answer ? 1 : 0) || time(b) - time(a))
-export const pendingByGroup = (list) => list.reduce((out, c) => (c.answer ? out : { ...out, [courseOf(c.group)]: (out[courseOf(c.group)] || 0) + 1 }), {})
+  .sort((a, b) => (waiting(a) ? 0 : 1) - (waiting(b) ? 0 : 1) || time(b) - time(a))
+export const pendingByGroup = (list) => list.reduce((out, c) => (!waiting(c) ? out : { ...out, [courseOf(c.group)]: (out[courseOf(c.group)] || 0) + 1 }), {})

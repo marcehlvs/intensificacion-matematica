@@ -557,7 +557,38 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answeredAt'])
         && request.resource.data.answer is string && request.resource.data.answer.size() > 0 && request.resource.data.answer.size() <= 2000
         && request.resource.data.answeredAt == request.time;
+      // Respuesta a la repregunta: solo si el alumno repreguntó.
+      allow update: if isTeacher() && resource.data.get('followUp', null) != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followAnswer', 'followAnswerAt'])
+        && request.resource.data.followAnswer is string && request.resource.data.followAnswer.size() > 0 && request.resource.data.followAnswer.size() <= 2000
+        && request.resource.data.followAnswerAt == request.time;
+      // El alumno, sobre una consulta suya ya respondida: una sola repregunta, o «Me quedó claro».
+      allow update: if isStudent(resource.data.uid) && (isTester(resource.data.uid) || toolOpen('consultas')) && approved()
+        && resource.data.answer != null && resource.data.get('clear', false) == false
+        && resource.data.get('followUp', null) == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followUp', 'followUpAt'])
+        && request.resource.data.followUp is string && request.resource.data.followUp.size() > 0 && request.resource.data.followUp.size() <= 1000
+        && request.resource.data.followUpAt == request.time;
+      allow update: if isStudent(resource.data.uid) && (isTester(resource.data.uid) || toolOpen('consultas')) && approved()
+        && resource.data.answer != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clear'])
+        && request.resource.data.clear == true;
       allow delete: if isTeacher() || (resource != null && isStudent(resource.data.uid) && notBlocked() && resource.data.answer == null);
+    }
+
+    // Dudas frecuentes: las escribe solo el docente (sin datos del alumno) y las lee el curso, con «consultas» abierta.
+    match /frecuentes/{id} {
+      allow read: if isTeacher()
+        || (request.auth != null && request.auth.token.email_verified == true
+          && resource != null && resource.data.group == taskGroup() && approved()
+          && (isTester(request.auth.uid) || toolOpen('consultas')));
+      allow create: if isTeacher()
+        && request.resource.data.keys().hasOnly(['group', 'question', 'answer', 'at'])
+        && request.resource.data.keys().hasAll(['group', 'question', 'answer', 'at'])
+        && request.resource.data.question is string && request.resource.data.question.size() > 0 && request.resource.data.question.size() <= 1000
+        && request.resource.data.answer is string && request.resource.data.answer.size() > 0 && request.resource.data.answer.size() <= 2000
+        && request.resource.data.at == request.time;
+      allow delete: if isTeacher();
     }
 
     // Curso en el que el alumno ve los trabajos (un perfil viejo «6-A» cuenta como «6-B»).

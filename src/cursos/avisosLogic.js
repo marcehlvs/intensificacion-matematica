@@ -33,6 +33,21 @@ export function arrange(list, today) {
 export const readIds = (reads) => new Set(reads.map((r) => r.notice))
 export const unreadCount = (list, reads) => { const seen = readIds(reads); return list.filter((n) => !seen.has(n.id)).length }
 
+// «Para vos»: lo que el alumno tiene que mirar. Sin las lecturas (null) no se puede saber qué falta leer.
+export function paraVos(list, reads, today, max = 3) {
+  const seen = reads && readIds(reads)
+  const sinLeer = seen ? arrange(list.filter((n) => !seen.has(n.id)), today) : { upcoming: [], rest: [] }
+  const nuevos = [...sinLeer.upcoming, ...sinLeer.rest]
+  const fechas = arrange(list, today).upcoming.filter((n) => !nuevos.includes(n))
+  return { total: nuevos.length, nuevos: nuevos.slice(0, max), fechas: fechas.slice(0, max) }
+}
+
+// Mensaje para pegar en el grupo de WhatsApp del curso (lo manda el docente desde su teléfono).
+export function mensajeWhatsApp({ title, text, type, date }, url) {
+  const fecha = type === 'calendario' && date ? `Fecha: ${date.split('-').reverse().join('/')}\n` : ''
+  return `https://wa.me/?text=${encodeURIComponent(`*${title}*\n${fecha}${text}\n\n${url}`)}`
+}
+
 // Docente: de los alumnos del curso, quién leyó el aviso y quién no (los de prueba solo aparecen si leyeron, y no cuentan
 // como faltantes). «roster» = [{uid, name, prueba?}], «reads» = lecturas del curso.
 export function readersOf(noticeId, roster, reads) {

@@ -679,3 +679,38 @@ describe('alumnos sin cuenta', () => {
     await assertFails(setDoc(doc(as('docente'), 'users/otro'), alta()))
   })
 })
+
+// ---------------------------------------------------------------------------------------------------------------
+describe('repregunta, «me quedó claro» y dudas frecuentes', () => {
+  const base = { uid: 'alu1', name: 'Alumno Uno', group: '1-A', subject: 'T', text: 'No entiendo', answer: 'Así', answeredAt: day, at: day }
+  const repregunta = () => ({ followUp: 'Sigo sin ver el paso 2', followUpAt: serverTimestamp() })
+  const faq = () => ({ group: '1-A', question: '¿Cómo?', answer: 'Así', at: serverTimestamp() })
+  beforeEach(() => seed((db) => setDoc(doc(db, 'consultas/c1'), base)))
+
+  it('cerrada, el alumno no repregunta ni marca', async () => {
+    await assertFails(updateDoc(doc(as('alu1'), 'consultas/c1'), repregunta()))
+    await assertFails(updateDoc(doc(as('alu1'), 'consultas/c1'), { clear: true }))
+  })
+  it('abierta, repregunta una sola vez y solo la suya', async () => {
+    await open({ consultas: true })
+    await assertFails(updateDoc(doc(as('alu2'), 'consultas/c1'), repregunta()))
+    await assertSucceeds(updateDoc(doc(as('alu1'), 'consultas/c1'), repregunta()))
+    await assertFails(updateDoc(doc(as('alu1'), 'consultas/c1'), repregunta()))
+    await assertSucceeds(updateDoc(doc(as('docente'), 'consultas/c1'), { followAnswer: 'Mirá', followAnswerAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(doc(as('alu1'), 'consultas/c1'), { clear: true }))
+  })
+  it('el alumno no toca la respuesta', async () => {
+    await open({ consultas: true })
+    await assertFails(updateDoc(doc(as('alu1'), 'consultas/c1'), { answer: 'Otra' }))
+  })
+  it('las frecuentes las escribe el docente y las lee su curso', async () => {
+    await assertFails(setDoc(doc(as('alu1'), 'frecuentes/f1'), faq()))
+    await assertSucceeds(setDoc(doc(as('docente'), 'frecuentes/f1'), faq()))
+    const lista = (uid, group) => getDocs(query(collection(as(uid), 'frecuentes'), where('group', '==', group)))
+    await assertFails(lista('alu1', '1-A'))
+    await assertSucceeds(lista('prueba', '1-A'))
+    await open({ consultas: true })
+    await assertSucceeds(lista('alu1', '1-A'))
+    await assertFails(lista('alu3', '1-A'))
+  })
+})

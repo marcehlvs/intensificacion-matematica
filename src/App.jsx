@@ -119,8 +119,8 @@ export default function App() {
             <Icono />
             <span className="brand-name">Matemática</span>
           </a>
-          {allowed && !pending && !roleOnly && !unconfigured && sections.map((s) => (
-            <a key={s.path} href={`#/${s.path}`} aria-current={section === s ? 'page' : undefined} aria-label={s.label}>
+          {allowed && !pending && !roleOnly && !unconfigured && sections.filter((s) => !s.hidden).map((s) => (
+            <a key={s.path} href={`#/${s.href || s.path}`} aria-current={section === s || s.covers?.includes(root) ? 'page' : undefined} aria-label={s.label}>
               <span className="nav-full">{s.label}</span><span className="nav-short" aria-hidden="true">{s.short || s.label}</span>
             </a>
           ))}

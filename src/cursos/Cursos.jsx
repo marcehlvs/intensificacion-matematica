@@ -8,6 +8,7 @@ import Calendario from './Calendario'
 import Material from './Material'
 import Pendientes from './Pendientes'
 import VerComo from './VerComo'
+import ParaVos, { useParaVos, contadores } from './ParaVos'
 import Actividades from './Actividades'
 import { pendingByGroup } from './consultasLogic'
 import { toolsFor, misCursos } from './data'
@@ -41,8 +42,15 @@ function usePending(teacher) {
 
 const crumb = (label, href) => <span key={label}>{href ? <a href={href}>{label}</a> : <b aria-current="page">{label}</b>}</span>
 
-function Curso({ curso, teacher, tester }) {
+// Alumno: lo nuevo se carga una vez y sirve para «Para vos» y para los contadores de las tarjetas.
+function CursoAlumno(props) {
+  const info = useParaVos(props.curso.id, toolsFor(false, props.tester).map((h) => h.id))
+  return <Curso {...props} info={info} />
+}
+
+function Curso({ curso, teacher, tester, info }) {
   const tools = toolsFor(teacher, tester)
+  const nuevo = contadores(info)
   // Las herramientas con datos necesitan las cuentas configuradas.
   const ready = (h) => h.ready && accountsEnabled
   return (
@@ -51,7 +59,8 @@ function Curso({ curso, teacher, tester }) {
         {crumb('Mis cursos', BASE)}
         {crumb(curso.title)}
       </nav>
-      <Header title={curso.title} sub="Estamos armando el espacio del curso." />
+      <Header title={curso.title} sub={teacher ? 'Las herramientas de este curso.' : 'Todo lo de tu curso está acá.'} />
+      <ParaVos info={info} base={`${BASE}/${curso.id}`} />
       <div className="tiles compact">
         <a className="tile" href={`#/intensificacion/${curso.course}/${curso.section}`}>
           <h2>Intensificación</h2>
@@ -62,6 +71,7 @@ function Curso({ curso, teacher, tester }) {
           <a key={h.id} className="tile" href={`${BASE}/${curso.id}/${h.id}`}>
             <h2>{h.title}</h2>
             <p>{h.description}</p>
+            {nuevo[h.id] && <p className="status"><span className="status-chip">{nuevo[h.id]}</span></p>}
             <span className="cta">Entrar<Arrow /></span>
           </a>
         ))}
@@ -106,11 +116,14 @@ function CursosContenido({ rest = [] }) {
           {sheet && crumb('Ficha')}
         </nav>
         <Header title={sheet ? 'Ficha del alumno' : found.title} sub={curso.title} />
-        {sheet ? <VerComo key={extra} uid={extra} /> : <Screen key={`${curso.id}-${found.id}`} curso={curso} />}
+        {sheet ? <VerComo key={extra} uid={extra} /> : <Screen key={`${curso.id}-${found.id}-${extra || ''}`} curso={curso} extra={extra} />}
       </>
     )
   }
-  if (curso) return <Curso curso={curso} teacher={account.teacher} tester={account.tester} />
+  if (curso) {
+    const Vista = !account.teacher && accountsEnabled ? CursoAlumno : Curso
+    return <Vista key={curso.id} curso={curso} teacher={account.teacher} tester={account.tester} />
+  }
 
   return (
     <>
