@@ -46,7 +46,7 @@ export default function TemasVideos({ curso, lista = VIDEOS_TEMAS }) {
   const v = delCurso.find((x) => x.id === abierto)
   return (
     <section className="section no-print" aria-labelledby="videos-temas">
-      <h2 id="videos-temas">Videos de síntesis<em>Un repaso corto de cada cuatrimestre</em></h2>
+      <h2 id="videos-temas">Videos de síntesis<em>Repasos cortos de cada cuatrimestre</em></h2>
       <div className="tiles tight tv-grid">
         {delCurso.map((x) => <TarjetaTema key={x.id} v={x} onAbrir={() => setAbierto(x.id)} />)}
       </div>
@@ -55,18 +55,31 @@ export default function TemasVideos({ curso, lista = VIDEOS_TEMAS }) {
   )
 }
 
-// Botón dentro de cada cuatrimestre: abre el video de ese cuatrimestre sin tener que buscarlo arriba.
-export function VideoDelCuatrimestre({ curso, cuatrimestre, lista = VIDEOS_TEMAS }) {
+// Botones dentro de cada cuatrimestre: uno por video de ese cuatrimestre, sin tener que buscarlos arriba.
+// Con varios videos (uno por tema), cada botón lleva el nombre del tema, que es el final del título.
+function BotonDeVideo({ v, unico }) {
   const [abierto, setAbierto] = useState(false)
-  const v = videosVisibles({ curso, cuatrimestre: Number(cuatrimestre) }, lista)[0]
-  const visto = useVisto(v?.id)
-  if (!v) return null
+  const visto = useVisto(v.id)
+  const tema = v.titulo.split(' · ').at(-1)
+  const texto = unico
+    ? (visto ? 'Ver de nuevo el video de este cuatrimestre' : 'Ver el video de este cuatrimestre')
+    : (visto ? `Ver de nuevo: ${tema}` : `Ver el video: ${tema}`)
   return (
-    <div className="tv-term no-print">
+    <>
       <button type="button" className="tv-term-btn" aria-haspopup="dialog" onClick={() => setAbierto(true)}>
-        <Play /><span>{visto ? 'Ver de nuevo el video de este cuatrimestre' : 'Ver el video de este cuatrimestre'}</span><small>{visto ? <><Check /> Visto</> : mmss(v.duracion)}</small>
+        <Play /><span>{texto}</span><small>{visto ? <><Check /> Visto</> : mmss(v.duracion)}</small>
       </button>
       {abierto && <VisorDe v={v} onClose={() => setAbierto(false)} />}
+    </>
+  )
+}
+
+export function VideoDelCuatrimestre({ curso, cuatrimestre, lista = VIDEOS_TEMAS }) {
+  const videos = videosVisibles({ curso, cuatrimestre: Number(cuatrimestre) }, lista)
+  if (!videos.length) return null
+  return (
+    <div className="tv-term no-print">
+      {videos.map((v) => <BotonDeVideo key={v.id} v={v} unico={videos.length === 1} />)}
     </div>
   )
 }

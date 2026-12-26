@@ -1342,7 +1342,7 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .tv-title mark { display: inline-block; margin-top: var(--s-1); padding: 0 8px; color: var(--vid-ink); background: var(--vid-mint); border-radius: 6px; }
 .tv-meta { font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .92; }
 .tv-cta { font-size: var(--fs-sm); font-weight: 800; color: var(--vid-acc); }
-.tv-term { margin: 0 0 var(--s-4); }
+.tv-term { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-4); }
 .tv-term-btn {
   display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-4); font: inherit; font-size: var(--fs-sm); font-weight: 700;
   color: var(--vid-white); background: linear-gradient(135deg, var(--vid-1), var(--vid-2)); border: 2px solid var(--vid-1); border-radius: 999px; cursor: pointer;
