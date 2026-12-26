@@ -366,7 +366,18 @@ describe('activación de videos', () => {
     const { VIDEOS_TEMAS, videosVisibles } = await import('../src/video/temasData.js')
     videosVisibles().forEach((v) => ['video.mp4', 'video.webm', 'video-1080.mp4', 'poster.webp', 'thumb.webp'].forEach((f) => expect(existsSync(`public/video/temas/${v.id}/${f}`), `${v.id}/${f}`).toBe(true)))
     const datos = readdirSync('scripts/video_temas/datos').map((f) => f.replace('.mjs', '')).sort()
-    expect(VIDEOS_TEMAS.map((v) => v.id).sort()).toEqual(datos)
+    // Los de 6.º se subieron ya renderizados: no tienen archivo de datos en scripts/video_temas/datos/.
+    expect(VIDEOS_TEMAS.filter((v) => v.curso !== '6').map((v) => v.id).sort()).toEqual(datos)
+  })
+  it('6.º: cerrado a los alumnos y con capítulos dentro de la duración', async () => {
+    const { VIDEOS_TEMAS } = await import('../src/video/temasData.js')
+    const sexto = VIDEOS_TEMAS.filter((v) => v.curso === '6')
+    expect(sexto).toHaveLength(9)
+    sexto.forEach((v) => {
+      expect(v.visible, v.id).toBe(false)
+      v.capitulos.forEach((c, i) => expect(c.t).toBeGreaterThan(v.capitulos[i - 1]?.t ?? 0))
+      expect(v.capitulos.at(-1).t).toBeLessThan(v.duracion)
+    })
   })
   it('cada curso muestra solo sus videos', async () => {
     const { videosVisibles } = await import('../src/video/temasData.js')
