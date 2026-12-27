@@ -3,7 +3,9 @@
 import Indicadores from '../shared/Indicadores'
 import { fraccion } from './faltasLogic'
 
-export default function ResumenHijo({ nombre, faltas, notas }) {
+export default function ResumenHijo({ nombre, faltas, notas: mini }) {
+  // Solo se cuenta lo que se pudo leer: cerrado, con error o sin curso no es «0 materias».
+  const notas = mini && (mini.status === 'ok' || mini.status === 'empty') ? mini : null
   if (!faltas && !notas) return null
   const items = []
   if (faltas) {

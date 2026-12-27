@@ -44,4 +44,10 @@ describe('ResumenHijo', () => {
     expect(h).not.toContain('Desde tu última visita')
     expect(h).toContain('Cada docente decide')
   })
+  it('con el mini boletín cerrado, con error o sin curso no informa materias', () => {
+    for (const status of ['closed', 'error', 'nocurso']) {
+      const h = renderToStaticMarkup(createElement(ResumenHijo, { nombre: 'Ana', faltas: null, notas: { status, materias: 0 } }))
+      expect(h, status).toBe('')
+    }
+  })
 })

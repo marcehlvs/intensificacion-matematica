@@ -20,12 +20,13 @@ export default function MisFaltas({ uid, onDatos }) {
         if (!alive) return
         const delAnio = registros.filter((r) => r.fecha.startsWith(`${anioActivo()}-`))
         const dias = detalleFaltas(delAnio, diasEF)
-        const { nuevas, ultima } = onDatos ? faltasNuevas(delAnio, leerMarca(uid)) : { nuevas: [], ultima: 0 }
+        const marca = onDatos ? leerMarca(uid) : null
+        const { nuevas, ultima } = onDatos ? faltasNuevas(delAnio, marca) : { nuevas: [], ultima: 0 }
         const nuevasDias = detalleFaltas(nuevas, diasEF)
         setState({ status: 'ok', dias, nuevas: new Set(nuevasDias.map((d) => `${d.cursoId}_${d.fecha}`)) })
         if (onDatos) {
           // Lo «nuevo» se calcula con la marca de la visita anterior y recién después se actualiza.
-          if (ultima) guardarMarca(uid, ultima)
+          guardarMarca(uid, Math.max(marca ?? 0, ultima))
           onDatos({ total: sumaValor(dias), dias: dias.length, nuevas: nuevasDias.length, valorNuevas: sumaValor(nuevasDias) })
         }
       })
