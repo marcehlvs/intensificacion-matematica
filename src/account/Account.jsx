@@ -1,4 +1,5 @@
-import Cargando from '../shared/Cargando'
+import Skeleton from '../shared/Skeleton'
+import ElegirAcento from './ElegirAcento'
 import InstalarApp from '../shared/InstalarApp'
 import { useState } from 'react'
 import Notice from '../shared/Notice'
@@ -130,7 +131,7 @@ export default function Account() {
       <header className="hero"><h1>{title}</h1>{user && <p className="sub">{user.email}</p>}</header>
       <div className="narrow">
         {!accountsEnabled ? <Notice tone="info">Las cuentas se activan al configurar Firebase.</Notice>
-          : status === 'loading' ? <Cargando />
+          : status === 'loading' ? <Skeleton rows={4} />
             : status === 'error' ? (
               <>
                 <Notice tone="error">No pudimos cargar tu cuenta. Revisá la conexión.</Notice>
@@ -146,6 +147,7 @@ export default function Account() {
                         <Privacy />
                         <ProfileForm key={user.uid} user={user} profile={profile} />
                         {profile && <a className="btn" href="#/progreso">Ver mi progreso</a>}
+                        <ElegirAcento />
                         <InstalarApp />
                       </>}
                   {/* Solo hace falta para dar de alta la cuenta docente, antes de completar un perfil. */}

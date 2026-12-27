@@ -4,6 +4,7 @@ import Dialog from '../../shared/Dialog'
 import Notice from '../../shared/Notice'
 import { storageAvailable } from '../../shared/storage'
 import { activityKey } from '../../shared/progress'
+import { marcarDia } from '../../shared/racha'
 import { applyHidden, isHidden, termIdOf } from '../data/hidden'
 import EyeToggle from './EyeToggle'
 import Ring, { toneOf } from '../../shared/Ring'
@@ -62,6 +63,8 @@ export default function Activity({ activity: given, course, term, extra }) {
     if (stable(load(storageKey)) === stable(state)) return
     try { localStorage.setItem(storageKey, JSON.stringify(state)) } catch { return /* sin almacenamiento */ }
     activityChanged(given.id, version)
+    // Cuenta para la racha solo si hay algo respondido («Empezar de nuevo» no).
+    if (Object.values(state.values).some(isFilled)) marcarDia()
   }, [storageKey, state])
 
   // En los exámenes, el puntaje y la corrección quedan ocultos hasta que se pide verlos.

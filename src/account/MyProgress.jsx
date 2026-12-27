@@ -2,7 +2,7 @@
 // intensificación» (la práctica y los exámenes). Las notas las controlan las reglas (candado «miniBoletin»).
 import { useState } from 'react'
 import { MiniBoletinView } from './MisNotas'
-import Cargando from '../shared/Cargando'
+import Skeleton from '../shared/Skeleton'
 import Notice from '../shared/Notice'
 import { useLoad, Status } from './common'
 import { GROUPS } from './groups'
@@ -14,7 +14,7 @@ import { allowedGroups } from './access'
 function Term({ group, term, progress }) {
   // El Examen 2 suma solo si el docente lo habilitó para este curso.
   const exam2 = useLoad('getReleased', examen2Id(term))
-  if (exam2.data === null && !exam2.error) return <article className="card"><Cargando /></article>
+  if (exam2.data === null && !exam2.error) return <Skeleton rows={3} />
   const report = termReport(term, progress, exam2.data ? [unpack(exam2.data.json)] : [])
   return (
     <article className="card">

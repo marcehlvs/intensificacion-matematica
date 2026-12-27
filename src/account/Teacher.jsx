@@ -17,6 +17,7 @@ import { GROUPS } from './groups'
 import { cleanIntensifica, groupId } from './access'
 import Exercises from './Exercises'
 import AventuraPanel from './AventuraPanel'
+import Resumen from './Resumen'
 import TuAnioPanel from './TuAnioPanel'
 import Scores, { unreadOf } from './Scores'
 import { PlanillaPanel } from './Planillas'
@@ -320,8 +321,8 @@ const SETTINGS_AREAS = [
   ['archivo', 'Archivo', ['ciclo', 'historial', 'respaldo']],
 ]
 
-function Settings() {
-  const [section, setSection] = useState('estructura')
+function Settings({ inicial }) {
+  const [section, setSection] = useState(inicial)
   const areaActual = SETTINGS_AREAS.find(([, , ids]) => ids.includes(section)) || SETTINGS_AREAS[0]
   const opciones = areaActual[2].map((id) => SETTINGS.find(([k]) => k === id)).filter(Boolean)
   return (
@@ -344,6 +345,7 @@ function Settings() {
 export default function Teacher() {
   const { status, user, teacher, scores } = useAccount()
   const [tab, setTab] = useState('progreso')
+  const [ajuste, setAjuste] = useState('estructura')
   const unread = unreadOf(scores).length
   if (status === 'loading') return <div className="narrow"><Skeleton rows={4} /></div>
   if (!teacher) {
@@ -358,13 +360,16 @@ export default function Teacher() {
           <Notice tone="info">Tenés {unread} {unread === 1 ? 'examen corregido nuevo' : 'exámenes corregidos nuevos'}. <button type="button" className="link" onClick={() => setTab('notas')}>Ver notas</button></Notice>
         </div>
       )}
+      <div className="narrow">
+        <Resumen onAlumnos={() => setTab('alumnos')} onFamilias={() => { setAjuste('aprobar'); setTab('ajustes') }} />
+      </div>
       <div className={tab === 'progreso' ? 'wide-panel' : 'narrow'}>
         <div className="modes" role="group" aria-label="Sección del panel">
           {[['progreso', 'Progreso'], ['notas', unread ? `Notas (${unread})` : 'Notas'], ['planilla', 'Planilla'], ['alumnos', 'Alumnos'], ['ajustes', 'Ajustes']].map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={tab === id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{label}</button>
+            <button key={id} type="button" aria-pressed={tab === id} className={tab === id ? 'on' : ''} onClick={() => { setAjuste('estructura'); setTab(id) }}>{label}</button>
           ))}
         </div>
-        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'planilla' ? <PlanillaPanel /> : tab === 'alumnos' ? <><Students /><Roster /></> : <Settings />}
+        {tab === 'progreso' ? <ClassProgress /> : tab === 'notas' ? <Scores /> : tab === 'planilla' ? <PlanillaPanel /> : tab === 'alumnos' ? <><Students /><Roster /></> : <Settings key={ajuste} inicial={ajuste} />}
       </div>
     </>
   )

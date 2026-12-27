@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client'
 import 'katex/dist/katex.min.css'
 import './index.css'
 import App from './App.jsx'
+import { aplicarAcento, leerAcento } from './shared/acento'
 import { escucharInstalacion } from './shared/instalar'
 
 escucharInstalacion()
+aplicarAcento(leerAcento())
 
 createRoot(document.getElementById('root')).render(<App />)
 

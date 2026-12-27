@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import Cargando from '../shared/Cargando'
+import Skeleton from '../shared/Skeleton'
 import { COURSES } from './data/courses'
 import Activity from './engine/Activity'
 import Empty from '../shared/Empty'
@@ -172,7 +172,7 @@ function Examen2Page({ course, sectionId, term }) {
   const { data, error, reload, activity } = useExamen2(term)
   const back = `${BASE}/${course.id}/${sectionId}`
   if (error) return <LoadStatus error reload={reload} />
-  if (data === null) return <Cargando />
+  if (data === null) return <Skeleton rows={4} />
   if (!activity) {
     return (
       <Empty icon={<Compass />} title="El Examen 2 todavía no está habilitado" action={<a className="btn" href={back}>Volver a {course.title} «{sectionId}»</a>}>

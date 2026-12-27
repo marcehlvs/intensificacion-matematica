@@ -1,6 +1,7 @@
 // Panel docente: alumnos, padrón y material privado.
-import { doc, collection, getDoc, getDocs, updateDoc, deleteDoc, writeBatch, query, where, orderBy, limit, serverTimestamp, collectionGroup } from 'firebase/firestore'
+import { doc, collection, getDoc, getDocs, updateDoc, deleteDoc, writeBatch, query, where, orderBy, limit, serverTimestamp, collectionGroup, getCountFromServer } from 'firebase/firestore'
 import { DE_ALUMNO, SUBCOLECCIONES, sinAlumno, sinUid } from '../../account/borrarCuentaLogic'
+import { waiting } from '../../cursos/consultasLogic'
 import { db, toDate, userRef } from './base.js'
 import { removeRole } from './cuentas.js'
 
@@ -96,5 +97,26 @@ export async function getReleased(id) {
   } catch (e) {
     if (e?.code === 'permission-denied') return false
     throw e
+  }
+}
+
+// Pendientes del panel docente. getCountFromServer cobra 1 lectura cada 1000 resultados; los pedidos y las repreguntas se
+// leen enteros porque Firestore no puede buscar un campo que todavía no existe.
+export async function resumenPendientes({ anio, consultas, entregas }) {
+  const contar = async (col, ...filtros) => (await getCountFromServer(query(collection(db, col), ...filtros))).data().count
+  const leer = async (col, ...filtros) => (await getDocs(query(collection(db, col), ...filtros))).docs.map((d) => d.data())
+  const [alumnos, familias, revisar, pedidos, sinRespuesta, repreguntas, sinDevolucion] = await Promise.all([
+    contar('users', where('estado', '==', 'pendiente')),
+    contar('familias', where('estado', '==', 'pendiente')),
+    contar('notasFinales', where('anio', '==', String(anio)), where('estado', '==', 'revisar')),
+    leer('pedidosCarga', where('anio', '==', String(anio))),
+    consultas ? contar('consultas', where('answer', '==', null)) : 0,
+    consultas ? leer('consultas', where('followUp', '!=', null)) : [],
+    entregas ? contar('entregas', where('feedback', '==', null)) : 0,
+  ])
+  return {
+    alumnos, familias, revisar, pedidos: pedidos.filter((p) => !p.leidoPor).length,
+    ...(consultas ? { consultas: sinRespuesta + repreguntas.filter((c) => c.answer && waiting(c)).length } : {}),
+    ...(entregas ? { entregas: sinDevolucion } : {}),
   }
 }

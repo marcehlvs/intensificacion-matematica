@@ -1588,3 +1588,39 @@ body:has(.dock-space.tall) :is(.nov-card, .nov-mini) { bottom: calc(156px + var(
 .boletin-final { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: 0; }
 .boletin-final strong { font-family: var(--font-display); font-size: var(--fs-xl); }
 .boletin-vacio, .boletin-final em { color: var(--text-muted); }
+
+/* ---------- Color de acento elegido (queda en el dispositivo) ---------- */
+:root[data-acento='verde']:not([data-rol]) { --primary: #0b6660; --primary-hover: #084d49; --primary-soft: #e0f3f1; --link: #0b6660; --hero-from: #084d49; --hero-to: #0b6660; }
+:root[data-acento='violeta']:not([data-rol]) { --primary: #5b2aa6; --primary-hover: #471f85; --primary-soft: #f0e8fc; --link: #5b2aa6; --hero-from: #471f85; --hero-to: #6a35bd; }
+:root[data-acento='bordo']:not([data-rol]) { --primary: #961b47; --primary-hover: #751336; --primary-soft: #fbe7ee; --link: #961b47; --hero-from: #751336; --hero-to: #a3204f; }
+@media (prefers-color-scheme: dark) {
+  :root[data-acento='verde']:not([data-rol]):not([data-theme='light']) { --primary: #6fd6cc; --primary-hover: #9ae5de; --primary-soft: #10332f; --link: #7fdcd3; }
+  :root[data-acento='violeta']:not([data-rol]):not([data-theme='light']) { --primary: #c2a6ff; --primary-hover: #d8c6ff; --primary-soft: #2a1f4a; --link: #cbb3ff; }
+  :root[data-acento='bordo']:not([data-rol]):not([data-theme='light']) { --primary: #ff9dbb; --primary-hover: #ffc0d3; --primary-soft: #401a2a; --link: #ffadc6; }
+}
+:root[data-acento='verde']:not([data-rol])[data-theme='dark'] { --primary: #6fd6cc; --primary-hover: #9ae5de; --primary-soft: #10332f; --link: #7fdcd3; }
+:root[data-acento='violeta']:not([data-rol])[data-theme='dark'] { --primary: #c2a6ff; --primary-hover: #d8c6ff; --primary-soft: #2a1f4a; --link: #cbb3ff; }
+:root[data-acento='bordo']:not([data-rol])[data-theme='dark'] { --primary: #ff9dbb; --primary-hover: #ffc0d3; --primary-soft: #401a2a; --link: #ffadc6; }
+.acentos { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: center; }
+.acentos p { flex-basis: 100%; margin: 0; }
+.muestra { width: 18px; height: 18px; border-radius: 50%; background: #1b3fa0; }
+.muestra.verde { background: #0b6660; }
+.muestra.violeta { background: #5b2aa6; }
+.muestra.bordo { background: #961b47; }
+
+/* Estados que además del color llevan un signo, para quien no distingue colores */
+.status-chip.ok::before { content: '✓ '; content: '✓ ' / ''; }
+.status-chip.warn::before { content: '! '; content: '! ' / ''; }
+
+/* Portada del alumno y pendientes del panel docente */
+.seguir { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: center; justify-content: space-between; margin-bottom: var(--s-4); }
+.racha { margin: 0; }
+.racha strong { font-size: var(--fs-xl); color: var(--primary); }
+.racha span { display: block; }
+.resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-2); margin-bottom: var(--s-4); }
+.resumen-item { margin: 0; text-align: left; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+.resumen-item strong { display: block; font-size: var(--fs-xl); }
+.resumen-item.on { border-color: var(--primary); }
+.resumen-item.on strong { color: var(--primary); }
+.resumen > .link { justify-self: start; }
+.empty .dibujo { display: block; width: 160px; max-width: 100%; margin: 0 auto var(--s-3); color: var(--primary); }

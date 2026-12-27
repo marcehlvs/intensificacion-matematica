@@ -1,8 +1,12 @@
+import { lazy, Suspense } from 'react'
 import { sectionsFor } from './sections'
 import { toolsFor } from './cursos/data'
 import { accountsEnabled, useAccount } from './account/store'
 import { groupName } from './account/common'
 import { saludoHora } from './account/rolTema'
+
+// Aparte: trae el contenido de los cursos, que no tiene que pesar en la primera carga.
+const Seguir = lazy(() => import('./account/Seguir'))
 
 const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
 
@@ -50,6 +54,7 @@ export default function Home() {
           </a>
         </p>
       )}
+      {cursoAlumno && <Suspense fallback={null}><Seguir profile={profile} /></Suspense>}
       <div className="tiles">
         {visibles.map((s) => (
           <a key={s.path} className="tile" href={`#/${s.href || s.path}`}>

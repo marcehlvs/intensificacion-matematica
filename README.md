@@ -114,6 +114,12 @@ Faltas: el justificado suma igual que el ausente (solo agrega el motivo). El alu
 - **Novedades del alumno y WhatsApp (23/12/2026):** «Para vos» y los contadores suman respuestas a consultas, devoluciones y trabajos que vencen en 7 días (lo visto se guarda en el dispositivo). El docente tiene «Compartir por WhatsApp» en cada aviso visible. No toca reglas.
 - **Consultas con ida y vuelta (23/12/2026):** una repregunta por consulta, «Me quedó claro», «Dudas frecuentes» por curso (colección `frecuentes`, sin datos del alumno) y «No entiendo esto» en cada ítem de práctica. Cerrado a los alumnos (candado `consultas`). **Toca `firestore.rules`:** correr `npm run test:reglas` y publicar con `npm run deploy`. Las dudas frecuentes no entran en el respaldo. Para abrir: `open: true` en `consultas`, `SOLO_INTENSIFICACION = false` y candado `consultas`.
 
+## Portada, pendientes y apariencia (27/12/2026)
+- **Portada del alumno** (`account/Seguir.jsx`): racha de días y «Continuar / Empezar» la próxima actividad. Usa lo guardado en el dispositivo: sin lecturas de Firestore y sin compartirse entre dispositivos (`shared/racha.js`). La racha empieza a contar desde que se publica. **La ven los alumnos apenas se publica.**
+- **Pendientes del panel docente** (`account/Resumen.jsx`): alumnos y familias por aprobar, notas a revisar y pedidos de carga sin leer, del ciclo activo. Se lee al abrir el panel o con «Actualizar»: los conteos cuestan 1 lectura cada 1000 resultados; los pedidos se leen enteros (una lectura por pedido del año).
+- **Consultas sin responder y entregas sin devolución:** ya programadas en ese resumen; aparecen (y leen) solo cuando `consultas` o `trabajos` tengan `open: true` en `cursos/data.js`.
+- **Color de acento** en Mi cuenta (se guarda en el dispositivo), ilustración en los estados vacíos, esqueletos de carga en las listas y signos ✓ / ! en los estados de notas.
+
 ## Estructura
 - `src/intensificacion/`: contenido (`data/`) y motor (`engine/`). `src/avatar/`, `src/juego/`, `src/video/`, `src/shared/`.
 - `src/cursos/`: herramientas de Mis cursos (pantalla y lógica en archivos separados).
