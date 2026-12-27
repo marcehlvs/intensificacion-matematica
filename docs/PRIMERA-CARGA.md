@@ -1,7 +1,5 @@
 # Primera carga de la escuela: guía para administrador y directivo
 
-Fecha de la revisión: 17/12/2026. Repo: `marcehlvs/intensificacion-matematica` (con los patches 0003, 0004 y 0005 aplicados).
-
 > Esta guía no incluye nombres de docentes ni de alumnos. Los datos reales se cargan desde la app y viven en Firebase, no en el repo.
 
 ---
@@ -20,32 +18,7 @@ En el proyecto la palabra «curso» aparece en tres lugares distintos:
 
 ---
 
-## 2. Estado del proyecto
-
-| Parte | Estado |
-|---|---|
-| Intensificación (práctica, Examen 1 y 2, puntaje, avatar) | En uso por los alumnos |
-| Modo aventura | Hecho, pero cerrado a los alumnos hasta activarlo en Ajustes → Intensificación → Modo aventura |
-| Escuela completa (estructura, roles, QR, notas, faltas, boletín, recursantes, historial) | Hecha. **Falta probarla con cuentas reales** |
-| Mis cursos, «Mis notas» y boletín para alumnos y familias | Cerrados a los alumnos |
-| Pedido de notas parciales (directivo → docente) | Hecho el 17/12/2026, sin probar con Firebase real |
-
-**Regla de oro del proyecto:** nada nuevo se ve ni se escribe desde la cuenta de un alumno hasta abrirlo a propósito. Cargar la escuela no cambia lo que hoy ven los alumnos de la intensificación.
-
-**Lo que se agregó hoy (17/12/2026) y todavía no se probó con Firebase real:**
-- Solapa **Profesores** en Estructura: asignar a un docente sus materias y cursos (patch 1).
-- **Cargar plan de estudios:** crea los 12 cursos con sus materias (patch 2).
-- **Educación Física** como materia de los 12 cursos y sus días de contraturno (patches 3 y 4).
-- **Invitar docente** por el directivo, solo con rol Docente (patch 5). Toca `firestore.rules`.
-
-**Pendiente antes de usarlo en serio:**
-1. Correr `npm run test:reglas` en tu compu (necesita Java). Las pruebas de reglas nuevas no se pudieron correr en la revisión.
-2. Publicar con `npm run deploy` (incluye las reglas).
-3. Revisar los nombres de las materias que se escribieron completos a partir de abreviaturas (ver el punto 5, paso 1).
-
----
-
-## 3. Quién hace qué
+## 2. Quién hace qué
 
 | Rol | Entra por | Qué hace |
 |---|---|---|
@@ -61,9 +34,9 @@ En el proyecto la palabra «curso» aparece en tres lugares distintos:
 
 ---
 
-## 4. ¿Tengo cursos de prueba para borrar?
+## 3. Revisar y borrar cursos de prueba
 
-**Desde el repo no lo puedo saber.** El código no crea ningún curso de prueba: solo existen los que alguien creó en Estructura → Cursos mientras probaba. Para saberlo, mirá esa lista.
+El código no crea ningún curso de prueba: solo existen los que alguien creó a mano en Estructura → Cursos.
 
 **Cómo revisarlo (como administrador):**
 1. Panel docente → Ajustes → Escuela → **Estructura** → solapa **Cursos**.
@@ -99,12 +72,12 @@ El directivo no ve el botón de borrado.
 
 ---
 
-## 5. Primera carga, paso a paso
+## 4. Primera carga, paso a paso
 
 Hacé la **prueba piloto con 1.º A (mañana)** antes de abrir el resto.
 
 ### Antes de empezar
-- Los patches 0003, 0004 y 0005 aplicados con `git am`, y publicado con `npm run deploy`.
+- Correr `npm run test:reglas` (necesita Java) y publicar con `npm run deploy`.
 - Tu cuenta de administrador (`admins/{tu UID}`) ya creada.
 - Un email real y verificado de cada docente: con ese email van a ingresar.
 
@@ -177,7 +150,7 @@ Las familias reciben su código o invitación y **esperan aprobación** (Aprobar
 
 ---
 
-## 6. Después de la prueba piloto
+## 5. Después de la prueba piloto
 
 - Si algo de 1.º A salió mal, corregilo ahí: con el curso sin notas todavía se puede borrar y volver a cargar.
 - Pasá al resto de los cursos recién cuando el circuito completo (docente → notas → preceptor → boletín) funcione con cuentas reales.

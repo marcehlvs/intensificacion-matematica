@@ -2,7 +2,7 @@
 
 App React + Vite + Firebase (KaTeX) para un docente de Matemática de secundaria. Publicada en https://intensificacion-matematica.web.app
 
-Configurar y publicar Firebase: [docs/FIREBASE.md](docs/FIREBASE.md). Instrucciones de trabajo: [CLAUDE.md](CLAUDE.md). Guía para presentar el proyecto: `Matematica-Intensificacion-guia-de-presentacion3.pdf` (`scripts/guia_presentacion.py`).
+Configurar y publicar Firebase: [docs/FIREBASE.md](docs/FIREBASE.md). Instrucciones de trabajo: [CLAUDE.md](CLAUDE.md). Primera carga de la escuela: [docs/PRIMERA-CARGA.md](docs/PRIMERA-CARGA.md).
 
 ## Uso
 ```

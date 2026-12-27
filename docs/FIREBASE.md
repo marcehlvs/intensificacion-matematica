@@ -47,8 +47,8 @@ Son las dos herramientas donde el alumno escribe, así que tienen un candado en 
 3 bis. Para que los alumnos puedan **marcar los avisos como leídos**, agregá también el campo `lecturas` (boolean, `true`) en ese mismo documento. Sin él, el alumno lee los avisos igual pero «Marcar como leído» da error.
 4. `npm run deploy`. Para cerrarla de nuevo, poné el campo en `false` (alcanza con eso: el alumno deja de poder escribir al instante).
 
-## 3 quáter. Abrir el boletín de la escuela a alumnos y familias (todavía no)
-Es el candado de las notas por materia y el boletín publicado (ver README.md). **No lo abras todavía**: no hay pantalla que lo use y los roles están apagados. Cuando exista:
+## 3 quáter. Abrir el boletín de la escuela a alumnos y familias (cerrado)
+Es el candado de las notas por materia y el boletín publicado (ver README.md). **No lo abras** hasta probar el circuito con cuentas reales. Para abrirlo:
 1. **Firestore → Data → colección `config` → documento `herramientas`** (si no existe, creálo con ese ID exacto): agregá el campo `boletinEscuela`, tipo **boolean**, en `true`. Ausente o en `false` deja todo cerrado.
 2. Además, el boletín de cada curso tiene que estar **publicado** (`boletinPublicaciones`); hasta entonces ni el alumno ni la familia ven nada, aunque el candado esté abierto.
 3. `npm run deploy` publica las reglas. Para cerrarlo de nuevo, poné el campo en `false`.
