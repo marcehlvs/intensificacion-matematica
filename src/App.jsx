@@ -8,12 +8,14 @@ import { sectionsFor, studentRedirect } from './sections'
 import { toolsFor } from './cursos/data'
 import Home from './Home'
 import ThemeToggle from './shared/ThemeToggle'
+import TextSizeToggle from './shared/TextSizeToggle'
 import { accountsEnabled, startAccounts, useAccount, canEnter, chooseAvatar, backend, captureIngresoCode } from './account/store'
 import Notice from './shared/Notice'
 import LoadBoundary from './shared/LoadBoundary'
 import Account from './account/Account'
 import { introSeen, markIntroSeen } from './intro/seen'
 import { waitsApproval } from './account/aprobacion'
+import { rolTema, aplicarRolTema } from './account/rolTema'
 
 const MyProgress = lazy(() => import('./account/MyProgress'))
 import AvisoAnio from './anio/AvisoAnio'
@@ -72,6 +74,9 @@ export default function App() {
   useEffect(() => { if (captureIngresoCode(window.location.hash) && accountsEnabled) window.location.replace('#/cuenta') }, [path])
   useEffect(startAccounts, [])
   const account = useAccount()
+  // Color de acento según el rol (solo estilo: no cambia qué pantallas ve ni qué puede hacer cada cuenta).
+  const temaRol = rolTema(account)
+  useEffect(() => { aplicarRolTema(temaRol) }, [temaRol])
   // Con todas las herramientas cerradas, el alumno ve solo la intensificación.
   const sections = sectionsFor(account, toolsFor(false).some((h) => h.ready))
   const section = [...sections, ...EXTRA].find((s) => s.path === root)
@@ -126,6 +131,7 @@ export default function App() {
           ))}
           <span className="spacer" />
           {accountsEnabled && <AccountLink current={root === 'cuenta' || root === 'docente'} />}
+          <TextSizeToggle />
           <ThemeToggle />
         </nav>
       </div>

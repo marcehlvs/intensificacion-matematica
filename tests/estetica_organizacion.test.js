@@ -60,7 +60,7 @@ describe('portada del alumno y organización de paneles', () => {
   it('la portada del alumno equilibra las 2 columnas sumando la tarjeta de Mi progreso y el saludo con su curso', async () => {
     const { default: Home } = await import('../src/Home')
     const html = renderToStaticMarkup(createElement(Home))
-    expect(html).toContain('Hola, Ana.')
+    expect(html).toMatch(/(Buenos días|Buenas tardes|Buenas noches), Ana\./)
     expect(html).toContain('3.er año «A»')
     expect(html).toContain('href="#/intensificacion"')
     expect(html).toContain('href="#/progreso"')

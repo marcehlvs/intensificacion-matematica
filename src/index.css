@@ -143,6 +143,26 @@
   --sh-3: 0 16px 40px rgba(0, 0, 0, .6);
 }
 
+/* ---------- Acento por rol ---------- */
+/* App.jsx pone «data-rol» en <html> (src/account/rolTema.js). El alumno no lo lleva y conserva el azul de arriba.
+   Solo cambian los tokens de acento: texto, fondos, bordes y estados (ok/no/warn) quedan iguales.
+   Claro: especificidad 0,2,0 · Oscuro (elegido o del sistema): 0,3,0, así siempre gana sobre los bloques de arriba. */
+:root[data-rol='docente']   { --primary: #1f6b4f; --primary-hover: #174f3b; --primary-soft: #e3f3ec; --link: #1f6b4f; --focus: #2a8a66; --hero-from: #1f6b4f; --hero-to: #2c8a67; }
+:root[data-rol='preceptor'] { --primary: #0f6b7a; --primary-hover: #0b515c; --primary-soft: #e0f2f5; --link: #0f6b7a; --focus: #1a8ea1; --hero-from: #0f6b7a; --hero-to: #1a8ea1; }
+:root[data-rol='directivo'] { --primary: #8a1f3d; --primary-hover: #6a152e; --primary-soft: #f8e6eb; --link: #8a1f3d; --focus: #b03156; --hero-from: #8a1f3d; --hero-to: #b03156; }
+:root[data-rol='familia']   { --primary: #b4460f; --primary-hover: #8f360a; --primary-soft: #fdebdf; --link: #b4460f; --focus: #d4631f; --hero-from: #b4460f; --hero-to: #c2541a; }
+
+:root[data-rol='docente'][data-theme='dark']   { --primary: #6fd6aa; --primary-hover: #9be6c6; --primary-soft: #123428; --link: #86e0b9; --focus: #86e0b9; --hero-from: #11302a; --hero-to: #1b5242; }
+:root[data-rol='preceptor'][data-theme='dark'] { --primary: #5fd0e0; --primary-hover: #8fe0ec; --primary-soft: #0f3038; --link: #7fdbe8; --focus: #7fdbe8; --hero-from: #0f2f38; --hero-to: #16535f; }
+:root[data-rol='directivo'][data-theme='dark'] { --primary: #ff9db8; --primary-hover: #ffc0d1; --primary-soft: #3d1624; --link: #ffb3c8; --focus: #ffb3c8; --hero-from: #3a1524; --hero-to: #6a2340; }
+:root[data-rol='familia'][data-theme='dark']   { --primary: #ffb27a; --primary-hover: #ffcba3; --primary-soft: #3d2412; --link: #ffc093; --focus: #ffc093; --hero-from: #3a2210; --hero-to: #6b3a14; }
+@media (prefers-color-scheme: dark) {
+  :root[data-rol='docente']:not([data-theme='light'])   { --primary: #6fd6aa; --primary-hover: #9be6c6; --primary-soft: #123428; --link: #86e0b9; --focus: #86e0b9; --hero-from: #11302a; --hero-to: #1b5242; }
+  :root[data-rol='preceptor']:not([data-theme='light']) { --primary: #5fd0e0; --primary-hover: #8fe0ec; --primary-soft: #0f3038; --link: #7fdbe8; --focus: #7fdbe8; --hero-from: #0f2f38; --hero-to: #16535f; }
+  :root[data-rol='directivo']:not([data-theme='light']) { --primary: #ff9db8; --primary-hover: #ffc0d1; --primary-soft: #3d1624; --link: #ffb3c8; --focus: #ffb3c8; --hero-from: #3a1524; --hero-to: #6a2340; }
+  :root[data-rol='familia']:not([data-theme='light'])   { --primary: #ffb27a; --primary-hover: #ffcba3; --primary-soft: #3d2412; --link: #ffc093; --focus: #ffc093; --hero-from: #3a2210; --hero-to: #6b3a14; }
+}
+
 @media (min-width: 768px) { :root { --content: 880px; } }
 @media (min-width: 1280px) { :root { --content: 1120px; } }
 
@@ -229,6 +249,14 @@ main:focus, main:focus-visible { outline: none; }
 .theme-toggle { border: 0; background: transparent; cursor: pointer; padding: 0; width: var(--tap); }
 .theme-toggle:hover { background: var(--surface-3); }
 .theme-toggle svg { width: 20px; height: 20px; }
+/* Tamaño de letra: escala el rem de todo el diseño. El botón muestra dos «A», la chica y la grande. */
+html[data-texto='grande'] { font-size: 112.5%; }
+html[data-texto='muygrande'] { font-size: 125%; }
+.text-size { font-family: var(--font-display); font-weight: 700; color: var(--text); }
+.text-size span { display: inline-flex; align-items: baseline; gap: 1px; font-size: 20px; line-height: 1; }
+.text-size small { font-size: 12px; }
+.text-size[data-tam='grande'] { background: var(--primary-soft); color: var(--primary); }
+.text-size[data-tam='muygrande'] { background: var(--primary); color: var(--on-primary); }
 .svg-ico { width: 1.15em; height: 1.15em; flex: none; }
 
 /* ---------- Hero / encabezados ---------- */
@@ -721,6 +749,24 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
   background: var(--surface); border: var(--bw) solid var(--border); border-radius: var(--r-md); box-shadow: var(--sh-1);
   font-size: var(--fs-sm); color: var(--text-muted);
 }
+/* Indicadores de los paneles (src/shared/Indicadores.jsx). */
+.kpis { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--s-2); margin: var(--s-3) 0; padding: 0; }
+.kpi { display: grid; gap: 2px; padding: var(--s-3); background: var(--surface); border: var(--bw) solid var(--border); border-left: 4px solid var(--border-strong); border-radius: var(--r-md); box-shadow: var(--sh-1); }
+.kpi strong { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.1; color: var(--text); }
+.kpi span { font-size: var(--fs-xs); font-weight: 600; color: var(--text-muted); }
+.kpi.ok { border-left-color: var(--ok); }
+.kpi.warn { border-left-color: var(--warn); }
+.kpi.no { border-left-color: var(--no); }
+.kpi.no strong { color: var(--no); }
+
+/* Saludo de los paneles con rol (BarraSesion). */
+.saludo { display: flex; align-items: center; gap: var(--s-3); max-width: 640px; margin: 0 auto var(--s-3); padding-left: var(--s-5); }
+.saludo-ini { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); }
+.saludo p { margin: 0; }
+.saludo-hola { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); color: var(--text); }
+.saludo-lema { font-size: var(--fs-sm); color: var(--text-muted); }
+/* Con un rol de la escuela, la línea de margen del encabezado toma su color (el alumno conserva el rojo de cuaderno). */
+:root[data-rol] .hero::before { background: var(--primary); }
 .session > .status-chip { flex: none; }
 .session > span:not(.status-chip) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .session > .btn { flex: none; min-height: 34px; padding: 0 var(--s-3); font-size: var(--fs-xs); }
@@ -762,12 +808,12 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
   .tabs { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; scrollbar-width: thin; justify-content: flex-start; }
   .tabs button { flex: none; white-space: nowrap; scroll-snap-align: start; }
 }
-.ptable-wrap { overflow-x: auto; background: var(--surface); border: var(--bw) solid var(--border); border-radius: 12px; }
+.ptable-wrap { overflow: auto; max-height: 72vh; background: var(--surface); border: var(--bw) solid var(--border); border-radius: 12px; }
 .ptable { border-collapse: separate; border-spacing: 0; font-size: var(--fs-sm); min-width: 100%; }
 .ptable th, .ptable td { border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); padding: var(--s-2); text-align: center; vertical-align: middle; }
-.ptable thead th { background: var(--surface-2); min-width: 104px; max-width: 140px; font-size: var(--fs-xs); }
+.ptable thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); min-width: 104px; max-width: 140px; font-size: var(--fs-xs); }
 .ptable tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; min-width: 128px; max-width: 160px; }
-.ptable thead tr > :first-child { background: var(--surface-2); }
+.ptable thead tr > :first-child { z-index: 3; background: var(--surface-2); }
 .ptable th small { display: block; font-weight: 400; color: var(--text-muted); font-size: var(--fs-xs); }
 .pcell strong, .pcell span, .pcell small { display: block; }
 .pcell span { font-size: var(--fs-xs); font-weight: 700; }
@@ -918,7 +964,7 @@ input.no, select.no { border-color: var(--no) !important; background: var(--no-b
   html.print-panel .gpanel > * { margin-bottom: 8px; }
   html.print-panel .card { box-shadow: none; break-inside: avoid; }
   html.print-panel .highlights { grid-template-columns: 1fr 1fr; }
-  html.print-panel .ptable-wrap { overflow: visible; }
+  html.print-panel .ptable-wrap { overflow: visible; max-height: none; }
   html.print-panel .ptable { width: 100%; font-size: 8pt; }
   html.print-panel .ptable th, html.print-panel .ptable td { position: static; min-width: 0; max-width: none; padding: 3px; }
 }

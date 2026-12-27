@@ -2,6 +2,7 @@ import { sectionsFor } from './sections'
 import { toolsFor } from './cursos/data'
 import { accountsEnabled, useAccount } from './account/store'
 import { groupName } from './account/common'
+import { saludoHora } from './account/rolTema'
 
 const svg = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
 
@@ -34,7 +35,7 @@ export default function Home() {
     : sections
   const visibles = cards.filter((s) => !s.hidden)
   const cursoAlumno = isStudent && profile.course && profile.section ? groupName(profile) : ''
-  const saludo = isStudent && firstName(profile.name) ? `Hola, ${firstName(profile.name)}. Elegí a dónde querés entrar.` : 'Elegí a dónde querés entrar.'
+  const saludo = isStudent && firstName(profile.name) ? `${saludoHora(new Date().getHours())}, ${firstName(profile.name)}. Elegí a dónde querés entrar.` : 'Elegí a dónde querés entrar.'
   return (
     <>
       <header className="hero big">

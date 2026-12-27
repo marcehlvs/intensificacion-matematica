@@ -15,6 +15,8 @@ import BoletinCurso from './BoletinCurso'
 import { ParcialesDirectivo } from './Solicitudes'
 import RespaldoPanel from './RespaldoPanel'
 import BarraSesion from './BarraSesion'
+import Indicadores from '../shared/Indicadores'
+import { indicadoresFaltas, indicadoresValoracion } from './indicadoresLogic'
 import { courseLabel, currentYear } from './estructuraLogic'
 import { fraccion } from './faltasLogic'
 import { faltasPorAlumno, resumenFaltas, notasMatriz, conteoValoraciones } from './directivoLogic'
@@ -50,7 +52,8 @@ function Faltas({ course, anio }) {
   if (!data.hasPlantel) return <Notice tone="info">Este curso todavía no tiene listado de alumnos para {anio}. Lo arma el docente en Estructura.</Notice>
   return (
     <>
-      <p className="qpts">{sum.conDatos} de {sum.alumnos} alumnos con asistencia cargada · {fraccion(sum.total)} faltas en total · {fraccion(Math.round(sum.promedio * 4) / 4)} por alumno en promedio. 1.º cuatrimestre: marzo a junio; 2.º: julio a diciembre.</p>
+      <Indicadores titulo="Resumen de faltas del curso" items={indicadoresFaltas(sum)} />
+      <p className="qpts">1.º cuatrimestre: marzo a junio; 2.º: julio a diciembre.</p>
       {(course.diasEF || []).length === 0 && <Notice tone="warn">El curso no tiene cargados los días de Educación Física: se cuenta como si no tuviera.</Notice>}
       {rows.length === 0 ? <p className="qpts">No hay alumnos inscriptos.</p> : (
         <div className="ptable-wrap" tabIndex={0} role="region" aria-label="Tabla">
@@ -80,7 +83,7 @@ function Notas({ course, anio }) {
       <p className="qpts">Calificación de cada cuatrimestre y del año, y valoración preliminar (TEA, TEP o TED). Solo lectura.</p>
       {columns.filter((c) => c.tipo === 'cuatrimestre').map((c) => {
         const n = conteoValoraciones(data.finals.filter((f) => f.cursoId === course.id), c.id)
-        return <p key={c.id} className="qpts">{c.nombre}: TEA {n.TEA} · TEP {n.TEP} · TED {n.TED}</p>
+        return <div key={c.id}><p className="qpts">{c.nombre}</p><Indicadores titulo={`Valoraciones de ${c.nombre}`} items={indicadoresValoracion(n)} /></div>
       })}
       <div className="ptable-wrap" tabIndex={0} role="region" aria-label="Tabla">
         <table className="ptable">

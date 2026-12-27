@@ -13,6 +13,8 @@ import { FilaAsistencia, AvisoDia, BarraGuardar } from './FilaAsistencia'
 import { cuatrimestres, noteDocId } from './docenteLogic'
 import BoletinCurso from './BoletinCurso'
 import BarraSesion from './BarraSesion'
+import Indicadores from '../shared/Indicadores'
+import { indicadoresAsistencia } from './indicadoresLogic'
 import { PlanillasPreceptor } from './Planillas'
 import { aprobarPendientes } from './planillaLogic'
 import { estadoNota, estadoLabel, chipTone, aprobable, checkAviso, MAX_AVISO, revisadoPorLabel, recursadasParaAprobar } from './aprobacionNotas'
@@ -81,6 +83,7 @@ function Day({ course }) {
       {validDate && plantel?.alumnos?.length === 0 && <Notice tone="info">El listado está vacío: no hay alumnos inscriptos.</Notice>}
       {validDate && lista.length > 0 && (
         <>
+          <Indicadores titulo="Resumen de la asistencia del día" items={indicadoresAsistencia(lista.map((a) => rows[a.uid].clase))} />
           <ul className="card att-compact" aria-label="Asistencia del día">
             {lista.map((a) => {
               const r = rows[a.uid]
