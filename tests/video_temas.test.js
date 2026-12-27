@@ -384,7 +384,8 @@ describe('activación de videos', () => {
     expect(videosVisibles({ curso: '1' }).every((v) => v.curso === '1')).toBe(true)
     expect(videosVisibles({ curso: '2' }).map((v) => v.id)).toEqual(['2do-cuatrimestre-1', '2do-cuatrimestre-2'])
     expect(videosVisibles({ curso: '3' }).map((v) => v.id)).toEqual(['3ro-cuatrimestre-1', '3ro-cuatrimestre-2'])
-    expect(videosVisibles({ curso: '5' })).toEqual([]); expect(videosVisibles({ curso: '6' })).toEqual([])
+    expect(videosVisibles({ curso: '5' }).map((v) => v.id)).toEqual(['5to-cuatrimestre-1', '5to-cuatrimestre-2-logaritmos', '5to-cuatrimestre-2-funciones', '5to-cuatrimestre-2-combinatoria', '5to-cuatrimestre-2-estadistica'])
+    expect(videosVisibles({ curso: '6' })).toEqual([])
   })
 })
 

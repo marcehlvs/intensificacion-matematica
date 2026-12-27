@@ -33,9 +33,9 @@ describe.each([[v1, '1.er cuatrimestre'], [vLog, 'Logaritmos'], [vFun, 'Funcione
     expect(OJO[1] - OJO[0]).toBeGreaterThanOrEqual(3.5)
     expect(palabras(video.cierre.frase.join(' '))).toBeLessThanOrEqual(10); expect(palabras(video.gancho.join(' '))).toBeLessThanOrEqual(14)
   })
-  it('sitio: cerrado a los alumnos y coherente con el video', () => {
+  it('sitio: abierto a los alumnos y coherente con el video', () => {
     const v = VIDEOS_TEMAS.find((x) => x.id === video.id)
-    expect(v.visible).toBe(false); expect(videosVisibles({ curso: video.curso })).toEqual([])
+    expect(v.visible).toBe(true); expect(videosVisibles({ curso: video.curso }).map((x) => x.id)).toContain(video.id)
     expect(v.curso).toBe('5'); expect(v.duracion).toBeCloseTo(duracion(video), 6)
     expect(v.capitulos.map((c) => c.nombre)).toEqual(video.temas.map((t) => t.nombre))
     v.capitulos.forEach((c, i) => expect(c.t).toBeCloseTo(inicios(video)[i], 6))
