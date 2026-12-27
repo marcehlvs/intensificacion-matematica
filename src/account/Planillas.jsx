@@ -190,7 +190,7 @@ export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
       {filas.length === 0 ? <Notice tone="info">No hay alumnos con materia adeudada para cargar. Sumá a los que rindan desde la lista de abajo.</Notice>
         : <TablasPlanilla filas={filas} onChange={editable ? setFilas : undefined} onQuitar={editable ? (uid) => setFilas(filas.filter((f) => f.uid !== uid)) : undefined} />}
       {editable && faltan.length > 0 && filas.length < MAX_FILAS && (
-        <div className="fields">
+        <div className="pl-sumar">
           <label className="field"><span>Sumar un alumno</span>
             <select value={agregar} onChange={(e) => setAgregar(e.target.value)}>
               <option value="">Elegí un alumno</option>
