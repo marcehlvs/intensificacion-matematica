@@ -259,7 +259,7 @@ export const VIDEOS_TEMAS = [
     id: '6to-cuatrimestre-1-vectores',
     curso: '6',
     cuatrimestre: 1,
-    visible: false,
+    visible: true,
     titulo: '6.º año · 1.er cuatrimestre · Vectores',
     marca: 'operar, medir y comparar',
     duracion: 59.2,
@@ -276,7 +276,7 @@ export const VIDEOS_TEMAS = [
     id: '6to-cuatrimestre-1-recta',
     curso: '6',
     cuatrimestre: 1,
-    visible: false,
+    visible: true,
     titulo: '6.º año · 1.er cuatrimestre · Recta',
     marca: 'un punto y una dirección',
     duracion: 54.4,
@@ -293,7 +293,7 @@ export const VIDEOS_TEMAS = [
     id: '6to-cuatrimestre-1-complejos',
     curso: '6',
     cuatrimestre: 1,
-    visible: false,
+    visible: true,
     titulo: '6.º año · 1.er cuatrimestre · Complejos',
     marca: 'formas y operaciones',
     duracion: 103.6,
@@ -313,7 +313,7 @@ export const VIDEOS_TEMAS = [
     id: '6to-cuatrimestre-1-limites-propiedades',
     curso: '6',
     cuatrimestre: 1,
-    visible: false,
+    visible: true,
     titulo: '6.º año · 1.er cuatrimestre · Límites',
     marca: 'propiedades e indeterminación',
     duracion: 56.8,
@@ -330,7 +330,7 @@ export const VIDEOS_TEMAS = [
     id: '6to-cuatrimestre-1-limites-laterales',
     curso: '6',
     cuatrimestre: 1,
-    visible: false,
+    visible: true,
     titulo: '6.º año · 1.er cuatrimestre · Límites laterales',
     marca: 'ramas y gráficos',
     duracion: 42.8,
@@ -346,7 +346,7 @@ export const VIDEOS_TEMAS = [
     id: '6to-cuatrimestre-2-limites-infinitos',
     curso: '6',
     cuatrimestre: 2,
-    visible: false,
+    visible: true,
     titulo: '6.º año · 2.º cuatrimestre · Límites infinitos',
     marca: 'cuando el resultado es infinito',
     duracion: 56.8,
@@ -363,7 +363,7 @@ export const VIDEOS_TEMAS = [
     id: '6to-cuatrimestre-2-indeterminaciones',
     curso: '6',
     cuatrimestre: 2,
-    visible: false,
+    visible: true,
     titulo: '6.º año · 2.º cuatrimestre · Indeterminaciones',
     marca: '0/0 e ∞/∞',
     duracion: 66,
@@ -381,7 +381,7 @@ export const VIDEOS_TEMAS = [
     id: '6to-cuatrimestre-2-continuidad',
     curso: '6',
     cuatrimestre: 2,
-    visible: false,
+    visible: true,
     titulo: '6.º año · 2.º cuatrimestre · Continuidad',
     marca: 'tres condiciones',
     duracion: 59.2,
@@ -398,7 +398,7 @@ export const VIDEOS_TEMAS = [
     id: '6to-cuatrimestre-2-asintotas',
     curso: '6',
     cuatrimestre: 2,
-    visible: false,
+    visible: true,
     titulo: '6.º año · 2.º cuatrimestre · Asíntotas',
     marca: 'verticales, horizontales y oblicuas',
     duracion: 59.2,
@@ -410,6 +410,73 @@ export const VIDEOS_TEMAS = [
     ],
     recordar: 'Denominador en cero, límite en el infinito y división.',
     transcripcion: '6.º año, Asíntotas. Vertical y horizontal: (3x² + 2) : (x² − 3x − 4) tiene verticales x = 4 y x = −1, y horizontal y = 3. Ojo: en la vertical, el numerador no puede anularse. Cuando hay un agujero: (x² − 1) : (x² + 2x − 3) tiene un agujero en x = 1 y asíntota vertical en x = −3. Ojo: un agujero no es una asíntota. Asíntota oblicua: (x² − 3x + 2) : (x + 1) = x − 4 + 6 : (x + 1), así que la oblicua es y = x − 4. Ojo: el cociente es la recta; el resto se hace chico. Denominador en cero, límite en el infinito y división. Ahora practicá en tu curso.',
+  },
+  {
+    id: '6to-cuatrimestre-2-derivadas',
+    curso: '6',
+    cuatrimestre: 2,
+    visible: true,
+    titulo: '6.º año · 2.º cuatrimestre · Derivadas',
+    marca: 'reglas y recta tangente',
+    duracion: 87.2,
+    archivos: archivos('6to-cuatrimestre-2-derivadas'),
+    capitulos: [
+      { id: 'potencias-y-sumas', t: 4, label: '01 Potencias y sumas', nombre: 'Potencias y sumas' },
+      { id: 'funciones-elementales', t: 20, label: '02 Funciones elementales', nombre: 'Funciones elementales' },
+      { id: 'cadena-potencia', t: 34, label: '03 Cadena: potencia', nombre: 'Cadena: potencia' },
+      { id: 'cadena-ln-y-e', t: 50.4, label: '04 Cadena: ln y e', nombre: 'Cadena: ln y e' },
+      { id: 'recta-tangente-y-normal', t: 64.4, label: '05 Recta tangente y normal', nombre: 'Recta tangente y normal' },
+    ],
+    recordar: 'Derivá por partes, sin olvidar lo de adentro.',
+    transcripcion: '6.º año, Derivadas. '
+      + 'Potencias y sumas: se deriva término a término: n por x elevado a n − 1. f(x) = 3x⁵ − 4x² + 7x − 2 da f′(x) = 15x⁴ − 8x + 7. Ojo: la derivada de una constante es 0. '
+      + 'Funciones elementales: se derivan sen, ln y eˣ con sus fórmulas. f(x) = 6 sen x + 4 ln x − 2eˣ da f′(x) = 6 cos x + 4 : x − 2eˣ. Ojo: la derivada de eˣ es eˣ, sin cambios. '
+      + 'Cadena: potencia: regla de la cadena: n · g(x) elevado a n − 1, por g′(x). f(x) = (x² + 4)³, con g(x) = x² + 4 y g′(x) = 2x, da f′(x) = 3(x² + 4)² · 2x = 6x(x² + 4)². Ojo: no te olvides de multiplicar por g′(x). '
+      + 'Cadena: ln y e: ln(u) deriva a u′ sobre u; e elevado a u, a u′ por e elevado a u. ln(5x − 2): u = 5x − 2 y u′ = 5, entonces la derivada es 5 : (5x − 2). e elevado a x³: u = x³ y u′ = 3x², entonces la derivada es 3x² · e elevado a x³. Ojo: u′ es la derivada de lo que está adentro. '
+      + 'Recta tangente y normal: la tangente es y − f(a) = f′(a)(x − a). f(x) = x² − 4x + 5 en x = 3: f(3) = 2 y f′(3) = 2, así que la tangente es y = 2x − 4. La normal tiene pendiente −1/2: y = −x : 2 + 7 : 2. Ojo: la normal tiene pendiente −1 sobre f′(a). '
+      + 'Derivá por partes, sin olvidar lo de adentro. Ahora practicá en tu curso.',
+  },
+  {
+    id: '6to-cuatrimestre-2-analisis-funciones',
+    curso: '6',
+    cuatrimestre: 2,
+    visible: true,
+    titulo: '6.º año · 2.º cuatrimestre · Análisis de funciones',
+    marca: 'derivar y mirar el signo',
+    duracion: 59.2,
+    archivos: archivos('6to-cuatrimestre-2-analisis-funciones'),
+    capitulos: [
+      { id: 'puntos-criticos', t: 4, label: '01 Puntos críticos', nombre: 'Puntos críticos' },
+      { id: 'crecimiento-y-extremos', t: 17.6, label: '02 Crecimiento y extremos', nombre: 'Crecimiento y extremos' },
+      { id: 'concavidad-e-inflexion', t: 36.4, label: '03 Concavidad e inflexión', nombre: 'Concavidad e inflexión' },
+    ],
+    recordar: 'Derivá, mirá el signo y recién ahí concluí.',
+    transcripcion: '6.º año, Funciones. '
+      + 'Puntos críticos: los puntos críticos son las raíces de la derivada. f(x) = x³ − 12x + 4; f′(x) = 3x² − 12 = 0; x² = 4, entonces x = −2 y x = 2. Ojo: un punto crítico todavía no dice si es máximo o mínimo. '
+      + 'Crecimiento y extremos: si f′ > 0 la función crece; si f′ < 0, decrece. En (−∞ ; −2), f′ > 0: crece. En (−2 ; 2), f′ < 0: decrece. En (2 ; ∞), f′ > 0: crece. Máximo: (−2 ; 20). Mínimo: (2 ; −12). Ojo: el extremo está donde f′ cambia de signo. '
+      + 'Concavidad e inflexión: si f″ > 0 es cóncava hacia arriba; si f″ < 0, hacia abajo. f″(x) = 6x. Para x < 0, f″ < 0: hacia abajo. Para x > 0, f″ > 0: hacia arriba. Inflexión en (0 ; 4). Ojo: la inflexión está donde f″ cambia de signo. '
+      + 'Derivá, mirá el signo y recién ahí concluí. Ahora practicá en tu curso.',
+  },
+  {
+    id: '6to-cuatrimestre-2-optimizacion',
+    curso: '6',
+    cuatrimestre: 2,
+    visible: true,
+    titulo: '6.º año · 2.º cuatrimestre · Optimización',
+    marca: 'escribir, derivar y comprobar',
+    duracion: 66.4,
+    archivos: archivos('6to-cuatrimestre-2-optimizacion'),
+    capitulos: [
+      { id: 'perimetro-fijo', t: 4, label: '01 Perímetro fijo', nombre: 'Perímetro fijo' },
+      { id: 'corral-junto-al-rio', t: 22.4, label: '02 Corral junto al río', nombre: 'Corral junto al río' },
+      { id: 'suma-minima', t: 41.2, label: '03 Suma mínima', nombre: 'Suma mínima' },
+    ],
+    recordar: 'Una variable, derivada en cero y comprobá el signo.',
+    transcripcion: '6.º año, Optimización. '
+      + 'Perímetro fijo: planteá la función, derivala, igualá a 0 y comprobá con f″. Rectángulo de perímetro 64 m: ¿qué lados dan mayor área? Lados x y 32 − x: A(x) = x(32 − x). A′(x) = 32 − 2x = 0, x = 16. A″(x) = −2 < 0: es un máximo. Lados 16 m y 16 m; área 256 m². Ojo: f″ < 0 indica un máximo; f″ > 0, un mínimo. '
+      + 'Corral junto al río: el lado del río no lleva alambre: usá solo tres lados. 100 m de alambre para un corral junto a un río: lados x, x y 100 − 2x; A(x) = x(100 − 2x). A′(x) = 100 − 4x = 0, x = 25. A″(x) = −4 < 0: es un máximo. Lados 25 m y 50 m; área 1250 m². Ojo: el lado paralelo al río es 100 − 2x, no 100 − x. '
+      + 'Suma mínima: escribí todo con una sola variable usando el producto. Dos números positivos de producto 49: ¿cuándo suman menos? Números x y 49 : x; S(x) = x + 49 : x. S′(x) = 1 − 49 : x² = 0, x = 7. S″(x) = 98 : x³ > 0 si x > 0: es un mínimo. Los números son 7 y 7; suma 14. Ojo: x = −7 no sirve: los números son positivos. '
+      + 'Una variable, derivada en cero y comprobá el signo. Ahora practicá en tu curso.',
   },
 ]
 

@@ -13,8 +13,10 @@ describe('botones de video de cada cuatrimestre', () => {
   it('muestra un botón por video, con el nombre del tema', () => {
     expect(botones(html('5', '2'))).toBe(4)
     expect(botones(html('6', '1'))).toBe(5)
-    expect(botones(html('6', '2'))).toBe(4)
+    expect(botones(html('6', '2'))).toBe(7)
     expect(html('6', '2')).toContain('Ver el video: Asíntotas')
+    expect(html('6', '2')).toContain('Ver el video: Derivadas')
+    expect(html('6', '2')).toContain('Ver el video: Optimización')
   })
   it('con un solo video conserva el texto de siempre', () => {
     const s = html('1', '1')

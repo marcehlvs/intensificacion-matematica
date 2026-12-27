@@ -6,18 +6,33 @@ import Skeleton from '../shared/Skeleton'
 import { fmtDay } from '../cursos/asistenciaLogic'
 import { backend, anioActivo } from './store'
 import { ESTADOS, detalleFaltas, fraccion } from './faltasLogic'
+import { leerMarca, guardarMarca, faltasNuevas, sumaValor } from './resumenHijoLogic'
 
 const nombre = (e) => ESTADOS.find(([id]) => id === e)?.[1]
 
-export default function MisFaltas({ uid }) {
-  const [state, setState] = useState({ status: 'loading', dias: [] })
+export default function MisFaltas({ uid, onDatos }) {
+  const [state, setState] = useState({ status: 'loading', dias: [], nuevas: new Set() })
   useEffect(() => {
     let alive = true
-    setState({ status: 'loading', dias: [] })
+    setState({ status: 'loading', dias: [], nuevas: new Set() })
     backend().then((b) => b.getMisFaltas(uid))
-      .then(({ registros, diasEF }) => alive && setState({ status: 'ok', dias: detalleFaltas(registros.filter((r) => r.fecha.startsWith(`${anioActivo()}-`)), diasEF) }))
+      .then(({ registros, diasEF }) => {
+        if (!alive) return
+        const delAnio = registros.filter((r) => r.fecha.startsWith(`${anioActivo()}-`))
+        const dias = detalleFaltas(delAnio, diasEF)
+        const { nuevas, ultima } = onDatos ? faltasNuevas(delAnio, leerMarca(uid)) : { nuevas: [], ultima: 0 }
+        const nuevasDias = detalleFaltas(nuevas, diasEF)
+        setState({ status: 'ok', dias, nuevas: new Set(nuevasDias.map((d) => `${d.cursoId}_${d.fecha}`)) })
+        if (onDatos) {
+          // Lo «nuevo» se calcula con la marca de la visita anterior y recién después se actualiza.
+          if (ultima) guardarMarca(uid, ultima)
+          onDatos({ total: sumaValor(dias), dias: dias.length, nuevas: nuevasDias.length, valorNuevas: sumaValor(nuevasDias) })
+        }
+      })
       .catch((e) => alive && setState({ status: e?.code === 'permission-denied' ? 'cerrado' : 'error', dias: [] }))
     return () => { alive = false }
+  // onDatos solo avisa: no tiene que volver a cargar las faltas.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid])
   const total = state.dias.reduce((s, d) => s + d.valor, 0)
   return (
@@ -33,7 +48,7 @@ export default function MisFaltas({ uid }) {
           <ul>
             {state.dias.map((d) => (
               <li key={`${d.cursoId}_${d.fecha}`}>
-                <strong>{fmtDay(d.fecha)}</strong> · Clase: {nombre(d.clase)}{d.ef ? ` · Ed. Física: ${nombre(d.ef)}` : ''} ({fraccion(d.valor)})
+                <strong>{fmtDay(d.fecha)}</strong>{state.nuevas.has(`${d.cursoId}_${d.fecha}`) && <> <span className="status-chip warn">! Nueva</span></>} · Clase: {nombre(d.clase)}{d.ef ? ` · Ed. Física: ${nombre(d.ef)}` : ''} ({fraccion(d.valor)})
                 {d.reason ? <div>Motivo: {d.reason}</div> : null}
               </li>
             ))}

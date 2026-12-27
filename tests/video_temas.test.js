@@ -369,12 +369,12 @@ describe('activación de videos', () => {
     // Los de 6.º se subieron ya renderizados: no tienen archivo de datos en scripts/video_temas/datos/.
     expect(VIDEOS_TEMAS.filter((v) => v.curso !== '6').map((v) => v.id).sort()).toEqual(datos)
   })
-  it('6.º: cerrado a los alumnos y con capítulos dentro de la duración', async () => {
+  it('6.º: abierto a los alumnos, con sus archivos y con capítulos dentro de la duración', async () => {
     const { VIDEOS_TEMAS } = await import('../src/video/temasData.js')
     const sexto = VIDEOS_TEMAS.filter((v) => v.curso === '6')
-    expect(sexto).toHaveLength(9)
+    expect(sexto).toHaveLength(12)
     sexto.forEach((v) => {
-      expect(v.visible, v.id).toBe(false)
+      expect(v.visible, v.id).toBe(true)
       v.capitulos.forEach((c, i) => expect(c.t).toBeGreaterThan(v.capitulos[i - 1]?.t ?? 0))
       expect(v.capitulos.at(-1).t).toBeLessThan(v.duracion)
     })
@@ -385,7 +385,8 @@ describe('activación de videos', () => {
     expect(videosVisibles({ curso: '2' }).map((v) => v.id)).toEqual(['2do-cuatrimestre-1', '2do-cuatrimestre-2'])
     expect(videosVisibles({ curso: '3' }).map((v) => v.id)).toEqual(['3ro-cuatrimestre-1', '3ro-cuatrimestre-2'])
     expect(videosVisibles({ curso: '5' }).map((v) => v.id)).toEqual(['5to-cuatrimestre-1', '5to-cuatrimestre-2-logaritmos', '5to-cuatrimestre-2-funciones', '5to-cuatrimestre-2-combinatoria', '5to-cuatrimestre-2-estadistica'])
-    expect(videosVisibles({ curso: '6' })).toEqual([])
+    expect(videosVisibles({ curso: '6', cuatrimestre: 1 }).map((v) => v.id)).toEqual(['6to-cuatrimestre-1-vectores', '6to-cuatrimestre-1-recta', '6to-cuatrimestre-1-complejos', '6to-cuatrimestre-1-limites-propiedades', '6to-cuatrimestre-1-limites-laterales'])
+    expect(videosVisibles({ curso: '6', cuatrimestre: 2 }).map((v) => v.id)).toEqual(['6to-cuatrimestre-2-limites-infinitos', '6to-cuatrimestre-2-indeterminaciones', '6to-cuatrimestre-2-continuidad', '6to-cuatrimestre-2-asintotas', '6to-cuatrimestre-2-derivadas', '6to-cuatrimestre-2-analisis-funciones', '6to-cuatrimestre-2-optimizacion'])
   })
 })
 

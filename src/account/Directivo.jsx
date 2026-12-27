@@ -20,8 +20,10 @@ import { indicadoresFaltas, indicadoresValoracion } from './indicadoresLogic'
 import { courseLabel, currentYear } from './estructuraLogic'
 import { fraccion } from './faltasLogic'
 import { faltasPorAlumno, resumenFaltas, notasMatriz, conteoValoraciones } from './directivoLogic'
+import { riesgoPorAlumno, resumenRiesgo, LIMITE_FALTAS, LIMITE_MATERIAS } from './riesgoLogic'
+import { RiesgoTabla } from './Riesgo'
 
-const TABS_CURSO = [['faltas', 'Faltas'], ['notas', 'Notas finales'], ['parciales', 'Parciales'], ['boletin', 'Boletín']]
+const TABS_CURSO = [['riesgo', 'En riesgo'], ['faltas', 'Faltas'], ['notas', 'Notas finales'], ['parciales', 'Parciales'], ['boletin', 'Boletín']]
 const TABS_GESTION = [['estructura', 'Estructura'], ['codigos', 'Códigos de ingreso'], ['familias', 'Aprobar familias'], ['fechas', 'Fechas'], ['planillas', 'Planillas'], ['respaldo', 'Respaldo']]
 const BAD = 'No se pudo leer. Revisá la conexión y que las reglas estén publicadas.'
 
@@ -41,6 +43,18 @@ function useCourseData(course, anio, load) {
     return () => { alive = false }
   }, [course.id, anio]) // eslint-disable-line react-hooks/exhaustive-deps
   return state
+}
+
+function Riesgo({ course, anio }) {
+  const { data, error } = useCourseData(course, anio, async (b) => {
+    const [registros, finals, periods] = await Promise.all([b.listFaltasCurso(course.id), b.listNotasFinalesCurso(course.id), b.listPeriodos()])
+    return { registros, finals, periods }
+  })
+  if (error) return <Notice tone="error">{BAD}</Notice>
+  if (!data) return <Skeleton rows={4} />
+  if (!data.hasPlantel) return <Notice tone="info">Este curso todavía no tiene listado de alumnos para {anio}. Lo arma el docente en Estructura.</Notice>
+  const rows = riesgoPorAlumno({ alumnos: data.alumnos, registros: data.registros, finals: data.finals, periods: data.periods, diasEF: course.diasEF || [], anio })
+  return <RiesgoTabla rows={rows} resumen={resumenRiesgo(rows)} limites={{ faltas: LIMITE_FALTAS, materias: LIMITE_MATERIAS }} />
 }
 
 function Faltas({ course, anio }) {
@@ -112,7 +126,7 @@ export default function Directivo() {
   const { data, error, reload } = useLoad('listCursos')
   const [cid, setCid] = useState('')
   const [anio, setAnio] = useState(anioActivo())
-  const [tab, setTab] = useState('faltas')
+  const [tab, setTab] = useState('riesgo')
   if (role !== 'directivo') return <Notice tone="info">Esta pantalla es para directivos habilitados por la escuela.</Notice>
   if (!data) return <Status error={error} reload={reload} />
   const courses = data.filter((c) => c.activo !== false).sort((a, b) => a.nivel.localeCompare(b.nivel) || a.anio - b.anio || a.seccion.localeCompare(b.seccion))
@@ -127,7 +141,7 @@ export default function Directivo() {
       <div className="narrow">
         <div className="nav-stack">
           <div className="modes" role="group" aria-label="Área del panel">
-            <button type="button" aria-pressed={enCurso} className={enCurso ? 'on' : ''} onClick={() => elegirTab('faltas')}>Seguimiento por curso</button>
+            <button type="button" aria-pressed={enCurso} className={enCurso ? 'on' : ''} onClick={() => elegirTab('riesgo')}>Seguimiento por curso</button>
             <button type="button" aria-pressed={!enCurso} className={!enCurso ? 'on' : ''} onClick={() => elegirTab('estructura')}>Gestión escolar</button>
           </div>
           <div className="tabs" role="group" aria-label="Qué mirar">
@@ -144,7 +158,7 @@ export default function Directivo() {
                 <input type="number" min="2020" max="2100" value={anio} onChange={(e) => setAnio(e.target.value)} />
               </label>
             )}
-            {tab === 'boletin' ? <BoletinCurso key={`b-${course.id}`} course={course} /> : tab === 'parciales' ? (/^20\d{2}$/.test(anio) && <ParcialesDirectivo key={`p-${course.id}-${anio}`} course={course} anio={anio} />) : /^20\d{2}$/.test(anio) && (tab === 'faltas' ? <Faltas key={`f-${course.id}-${anio}`} course={course} anio={anio} /> : <Notas key={`n-${course.id}-${anio}`} course={course} anio={anio} />)}
+            {tab === 'boletin' ? <BoletinCurso key={`b-${course.id}`} course={course} /> : tab === 'parciales' ? (/^20\d{2}$/.test(anio) && <ParcialesDirectivo key={`p-${course.id}-${anio}`} course={course} anio={anio} />) : /^20\d{2}$/.test(anio) && (tab === 'riesgo' ? <Riesgo key={`r-${course.id}-${anio}`} course={course} anio={anio} /> : tab === 'faltas' ? <Faltas key={`f-${course.id}-${anio}`} course={course} anio={anio} /> : <Notas key={`n-${course.id}-${anio}`} course={course} anio={anio} />)}
           </>
         )}
       </div>

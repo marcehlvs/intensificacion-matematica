@@ -10,6 +10,22 @@ import { MiniBoletinView } from './MisNotas'
 import BoletinPublicado from './BoletinPublicado'
 import MisFaltas from './MisFaltas'
 import BarraSesion from './BarraSesion'
+import ResumenHijo from './ResumenHijo'
+
+// Todo lo de un hijo. Con «key» por hijo se vuelve a armar al cambiar de alumno.
+function VistaHijo({ hijo }) {
+  const [faltas, setFaltas] = useState(null)
+  const [notas, setNotas] = useState(null)
+  return (
+    <>
+      <ResumenHijo nombre={hijo.nombre} faltas={faltas} notas={notas} />
+      <h2 className="h3">Notas de {hijo.nombre}</h2>
+      <MiniBoletinView uid={hijo.uid} nombre={hijo.nombre} onDatos={setNotas} />
+      <MisFaltas uid={hijo.uid} onDatos={setFaltas} />
+      <BoletinPublicado uid={hijo.uid} nombre={hijo.nombre} />
+    </>
+  )
+}
 
 export default function Familia() {
   const { user, role } = useAccount()
@@ -42,10 +58,7 @@ export default function Familia() {
                 <select value={hijo.uid} onChange={(e) => setUid(e.target.value)}>{hijos.map((h) => <option key={h.uid} value={h.uid}>{h.nombre}</option>)}</select>
               </label>
             )}
-            <h2 className="h3">Notas de {hijo.nombre}</h2>
-            <MiniBoletinView key={hijo.uid} uid={hijo.uid} nombre={hijo.nombre} />
-            <MisFaltas key={`f-${hijo.uid}`} uid={hijo.uid} />
-            <BoletinPublicado key={`b-${hijo.uid}`} uid={hijo.uid} nombre={hijo.nombre} />
+            <VistaHijo key={hijo.uid} hijo={hijo} />
           </>
         )}
       </div>

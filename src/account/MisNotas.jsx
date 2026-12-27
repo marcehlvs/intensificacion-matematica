@@ -115,8 +115,10 @@ export function Materia({ r, abierta }) {
 }
 
 // «nombre» llega desde la pantalla de la familia: los avisos hablan del hijo o la hija, no de quien lee.
-export function MiniBoletinView({ uid, nombre, anio = anioActivo() }) {
+export function MiniBoletinView({ uid, nombre, anio = anioActivo(), onDatos }) {
   const { status, rows } = useMini(uid, anio)
+  // Avisa cuántas materias ya muestran notas (lo usa el resumen de la familia); no vuelve a leer nada.
+  useEffect(() => { if (status !== 'loading') onDatos?.({ status, materias: rows.length }) }, [status, rows.length]) // eslint-disable-line react-hooks/exhaustive-deps
   if (status === 'loading') return <Skeleton rows={3} />
   if (status === 'error') return <Notice tone="error">No se pudo leer. Revisá la conexión e intentá de nuevo.</Notice>
   if (status === 'closed') return <Notice tone="info">El mini boletín todavía no está disponible.</Notice>
