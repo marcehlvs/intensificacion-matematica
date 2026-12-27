@@ -159,7 +159,7 @@ describe('reglas del paso 4 (texto)', () => {
     // El borrado definitivo de un curso (solo el administrador) las nombra para comprobar que el curso no tenga registros.
     // La copia de seguridad escolar (solo administrador y directivo) arma el respaldo JSON con estas colecciones.
     // El pedido de notas parciales (Solicitudes.jsx: solo directivo y docente) usa periodosLogic para armar ids y leer las notas con permiso.
-    expect(usos.sort()).toEqual(['account/Solicitudes.jsx', 'account/boletinOficialLogic.js', 'account/borrarCuentaLogic.js', 'account/borrarCursoLogic.js', 'account/docenteLogic.js', 'account/miniBoletinLogic.js', 'account/periodosLogic.js', 'account/respaldoEscolarLogic.js', 'firebase/backend.js'])
+    expect(usos.sort()).toEqual(['account/Solicitudes.jsx', 'account/boletinOficialLogic.js', 'account/borrarCuentaLogic.js', 'account/borrarCursoLogic.js', 'account/docenteLogic.js', 'account/miniBoletinLogic.js', 'account/periodosLogic.js', 'account/respaldoEscolarLogic.js', 'firebase/partes/escuela.js', 'firebase/partes/familia.js', 'firebase/partes/notas.js'])
   })
 })
 

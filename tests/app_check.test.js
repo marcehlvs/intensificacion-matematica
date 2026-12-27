@@ -1,4 +1,5 @@
 // Firebase App Check (reCAPTCHA Enterprise): apagado sin clave, activo con clave y con modo debug solo en desarrollo local.
+import { fuenteBackend } from './fuentes'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { appCheckOptions } from '../src/firebase/appCheckLogic'
@@ -21,7 +22,7 @@ describe('Firebase App Check', () => {
     expect(appCheckOptions({ siteKey: '6Lc_cfg', hostname: 'otro.dominio', isDev: true }).debug).toBe(true)
   })
   it('backend.js conecta ReCaptchaEnterpriseProvider con refresco automático', () => {
-    const src = readFileSync(new URL('../src/firebase/backend.js', import.meta.url), 'utf8')
+    const src = fuenteBackend()
     expect(src).toContain('initializeAppCheck')
     expect(src).toContain('ReCaptchaEnterpriseProvider')
     expect(src).not.toContain('ReCaptchaV3Provider')

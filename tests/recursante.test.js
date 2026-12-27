@@ -1,5 +1,6 @@
 // Alumno recursante (tanda 1): inscripción de materia suelta en un curso inferior, con el curso principal como referencia.
 // Lógica sin Firebase y texto de las reglas; las reglas con el emulador están en tests-reglas/recursante.reglas.js.
+import { fuentePanel } from './fuentes'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import {
@@ -184,7 +185,7 @@ describe('tanda 2: pantallas, filtrado por materia y doble preceptor', () => {
   })
 
   it('cableado en pantallas: Estructura, Materias, Preceptor, Pedidos y MisNotas usan los filtros nuevos', () => {
-    expect(readFileSync('src/account/EstructuraPanel.jsx', 'utf8')).toContain('EnrollRecursante')
+    expect(fuentePanel()).toContain('EnrollRecursante')
     expect(readFileSync('src/account/Materias.jsx', 'utf8')).toContain('alumnosDeMateria(plantel?.alumnos || [], link.asignaturaId)')
     expect(readFileSync('src/account/Preceptor.jsx', 'utf8')).toContain('recursadasParaAprobar')
     expect(readFileSync('src/account/Pedidos.jsx', 'utf8')).toContain('alumnosDeMateria(alumnos, m.id)')

@@ -1,4 +1,5 @@
 // Borrado definitivo de un curso: frase de confirmación, qué lo bloquea, qué se borra y en qué orden.
+import { fuentePanel } from './fuentes'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { BLOQUEAN, CASCADA, normPhrase, deletePhrase, phraseMatches, deletePlan, deleteBatches } from '../src/account/borrarCursoLogic'
@@ -68,7 +69,7 @@ describe('reglas y pantalla', () => {
     expect(rules).toContain("allow delete: if (isStaff() && resource.data.usado == false)\n        || (isTeacher() && isBajaOrGone(resource.data.get('usadoPor', '')));")
   })
   it('el botón aparece solo para el administrador y con el curso de baja, y pide la frase', () => {
-    const jsx = readFileSync('src/account/EstructuraPanel.jsx', 'utf8')
+    const jsx = fuentePanel()
     expect(jsx).toContain("admin && c.activo === false && <><br /><button type=\"button\" className=\"link danger\"")
     expect(jsx).toContain('phrase={deletePhrase(course)}')
     expect(jsx).toContain("<Courses admin={!directivo}")

@@ -100,6 +100,7 @@ Faltas: el justificado suma igual que el ausente (solo agrega el motivo). El alu
 - **Aviso al docente y candados de la materia (21/12/2026):** Mis materias avisa qué planillas habilitadas faltan enviar. «Qué ven los alumnos y sus familias» usa interruptores y se guarda con «Guardar cambios».
 - **Planillas en el respaldo (21/12/2026):** la copia completa (JSON) incluye las planillas de intensificación del ciclo. No hay restauración desde la app.
 - **Quién abrió «Tu año» (22/12/2026):** cada apertura se anota en `vistasAnio/{año_uid}` (veces y última) y se ve en Ajustes → Intensificación → Tu año en Matemática; el alumno ve un aviso de que queda registrado. **Toca `firestore.rules`** (`npm run deploy`).
+- **Orden del código (22/12/2026):** `backend.js` solo reexporta `src/firebase/partes/`, y la solapa Estructura está repartida en `src/account/estructura/`. Sin cambios de comportamiento. Las pruebas que leen el código usan `tests/fuentes.js`. Hay una prueba de la tarjeta de habilitar planillas sin configuración.
 - **Alumnos sin cuenta:** en Estructura → Por curso, el administrador carga nombres (`users/manual_…`) para calificarlos aunque no ingresen. Si después ingresan con el mismo nombre exacto, el panel ofrece unirlos (`unirAlumno`); las planillas ya armadas no se reescriben. Falta correr `npm run test:reglas`.
 - **Lista de materias (23/12/2026):** el mini boletín («Mis notas», «Mi progreso» y «Familia») es una fila por materia con la valoración de cada cuatrimestre y el total de inasistencias; el detalle se despliega al tocarla (abierta si hay una sola). No toca reglas.
 - **Dos registros de faltas (23/12/2026):** en «Mis notas» y «Familia» cada uno dice quién lo carga: «Inasistencias a clases de esta materia» (docente, no suman al boletín) y «Faltas del boletín» (preceptoría). No toca reglas.
@@ -128,6 +129,6 @@ Tokens al inicio de `src/index.css`, modo oscuro, responsive a 375, 768 y 1280 p
 - Confirmar con la escuela: alta de familias y directivos (datos de menores), cuatrimestre aprobado con 4 en la final, fecha límite de carga y quién publica.
 - Probar el cambio de ciclo 2026 → 2027 con datos reales (correr `npm run test:reglas` antes de publicar) y migrar las notas viejas (`calificaciones`).
 - Separar cuenta administradora y docente; avisos al celular; subida de archivos (plan Blaze).
-- Dividir `backend.js`; `npm audit fix`; corregir «7 / 10» en el video.
+- Corregir «7 / 10» en el video.
 
 El historial de cambios está en `git log`.

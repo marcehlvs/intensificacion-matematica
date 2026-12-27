@@ -1,4 +1,5 @@
 // Pantalla del preceptor: rol en la cuenta, plantel y cableado. La lógica de faltas está en faltas.test.js.
+import { fuentePanel } from './fuentes'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { canEnter } from '../src/account/store'
@@ -50,7 +51,7 @@ describe('reglas y pantallas (texto)', () => {
     expect(read('../src/App.jsx')).toContain('!account.role && waitsApproval(account)')
   })
   it('el docente asigna preceptor y días de Educación Física, y el listado se actualiza al inscribir y quitar', () => {
-    const panel = read('../src/account/EstructuraPanel.jsx')
+    const panel = fuentePanel()
     expect(panel).toContain('setCursoConfig')
     expect(panel.match(/savePlantel/g).length).toBeGreaterThanOrEqual(3)
   })

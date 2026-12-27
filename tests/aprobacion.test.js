@@ -1,4 +1,5 @@
 // Aprobación de alumnos: quien se registra queda pendiente y solo el docente lo aprueba.
+import { fuenteBackend } from './fuentes'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { isPending, waitsApproval, pendingStudents } from '../src/account/aprobacion'
@@ -23,7 +24,7 @@ describe('aprobación de alumnos', () => {
     expect(pendingStudents(list).map((s) => s.uid)).toEqual(['1', '3'])
   })
   it('el registro guarda el estado pendiente y las reglas lo exigen', () => {
-    expect(read('../src/firebase/backend.js')).toContain("estado: 'pendiente'")
+    expect(fuenteBackend()).toContain("estado: 'pendiente'")
     const rules = read('../firestore.rules')
     expect(rules).toContain("request.resource.data.estado == 'pendiente'")
     expect(rules).toContain("function approved()")

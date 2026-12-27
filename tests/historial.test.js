@@ -1,4 +1,5 @@
 // Historial de cambios: qué se guarda, qué no (privacidad), cómo se muestra y dónde se registra.
+import { fuentePanel } from './fuentes'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { ACCIONES, ACCIONES_PRECEPTOR, entrada, autor, rolObjeto, textoEntrada, filtrarHistorial } from '../src/account/historialLogic'
@@ -69,7 +70,7 @@ describe('reglas y registro', () => {
     expect(b).toContain('d.at == request.time')
   })
   it('se registra desde Estructura, Roles y Boletín, y la solapa está en Ajustes', () => {
-    const e = read('src/account/EstructuraPanel.jsx')
+    const e = fuentePanel()
     for (const a of ['curso.creado', 'curso.config', 'curso.borrado', 'materia.creada', 'materia.docente', 'materia.quitada', 'materia.sumada']) expect(e).toContain(`'${a}'`)
     expect(read('src/account/RolesPanel.jsx')).toContain("registrar('rol.asignado'")
     expect(read('src/account/RolesPanel.jsx')).toContain("registrar(activo ? 'rol.alta' : 'rol.baja'")
@@ -77,7 +78,7 @@ describe('reglas y registro', () => {
     expect(read('src/account/Teacher.jsx')).toContain("['historial', 'Historial']")
   })
   it('las inscripciones de alumnos no se registran', () => {
-    const e = read('src/account/EstructuraPanel.jsx')
+    const e = fuentePanel()
     const i = e.indexOf('function Enroll')
     expect(e.slice(i, e.indexOf('\nfunction ', i + 10))).not.toContain('registrar(')
   })

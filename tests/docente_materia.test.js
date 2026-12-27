@@ -1,4 +1,5 @@
 // Docente de una materia: periodos estándar, nota final y valoración, y faltas de su materia (no van al boletín).
+import { fuenteBackend } from './fuentes'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { standardPeriods, missingPeriods, cuatrimestres, parseNota, parseSueltas, noteDocs, noteDocId, faltaMateria, totalFaltasMateria, subjectAbsenceId , parseCeldas, casilleros } from '../src/account/docenteLogic'
@@ -101,7 +102,7 @@ describe('reglas (texto)', () => {
     expect(b).toContain("hasRole('docente') && request.auth.uid in resource.data.get('docentes', [])")
   })
   it('la pantalla del docente escribe notas de a un alumno por lote', () => {
-    expect(read('../src/firebase/backend.js')).toContain("batch.set(doc(db, 'notasFinales', id)")
+    expect(fuenteBackend()).toContain("batch.set(doc(db, 'notasFinales', id)")
   })
 })
 

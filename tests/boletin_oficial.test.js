@@ -1,5 +1,6 @@
 // Boletín oficial por curso: qué entra (solo lo aprobado), faltas del boletín con Educación Física, días hábiles del
 // calendario y avisos antes de publicar. Lógica sin Firebase.
+import { fuentePanel } from './fuentes'
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { boletinCurso, idsBoletin, avisoPublicar, hojasBoletin, copiasPublicables, seleccionInicial } from '../src/account/boletinOficialLogic'
@@ -142,7 +143,7 @@ describe('hojas para BoletinSheet', () => {
     expect(tarde.shift).toBe('Tarde')
     const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
     expect(rules).toContain("allow write: if isStaff() && id == 'escuela'")
-    expect(readFileSync(new URL('../src/account/EstructuraPanel.jsx', import.meta.url), 'utf8')).toContain('saveSchool')
+    expect(fuentePanel()).toContain('saveSchool')
   })
 })
 

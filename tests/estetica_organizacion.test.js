@@ -1,5 +1,6 @@
 // Mejoras estéticas y de organización visual (08/12/2026): chips semánticos, skeletons accesibles, portada equilibrada,
 // planilla compacta de notas con barra fija, bloques secundarios plegables y agrupación de menús en Ajustes y Directivo.
+import { fuentePanel } from './fuentes'
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createElement } from 'react'
@@ -79,7 +80,7 @@ describe('portada del alumno y organización de paneles', () => {
   it('Ajustes del administrador y el panel Directivo agrupan todas sus secciones sin perder ninguna', () => {
     const teacher = read('account/Teacher.jsx')
     const directivo = read('account/Directivo.jsx')
-    const estructura = read('account/EstructuraPanel.jsx')
+    const estructura = fuentePanel()
     expect(estructura).toContain('className="subtabs"')
     expect(estructura).toContain('+ Nuevo curso')
     expect(estructura).toContain('+ Nueva materia')

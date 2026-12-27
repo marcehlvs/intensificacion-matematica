@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { fuenteBackend, fuentePanel } from './fuentes'
 import { readFileSync } from 'node:fs'
 import { siguienteCurso, planPromocion, codigosViejos, resumenOmitidos } from '../src/account/cicloLogic'
 
@@ -66,7 +67,7 @@ describe('pantallas del ciclo', () => {
   })
   it('las pantallas escolares abren en el ciclo activo, no en el reloj', () => {
     for (const f of ['Directivo', 'Pedidos', 'EstructuraPanel', 'RespaldoPanel', 'Materias', 'BoletinCurso', 'CodigosPanel', 'BoletinPublicado', 'Preceptor']) {
-      const s = leer(`../src/account/${f}.jsx`)
+      const s = f === 'EstructuraPanel' ? fuentePanel() : leer(`../src/account/${f}.jsx`)
       expect(s, f).toContain('anioActivo()')
       expect(s, f).not.toMatch(/useState\((String\()?currentYear\(\)/)
       expect(s, f).not.toContain('new Date().getFullYear()')
@@ -74,7 +75,7 @@ describe('pantallas del ciclo', () => {
     expect(leer('../src/cursos/Calendario.jsx')).toContain('anioActivo()')
   })
   it('promoción y borrado de QR usan lotes chicos y el backend los expone', () => {
-    const b = leer('../src/firebase/backend.js')
+    const b = fuenteBackend()
     expect(b).toContain('export async function promoverAlumnos')
     expect(b).toContain('export async function deleteCodigos')
   })
