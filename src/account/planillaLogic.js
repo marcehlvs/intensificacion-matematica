@@ -30,6 +30,12 @@ export const temasPorCuatrimestre = (terms = []) => Object.fromEntries(
   ['1', '2'].map((id) => [id, String(terms.find((t) => t.id === id)?.topics || '').split('·').map((s) => s.trim()).filter(Boolean)]),
 )
 
+// El temario que trae la app es el del docente administrador: solo se usa en sus cursos de Matemática.
+// Cualquier otro docente, materia o curso arranca con los contenidos vacíos y los escribe a mano.
+export const CURSOS_CON_TEMARIO = ['1A', '2A', '3A', '5A', '5B', '6B']
+export const usaTemarioDeLaApp = ({ esAdmin, asignaturaId, curso }) =>
+  !!esAdmin && asignaturaId === 'matematica' && CURSOS_CON_TEMARIO.includes(`${curso?.anio}${curso?.seccion}`)
+
 export const limpiarTexto = (s) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXTO)
 // Contenidos pendientes: sin repetidos (sin importar mayúsculas), con tope.
 export const normalizarPendientes = (list = []) => {

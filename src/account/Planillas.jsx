@@ -9,7 +9,7 @@ import { useLoad, Status, downloadCsv } from './common'
 import { alumnosDeMateria, nombreCurso, courseLabel } from './estructuraLogic'
 import { cuatrimestres, noteDocId, debe1, debe2, anualDocs, CAMPOS_INTENSIFICACION } from './docenteLogic'
 import {
-  RESULTADOS, INSTANCIAS, instanciaLabel, estadoLabel, planillaId, temasPorCuatrimestre, filaDeAlumno, filaVacia, sumarAlumnos, completarFilas, normalizarPendientes,
+  RESULTADOS, INSTANCIAS, instanciaLabel, estadoLabel, planillaId, temasPorCuatrimestre, usaTemarioDeLaApp, filaDeAlumno, filaVacia, sumarAlumnos, completarFilas, normalizarPendientes,
   errorPlanilla, faltantesParaEnviar, cambiosAlBoletin, campoLabel, docentePuedeEditar, habilitada, porCompletar, tablero, ESTADOS_TABLERO, filasParaExportar, planillaHtml, aprobadasSinVer, devueltasSinVer, MAX_FILAS, MAX_MOTIVO,
 } from './planillaLogic'
 
@@ -101,7 +101,7 @@ function Pendientes({ fila, lectura, onChange }) {
 
 // ---------- Docente ----------
 export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
-  const { user } = useAccount()
+  const { user, teacher: esAdmin } = useAccount()
   const [instancia, setInstancia] = useState('dic')
   const [data, setData] = useState({ loading: true, error: false })
   const [filas, setFilas] = useState([])
@@ -128,7 +128,7 @@ export function PlanillaDocente({ link, anio, periods, courses, subjects }) {
         const finales = ids.length ? await b.getNotasFinales(ids) : {}
         const prev = anual && alumnos.length ? await b.getNotasMateria(alumnos.map((a) => noteDocId(anual, link.cursoId, link.asignaturaId, a.uid))) : {}
         const { COURSES } = await import('../intensificacion/data/courses')
-        const temas = temasPorCuatrimestre(COURSES.find((c) => c.id === String(curso?.anio))?.sections?.[curso?.seccion]?.terms)
+        const temas = temasPorCuatrimestre(usaTemarioDeLaApp({ esAdmin, asignaturaId: link.asignaturaId, curso }) ? COURSES.find((c) => c.id === String(curso?.anio))?.sections?.[curso?.seccion]?.terms : [])
         // Quién debe: solo con nota cargada y por debajo de 7 (sin nota no se sabe).
         const deudores = alumnos.map((a) => {
           const [c1, c2] = terms.map((p) => finales[noteDocId(p, link.cursoId, link.asignaturaId, a.uid)]?.nota ?? null)

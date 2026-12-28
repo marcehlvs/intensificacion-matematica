@@ -125,6 +125,9 @@ Faltas: el justificado suma igual que el ausente (solo agrega el motivo). El alu
 - **Resumen de cada hijo** (Familia, `ResumenHijo.jsx`): faltas del año, faltas nuevas desde la última visita en ese dispositivo y materias con notas visibles. No toca reglas.
 - Falta probar las dos con cuentas reales y en celular.
 
+## Temario de la planilla (27/12/2026)
+Los «Contenidos pendientes» se completan solos **solo** con la cuenta del docente administrador, en Matemática, en 1.º A, 2.º A, 3.º A, 5.º A, 5.º B y 6.º B (`usaTemarioDeLaApp` en `planillaLogic.js`). En los demás casos el docente los escribe a mano. Si cambian tus cursos, editá `CURSOS_CON_TEMARIO`. Las planillas ya guardadas no se modifican.
+
 ## Estructura
 - `src/intensificacion/`: contenido (`data/`) y motor (`engine/`). `src/avatar/`, `src/juego/`, `src/video/`, `src/shared/`.
 - `src/cursos/`: herramientas de Mis cursos (pantalla y lógica en archivos separados).

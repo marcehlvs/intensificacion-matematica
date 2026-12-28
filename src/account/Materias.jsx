@@ -15,7 +15,7 @@ import { PedidosDocente } from './Pedidos'
 import { SolicitudesDocente } from './Solicitudes'
 import BarraSesion from './BarraSesion'
 import { PlanillaDocente, AvisosPlanillasDocente } from './Planillas'
-import { sincronizarPlanilla, temasPorCuatrimestre } from './planillaLogic'
+import { sincronizarPlanilla, temasPorCuatrimestre, usaTemarioDeLaApp } from './planillaLogic'
 import GrillaNotas from './GrillaNotas'
 import { promedio } from './grillaLogic'
 
@@ -43,7 +43,7 @@ function useRoster(link, anio, load, extraKey = '') {
 }
 
 function Notas({ link, anio, periods, curso }) {
-  const { user } = useAccount()
+  const { user, teacher: esAdmin } = useAccount()
   const terms = cuatrimestres(periods, anio)
   const [vista, setVista] = useState('ambos')
   const [rows, setRows] = useState({})
@@ -126,7 +126,7 @@ function Notas({ link, anio, periods, curso }) {
           return { alumno: { uid: a.uid, nombre: a.nombre }, debe1: c1 != null && debe1(c1, v), debe2: c2 != null && debe2(c2) }
         }).filter((x) => x.debe1 || x.debe2)
         const { COURSES } = await import('../intensificacion/data/courses')
-        const temas = temasPorCuatrimestre(COURSES.find((c) => c.id === String(curso?.anio))?.sections?.[curso?.seccion]?.terms)
+        const temas = temasPorCuatrimestre(usaTemarioDeLaApp({ esAdmin, asignaturaId: link.asignaturaId, curso }) ? COURSES.find((c) => c.id === String(curso?.anio))?.sections?.[curso?.seccion]?.terms : [])
         const r = await sincronizarPlanilla(b, { anio, link, preceptorUid: curso?.preceptorUid, userUid: user.uid, deudores, temas })
         aviso = {
           actualizada: ' La planilla de diciembre quedó actualizada (ver «Planilla»).',
